@@ -6,7 +6,11 @@
  * between modes (offline → online upload) without conversion.
  */
 
-export const SAVE_SCHEMA = 1;
+import { CONTENT } from '../sim/content';
+import { parseVillage, type VillageState } from '../sim/village';
+
+/** 2: adds `village` (farm, clock, stamina, goods). Schema-1 saves load with village = null. */
+export const SAVE_SCHEMA = 2;
 
 /** Hard cap on a serialized save. The reference server enforces the same. */
 export const MAX_SAVE_BYTES = 256 * 1024;
@@ -69,6 +73,8 @@ export interface SaveData {
   hotbar: (string | null)[];
   /** Ids of world loot already picked up, so it does not respawn. */
   lootTaken: string[];
+  /** Rules-engine state (sim/village.ts). null until the game creates it. */
+  village: VillageState | null;
 }
 
 export const HOTBAR_SIZE = 10;
@@ -96,6 +102,7 @@ export function newSave(name: string, spawn: Vec2): SaveData {
     inventory: [],
     hotbar: Array.from({ length: HOTBAR_SIZE }, () => null),
     lootTaken: [],
+    village: null,
   };
 }
 
@@ -116,7 +123,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
  */
 export function parseSave(raw: unknown): SaveData {
   if (!isObj(raw)) throw new InvalidSaveError('not an object');
-  if (raw.schema !== SAVE_SCHEMA) throw new InvalidSaveError(`unsupported schema ${String(raw.schema)}`);
+  if (raw.schema !== 1 && raw.schema !== SAVE_SCHEMA) throw new InvalidSaveError(`unsupported schema ${String(raw.schema)}`);
   if (!isNum(raw.revision) || raw.revision < 0) throw new InvalidSaveError('bad revision');
   if (typeof raw.updatedAt !== 'string') throw new InvalidSaveError('bad updatedAt');
 
@@ -139,7 +146,16 @@ export function parseSave(raw: unknown): SaveData {
   if (!Array.isArray(raw.lootTaken) || !raw.lootTaken.every((l) => typeof l === 'string')) {
     throw new InvalidSaveError('bad lootTaken');
   }
-  return raw as unknown as SaveData;
+  let village: VillageState | null = null;
+  if (raw.schema === SAVE_SCHEMA && raw.village != null) {
+    try {
+      village = parseVillage(raw.village, CONTENT);
+    } catch (e) {
+      throw new InvalidSaveError(e instanceof Error ? e.message : 'bad village');
+    }
+  }
+  // Schema 1 → 2: same document plus an empty village slot.
+  return { ...(raw as unknown as SaveData), schema: SAVE_SCHEMA, village };
 }
 
 export function serializeSave(save: SaveData): string {

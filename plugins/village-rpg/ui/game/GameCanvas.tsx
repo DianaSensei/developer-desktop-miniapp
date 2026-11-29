@@ -3,7 +3,8 @@ import type { Vec2 } from '../data/model';
 import { ACCEL, advancePhase, approachSpeed, arrivalSpeed, DECEL, IDLE_SPEED, MAX_SPEED, settlePhase } from './anim/motion';
 import { loadSheetImages } from './characters';
 import { initialQuality, qualityScales, stepQuality } from './quality';
-import { Renderer, type PlayerView } from './renderer';
+import { Renderer, type FrameState, type PlayerView } from './renderer';
+import { tileIndex } from '../sim/village';
 import { adjacentWalkable, findPath, walkable, type LootSpot, type Npc, type World } from './world';
 
 /** Effects the React layer can trigger in the canvas (level-up text, potion heal…). */
@@ -21,6 +22,12 @@ interface Props {
   showStats?: boolean;
   /** Filled in by the canvas while mounted. */
   fxRef?: MutableRefObject<GameFx | null>;
+  /** Farm + clock to draw; read every frame, so updates need no re-render. */
+  farmRef?: MutableRefObject<FrameState['farm'] | null>;
+  /** A plot tile was clicked and the player is now next to it. */
+  onFarmTile?(tile: Vec2): void;
+  /** The tile under the mouse changed (null = left the canvas). */
+  onHoverTile?(tile: Vec2 | null, screen: { x: number; y: number } | null): void;
   onMoved(pos: Vec2): void;
   onLoot(spot: LootSpot): void;
   onTalk(npc: Npc): void;
@@ -31,18 +38,18 @@ interface Props {
  * state is only touched on discrete events (stopped moving, picked up loot,
  * talked to someone) so a 60 fps loop never re-renders the React tree.
  */
-export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = false, fxRef, onMoved, onLoot, onTalk }: Props) {
+export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = false, fxRef, farmRef, onFarmTile, onHoverTile, onMoved, onLoot, onTalk }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Latest props for the loop without restarting it.
-  const live = useRef({ lootTaken, onMoved, onLoot, onTalk, showStats });
-  live.current = { lootTaken, onMoved, onLoot, onTalk, showStats };
+  const live = useRef({ lootTaken, onMoved, onLoot, onTalk, showStats, onFarmTile, onHoverTile });
+  live.current = { lootTaken, onMoved, onLoot, onTalk, showStats, onFarmTile, onHoverTile };
 
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const player: PlayerView & { path: Vec2[]; talkTo: Npc | null } = {
+    const player: PlayerView & { path: Vec2[]; talkTo: Npc | null; farmTarget: Vec2 | null } = {
       x: initialPos.x,
       y: initialPos.y,
       moving: false,
@@ -51,7 +58,11 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
       facing: 1,
       path: [],
       talkTo: null,
+      farmTarget: null,
     };
+    /** Close enough to work a plot tile without stepping on it. */
+    const REACH = 1.5;
+    const isFarmTile = (t: Vec2) => !!farmRef?.current && tileIndex(farmRef.current.village, t.x, t.y) >= 0;
     /** Velocity for keyboard movement (tiles/s), eased toward the input direction. */
     const vel = { x: 0, y: 0 };
     let hover: Vec2 | null = null;
@@ -76,6 +87,7 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
       fxRef.current = { floatText: (text, color) => renderer.floatText(text, color, player) };
     }
     const stats = { fps: 0, frames: 0, acc: 0, work: 0 };
+    let justRebuilt = false;
 
     const resize = () => {
       const r = canvas.getBoundingClientRect();
@@ -97,13 +109,34 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
     };
 
     const onMove = (e: MouseEvent) => {
-      hover = tileAt(e);
+      const t = tileAt(e);
+      const r = canvas.getBoundingClientRect();
+      if (!hover || hover.x !== t.x || hover.y !== t.y) live.current.onHoverTile?.(t, { x: e.clientX - r.left, y: e.clientY - r.top });
+      hover = t;
     };
     const onLeave = () => {
       hover = null;
+      live.current.onHoverTile?.(null, null);
     };
     const onClick = (e: MouseEvent) => {
       const t = tileAt(e);
+      if (isFarmTile(t)) {
+        player.talkTo = null;
+        if (Math.hypot(t.x - player.x, t.y - player.y) <= REACH) {
+          player.path = [];
+          player.farmTarget = null;
+          live.current.onFarmTile?.(t);
+          return;
+        }
+        const path = findPath(world, player, t);
+        if (!path) return;
+        player.path = path;
+        player.farmTarget = t;
+        target = t;
+        renderer.clickAt(t);
+        return;
+      }
+      player.farmTarget = null;
       const npc = world.npcs.find((n) => n.x === t.x && n.y === t.y) ?? null;
       const dest = npc ? adjacentWalkable(world, npc, player) : t;
       if (!dest) return;
@@ -146,6 +179,7 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
         if (kx || ky) {
           player.path = [];
           player.talkTo = null;
+          player.farmTarget = null;
           target = null;
         }
         // Steer the velocity toward the input: accelerate, turn in an arc,
@@ -182,6 +216,16 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
         }
         player.speed = approachSpeed(player.speed, Math.min(MAX_SPEED, Math.max(0.6, arrivalSpeed(remaining))), dt);
         let move = player.speed * dt;
+        const ft = player.farmTarget;
+        if (ft && Math.hypot(ft.x - player.x, ft.y - player.y) <= REACH - 0.3) {
+          // Close enough: stop short of the tile and work it.
+          player.path = [];
+          player.speed = 0;
+          player.farmTarget = null;
+          target = null;
+          live.current.onFarmTile?.(ft);
+          move = 0;
+        }
         while (move > 0 && player.path.length) {
           const next = player.path[0];
           const dx = next.x - player.x;
@@ -241,7 +285,7 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
       const t0 = performance.now();
       time += dt;
       step(dt);
-      renderer.render(ctx, { world, player, lootTaken: live.current.lootTaken, hover, target, time, dt }, size.w, size.h);
+      renderer.render(ctx, { world, player, lootTaken: live.current.lootTaken, hover, target, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
       const work = performance.now() - t0;
 
       // `canvas.dataset.forceScale` (settable from DevTools) pins the render
@@ -253,14 +297,19 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
           renderer.build(forced);
           resize();
         }
-      } else if (intervalMs < 100) {
+      } else if (intervalMs < 500 && !justRebuilt) {
+        // Gaps over 0.5 s are a tab switch or a breakpoint, not render cost; a slow
+        // machine's 100 ms frames are exactly what this must see.
         const prev = quality.level;
         quality = stepQuality(quality, work, intervalMs, scales.length);
         if (quality.level !== prev) {
           renderer.build(scales[quality.level]);
           resize();
+          justRebuilt = true; // the next interval includes the rebuild itself
+          return;
         }
       }
+      justRebuilt = false;
 
       stats.frames++;
       stats.acc += intervalMs;
@@ -270,6 +319,9 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
         (canvas.dataset as DOMStringMap).fps = stats.fps.toFixed(1);
         (canvas.dataset as DOMStringMap).work = (stats.work / stats.frames).toFixed(2);
         (canvas.dataset as DOMStringMap).scale = String(renderer.scale);
+        // Camera centre in world px: lets automated tests map tiles to screen points.
+        (canvas.dataset as DOMStringMap).cam = `${Math.round(renderer.cam.x)},${Math.round(renderer.cam.y)}`;
+        (canvas.dataset as DOMStringMap).q = `L${quality.level} int${quality.avgInterval.toFixed(0)} useless${quality.intervalUseless} probe${quality.probe ? 1 : 0} ceil${quality.ceiling}`;
         stats.frames = 0;
         stats.acc = 0;
         stats.work = 0;

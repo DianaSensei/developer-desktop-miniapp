@@ -1,0 +1,202 @@
+import { describe, expect, it } from 'vitest';
+import cropsJson from '../content/crops.json';
+import rulesJson from '../content/rules.json';
+import { dayMs, nightAt, timeOf } from './clock';
+import { buildContent, CONTENT, ContentError } from './content';
+import { weatherFor } from './weather';
+import { act, advance, catchUp, farmLevel, minutesLeft, newVillage, parseVillage, suggestAction, type VillageState } from './village';
+
+const C = CONTENT;
+const PLOT = { x0: 6, y0: 14, w: 4, h: 4 };
+/** A world seed whose day 1 is dry, so tests control watering themselves. */
+const SEED = Array.from({ length: 100 }, (_, i) => i + 1).find((x) => weatherFor(x, 0, 0, C.rules).sky !== 'rain')!;
+const fresh = (): VillageState => newVillage(C, PLOT, SEED, 1_000);
+const MIN = 60_000;
+
+/** Applies an action that must succeed. */
+function must(s: VillageState, a: Parameters<typeof act>[1]): VillageState {
+  const r = act(s, a, C);
+  if (!r.ok) throw new Error(r.reason);
+  return r.state;
+}
+
+describe('content', () => {
+  it('ships valid JSON content', () => {
+    expect(C.crops.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('rejects broken content with a readable message', () => {
+    const bad = structuredClone(cropsJson) as { crops: Record<string, unknown>[] };
+    bad.crops[0].growMinutes = 'soon';
+    expect(() => buildContent(bad, rulesJson)).toThrow(ContentError);
+    const dup = structuredClone(cropsJson) as { crops: Record<string, unknown>[] };
+    dup.crops[1].id = dup.crops[0].id;
+    expect(() => buildContent(dup, rulesJson)).toThrow(/duplicate/);
+    const rules = structuredClone(rulesJson) as Record<string, any>;
+    rules.weather.rain[0] = 0.9;
+    expect(() => buildContent(cropsJson, rules)).toThrow(/rain \+ cloudy/);
+  });
+});
+
+describe('clock', () => {
+  it('starts at 06:00 on day 1 of spring; 1 real second = 1 game minute', () => {
+    expect(timeOf(0, C.rules)).toMatchObject({ day: 1, hour: 6, minute: 0, season: 0 });
+    expect(timeOf(30_000, C.rules)).toMatchObject({ hour: 6, minute: 30 });
+    expect(timeOf(90_000, C.rules)).toMatchObject({ hour: 7, minute: 30 });
+  });
+
+  it('rolls days and seasons', () => {
+    const t = timeOf(dayMs(C.rules) * 5, C.rules);
+    expect(t).toMatchObject({ day: 6, season: 1, dayOfSeason: 1 });
+  });
+
+  it('is dark at night and light at noon, smoothly in between', () => {
+    expect(nightAt(12)).toBe(0);
+    expect(nightAt(23)).toBe(1);
+    expect(nightAt(19.5)).toBeGreaterThan(0);
+    expect(nightAt(19.5)).toBeLessThan(1);
+  });
+});
+
+describe('weather', () => {
+  it('is the same for everyone on the same day, and varies across days', () => {
+    expect(weatherFor(7, 3, 0, C.rules)).toEqual(weatherFor(7, 3, 0, C.rules));
+    const skies = new Set(Array.from({ length: 60 }, (_, d) => weatherFor(7, d, 0, C.rules).sky));
+    expect(skies.size).toBeGreaterThan(1);
+  });
+
+  it('roughly follows the configured odds', () => {
+    let rain = 0;
+    for (let d = 0; d < 4000; d++) if (weatherFor(1, d, 2, C.rules).sky === 'rain') rain++;
+    expect(rain / 4000).toBeGreaterThan(C.rules.weather.rain[2] - 0.05);
+    expect(rain / 4000).toBeLessThan(C.rules.weather.rain[2] + 0.05);
+  });
+});
+
+describe('farming', () => {
+  it('till → plant → grow → harvest, spending stamina and seeds', () => {
+    let s = fresh();
+    s = must(s, { kind: 'till', x: 6, y: 14 });
+    s = must(s, { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
+    expect(s.items['seed:turnip']).toBe(11);
+    expect(s.stamina).toBe(C.rules.stamina.max - 3);
+    expect(act(s, { kind: 'harvest', x: 6, y: 14 }, C)).toMatchObject({ ok: false });
+    s = advance(s, C.cropById.get('turnip')!.growMinutes * MIN, C).state;
+    s = must(s, { kind: 'harvest', x: 6, y: 14 });
+    const harvested = Object.keys(s.items).filter((k) => k.startsWith('crop:turnip:'));
+    expect(harvested).toHaveLength(1);
+    expect(s.tiles[0].crop).toBeNull();
+    expect(s.tiles[0].soil).toBe('tilled');
+  });
+
+  it('watering speeds growth by the configured bonus, for that day only', () => {
+    let dry = must(must(fresh(), { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'wheat' });
+    let wet = must(dry, { kind: 'water', x: 6, y: 14 });
+    expect(dry.tiles[0].watered).toBe(false);
+    dry = advance(dry, 6 * MIN, C).state;
+    wet = advance(wet, 6 * MIN, C).state;
+    expect(wet.tiles[0].crop!.growth / dry.tiles[0].crop!.growth).toBeCloseTo(1 + C.rules.farming.waterSpeedBonus, 5);
+    expect(act(wet, { kind: 'water', x: 6, y: 14 }, C)).toMatchObject({ ok: false, reason: 'Hôm nay đã tưới rồi.' });
+  });
+
+  it('resets watering at midnight (or waters everything when it rains)', () => {
+    let s = must(must(must(fresh(), { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'wheat' }), { kind: 'water', x: 6, y: 14 });
+    // Day 1 starts at 06:00, so midnight is 18 game hours = 18 real minutes away.
+    const r = advance(s, 18 * MIN + 1_000, C);
+    const day2 = weatherFor(SEED, 1, 0, C.rules);
+    expect(r.events).toContainEqual(expect.objectContaining({ type: 'newDay', day: 2 }));
+    expect(r.state.tiles[0].watered).toBe(day2.sky === 'rain');
+    // Every tilled tile gets rain on a rainy day; find one and check.
+    const rainyDay = Array.from({ length: 50 }, (_, d) => d).find((d) => d > 0 && weatherFor(SEED, d, timeOf(d * dayMs(C.rules), C.rules).season, C.rules).sky === 'rain')!;
+    s = advance(r.state, (rainyDay - 1) * dayMs(C.rules), C).state;
+    expect(timeOf(s.gameMs, C.rules).day).toBe(rainyDay + 1);
+    expect(s.tiles[0].watered).toBe(true);
+  });
+
+  it('regrowing crops come back after harvest', () => {
+    let s = fresh();
+    // Jump to summer for tomatoes.
+    s = advance(s, dayMs(C.rules) * 5, C).state;
+    s = must(s, { kind: 'buy', crop: 'tomato', qty: 1 });
+    s = must(must(s, { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'tomato' });
+    const tomato = C.cropById.get('tomato')!;
+    s = advance(s, tomato.growMinutes * MIN, C).state;
+    s = must(s, { kind: 'harvest', x: 6, y: 14 });
+    expect(s.tiles[0].crop).toMatchObject({ id: 'tomato', growth: 0, regrowing: true });
+    expect(minutesLeft(s.tiles[0].crop!, false, C)).toBeCloseTo(tomato.regrowMinutes!);
+  });
+
+  it('refuses out-of-season planting, foreign tiles and empty stamina, with reasons', () => {
+    const s = must(fresh(), { kind: 'till', x: 6, y: 14 });
+    expect(act(s, { kind: 'plant', x: 6, y: 14, crop: 'pumpkin' }, C)).toMatchObject({ ok: false });
+    expect(act(s, { kind: 'till', x: 0, y: 0 }, C)).toMatchObject({ ok: false, reason: 'Ô này không thuộc mảnh đất của bạn.' });
+    expect(act({ ...s, stamina: 0 }, { kind: 'till', x: 7, y: 14 }, C)).toMatchObject({ ok: false });
+  });
+
+  it('suggests the next sensible action for a tile', () => {
+    let s = fresh();
+    expect(suggestAction(s, 6, 14, 'turnip', C)).toMatchObject({ kind: 'till' });
+    s = must(s, { kind: 'till', x: 6, y: 14 });
+    expect(suggestAction(s, 6, 14, 'turnip', C)).toMatchObject({ kind: 'plant', crop: 'turnip' });
+    expect(suggestAction(s, 6, 14, null, C)).toBeNull();
+    s = must(s, { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
+    expect(suggestAction(s, 6, 14, 'turnip', C)).toMatchObject({ kind: 'water' });
+  });
+
+  it('levels the farming skill from harvest XP', () => {
+    expect(farmLevel(0, C)).toBe(1);
+    expect(farmLevel(C.rules.farmingSkill.base, C)).toBe(2);
+  });
+});
+
+describe('time away and shop', () => {
+  it('catches up time away, capped', () => {
+    let s = must(must(fresh(), { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
+    const week = 7 * 24 * 3_600_000;
+    const r = catchUp(s, s.lastRealMs + week, C);
+    expect(r.awayMs).toBe(C.rules.time.offlineCapHours * 3_600_000);
+    expect(r.state.tiles[0].crop!.growth).toBe(1);
+    expect(r.state.stamina).toBe(C.rules.stamina.max);
+    expect(r.events.some((e) => e.type === 'newDay')).toBe(true);
+  });
+
+  it('buys seeds and sells produce at base prices', () => {
+    let s = fresh();
+    s = must(s, { kind: 'buy', crop: 'wheat', qty: 2 });
+    expect(s.gold).toBe(C.rules.starter.gold - 2 * C.cropById.get('wheat')!.seedPrice);
+    expect(act(s, { kind: 'buy', crop: 'pumpkin', qty: 99 }, C)).toMatchObject({ ok: false });
+    s = { ...s, items: { ...s.items, 'crop:turnip:2': 3 } };
+    const before = s.gold;
+    s = must(s, { kind: 'sell', key: 'crop:turnip:2', qty: 3 });
+    expect(s.gold - before).toBe(3 * Math.round(C.cropById.get('turnip')!.sellPrice * C.rules.farming.starPriceMultiplier[1]));
+    expect(s.items['crop:turnip:2']).toBeUndefined();
+  });
+
+  it('round-trips through validation', () => {
+    const s = must(fresh(), { kind: 'till', x: 6, y: 14 });
+    expect(parseVillage(JSON.parse(JSON.stringify(s)), C)).toEqual(s);
+    expect(() => parseVillage({ ...s, tiles: [] }, C)).toThrow();
+  });
+});
+
+describe('harvest quality', () => {
+  it('rolls stars close to the configured odds over many harvests', () => {
+    const counts = [0, 0, 0];
+    let s = fresh();
+    s = { ...s, stamina: 1e9, items: { ...s.items, 'seed:turnip': 1e6 } };
+    s = must(s, { kind: 'till', x: 6, y: 14 });
+    const N = 3000;
+    for (let i = 0; i < N; i++) {
+      s = must(s, { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
+      s = { ...s, tiles: s.tiles.map((t, j) => (j === 0 ? { ...t, watered: false, crop: { ...t.crop!, growth: 1 } } : t)) };
+      const r = act(s, { kind: 'harvest', x: 6, y: 14 }, C);
+      if (!r.ok) throw new Error(r.reason);
+      const e = r.events.find((x) => x.type === 'harvest') as { stars: number };
+      counts[e.stars - 1]++;
+      s = r.state;
+    }
+    const f = C.rules.farming;
+    expect(counts[2] / N).toBeCloseTo(f.qualityThreeStar, 1);
+    expect(counts[1] / N).toBeCloseTo(f.qualityTwoStar, 1);
+  });
+});

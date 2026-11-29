@@ -7,6 +7,11 @@ import { makeItem, RARITY_COLOR } from './game/items';
 import type { LootSpot, Npc, World } from './game/world';
 import { ItemTooltip, panel } from './ItemTooltip';
 import { pulse, useEnter, type EnterKind } from './useEnter';
+import { STAR_COLOR } from './farm/FarmHud';
+import { FarmLayer } from './farm/FarmLayer';
+import { useVillage } from './farm/useVillage';
+import { CONTENT } from './sim/content';
+import { canPlantNow, suggestAction, type VillageEvent } from './sim/village';
 
 const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 
@@ -53,6 +58,82 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   const [showBag, setShowBag] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const fxRef = useRef<GameFx | null>(null);
+  const [selectedSeed, setSelectedSeed] = useState<string | null>('turnip');
+  const [shopOpen, setShopOpen] = useState(false);
+  const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number } | null>(null);
+
+  // ── Village (farm + clock + weather), see sim/village.ts ────────────────
+  const onVillageEvents = useCallback((events: VillageEvent[], info: { awayMs?: number }) => {
+    const C = CONTENT;
+    const ready = events.filter((e) => e.type === 'cropReady').length;
+    if (info.awayMs && info.awayMs > 60_000) {
+      const mins = Math.round(info.awayMs / 60_000);
+      const away = mins >= 60 ? `${Math.floor(mins / 60)} giờ ${mins % 60} phút` : `${mins} phút`;
+      flash(`Bạn vắng ${away}${ready ? ` · ${ready} ô đã chín` : ''}`);
+      return;
+    }
+    for (const e of events) {
+      if (e.type === 'newDay') {
+        const sky = e.weather.sky === 'rain' ? 'Trời mưa: ruộng đã được tưới' : e.weather.sky === 'cloudy' ? 'Trời nhiều mây' : 'Trời nắng';
+        const season = C.rules.time.seasonNames[e.season];
+        const first = (e.day - 1) % C.rules.time.daysPerSeason === 0;
+        flash(`${first ? `Sang mùa ${season} · ` : ''}Ngày ${e.day} · ${sky}`);
+      } else if (e.type === 'harvest') {
+        const def = C.cropById.get(e.crop)!;
+        fxRef.current?.floatText(`+1 ${def.name} ${'★'.repeat(e.stars)}`, STAR_COLOR[e.stars - 1]);
+      } else if (e.type === 'levelUp') {
+        fxRef.current?.floatText(`Trồng trọt Lv ${e.level}!`, '#ffd166');
+      }
+    }
+    if (ready && !info.awayMs) flash(ready === 1 ? 'Một ô ruộng vừa chín' : `${ready} ô ruộng vừa chín`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const village = useVillage(save, update, sync.generation, onVillageEvents);
+
+  const lastReason = useRef({ text: '', at: 0 });
+  const onFarmTile = useCallback(
+    (t: Vec2) => {
+      const cur = village.get();
+      if (!cur) return;
+      const action = suggestAction(cur, t.x, t.y, selectedSeed, CONTENT);
+      if (!action) {
+        const tile = cur.tiles[(t.y - cur.plot.y0) * cur.plot.w + (t.x - cur.plot.x0)];
+        flash(tile?.crop ? 'Cây đang lớn, đã tưới hôm nay.' : 'Chọn hạt giống trước (phím Q).');
+        return;
+      }
+      const r = village.perform(action);
+      if (!r.ok) {
+        // Same refusal repeatedly (clicking fast) → say it once.
+        const now = Date.now();
+        if (r.reason !== lastReason.current.text || now - lastReason.current.at > 2000) flash(r.reason);
+        lastReason.current = { text: r.reason, at: now };
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [village, selectedSeed],
+  );
+
+  const cycleSeed = () => {
+    const v = village.get();
+    if (!v) return;
+    const options = CONTENT.crops.filter((c) => canPlantNow(v, c, CONTENT)).map((c) => c.id);
+    if (!options.length) return;
+    const i = selectedSeed ? options.indexOf(selectedSeed) : -1;
+    setSelectedSeed(options.at((i + 1) % options.length)!);
+  };
+
+  const sellAll = () => {
+    const cur = village.get();
+    if (!cur) return;
+    let gained = 0;
+    for (const [key, n] of Object.entries(cur.items)) {
+      if (!key.startsWith('crop:') || n <= 0) continue;
+      const before = village.get()!.gold;
+      const r = village.perform({ kind: 'sell', key, qty: n });
+      if (r.ok) gained += r.state.gold - before;
+    }
+    if (gained) fxRef.current?.floatText(`+${gained} vàng`, '#ffd166');
+  };
 
   // Celebrate level-ups in the world, not only in the HUD number.
   const prevLevel = useRef(save.player.level);
@@ -109,7 +190,9 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     (npc: Npc) => {
       if (genRef.current !== gen) return;
       const line = npc.lines[Math.floor(Math.random() * npc.lines.length)];
-      setDialog({ npc, line });
+      // Old Pell runs the seed stall: open it instead of a plain line.
+      if (npc.id === 'farmer') setShopOpen(true);
+      else setDialog({ npc, line });
       if (npc.heals) {
         update((s) => ({ ...s, player: { ...s.player, hp: s.player.maxHp, mp: s.player.maxMp } }));
         fxRef.current?.floatText('Restored', '#7bd88f');
@@ -159,9 +242,12 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       setShowStats((v) => !v);
     } else if (k === 'i' || k === 'b') {
       setShowBag((v) => !v);
+    } else if (k === 'q') {
+      cycleSeed();
     } else if (k === 'escape') {
       setDialog(null);
       setShowBag(false);
+      setShopOpen(false);
     } else {
       return;
     }
@@ -197,6 +283,9 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         onMoved={onMoved}
         onLoot={onLoot}
         onTalk={onTalk}
+        farmRef={village.farmRef}
+        onFarmTile={onFarmTile}
+        onHoverTile={(tile, at) => setHint(tile && at ? { tile, ...at } : null)}
       />
 
       {/* Vignette + warm grade. A CSS layer is composited by the GPU, so it
@@ -223,7 +312,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       </div>
 
       {/* Mode + sync state, top-right */}
-      <div style={{ ...panel, position: 'absolute', right: 12, top: 12, padding: '6px 10px', fontSize: 12, display: 'flex', gap: 10, alignItems: 'center' }}>
+      <div style={{ ...panel, position: 'absolute', right: 12, top: 60, padding: '6px 10px', fontSize: 12, display: 'flex', gap: 10, alignItems: 'center' }}>
         <span
           style={{
             padding: '1px 6px',
@@ -256,9 +345,24 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         </Enter>
       )}
 
+      <FarmLayer
+        api={village}
+        selectedSeed={selectedSeed}
+        onSelectSeed={setSelectedSeed}
+        hint={hint}
+        shopOpen={shopOpen}
+        onBuy={(crop, qty) => {
+          const r = village.perform({ kind: 'buy', crop, qty });
+          if (!r.ok) flash(r.reason);
+          else setSelectedSeed(crop);
+        }}
+        onSellAll={sellAll}
+        onCloseShop={() => setShopOpen(false)}
+      />
+
       {/* Bag */}
       {showBag && (
-        <Enter kind="slide-left" style={{ ...panel, position: 'absolute', right: 12, top: 60, width: 300, padding: 10 }}>
+        <Enter kind="slide-left" style={{ ...panel, position: 'absolute', right: 12, top: 108, width: 300, padding: 10 }}>
           <div style={{ fontSize: 13, color: '#ffd166', marginBottom: 8 }}>Bag ({save.inventory.length}) — click to put on / take off hotbar</div>
           {save.inventory.length === 0 && <div style={{ fontSize: 12, color: '#9a917f' }}>Empty. Walk over glowing loot to pick it up.</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4 }}>
@@ -316,8 +420,8 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         </Modal>
       )}
 
-      <div style={{ position: 'absolute', left: 12, bottom: 12, fontSize: 11, color: 'rgba(255,255,255,0.55)', fontFamily: 'ui-monospace, monospace' }}>
-        Click / WASD to move · 1–0 hotbar · I bag · F3 FPS
+      <div style={{ position: 'absolute', left: 12, top: 96, width: 220, fontSize: 11, lineHeight: 1.5, color: 'rgba(255,255,255,0.6)', fontFamily: 'ui-monospace, monospace', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
+        Click / WASD đi · click ô ruộng để làm việc · Q đổi hạt · 1–0 hotbar · I túi · F3 FPS
       </div>
     </div>
   );

@@ -34,9 +34,31 @@ ui/
       clip.ts           animation clips with per-frame durations and directions
       aseprite.ts       Aseprite sprite-sheet loader (JSON + PNG)
       motion.ts         acceleration, eased arrival, distance-driven walk cycle
+  farm/
+    useVillage.ts       runs the rules engine in the game: ticks, catch-up, actions
+    FarmLayer.tsx       HUD that follows the clock (re-renders alone each tick)
+    FarmHud.tsx         clock/weather/stamina bar, seed bar, hover hint, seed stall
+  sim/                  RULES ENGINE — pure TS, no DOM; the future server runs it too
+    content.ts          loads + validates content/*.json
+    clock.ts            game time from one number (1 real s = 1 game min)
+    weather.ts          deterministic weather per (world seed, day)
+    village.ts          state, advance(), act(): till/plant/water/harvest/buy/sell
+    simulate.ts         scripted player for balance runs
+  content/
+    crops.json          crops: season, grow time, prices — edit freely
+    rules.json          time, stamina, farming, weather odds, starter kit
 server/
   server.mjs            reference server (node:http, no dependencies)
 ```
+
+## Content and balance
+
+All tunable numbers live in `ui/content/*.json`. They are validated at load
+(a typo fails with a readable message) and checked by simulation on every test
+run: `ui/sim/balance.test.ts` encodes the design intent (a 2-minute check-in
+every 30 minutes earns at least 35% of non-stop play, beacon stage 1 takes
+1.5–3 hours of such check-ins, stamina does not block a 4×4 plot, rent stays
+a modest share of income). `npm run sim` prints the full table.
 
 The game only talks to `SaveRepository`. Offline and online store the same
 `SaveData` document, which is why an offline character can be uploaded to an

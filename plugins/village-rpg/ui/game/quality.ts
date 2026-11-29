@@ -36,6 +36,7 @@ export const UP_MS = 4;
  */
 export const DROP_INTERVAL_MS = 18; // perfect 60 Hz is 16.7; 18 ≈ 1 frame in 10 missed
 const DOWN_AFTER = 0.75; // seconds over budget before stepping down
+const DOWN_AFTER_SEVERE = 0.3; // ...when frames take over twice the drop threshold (< ~28 fps)
 const UP_AFTER = 6; // seconds well under budget before stepping up
 const RETRY_AFTER = 30; // seconds before retrying a level that was too slow
 const PROBE_SECONDS = 2; // how long to watch a frame-drop downgrade before judging it
@@ -79,7 +80,8 @@ export function stepQuality(q: QualityState, workMs: number, intervalMs: number,
     return { level, avgMs, avgInterval, overFor, underFor, ceiling, probe, intervalUseless };
   }
 
-  if (overFor >= DOWN_AFTER && level < levels - 1) {
+  const severe = !intervalUseless && avgInterval > DROP_INTERVAL_MS * 2;
+  if (overFor >= (severe ? DOWN_AFTER_SEVERE : DOWN_AFTER) && level < levels - 1) {
     ceiling = Math.max(ceiling, level);
     if (!workSlow) probe = { before: avgInterval, for: 0 };
     level += 1;

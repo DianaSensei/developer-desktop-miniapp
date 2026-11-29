@@ -3,6 +3,9 @@ import { advanceTweens, easeInQuad, easeOutBack, easeOutCubic, lerp, progress, t
 import { cycleDuration, frameAt } from './anim/clip';
 import { IDLE_SPEED } from './anim/motion';
 import { CHARACTER_SHEETS, proceduralAnim, sheetAnim, type CharacterAnim } from './characters';
+import { timeOf } from '../sim/clock';
+import type { Content } from '../sim/content';
+import { weatherToday, type VillageState } from '../sim/village';
 import { TILE_H, TILE_W, screenToTile, tileToScreen } from './iso';
 import { ITEM_DEFS, RARITY_COLOR } from './items';
 import { ParticlePool, PType } from './particles';
@@ -15,6 +18,10 @@ import {
   hash2,
   makeCanvas,
   propArt,
+  cropSprite,
+  CROP_STAGES,
+  rainSprite,
+  soilSprite,
   swayFrames,
   talkSprite,
   shadowSprite,
@@ -57,7 +64,21 @@ export interface FrameState {
   target: Vec2 | null;
   time: number;
   dt: number;
+  /** The player's farm and the world clock (absent before the village loads). */
+  farm?: { village: VillageState; content: Content };
 }
+
+/** Sky state derived from the world clock and weather each frame. */
+interface Env {
+  night: number;
+  rain: boolean;
+  cloudy: boolean;
+  fog: boolean;
+}
+
+const NIGHT_TINT = [58, 66, 120]; // multiply colour at full night
+const RAIN_TINT = 0.82;
+const CLOUD_TINT = 0.92;
 
 const PLAYER: Palette = {
   skin: '#f1c9a5',
@@ -101,7 +122,7 @@ const NOTICE_RANGE = 3.5;
 
 interface Drawable {
   depth: number;
-  kind: 0 | 1 | 2 | 3 | 4; // prop, wheat, npc, loot, player
+  kind: 0 | 1 | 2 | 3 | 4 | 5; // prop, wheat, npc, loot, player, crop
   index: number;
 }
 
@@ -157,6 +178,9 @@ export class Renderer {
   private pickups: Tween<PickupFx>[] = [];
   private floats: Tween<FloatFx>[] = [];
   private clicks: Tween<Vec2>[] = [];
+  private soil: { dry: Sprite[]; wet: Sprite[] } = { dry: [], wet: [] };
+  private crops = new Map<string, Sprite[]>();
+  private env: Env = { night: 0, rain: false, cloudy: false, fog: false };
   private bubbles = new Map<string, BubbleState>();
   private fx!: {
     shadow: Sprite;
@@ -172,6 +196,7 @@ export class Renderer {
     gems: Record<string, Sprite>;
     ring: Sprite;
     talk: Sprite;
+    rain: Sprite;
   };
   private drawables: Drawable[] = [];
   private emit = { smoke: 0, spark: 0, dust: 0, sparkle: 0 };
@@ -187,6 +212,7 @@ export class Renderer {
     this.buildProps();
     this.buildCharacters();
     this.buildFx();
+    this.buildFarm();
   }
 
   // ── Cache building ──────────────────────────────────────────────────────
@@ -415,6 +441,21 @@ export class Renderer {
     this.buildCharacters();
   }
 
+  private buildFarm(): void {
+    const s = this.scale;
+    this.soil = { dry: [0, 1, 2].map((v) => soilSprite(s, false, v)), wet: [0, 1, 2].map((v) => soilSprite(s, true, v)) };
+    this.crops.clear(); // filled lazily per crop id (content can add crops)
+  }
+
+  private cropFrames(crop: { id: string; color: string; leaf: string }): Sprite[] {
+    let f = this.crops.get(crop.id);
+    if (!f) {
+      f = Array.from({ length: CROP_STAGES }, (_, i) => cropSprite(this.scale, crop, i));
+      this.crops.set(crop.id, f);
+    }
+    return f;
+  }
+
   private buildFx(): void {
     const s = this.scale;
     const beams: Record<string, Sprite> = {};
@@ -448,6 +489,7 @@ export class Renderer {
       gems,
       ring: { canvas: ringCanvas, ax: Math.round(20 * s), ay: Math.round(11 * s) },
       talk: talkSprite(s),
+      rain: rainSprite(s),
     };
   }
 
@@ -509,10 +551,29 @@ export class Renderer {
     }
   }
 
+  private updateEnv(st: FrameState): void {
+    if (!st.farm) return;
+    const { village, content } = st.farm;
+    const t = timeOf(village.gameMs, content.rules);
+    const w = weatherToday(village, content);
+    this.env = { night: t.night, rain: w.sky === 'rain', cloudy: w.sky === 'cloudy', fog: w.fogNight && t.night > 0.2 };
+  }
+
   private emitParticles(st: FrameState): void {
     const { dt } = st;
     const p = this.particles;
     const e = this.emit;
+    // Rain: drops start above the view and fall onto it.
+    if (this.env.rain) {
+      const n = Math.min(24, Math.round(dt * 150 * (this.viewW * this.viewH) / 1_000_000));
+      for (let i = 0; i < n; i++) {
+        p.spawn(PType.Rain, this.cam.x + (Math.random() - 0.5) * (this.viewW + 80), this.cam.y + (Math.random() - 0.5) * this.viewH, 260 + Math.random() * 80, -60, 0, -700, 1, 1);
+      }
+    }
+    // Night fog drifting in from the wilds.
+    if (this.env.fog && p.countOf(PType.Fog) < 7 && Math.random() < dt * 2) {
+      p.spawn(PType.Fog, this.cam.x + (Math.random() - 0.6) * this.viewW, this.cam.y + (Math.random() - 0.5) * this.viewH, 6, 0, 0, 0, 12 + Math.random() * 6, 6 + Math.random() * 3);
+    }
     e.smoke += dt;
     while (e.smoke > 0.35) {
       e.smoke -= 0.35;
@@ -530,7 +591,7 @@ export class Renderer {
       }
     }
     // Ambient fireflies around the camera.
-    if (p.countOf(PType.Mote) < 22 && Math.random() < dt * 8) {
+    if (p.countOf(PType.Mote) < 8 + this.env.night * 26 && Math.random() < dt * (3 + this.env.night * 10)) {
       p.spawn(
         PType.Mote,
         this.cam.x + (Math.random() - 0.5) * this.viewW,
@@ -592,6 +653,7 @@ export class Renderer {
       maxY: this.cam.y + cssH / 2 + 8,
     };
 
+    this.updateEnv(st);
     this.emitParticles(st);
     this.particles.update(st.dt, st.time);
 
@@ -615,6 +677,9 @@ export class Renderer {
       if (x >= devW || y >= devH || x + ch.canvas.width <= 0 || y + ch.canvas.height <= 0) continue;
       ctx.drawImage(ch.canvas, x, y);
     }
+
+    // 2a. The player's plot: boundary, tilled soil (dry or wet).
+    if (st.farm) this.drawPlot(ctx, X, Y, st.farm.village);
 
     // 2. Ground-level overlays: hover tile, move target, dust.
     if (st.hover) this.strokeTile(ctx, X, Y, st.hover, st.world.blocked[st.hover.y]?.[st.hover.x] ? 'rgba(255,120,120,0.7)' : 'rgba(255,255,255,0.6)');
@@ -646,6 +711,12 @@ export class Renderer {
     st.world.loot.forEach((l, i) => {
       if (!st.lootTaken.has(l.id)) list.push({ depth: l.x + l.y - 0.05, kind: 3, index: i });
     });
+    if (st.farm) {
+      const v = st.farm.village;
+      v.tiles.forEach((t, i) => {
+        if (t.crop) list.push({ depth: v.plot.x0 + (i % v.plot.w) + v.plot.y0 + Math.floor(i / v.plot.w) - 0.1, kind: 5, index: i });
+      });
+    }
     list.push({ depth: st.player.x + st.player.y + 0.02, kind: 4, index: 0 });
     list.sort((a, b) => a.depth - b.depth);
 
@@ -706,6 +777,25 @@ export class Renderer {
           this.blit(ctx, this.fx.gems[rarity], bx, by - Math.round((16 + pulse * 4) * S));
           break;
         }
+        case 5: {
+          const v = st.farm!.village;
+          const t = v.tiles[d.index];
+          const def = st.farm!.content.cropById.get(t.crop!.id);
+          if (!def) break;
+          const x = v.plot.x0 + (d.index % v.plot.w);
+          const y = v.plot.y0 + Math.floor(d.index / v.plot.w);
+          const s = tileToScreen(x, y);
+          const g = t.crop!.growth;
+          const stage = g >= 1 ? 3 : Math.min(2, Math.floor(g * 3));
+          const frames = this.cropFrames(def);
+          // Ripe crops bob gently and glint so they read as "ready" at a glance.
+          const bob = stage === 3 ? Math.round(Math.abs(Math.sin(st.time * 2.4 + x * 1.7 + y)) * -2 * S) : 0;
+          this.blit(ctx, frames[stage], X(s.x), Y(s.y) + bob);
+          if (stage === 3 && Math.sin(st.time * 1.3 + x * 2.1 + y * 1.3) > 0.97) {
+            this.particles.spawn(PType.Sparkle, s.x + (Math.random() - 0.5) * 12, s.y - 6, 18, 0, 0, 20, 0.7, 0.7, 0);
+          }
+          break;
+        }
         case 4: {
           const pl = st.player;
           const s = tileToScreen(pl.x, pl.y);
@@ -726,12 +816,25 @@ export class Renderer {
       }
     }
 
-    // 4. Light: additive glows for windows and the forge.
+    // 3b. Sky: darken for night and bad weather with one multiply fill, so
+    // the lights drawn next stay bright against it.
+    const env = this.env;
+    const sky = env.rain ? RAIN_TINT : env.cloudy ? CLOUD_TINT : 1;
+    if (env.night > 0.01 || sky < 1) {
+      const c = (i: number) => Math.round((255 + (NIGHT_TINT.at(i)! - 255) * env.night) * sky);
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = `rgb(${c(0)},${c(1)},${c(2)})`;
+      ctx.fillRect(0, 0, devW, devH);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    // 4. Light: additive glows for windows and the forge, brighter at night.
     ctx.globalCompositeOperation = 'lighter';
+    const lightBoost = 0.55 + env.night * 0.9;
     for (const l of this.lights) {
       if (l.wx < view.minX - 50 || l.wx > view.maxX + 50 || l.wy < view.minY - 50 || l.wy > view.maxY + 50) continue;
-      const flicker = l.kind === 'fire' ? 0.75 + 0.25 * Math.sin(st.time * 11) * Math.sin(st.time * 7.3) : 0.55 + 0.08 * Math.sin(st.time * 2 + l.seed);
-      ctx.globalAlpha = flicker;
+      const flicker = (l.kind === 'fire' ? 0.75 + 0.25 * Math.sin(st.time * 11) * Math.sin(st.time * 7.3) : 0.55 + 0.08 * Math.sin(st.time * 2 + l.seed)) * lightBoost;
+      ctx.globalAlpha = Math.min(1, flicker);
       this.blit(ctx, l.kind === 'fire' ? this.fx.fire : this.fx.warm, X(l.wx), Y(l.wy));
     }
     ctx.globalAlpha = 1;
@@ -745,6 +848,36 @@ export class Renderer {
     this.drawParticles(ctx, X, Y, view, false);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+  private drawPlot(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, v: VillageState): void {
+    const S = this.scale;
+    const { x0, y0, w, h } = v.plot;
+    // Boundary: a quiet dashed outline so the player can see their land.
+    const a = tileToScreen(x0 - 0.5, y0 - 0.5);
+    const b = tileToScreen(x0 + w - 0.5, y0 - 0.5);
+    const c = tileToScreen(x0 + w - 0.5, y0 + h - 0.5);
+    const d = tileToScreen(x0 - 0.5, y0 + h - 0.5);
+    ctx.save();
+    ctx.setLineDash([6 * S, 5 * S]);
+    ctx.strokeStyle = 'rgba(255,236,190,0.45)';
+    ctx.lineWidth = 1.5 * S;
+    ctx.beginPath();
+    ctx.moveTo(X(a.x), Y(a.y));
+    ctx.lineTo(X(b.x), Y(b.y));
+    ctx.lineTo(X(c.x), Y(c.y));
+    ctx.lineTo(X(d.x), Y(d.y));
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+    v.tiles.forEach((t, i) => {
+      if (t.soil !== 'tilled') return;
+      const tx = x0 + (i % w);
+      const ty = y0 + Math.floor(i / w);
+      const s = tileToScreen(tx, ty);
+      const variant = (tx * 7 + ty * 3) % 3;
+      this.blit(ctx, (t.watered ? this.soil.wet : this.soil.dry)[variant], X(s.x), Y(s.y));
+    });
   }
 
   private blit(ctx: CanvasRenderingContext2D, s: Sprite, x: number, y: number): void {
@@ -858,15 +991,30 @@ export class Renderer {
           sprite = this.fx.dust;
           additive = false;
           break;
+        case PType.Rain:
+          sprite = this.fx.rain;
+          additive = false;
+          break;
+        case PType.Fog:
+          sprite = this.fx.smoke;
+          additive = false;
+          break;
         default:
           sprite = this.fx.sparkle[p.tint[i]] ?? this.fx.sparkle[0];
       }
       ctx.globalCompositeOperation = additive ? 'lighter' : 'source-over';
       ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha(i)));
       const size = p.size[i];
+      const px = Math.round(wx * S) + X(0);
+      const py = Math.round(wy * S) + Y(0);
+      if (size === 1) {
+        // Unscaled sprites (rain) take the fast 1:1 path.
+        ctx.drawImage(sprite.canvas, px - (sprite.canvas.width >> 1), py - (sprite.canvas.height >> 1));
+        continue;
+      }
       const w = sprite.canvas.width * size;
       const h = sprite.canvas.height * size;
-      ctx.drawImage(sprite.canvas, Math.round(wx * S) + (X(0) - 0) - w / 2, Math.round(wy * S) + Y(0) - h / 2, w, h);
+      ctx.drawImage(sprite.canvas, px - w / 2, py - h / 2, w, h);
     }
   }
 }

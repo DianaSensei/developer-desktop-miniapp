@@ -1,0 +1,39 @@
+{
+  "_comment": "Core rules. One real second = one game minute while dayRealMinutes is 24. Edit freely; npm run sim checks the balance.",
+  "time": {
+    "dayRealMinutes": 24,
+    "daysPerSeason": 5,
+    "startHour": 6,
+    "offlineCapHours": 8,
+    "seasonNames": ["Xuân", "Hạ", "Thu", "Đông"]
+  },
+  "stamina": {
+    "max": 100,
+    "till": 2,
+    "plant": 1,
+    "water": 1,
+    "harvest": 1,
+    "regenPerGameHour": 5
+  },
+  "farming": {
+    "waterSpeedBonus": 0.25,
+    "qualityTwoStar": 0.25,
+    "qualityThreeStar": 0.06,
+    "wateredQualityBonus": 0.1,
+    "starPriceMultiplier": [1, 1.25, 1.6]
+  },
+  "weather": {
+    "_comment": "Chance of each weather per season [spring, summer, autumn, winter]. Rain waters every outdoor plot for that day. fogNight = fog rolls in from the wilds after dark.",
+    "rain": [0.25, 0.12, 0.35, 0.15],
+    "cloudy": [0.25, 0.18, 0.25, 0.4],
+    "fogNight": [0.2, 0.1, 0.35, 0.3]
+  },
+  "farmingSkill": {
+    "_comment": "XP needed for farming level n is base * n^2.",
+    "base": 30
+  },
+  "starter": {
+    "items": { "seed:turnip": 12, "seed:wheat": 6 },
+    "gold": 50
+  }
+}

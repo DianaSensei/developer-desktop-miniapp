@@ -1000,3 +1000,193 @@ export function swayFrames(s: Sprite, kMax: number, n: number): Sprite[] {
   }
   return frames;
 }
+
+// ── Farming ────────────────────────────────────────────────────────────────
+
+/** Tilled soil for one plot tile; `wet` is darker with a sheen. */
+export function soilSprite(scale: number, wet: boolean, variant: number): Sprite {
+  const r = rng(variant * 97 + (wet ? 5 : 1));
+  return makeSprite(scale, { left: 34, right: 34, top: 18, bottom: 18 }, (ctx) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, -TILE_H / 2 + 1.5);
+    ctx.lineTo(TILE_W / 2 - 3, 0);
+    ctx.lineTo(0, TILE_H / 2 - 1.5);
+    ctx.lineTo(-TILE_W / 2 + 3, 0);
+    ctx.closePath();
+    const base = wet ? '#4a3322' : '#7a5636';
+    ctx.fillStyle = base;
+    ctx.fill();
+    ctx.strokeStyle = shade(base, 0.7);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.clip();
+    // Furrows along the tile's x axis, each with a lit ridge.
+    for (let i = -3; i <= 3; i++) {
+      const a = iso(-0.5, i / 7);
+      const b = iso(0.5, i / 7);
+      ctx.strokeStyle = shade(base, 0.72);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y + 1);
+      ctx.lineTo(b.x, b.y + 1);
+      ctx.stroke();
+      ctx.strokeStyle = shade(base, wet ? 1.25 : 1.3);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y - 1);
+      ctx.lineTo(b.x, b.y - 1);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = shade(base, 0.8 + r() * 0.5);
+      ctx.fillRect((r() - 0.5) * 50, (r() - 0.5) * 20, 1.5, 1.5);
+    }
+    if (wet) {
+      ctx.fillStyle = 'rgba(170,200,255,0.18)';
+      ctx.beginPath();
+      ctx.ellipse(-6, -3, 12, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+}
+
+export const CROP_STAGES = 4;
+
+/**
+ * A crop at a growth stage: 0 seedling mound, 1 sprout, 2 growing, 3 ripe.
+ * Ripe art is specific per crop id; unknown crops get a generic bush.
+ */
+export function cropSprite(scale: number, crop: { id: string; color: string; leaf: string }, stage: number): Sprite {
+  return makeSprite(scale, { left: 28, right: 28, top: 52, bottom: 10 }, (ctx) => {
+    const leaf = crop.leaf;
+    const ol = 'rgba(25,30,15,0.75)';
+    const blade = (x: number, y: number, len: number, lean: number, w = 3.2, col = leaf) => {
+      ctx.fillStyle = col;
+      ctx.strokeStyle = ol;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2, y);
+      ctx.quadraticCurveTo(x + lean * 0.4 - w, y - len * 0.6, x + lean, y - len);
+      ctx.quadraticCurveTo(x + lean * 0.4 + w, y - len * 0.6, x + w / 2, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+    // Soil mound under every stage.
+    ctx.fillStyle = 'rgba(40,25,15,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 9, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (stage === 0) {
+      blade(-1, 0, 6, -2, 2.4);
+      blade(1, 0, 6, 2, 2.4);
+      return;
+    }
+    if (stage === 1) {
+      blade(-2, 0, 11, -5);
+      blade(2, 0, 12, 5);
+      blade(0, 0, 9, 0, 2.6, shade(leaf, 1.2));
+      return;
+    }
+    const big = stage === 3;
+    switch (crop.id) {
+      case 'wheat': {
+        for (let i = -3; i <= 3; i++) {
+          const h = (big ? 30 : 20) + ((i * 7) % 5);
+          ctx.strokeStyle = big ? shade(crop.color, 0.8) : leaf;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(i * 2.2, 0);
+          ctx.lineTo(i * 2.2 + i * 0.6, -h);
+          ctx.stroke();
+          if (big) {
+            ctx.fillStyle = crop.color;
+            ctx.beginPath();
+            ctx.ellipse(i * 2.2 + i * 0.6, -h - 4, 2, 5, i * 0.08, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        return;
+      }
+      case 'tomato': {
+        ctx.strokeStyle = '#7a5a36';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -34);
+        ctx.stroke();
+        for (const [x, y, s] of [[-8, -10, -1], [8, -16, 1], [-7, -24, -1], [7, -30, 1]] as const) blade(0, y + 4, 12, s * 9, 4);
+        if (big) {
+          for (const [x, y] of [[-6, -14], [6, -20], [-4, -28], [5, -9]] as const) {
+            ctx.fillStyle = crop.color;
+            ctx.strokeStyle = ol;
+            ctx.beginPath();
+            ctx.arc(x, y, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.fillRect(x - 1.5, y - 2, 1.2, 1.2);
+          }
+        }
+        return;
+      }
+      case 'pumpkin': {
+        for (const [x, s] of [[-9, -1], [9, 1], [0, 0]] as const) blade(x * 0.6, 0, big ? 10 : 14, s * 10, 6);
+        if (big) {
+          ctx.strokeStyle = ol;
+          for (const [dx, f] of [[-7, 0.85], [7, 0.85], [0, 1]] as const) {
+            ctx.fillStyle = shade(crop.color, f);
+            ctx.beginPath();
+            ctx.ellipse(dx, -7, 8, 7.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#5a3d1e';
+          ctx.fillRect(-1.2, -17, 2.4, 4);
+        } else {
+          ctx.fillStyle = shade(crop.color, 0.7);
+          ctx.beginPath();
+          ctx.arc(2, -3, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return;
+      }
+      default: {
+        // Root crops (turnip): leaves on top, the bulb shows when ripe.
+        if (big) {
+          ctx.fillStyle = crop.color;
+          ctx.strokeStyle = ol;
+          ctx.beginPath();
+          ctx.ellipse(0, -5, 6.5, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#b45a9c';
+          ctx.beginPath();
+          ctx.ellipse(0, -9, 5.5, 2.6, 0, Math.PI, 0);
+          ctx.fill();
+        }
+        const top = big ? -10 : -1;
+        blade(-3, top, big ? 16 : 14, -8, 4);
+        blade(3, top, big ? 17 : 15, 8, 4);
+        blade(0, top, big ? 19 : 16, 0, 4, shade(leaf, 1.15));
+      }
+    }
+  });
+}
+
+/** A falling raindrop streak (slanted by the wind). */
+export function rainSprite(scale: number): Sprite {
+  return makeSprite(scale, { left: 4, right: 4, top: 18, bottom: 1 }, (ctx) => {
+    const g = ctx.createLinearGradient(0, -18, 0, 0);
+    g.addColorStop(0, 'rgba(190,210,255,0)');
+    g.addColorStop(1, 'rgba(200,220,255,0.8)');
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(3, -18);
+    ctx.lineTo(0, 0);
+    ctx.stroke();
+  });
+}

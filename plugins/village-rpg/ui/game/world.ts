@@ -53,6 +53,9 @@ export interface World {
   blocked: boolean[][];
 }
 
+/** The player's starting plot (rented, free for the first season): 4×4 tiles west of the crossroads. */
+export const FARM_PLOT = { x0: 6, y0: 14, w: 4, h: 4 } as const;
+
 export function buildVillage(): World {
   const width = 26;
   const height = 26;

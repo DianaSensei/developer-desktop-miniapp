@@ -4,7 +4,7 @@
  * (already projected), `z` is height above the ground in pixels.
  */
 
-export const PType = { Spark: 0, Smoke: 1, Mote: 2, Dust: 3, Sparkle: 4 } as const;
+export const PType = { Spark: 0, Smoke: 1, Mote: 2, Dust: 3, Sparkle: 4, Rain: 5, Fog: 6 } as const;
 export type PType = (typeof PType)[keyof typeof PType];
 
 export class ParticlePool {
@@ -91,6 +91,15 @@ export class ParticlePool {
         case PType.Sparkle:
           this.vz[i] -= 40 * dt;
           break;
+        case PType.Rain:
+          if (this.z[i] <= 0) {
+            this.kill(i);
+            continue;
+          }
+          break;
+        case PType.Fog:
+          this.vx[i] = 6 + Math.sin(time * 0.2 + this.seed[i]) * 4;
+          break;
       }
       this.x[i] += this.vx[i] * dt;
       this.y[i] += this.vy[i] * dt;
@@ -132,6 +141,10 @@ export class ParticlePool {
         return Math.sin(t * Math.PI) * (0.55 + 0.45 * Math.sin(this.seed[i] * 7 + t * 20));
       case PType.Dust:
         return t * 0.5;
+      case PType.Rain:
+        return 0.55;
+      case PType.Fog:
+        return Math.sin(t * Math.PI) * 0.22;
       default:
         return Math.min(1, t * 2);
     }

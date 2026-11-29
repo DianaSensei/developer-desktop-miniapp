@@ -81,7 +81,9 @@ export function useSaveSync(repo: SaveRepository, initial: SaveData): SaveSync {
   useEffect(() => {
     if (save === lastStored.current || blocked.current) return;
     setStatus((s) => (s === 'saving' ? s : 'dirty'));
-    if (timer.current) clearTimeout(timer.current);
+    // Throttle, not debounce: the village clock changes the save every second,
+    // so restarting the timer on each change would postpone saving forever.
+    if (timer.current) return;
     timer.current = setTimeout(() => void push(), inFlight.current ? 500 : delay);
   }, [save, push, delay]);
 

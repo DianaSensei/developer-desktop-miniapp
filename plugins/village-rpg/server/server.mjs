@@ -24,7 +24,8 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypt
 import { readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const SAVE_SCHEMA = 1;
+// The client's current save schema; schema-1 saves are still accepted (no village yet).
+const SAVE_SCHEMA = 2;
 const MAX_BODY_BYTES = 300 * 1024; // save cap is 256 KiB + envelope
 const TOKEN_TTL_MS = 30 * 24 * 3600 * 1000;
 const USERNAME = /^[a-zA-Z0-9_.-]{3,32}$/;
@@ -45,7 +46,8 @@ const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
 function validSave(save) {
   if (typeof save !== 'object' || save === null || Array.isArray(save)) return 'save must be an object';
-  if (save.schema !== SAVE_SCHEMA) return `unsupported schema ${save.schema}`;
+  if (save.schema !== 1 && save.schema !== SAVE_SCHEMA) return `unsupported schema ${save.schema}`;
+  if (save.village != null && (typeof save.village !== 'object' || Array.isArray(save.village))) return 'bad village';
   const p = save.player;
   if (typeof p !== 'object' || p === null) return 'missing player';
   if (typeof p.name !== 'string' || !p.name) return 'bad player.name';

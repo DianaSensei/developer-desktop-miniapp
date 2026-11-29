@@ -43,6 +43,17 @@ describe('adaptive quality', () => {
     expect(q.level).toBe(0); // no more sharpness traded for nothing
   });
 
+  it('reacts within about a second when frames are badly late (a slow machine at 10 fps)', () => {
+    let q = initialQuality();
+    let t = 0;
+    while (q.level === 0 && t < 5000) {
+      q = stepQuality(q, 2, 100, LEVELS);
+      t += 100;
+    }
+    expect(q.level).toBe(1);
+    expect(t).toBeLessThanOrEqual(1000);
+  });
+
   it('climbs back up after a sustained quiet period', () => {
     let q = run(initialQuality(), 3, 14, 16.7);
     const low = q.level;

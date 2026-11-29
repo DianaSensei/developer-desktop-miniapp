@@ -1,0 +1,60 @@
+{
+  "_comment": "Crops. Times are REAL minutes. seasons: 0 spring, 1 summer, 2 autumn, 3 winter. regrowMinutes: after harvest the plant regrows instead of being removed. Edit freely; npm run sim checks the balance.",
+  "crops": [
+    {
+      "id": "turnip",
+      "name": "Củ cải",
+      "seasons": [
+        0
+      ],
+      "growMinutes": 10,
+      "sellPrice": 14,
+      "seedPrice": 6,
+      "xp": 4,
+      "color": "#f2efe4",
+      "leaf": "#6fae4f"
+    },
+    {
+      "id": "wheat",
+      "name": "Lúa mì",
+      "seasons": [
+        0,
+        1,
+        2
+      ],
+      "growMinutes": 18,
+      "sellPrice": 22,
+      "seedPrice": 9,
+      "xp": 6,
+      "color": "#e2bf5a",
+      "leaf": "#9fbf55"
+    },
+    {
+      "id": "tomato",
+      "name": "Cà chua",
+      "seasons": [
+        1
+      ],
+      "growMinutes": 30,
+      "regrowMinutes": 15,
+      "sellPrice": 30,
+      "seedPrice": 24,
+      "xp": 8,
+      "color": "#e0473a",
+      "leaf": "#4f8f3a"
+    },
+    {
+      "id": "pumpkin",
+      "name": "Bí ngô",
+      "seasons": [
+        2
+      ],
+      "growMinutes": 50,
+      "sellPrice": 100,
+      "seedPrice": 40,
+      "xp": 16,
+      "color": "#e8892c",
+      "leaf": "#5b8c3a"
+    }
+  ]
+}
