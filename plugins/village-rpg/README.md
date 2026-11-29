@@ -22,8 +22,11 @@ ui/
     useSaveSync.ts      debounced autosave, flush on hide, conflict handling
   game/
     world.ts            village map, A* pathfinding
-    renderer.ts         Canvas 2D isometric renderer (placeholder art, no assets)
-    GameCanvas.tsx      frame loop, click-to-move, WASD
+    sprites.ts          procedural art, drawn once into offscreen canvases
+    renderer.ts         cached isometric renderer, depth sorting, lighting
+    particles.ts        typed-array particle pool (smoke, sparks, fireflies…)
+    quality.ts          adaptive render resolution
+    GameCanvas.tsx      frame loop, click-to-move, WASD, F3 stats
     items.ts            item catalog
 server/
   server.mjs            reference server (node:http, no dependencies)
@@ -56,9 +59,44 @@ The server trusts whatever valid save the client sends. That is fine for
 syncing single-player progress, but anything competitive (leaderboards,
 trading, PvP) needs the game rules to run on the server.
 
+## Rendering and 60 fps
+
+Nothing is path-filled per frame. At start (and when the render scale
+changes) the renderer bakes:
+
+- the ground (textured tiles, grass fringes, soft prop shadows) into
+  ≤1024 px chunks. One big canvas would pass the GPU's max texture size
+  (often 4096 px) at 2x, and browsers then fall back to a slow copy path;
+- every prop, every character walk frame (both facings), glows, gems, beams;
+- 9 pre-sheared wind frames per tree and wheat tuft, so swaying is a plain
+  1:1 blit instead of a transformed draw.
+
+A frame is then: blit the visible ground chunks, cull + depth-sort ~100
+sprites, additive light glows, particles. Vignette and colour grade are a CSS
+layer, composited by the GPU for free.
+
+**Adaptive resolution** (`quality.ts`): if our per-frame work stays over
+10 ms, or frames arrive slower than 18 ms apart, the internal resolution
+drops a step (2x → 1.5x → 1x → 0.75x). A frame-drop downgrade is checked
+after 2 s: if it did not make frames faster, the bottleneck is elsewhere
+(compositor, another app) and it is undone. It climbs back after a quiet
+period. Changing scale re-bakes the caches (~150 ms, a one-off hitch).
+
+Press **F3** in game for fps, ms/frame, scale and particle count. To profile
+one scale, run in DevTools: `document.querySelector('canvas').dataset.forceScale = '1.5'`.
+
+Measured in headless Chromium (software rendering), 1600×1000 at 2x DPR,
+walking:
+
+| | before | after |
+|---|---|---|
+| normal CPU | 58 fps | 60 fps at 2x |
+| CPU throttled ×4 | 15 fps | 59–60 fps (settles at 0.75x) |
+
 ## Replacing the placeholder art
 
-`renderer.ts` draws everything procedurally. To use sprites, load images once
-and replace a `draw*` function body with `ctx.drawImage(...)`. Depth sorting
-and the camera stay the same. A plugin bundle is a single JS file, so either
-inline small sprite sheets as data URLs or fetch them from an allowed host.
+All art is drawn in `sprites.ts`. To use real pixel art, load the images
+once and return them as `Sprite`s (canvas + anchor) from the same functions.
+The renderer only blits sprites, so nothing else changes. A plugin bundle is
+a single JS file: either inline small sprite sheets as data URLs or fetch
+them from an allowed host.

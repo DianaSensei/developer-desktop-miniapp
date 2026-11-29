@@ -50,6 +50,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   const [toast, setToast] = useState<string | null>(null);
   const [hovered, setHovered] = useState<{ item: Item; x: number; y: number } | null>(null);
   const [showBag, setShowBag] = useState(false);
+  const [showStats, setShowStats] = useState(false);
 
   // Callbacks from a world instance that has since been replaced are ignored.
   const genRef = useRef(sync.generation);
@@ -135,6 +136,8 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       setDialog(null);
     } else if (/^[0-9]$/.test(k)) {
       activateSlot(k === '0' ? 9 : Number(k) - 1);
+    } else if (k === 'f3') {
+      setShowStats((v) => !v);
     } else if (k === 'i' || k === 'b') {
       setShowBag((v) => !v);
     } else if (k === 'escape') {
@@ -170,9 +173,22 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         initialPos={save.player.pos}
         lootTaken={lootTaken}
         keysRef={keysRef}
+        showStats={showStats}
         onMoved={onMoved}
         onLoot={onLoot}
         onTalk={onTalk}
+      />
+
+      {/* Vignette + warm grade. A CSS layer is composited by the GPU, so it
+          costs the canvas nothing per frame. */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          background:
+            'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(8,6,20,0.55) 100%), linear-gradient(180deg, rgba(255,190,120,0.06), rgba(40,30,90,0.10))',
+        }}
       />
 
       {/* Portrait + level, top-left */}
@@ -279,7 +295,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       )}
 
       <div style={{ position: 'absolute', left: 12, bottom: 12, fontSize: 11, color: 'rgba(255,255,255,0.55)', fontFamily: 'ui-monospace, monospace' }}>
-        Click / WASD to move · 1–0 hotbar · I bag
+        Click / WASD to move · 1–0 hotbar · I bag · F3 FPS
       </div>
     </div>
   );

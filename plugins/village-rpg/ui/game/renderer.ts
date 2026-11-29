@@ -1,344 +1,721 @@
 import type { Vec2 } from '../data/model';
-import { TILE_H, TILE_W, tileToScreen } from './iso';
+import { TILE_H, TILE_W, screenToTile, tileToScreen } from './iso';
 import { ITEM_DEFS, RARITY_COLOR } from './items';
-import type { Ground, Npc, Prop, World } from './world';
+import { ParticlePool, PType } from './particles';
+import {
+  beamSprite,
+  characterSprite,
+  drawGrassFringe,
+  drawGroundTile,
+  gemSprite,
+  glowSprite,
+  hash2,
+  makeCanvas,
+  mirror,
+  propArt,
+  swayFrames,
+  talkSprite,
+  shadowSprite,
+  WALK_FRAMES,
+  wheatSprite,
+  type Palette,
+  type Sprite,
+} from './sprites';
+import type { Ground, World } from './world';
 
 /**
- * Canvas 2D renderer with procedurally drawn placeholder art, so the plugin
- * ships with zero image assets. Swap any `draw*` function for a sprite blit
- * (`ctx.drawImage`) once real pixel art exists; the depth sorting and camera
- * stay the same.
+ * Isometric renderer built around caching:
+ *
+ *  - the whole ground (textured tiles, grass fringes, baked prop shadows) is
+ *    drawn ONCE into an offscreen canvas and blitted with a single drawImage;
+ *  - every prop, character animation frame, glow and gem is a pre-drawn
+ *    sprite, so a frame is ~100 `drawImage` calls and no path filling;
+ *  - only what intersects the view is drawn;
+ *  - caches are rebuilt only when the render scale changes.
+ *
+ * Coordinates: "world px" = tileToScreen() output (CSS pixels, camera-free).
+ * Device px = world px × scale, snapped to integers so blits stay 1:1.
  */
 
 export interface PlayerView {
   x: number;
   y: number;
   moving: boolean;
-  /** Seconds spent walking, drives the bob animation. */
+  /** Seconds spent walking, drives the walk cycle. */
   walkT: number;
   facing: 1 | -1;
 }
 
-export interface RenderState {
+export interface FrameState {
   world: World;
   player: PlayerView;
   lootTaken: ReadonlySet<string>;
   hover: Vec2 | null;
   target: Vec2 | null;
   time: number;
+  dt: number;
 }
 
-const GROUND: Record<Ground, [string, string]> = {
-  grass: ['#4f7a3a', '#5a8742'],
-  stone: ['#8d8c86', '#9d9b94'],
-  dirt: ['#7a5f43', '#86694b'],
-  field: ['#a88a3c', '#b8983f'],
+const PLAYER: Palette = {
+  skin: '#f1c9a5',
+  hair: '#e8742a',
+  tunic: '#c9a227',
+  pants: '#4a3b2a',
+  boots: '#3a2416',
+  cape: '#2f6b3a',
+  sword: true,
 };
 
-/** Deterministic per-tile noise so ground color variation does not flicker. */
-function hash(x: number, y: number): number {
-  let h = (x * 374761393 + y * 668265263) | 0;
-  h = (h ^ (h >>> 13)) * 1274126177;
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+const NPC_PALETTES: Record<string, Palette> = {
+  smith: { skin: '#e2b08a', hair: '#c4532b', tunic: '#8b5a3c', pants: '#3b2c22', boots: '#2a1a10', beard: true, apron: true },
+  healer: { skin: '#f4d3b5', hair: '#e9c46a', tunic: '#ece6d6', pants: '#d8d0bc', boots: '#8a6a3a', hat: 'hood', hatColor: '#3d6fb5', staff: true },
+  farmer: { skin: '#d9a77c', hair: '#6b4a2a', tunic: '#a68b5b', pants: '#5a4630', boots: '#3a2a1c', hat: 'straw' },
+};
+
+interface CharacterFrames {
+  idle: [Sprite, Sprite]; // [right, left]
+  walk: [Sprite, Sprite][];
 }
 
-function shade(hex: string, f: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * f)));
-  return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`;
+interface Drawable {
+  depth: number;
+  kind: 0 | 1 | 2 | 3 | 4; // prop, wheat, npc, loot, player
+  index: number;
 }
 
-function diamond(ctx: CanvasRenderingContext2D, cx: number, cy: number, w = TILE_W, h = TILE_H) {
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - h / 2);
-  ctx.lineTo(cx + w / 2, cy);
-  ctx.lineTo(cx, cy + h / 2);
-  ctx.lineTo(cx - w / 2, cy);
-  ctx.closePath();
+const SWAY_FRAMES = 9;
+
+/** Frame index for a sway value in [-1, 1]. */
+const swayIndex = (v: number) => Math.max(0, Math.min(SWAY_FRAMES - 1, Math.round(((v + 1) / 2) * (SWAY_FRAMES - 1))));
+
+interface StaticProp {
+  sprite: Sprite;
+  /** Pre-sheared wind frames (trees). */
+  frames?: Sprite[];
+  wx: number;
+  wy: number;
+  depth: number;
+  sway: boolean;
+  /** Bounding box in world px for culling. */
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
 }
 
-/** An axis-aligned box on the grid, `z` pixels tall. Returns the top face's corners. */
-function box(
-  ctx: CanvasRenderingContext2D,
-  o: Vec2,
-  x: number,
-  y: number,
-  w: number,
-  d: number,
-  z: number,
-  color: string,
-): Vec2[] {
-  const p = (tx: number, ty: number, tz = 0) => {
-    const s = tileToScreen(tx, ty);
-    return { x: s.x + o.x, y: s.y + o.y - tz };
+interface Light {
+  wx: number;
+  wy: number;
+  kind: 'window' | 'fire';
+  seed: number;
+}
+
+/** Max side of one baked ground chunk, device px. Well under any GPU's texture limit. */
+const GROUND_CHUNK = 1024;
+
+export class Renderer {
+  scale = 1;
+  readonly particles = new ParticlePool(700);
+  /** Camera centre in world px (smoothed toward the player). */
+  cam = { x: 0, y: 0 };
+  private camReady = false;
+
+  private groundChunks: { canvas: HTMLCanvasElement; dx: number; dy: number }[] = [];
+  private groundOrigin = { x: 0, y: 0 }; // world px of the ground layer's top-left
+  private props: StaticProp[] = [];
+  private wheat: { wx: number; wy: number; depth: number; v: number }[] = [];
+  private wheatSprites: Sprite[][] = [];
+  private chimneys: Vec2[] = [];
+  private forges: Vec2[] = [];
+  private lights: Light[] = [];
+  private player!: CharacterFrames;
+  private npcFrames = new Map<string, CharacterFrames>();
+  private fx!: {
+    shadow: Sprite;
+    shadowSmall: Sprite;
+    warm: Sprite;
+    fire: Sprite;
+    spark: Sprite;
+    smoke: Sprite;
+    mote: Sprite;
+    dust: Sprite;
+    sparkle: Sprite[];
+    beams: Record<string, Sprite>;
+    gems: Record<string, Sprite>;
+    ring: Sprite;
+    talk: Sprite;
   };
-  // Corners: tile (x, y) is centred on its screen point, so offset by half a tile.
-  const a = p(x - 0.5, y - 0.5);
-  const b = p(x + w - 0.5, y - 0.5);
-  const c = p(x + w - 0.5, y + d - 0.5);
-  const e = p(x - 0.5, y + d - 0.5);
-  const up = (v: Vec2) => ({ x: v.x, y: v.y - z });
-  const poly = (pts: Vec2[], fill: string) => {
-    ctx.beginPath();
-    pts.forEach((pt, i) => (i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)));
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-  };
-  poly([e, c, up(c), up(e)], shade(color, 0.72)); // left-facing side
-  poly([b, c, up(c), up(b)], shade(color, 0.88)); // right-facing side
-  const top = [up(a), up(b), up(c), up(e)];
-  poly(top, color);
-  return top;
-}
+  private drawables: Drawable[] = [];
+  private emit = { smoke: 0, spark: 0, dust: 0, sparkle: 0 };
+  private viewW = 0;
+  private viewH = 0;
 
-function drawGround(ctx: CanvasRenderingContext2D, world: World, o: Vec2, hover: Vec2 | null) {
-  for (let y = 0; y < world.height; y++) {
-    for (let x = 0; x < world.width; x++) {
-      const g = world.ground[y][x];
+  constructor(private readonly world: World) {}
+
+  /** (Re)builds every cache at `scale` device px per CSS px. */
+  build(scale: number): void {
+    this.scale = scale;
+    this.buildGround();
+    this.buildProps();
+    this.buildCharacters();
+    this.buildFx();
+  }
+
+  // ── Cache building ──────────────────────────────────────────────────────
+
+  private buildGround(): void {
+    const { world, scale } = this;
+    const pad = 4 * TILE_W;
+    const minX = -world.height * (TILE_W / 2) - pad;
+    const maxX = world.width * (TILE_W / 2) + pad;
+    const minY = -TILE_H - pad / 2;
+    const maxY = (world.width + world.height) * (TILE_H / 2) + pad / 2;
+    this.groundOrigin = { x: minX, y: minY };
+
+    // Pre-render tile variants once, then stamp them into every chunk.
+    const tiles = new Map<string, HTMLCanvasElement>();
+    const tileCanvas = (g: Ground, v: number) => {
+      const key = `${g}${v}`;
+      let t = tiles.get(key);
+      if (!t) {
+        t = makeCanvas((TILE_W + 4) * scale, (TILE_H + 4) * scale);
+        const tc = t.getContext('2d')!;
+        tc.scale(scale, scale);
+        tc.translate(TILE_W / 2 + 2, TILE_H / 2 + 2);
+        drawGroundTile(tc, g, v);
+        tiles.set(key, t);
+      }
+      return t;
+    };
+    // The layer is split into chunks no larger than GROUND_CHUNK device px.
+    // One big canvas would exceed the GPU's max texture size (often 4096) at
+    // 2x, and the browser then falls back to a slow per-frame copy: measured
+    // 8.9 ms/frame vs 0.5 ms. Each chunk only paints the tiles that touch it.
+    const totalW = Math.ceil((maxX - minX) * scale);
+    const totalH = Math.ceil((maxY - minY) * scale);
+    this.groundChunks = [];
+    for (let cy = 0; cy < totalH; cy += GROUND_CHUNK) {
+      for (let cx = 0; cx < totalW; cx += GROUND_CHUNK) {
+        const c = makeCanvas(Math.min(GROUND_CHUNK, totalW - cx), Math.min(GROUND_CHUNK, totalH - cy));
+        const ctx = c.getContext('2d')!;
+        const r = { x0: minX + cx / scale, y0: minY + cy / scale, x1: minX + (cx + c.width) / scale, y1: minY + (cy + c.height) / scale };
+        ctx.scale(scale, scale);
+        ctx.translate(-r.x0, -r.y0);
+        this.paintGround(ctx, r, tileCanvas);
+        this.groundChunks.push({ canvas: c, dx: cx, dy: cy });
+      }
+    }
+  }
+
+  private paintGround(ctx: CanvasRenderingContext2D, r: { x0: number; y0: number; x1: number; y1: number }, tileCanvas: (g: Ground, v: number) => HTMLCanvasElement): void {
+    const { world } = this;
+    const VARIANTS = 4;
+    // Surroundings: darker meadow fading out, so the map edge is not a void.
+    ctx.fillStyle = '#26381f';
+    ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+
+    const visible = (x: number, y: number) => {
       const s = tileToScreen(x, y);
-      const [c1, c2] = GROUND[g];
-      diamond(ctx, s.x + o.x, s.y + o.y);
-      ctx.fillStyle = hash(x, y) > 0.5 ? c1 : c2;
-      ctx.fill();
-      if (g === 'stone') {
-        ctx.strokeStyle = 'rgba(0,0,0,0.12)';
-        ctx.stroke();
-      } else if (g === 'field' && hash(y, x) > 0.35) {
-        // Wheat tufts.
-        ctx.fillStyle = '#d9b44a';
-        for (let i = 0; i < 3; i++) {
-          const jx = (hash(x + i, y) - 0.5) * 30;
-          const jy = (hash(x, y + i) - 0.5) * 12;
-          ctx.fillRect(s.x + o.x + jx, s.y + o.y + jy - 10, 2, 10);
+      return s.x + TILE_W > r.x0 && s.x - TILE_W < r.x1 && s.y + TILE_H > r.y0 && s.y - TILE_H < r.y1;
+    };
+    const stamp = (g: Ground, x: number, y: number, v: number) => {
+      if (!visible(x, y)) return;
+      const s = tileToScreen(x, y);
+      ctx.drawImage(tileCanvas(g, v), s.x - TILE_W / 2 - 2, s.y - TILE_H / 2 - 2, TILE_W + 4, TILE_H + 4);
+    };
+    // A ring of grass around the playable area.
+    for (let y = -4; y < world.height + 4; y++) {
+      for (let x = -4; x < world.width + 4; x++) {
+        const inside = x >= 0 && y >= 0 && x < world.width && y < world.height;
+        stamp(inside ? world.ground[y][x] : 'grass', x, y, Math.floor(hash2(x, y) * VARIANTS));
+      }
+    }
+    // Darken the outside ring so the play area reads as the lit centre.
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = '#0d150b';
+    for (let y = -4; y < world.height + 4; y++) {
+      for (let x = -4; x < world.width + 4; x++) {
+        if ((x >= 0 && y >= 0 && x < world.width && y < world.height) || !visible(x, y)) continue;
+        const s = tileToScreen(x, y);
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y - TILE_H / 2 - 0.5);
+        ctx.lineTo(s.x + TILE_W / 2 + 0.5, s.y);
+        ctx.lineTo(s.x, s.y + TILE_H / 2 + 0.5);
+        ctx.lineTo(s.x - TILE_W / 2 - 0.5, s.y);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // Grass spilling over the edges of paths.
+    for (let y = 0; y < world.height; y++) {
+      for (let x = 0; x < world.width; x++) {
+        const g = world.ground[y][x];
+        if (g === 'grass' || !visible(x, y)) continue;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const nx = x + dx;
+          const ny = y + dy;
+          const ng = nx >= 0 && ny >= 0 && nx < world.width && ny < world.height ? world.ground[ny][nx] : 'grass';
+          if (ng !== 'grass') continue;
+          const s = tileToScreen(x, y);
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          drawGrassFringe(ctx, dx, dy, x * 131 + y * 17 + dx * 3 + dy * 5);
+          ctx.restore();
         }
-      } else if (g === 'grass' && hash(x * 3, y) > 0.8) {
-        ctx.fillStyle = '#6c9a4e';
-        ctx.fillRect(s.x + o.x - 6, s.y + o.y - 3, 2, 4);
-        ctx.fillRect(s.x + o.x + 4, s.y + o.y, 2, 3);
+      }
+    }
+
+    // Baked soft shadows. Light comes from the upper left, so shadows fall
+    // toward +x (screen lower right). Several low-alpha passes = soft edge.
+    const shadowQuad = (x0: number, y0: number, x1: number, y1: number, grow: number) => {
+      const a = tileToScreen(x0 - grow, y0 - grow);
+      const b = tileToScreen(x1 + grow, y0 - grow);
+      const cc = tileToScreen(x1 + grow, y1 + grow);
+      const d = tileToScreen(x0 - grow, y1 + grow);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(cc.x, cc.y);
+      ctx.lineTo(d.x, d.y);
+      ctx.closePath();
+      ctx.fill();
+    };
+    ctx.fillStyle = 'rgba(8,12,6,0.09)';
+    for (const p of world.props) {
+      const x0 = p.x - 0.5;
+      const y0 = p.y - 0.5;
+      const x1 = p.x + p.w - 0.5;
+      const y1 = p.y + p.h - 0.5;
+      for (let i = 0; i < 4; i++) {
+        const g = 0.05 + i * 0.07;
+        if (p.kind === 'house') shadowQuad(x0, y0, x1 + 1.4, y1, g);
+        else if (p.kind === 'forge' || p.kind === 'well') shadowQuad(x0 + 0.1, y0 + 0.1, x1 + 0.6, y1 - 0.1, g);
+        else if (p.kind === 'tree') {
+          const s = tileToScreen(p.x + 0.7, p.y + 0.1);
+          ctx.beginPath();
+          ctx.ellipse(s.x, s.y, 30 + i * 4, 13 + i * 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind !== 'fence') shadowQuad(x0 + 0.2, y0 + 0.2, x1 + 0.2, y1 - 0.2, g * 0.6);
       }
     }
   }
-  if (hover && hover.x >= 0 && hover.y >= 0 && hover.x < world.width && hover.y < world.height) {
-    const s = tileToScreen(hover.x, hover.y);
-    diamond(ctx, s.x + o.x, s.y + o.y);
-    ctx.strokeStyle = world.blocked[hover.y][hover.x] ? 'rgba(255,120,120,0.6)' : 'rgba(255,255,255,0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.lineWidth = 1;
-  }
-}
 
-function drawProp(ctx: CanvasRenderingContext2D, p: Prop, o: Vec2) {
-  const base = tileToScreen(p.x + (p.w - 1) / 2, p.y + (p.h - 1) / 2);
-  const cx = base.x + o.x;
-  const cy = base.y + o.y;
-  switch (p.kind) {
-    case 'house': {
-      const wallH = 46;
-      box(ctx, o, p.x, p.y, p.w, p.h, wallH, '#8a7a66');
-      // Door and window on the front (right-facing) wall.
-      const door = tileToScreen(p.x + p.w - 0.5, p.y + p.h / 2);
-      ctx.fillStyle = '#3b2a1c';
-      ctx.fillRect(door.x + o.x - 12, door.y + o.y - 30, 12, 26);
-      const win = tileToScreen(p.x + p.w / 2, p.y + p.h - 0.5);
-      ctx.fillStyle = '#f2c46b';
-      ctx.fillRect(win.x + o.x - 6, win.y + o.y - 34, 10, 10);
-      // Hip roof: eaves at wall top, ridge point above the centre.
-      const eave = (tx: number, ty: number) => {
-        const s = tileToScreen(tx, ty);
-        return { x: s.x + o.x, y: s.y + o.y - wallH };
-      };
-      const a = eave(p.x - 0.7, p.y - 0.7);
-      const b = eave(p.x + p.w - 0.3, p.y - 0.7);
-      const c = eave(p.x + p.w - 0.3, p.y + p.h - 0.3);
-      const d = eave(p.x - 0.7, p.y + p.h - 0.3);
-      const apex = { x: cx, y: cy - wallH - 30 - Math.max(p.w, p.h) * 8 };
-      const tint = p.tint ?? '#3e5c8a';
-      const tri = (u: Vec2, v: Vec2, fill: string) => {
-        ctx.beginPath();
-        ctx.moveTo(u.x, u.y);
-        ctx.lineTo(v.x, v.y);
-        ctx.lineTo(apex.x, apex.y);
-        ctx.closePath();
-        ctx.fillStyle = fill;
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,0.25)';
-        ctx.stroke();
-      };
-      tri(a, b, shade(tint, 1.15));
-      tri(d, a, shade(tint, 0.95));
-      tri(b, c, shade(tint, 0.85));
-      tri(c, d, shade(tint, 0.7));
-      return;
-    }
-    case 'fence': {
-      ctx.fillStyle = '#5e3f26';
-      ctx.fillRect(cx - 3, cy - 24, 6, 24);
-      ctx.fillStyle = '#7a5434';
-      ctx.fillRect(cx - 16, cy - 18, 32, 4);
-      ctx.fillRect(cx - 16, cy - 9, 32, 4);
-      return;
-    }
-    case 'tree': {
-      ctx.fillStyle = 'rgba(0,0,0,0.25)';
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 22, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#5b3b22';
-      ctx.fillRect(cx - 4, cy - 30, 8, 30);
-      for (const [dx, dy, r, col] of [
-        [0, -52, 24, '#2f5a2a'],
-        [-10, -44, 16, '#3b6e33'],
-        [10, -60, 14, '#47803c'],
-      ] as const) {
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.arc(cx + dx, cy + dy, r, 0, Math.PI * 2);
-        ctx.fill();
+  private buildProps(): void {
+    const { world, scale } = this;
+    const fenceAt = new Set(world.props.filter((p) => p.kind === 'fence').map((p) => `${p.x},${p.y}`));
+    const cache = new Map<string, ReturnType<typeof propArt>>();
+    this.props = [];
+    this.chimneys = [];
+    this.forges = [];
+    this.lights = [];
+    for (const p of world.props) {
+      let dirs: { x: boolean; y: boolean } | undefined;
+      let key: string;
+      if (p.kind === 'fence') {
+        dirs = {
+          x: fenceAt.has(`${p.x - 1},${p.y}`) || fenceAt.has(`${p.x + 1},${p.y}`),
+          y: fenceAt.has(`${p.x},${p.y - 1}`) || fenceAt.has(`${p.x},${p.y + 1}`),
+        };
+        key = `fence${dirs.x}${dirs.y}`;
+      } else if (p.kind === 'house' || p.kind === 'tree') {
+        key = `${p.kind}${p.x},${p.y}`; // unique art per instance
+      } else {
+        key = p.kind;
       }
-      return;
+      let art = cache.get(key);
+      if (!art) {
+        art = propArt(scale, p, dirs);
+        cache.set(key, art);
+      }
+      const base = tileToScreen(p.x + (p.w - 1) / 2, p.y + (p.h - 1) / 2);
+      const s = art.sprite;
+      const frames = p.kind === 'tree' ? swayFrames(s, 0.03, SWAY_FRAMES) : undefined;
+      this.props.push({
+        sprite: s,
+        frames,
+        wx: base.x,
+        wy: base.y,
+        depth: p.x + p.w - 1 + p.y + p.h - 1,
+        sway: p.kind === 'tree',
+        minX: base.x - s.ax / scale - 8,
+        minY: base.y - s.ay / scale,
+        maxX: base.x + (s.canvas.width - s.ax) / scale + 8,
+        maxY: base.y + (s.canvas.height - s.ay) / scale,
+      });
+      if (art.chimney) this.chimneys.push({ x: base.x + art.chimney.x, y: base.y + art.chimney.y });
+      if (art.fire) this.forges.push({ x: base.x + art.fire.x, y: base.y + art.fire.y });
+      for (const l of art.lights ?? []) this.lights.push({ wx: base.x + l.x, wy: base.y + l.y, kind: 'window', seed: l.x * 0.13 + l.y });
+      if (art.fire) this.lights.push({ wx: base.x + art.fire.x, wy: base.y + art.fire.y, kind: 'fire', seed: 0 });
     }
-    case 'barrel':
-      box(ctx, o, p.x + 0.2, p.y + 0.2, 0.6, 0.6, 22, '#7b5532');
-      return;
-    case 'crate':
-      box(ctx, o, p.x + 0.15, p.y + 0.15, 0.7, 0.7, 20, '#a07a4a');
-      return;
-    case 'anvil':
-      box(ctx, o, p.x + 0.3, p.y + 0.3, 0.4, 0.4, 10, '#4a4a4f');
-      box(ctx, o, p.x + 0.1, p.y + 0.25, 0.8, 0.5, 18, '#5b5b62');
-      return;
-    case 'well': {
-      box(ctx, o, p.x, p.y, 1, 1, 16, '#77736b');
-      diamond(ctx, cx, cy - 16, TILE_W * 0.6, TILE_H * 0.6);
-      ctx.fillStyle = '#2a4c6b';
-      ctx.fill();
-      return;
-    }
-    case 'forge': {
-      box(ctx, o, p.x, p.y, 1, 1, 34, '#6b6460');
-      const glow = 0.6 + 0.4 * Math.sin(performance.now() / 180);
-      ctx.fillStyle = `rgba(255,${120 + glow * 60},40,${0.7 + glow * 0.3})`;
-      ctx.beginPath();
-      ctx.arc(cx + 10, cy - 14, 7, 0, Math.PI * 2);
-      ctx.fill();
-      return;
+
+    this.wheatSprites = [0, 1, 2].map((v) => swayFrames(wheatSprite(scale, v), 0.12, SWAY_FRAMES));
+    this.wheat = [];
+    for (let y = 0; y < world.height; y++) {
+      for (let x = 0; x < world.width; x++) {
+        if (world.ground[y][x] !== 'field' || world.blocked[y][x]) continue;
+        const s = tileToScreen(x, y);
+        this.wheat.push({ wx: s.x, wy: s.y, depth: x + y - 0.2, v: Math.floor(hash2(x, y) * 3) });
+      }
     }
   }
-}
 
-function drawCharacter(
-  ctx: CanvasRenderingContext2D,
-  sx: number,
-  sy: number,
-  body: string,
-  hair: string,
-  bob: number,
-  facing: 1 | -1,
-) {
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.beginPath();
-  ctx.ellipse(sx, sy, 12, 6, 0, 0, Math.PI * 2);
-  ctx.fill();
-  const y = sy - bob;
-  ctx.fillStyle = '#3a2c22'; // legs
-  ctx.fillRect(sx - 6, y - 12, 5, 12);
-  ctx.fillRect(sx + 1, y - 12, 5, 12);
-  ctx.fillStyle = body; // torso
-  ctx.fillRect(sx - 9, y - 30, 18, 19);
-  ctx.fillStyle = '#f1c9a5'; // head
-  ctx.beginPath();
-  ctx.arc(sx, y - 38, 9, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = hair;
-  ctx.beginPath();
-  ctx.arc(sx, y - 41, 9.5, Math.PI, 0);
-  ctx.fill();
-  ctx.fillStyle = '#222';
-  ctx.fillRect(sx + facing * 3 - 1, y - 39, 2, 2);
-}
+  private buildCharacters(): void {
+    const frames = (pal: Palette): CharacterFrames => {
+      const idle = characterSprite(this.scale, pal, 0, false);
+      const walk: [Sprite, Sprite][] = [];
+      for (let f = 0; f < WALK_FRAMES; f++) {
+        const s = characterSprite(this.scale, pal, f, true);
+        walk.push([s, mirror(s)]);
+      }
+      return { idle: [idle, mirror(idle)], walk };
+    };
+    this.player = frames(PLAYER);
+    this.npcFrames.clear();
+    for (const n of this.world.npcs) {
+      this.npcFrames.set(n.id, frames(NPC_PALETTES[n.id] ?? { skin: '#f1c9a5', hair: n.hair, tunic: n.body, pants: '#3b2c22', boots: '#2a1a10' }));
+    }
+  }
 
-function drawNpc(ctx: CanvasRenderingContext2D, n: Npc, o: Vec2, time: number) {
-  const s = tileToScreen(n.x, n.y);
-  const bob = Math.sin(time * 2 + n.x) * 1.2 + 1;
-  drawCharacter(ctx, s.x + o.x, s.y + o.y, n.body, n.hair, bob, -1);
-  // "Talk" marker.
-  ctx.fillStyle = '#ffd166';
-  ctx.font = 'bold 14px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('!', s.x + o.x, s.y + o.y - 58 - Math.sin(time * 3) * 2);
-}
+  private buildFx(): void {
+    const s = this.scale;
+    const beams: Record<string, Sprite> = {};
+    const gems: Record<string, Sprite> = {};
+    for (const [rarity, color] of Object.entries(RARITY_COLOR)) {
+      beams[rarity] = beamSprite(s, color, rarity === 'mythic' ? 150 : rarity === 'epic' ? 110 : rarity === 'rare' ? 80 : 50);
+      gems[rarity] = gemSprite(s, color);
+    }
+    const ringCanvas = makeCanvas(40 * s, 22 * s);
+    const rc = ringCanvas.getContext('2d')!;
+    rc.scale(s, s);
+    rc.strokeStyle = '#8df58d';
+    rc.lineWidth = 2;
+    rc.beginPath();
+    rc.ellipse(20, 11, 17, 8.5, 0, 0, Math.PI * 2);
+    rc.stroke();
+    rc.strokeStyle = 'rgba(141,245,141,0.35)';
+    rc.lineWidth = 4;
+    rc.stroke();
+    this.fx = {
+      shadow: shadowSprite(s, 15, 7),
+      shadowSmall: shadowSprite(s, 10, 5),
+      warm: glowSprite(s, 22, '#ffb347'),
+      fire: glowSprite(s, 46, '#ff7a1f'),
+      spark: glowSprite(s, 4, '#ffd27a', 0.3),
+      smoke: glowSprite(s, 10, '#9a948c', 0.2),
+      mote: glowSprite(s, 6, '#e8ff9a', 0.15),
+      dust: glowSprite(s, 6, '#b8a47e', 0.2),
+      sparkle: Object.values(RARITY_COLOR).map((c) => glowSprite(s, 5, c, 0.3)),
+      beams,
+      gems,
+      ring: { canvas: ringCanvas, ax: Math.round(20 * s), ay: Math.round(11 * s) },
+      talk: talkSprite(s),
+    };
+  }
 
-function drawLoot(ctx: CanvasRenderingContext2D, defId: string, x: number, y: number, o: Vec2, time: number) {
-  const def = ITEM_DEFS[defId];
-  const s = tileToScreen(x, y);
-  const cx = s.x + o.x;
-  const cy = s.y + o.y;
-  const color = RARITY_COLOR[def?.rarity ?? 'common'];
-  const pulse = 0.5 + 0.5 * Math.sin(time * 3 + x);
-  ctx.strokeStyle = color;
-  ctx.globalAlpha = 0.35 + pulse * 0.4;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, 14 + pulse * 3, 7 + pulse * 1.5, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - 22 - pulse * 3);
-  ctx.lineTo(cx + 6, cy - 12 - pulse * 3);
-  ctx.lineTo(cx, cy - 2 - pulse * 3);
-  ctx.lineTo(cx - 6, cy - 12 - pulse * 3);
-  ctx.closePath();
-  ctx.fill();
-}
+  // ── Per frame ───────────────────────────────────────────────────────────
 
-/** Draws one frame. `camera` is the tile the view is centred on. */
-export function render(ctx: CanvasRenderingContext2D, state: RenderState, width: number, height: number) {
-  const cam = tileToScreen(state.player.x, state.player.y);
-  const o = { x: Math.round(width / 2 - cam.x), y: Math.round(height / 2 - cam.y + 20) };
+  /** CSS-pixel point on the canvas → fractional tile, using the current camera. */
+  screenToTile(cx: number, cy: number): Vec2 {
+    return screenToTile(cx - this.viewW / 2 + this.cam.x, cy - this.viewH / 2 + this.cam.y);
+  }
 
-  ctx.fillStyle = '#1d2a1b';
-  ctx.fillRect(0, 0, width, height);
-  drawGround(ctx, state.world, o, state.hover);
+  /** Burst of sparkles where loot was picked up. */
+  burst(tile: Vec2, rarityIndex: number): void {
+    const s = tileToScreen(tile.x, tile.y);
+    for (let i = 0; i < 28; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = 30 + Math.random() * 60;
+      this.particles.spawn(PType.Sparkle, s.x, s.y, 10, Math.cos(a) * v, Math.sin(a) * v * 0.5, 40 + Math.random() * 60, 0.6 + Math.random() * 0.5, 1, rarityIndex);
+    }
+  }
 
-  if (state.target) {
-    const s = tileToScreen(state.target.x, state.target.y);
-    diamond(ctx, s.x + o.x, s.y + o.y, TILE_W * 0.5, TILE_H * 0.5);
-    ctx.strokeStyle = '#7bf27b';
+  private emitParticles(st: FrameState): void {
+    const { dt } = st;
+    const p = this.particles;
+    const e = this.emit;
+    e.smoke += dt;
+    while (e.smoke > 0.35) {
+      e.smoke -= 0.35;
+      for (const c of this.chimneys) {
+        p.spawn(PType.Smoke, c.x + (Math.random() - 0.5) * 4, c.y, 0, 3 + Math.random() * 3, 0, 16 + Math.random() * 8, 2.4, 0.35 + Math.random() * 0.15);
+      }
+    }
+    e.spark += dt;
+    while (e.spark > 0.12) {
+      e.spark -= 0.12;
+      for (const f of this.forges) {
+        if (Math.random() < 0.6) {
+          p.spawn(PType.Spark, f.x, f.y + 6, 4, (Math.random() - 0.3) * 50, (Math.random() - 0.2) * 20, 60 + Math.random() * 60, 0.7 + Math.random() * 0.5, 1);
+        }
+      }
+    }
+    // Ambient fireflies around the camera.
+    if (p.countOf(PType.Mote) < 22 && Math.random() < dt * 8) {
+      p.spawn(
+        PType.Mote,
+        this.cam.x + (Math.random() - 0.5) * this.viewW,
+        this.cam.y + (Math.random() - 0.5) * this.viewH,
+        10 + Math.random() * 40,
+        0,
+        0,
+        0,
+        4 + Math.random() * 4,
+        0.6 + Math.random() * 0.6,
+      );
+    }
+    // Footstep dust.
+    if (st.player.moving) {
+      e.dust += dt;
+      while (e.dust > 0.09) {
+        e.dust -= 0.09;
+        const s = tileToScreen(st.player.x, st.player.y);
+        p.spawn(PType.Dust, s.x + (Math.random() - 0.5) * 8, s.y + 2, 0, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 8, 4, 0.5, 0.5);
+      }
+    }
+    // Loot sparkles rising through the beam.
+    e.sparkle += dt;
+    while (e.sparkle > 0.25) {
+      e.sparkle -= 0.25;
+      for (const l of st.world.loot) {
+        if (st.lootTaken.has(l.id)) continue;
+        const s = tileToScreen(l.x, l.y);
+        const ri = rarityIndex(l.defId);
+        p.spawn(PType.Sparkle, s.x + (Math.random() - 0.5) * 10, s.y, 4, 0, 0, 30 + Math.random() * 20, 1.2, 0.8, ri);
+      }
+    }
+  }
+
+  render(ctx: CanvasRenderingContext2D, st: FrameState, cssW: number, cssH: number): void {
+    this.viewW = cssW;
+    this.viewH = cssH;
+    const S = this.scale;
+
+    // Smoothed camera, pixel-snapped in device space.
+    const target = tileToScreen(st.player.x, st.player.y);
+    target.y -= 20;
+    if (!this.camReady) {
+      this.cam = { ...target };
+      this.camReady = true;
+    } else {
+      const k = 1 - Math.exp(-st.dt * 8);
+      this.cam.x += (target.x - this.cam.x) * k;
+      this.cam.y += (target.y - this.cam.y) * k;
+    }
+    const ox = Math.round((cssW / 2 - this.cam.x) * S);
+    const oy = Math.round((cssH / 2 - this.cam.y) * S);
+    const X = (wx: number) => Math.round(wx * S) + ox;
+    const Y = (wy: number) => Math.round(wy * S) + oy;
+    const view = {
+      minX: this.cam.x - cssW / 2 - 8,
+      maxX: this.cam.x + cssW / 2 + 8,
+      minY: this.cam.y - cssH / 2 - 8,
+      maxY: this.cam.y + cssH / 2 + 8,
+    };
+
+    this.emitParticles(st);
+    this.particles.update(st.dt, st.time);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    const devW = ctx.canvas.width;
+    const devH = ctx.canvas.height;
+
+    // 1. Ground: blit the baked chunks that intersect the view (usually 4–9).
+    const gx = X(this.groundOrigin.x);
+    const gy = Y(this.groundOrigin.y);
+    const last = this.groundChunks[this.groundChunks.length - 1];
+    if (gx > 0 || gy > 0 || gx + last.dx + last.canvas.width < devW || gy + last.dy + last.canvas.height < devH) {
+      ctx.fillStyle = '#1a2716';
+      ctx.fillRect(0, 0, devW, devH);
+    }
+    for (const ch of this.groundChunks) {
+      const x = gx + ch.dx;
+      const y = gy + ch.dy;
+      if (x >= devW || y >= devH || x + ch.canvas.width <= 0 || y + ch.canvas.height <= 0) continue;
+      ctx.drawImage(ch.canvas, x, y);
+    }
+
+    // 2. Ground-level overlays: hover tile, move target, dust.
+    if (st.hover) this.strokeTile(ctx, X, Y, st.hover, st.world.blocked[st.hover.y]?.[st.hover.x] ? 'rgba(255,120,120,0.7)' : 'rgba(255,255,255,0.6)');
+    if (st.target) {
+      const pulse = 0.75 + 0.25 * Math.sin(st.time * 8);
+      this.strokeTile(ctx, X, Y, st.target, `rgba(141,245,141,${pulse})`, 0.6);
+    }
+    this.drawParticles(ctx, X, Y, view, true);
+
+    // 3. Everything standing on the ground, depth sorted.
+    const list = this.drawables;
+    list.length = 0;
+    for (let i = 0; i < this.props.length; i++) {
+      const p = this.props[i];
+      if (p.maxX < view.minX || p.minX > view.maxX || p.maxY < view.minY || p.minY > view.maxY) continue;
+      list.push({ depth: p.depth, kind: 0, index: i });
+    }
+    for (let i = 0; i < this.wheat.length; i++) {
+      const w = this.wheat[i];
+      if (w.wx < view.minX - 40 || w.wx > view.maxX + 40 || w.wy < view.minY - 10 || w.wy > view.maxY + 40) continue;
+      list.push({ depth: w.depth, kind: 1, index: i });
+    }
+    st.world.npcs.forEach((n, i) => list.push({ depth: n.x + n.y + 0.01, kind: 2, index: i }));
+    st.world.loot.forEach((l, i) => {
+      if (!st.lootTaken.has(l.id)) list.push({ depth: l.x + l.y - 0.05, kind: 3, index: i });
+    });
+    list.push({ depth: st.player.x + st.player.y + 0.02, kind: 4, index: 0 });
+    list.sort((a, b) => a.depth - b.depth);
+
+    for (const d of list) {
+      switch (d.kind) {
+        case 0: {
+          const p = this.props[d.index];
+          if (p.frames) {
+            // Trees lean gently in the wind.
+            this.blit(ctx, p.frames[swayIndex(Math.sin(st.time * 1.3 + p.wx * 0.05))], X(p.wx), Y(p.wy));
+          } else {
+            this.blit(ctx, p.sprite, X(p.wx), Y(p.wy));
+          }
+          break;
+        }
+        case 1: {
+          const w = this.wheat[d.index];
+          const v = Math.sin(st.time * 2.1 + w.wx * 0.04 + w.wy * 0.02);
+          this.blit(ctx, this.wheatSprites[w.v][swayIndex(v)], X(w.wx), Y(w.wy));
+          break;
+        }
+        case 2: {
+          const n = st.world.npcs[d.index];
+          const s = tileToScreen(n.x, n.y);
+          const f = this.npcFrames.get(n.id)!;
+          const bx = X(s.x);
+          const by = Y(s.y);
+          this.blit(ctx, this.fx.shadow, bx, by);
+          const breathe = Math.round(Math.sin(st.time * 2 + n.x) * 0.8 * S);
+          this.blit(ctx, f.idle[1], bx, by + breathe);
+          // Speech bubble bobbing over the head.
+          const my = by - Math.round((70 + Math.sin(st.time * 3 + n.y) * 3) * S);
+          this.blit(ctx, this.fx.talk, bx, my);
+          break;
+        }
+        case 3: {
+          const l = st.world.loot[d.index];
+          const s = tileToScreen(l.x, l.y);
+          const rarity = ITEM_DEFS[l.defId]?.rarity ?? 'common';
+          const bx = X(s.x);
+          const by = Y(s.y);
+          const pulse = 0.5 + 0.5 * Math.sin(st.time * 3 + l.x);
+          this.blit(ctx, this.fx.shadowSmall, bx, by);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.35 + pulse * 0.3;
+          this.blit(ctx, this.fx.beams[rarity], bx, by);
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = 'source-over';
+          this.blit(ctx, this.fx.gems[rarity], bx, by - Math.round((16 + pulse * 4) * S));
+          break;
+        }
+        case 4: {
+          const pl = st.player;
+          const s = tileToScreen(pl.x, pl.y);
+          const bx = X(s.x);
+          const by = Y(s.y);
+          this.blit(ctx, this.fx.shadow, bx, by);
+          this.blit(ctx, this.fx.ring, bx, by);
+          const side = pl.facing === 1 ? 0 : 1;
+          const sprite = pl.moving ? this.player.walk[Math.floor(pl.walkT * 9) % WALK_FRAMES][side] : this.player.idle[side];
+          const breathe = pl.moving ? 0 : Math.round(Math.sin(st.time * 2.2) * 0.8 * S);
+          this.blit(ctx, sprite, bx, by + breathe);
+          break;
+        }
+      }
+    }
+
+    // 4. Light: additive glows for windows and the forge.
+    ctx.globalCompositeOperation = 'lighter';
+    for (const l of this.lights) {
+      if (l.wx < view.minX - 50 || l.wx > view.maxX + 50 || l.wy < view.minY - 50 || l.wy > view.maxY + 50) continue;
+      const flicker = l.kind === 'fire' ? 0.75 + 0.25 * Math.sin(st.time * 11) * Math.sin(st.time * 7.3) : 0.55 + 0.08 * Math.sin(st.time * 2 + l.seed);
+      ctx.globalAlpha = flicker;
+      this.blit(ctx, l.kind === 'fire' ? this.fx.fire : this.fx.warm, X(l.wx), Y(l.wy));
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+
+    // 5. Airborne particles: smoke, sparks, fireflies, sparkles.
+    this.drawParticles(ctx, X, Y, view, false);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  private blit(ctx: CanvasRenderingContext2D, s: Sprite, x: number, y: number): void {
+    ctx.drawImage(s.canvas, x - s.ax, y - s.ay);
+  }
+
+  private strokeTile(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, t: Vec2, color: string, size = 1): void {
+    const s = tileToScreen(t.x, t.y);
+    const cx = X(s.x);
+    const cy = Y(s.y);
+    const hw = (TILE_W / 2) * size * this.scale;
+    const hh = (TILE_H / 2) * size * this.scale;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5 * this.scale;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - hh);
+    ctx.lineTo(cx + hw, cy);
+    ctx.lineTo(cx, cy + hh);
+    ctx.lineTo(cx - hw, cy);
+    ctx.closePath();
     ctx.stroke();
   }
 
-  // Painter's algorithm: everything standing on the ground, sorted by the
-  // front-most tile it covers.
-  type Drawable = { depth: number; draw: () => void };
-  const items: Drawable[] = [];
-  for (const p of state.world.props) {
-    items.push({ depth: p.x + p.w - 1 + p.y + p.h - 1, draw: () => drawProp(ctx, p, o) });
-  }
-  for (const n of state.world.npcs) items.push({ depth: n.x + n.y + 0.01, draw: () => drawNpc(ctx, n, o, state.time) });
-  for (const l of state.world.loot) {
-    if (!state.lootTaken.has(l.id)) {
-      items.push({ depth: l.x + l.y - 0.01, draw: () => drawLoot(ctx, l.defId, l.x, l.y, o, state.time) });
+  private drawParticles(
+    ctx: CanvasRenderingContext2D,
+    X: (n: number) => number,
+    Y: (n: number) => number,
+    view: { minX: number; maxX: number; minY: number; maxY: number },
+    groundPass: boolean,
+  ): void {
+    const p = this.particles;
+    const S = this.scale;
+    for (let i = 0; i < p.count; i++) {
+      const t = p.type[i];
+      if ((t === PType.Dust) !== groundPass) continue;
+      const wx = p.x[i];
+      const wy = p.y[i] - p.z[i];
+      if (wx < view.minX || wx > view.maxX || wy < view.minY || wy > view.maxY) continue;
+      let sprite: Sprite;
+      let additive = true;
+      switch (t) {
+        case PType.Spark:
+          sprite = this.fx.spark;
+          break;
+        case PType.Smoke:
+          sprite = this.fx.smoke;
+          additive = false;
+          break;
+        case PType.Mote:
+          sprite = this.fx.mote;
+          break;
+        case PType.Dust:
+          sprite = this.fx.dust;
+          additive = false;
+          break;
+        default:
+          sprite = this.fx.sparkle[p.tint[i]] ?? this.fx.sparkle[0];
+      }
+      ctx.globalCompositeOperation = additive ? 'lighter' : 'source-over';
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha(i)));
+      const size = p.size[i];
+      const w = sprite.canvas.width * size;
+      const h = sprite.canvas.height * size;
+      ctx.drawImage(sprite.canvas, Math.round(wx * S) + (X(0) - 0) - w / 2, Math.round(wy * S) + Y(0) - h / 2, w, h);
     }
   }
-  const pl = state.player;
-  items.push({
-    depth: pl.x + pl.y + 0.02,
-    draw: () => {
-      const s = tileToScreen(pl.x, pl.y);
-      const sx = s.x + o.x;
-      const sy = s.y + o.y;
-      ctx.strokeStyle = '#7bf27b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(sx, sy, 16, 8, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.lineWidth = 1;
-      const bob = pl.moving ? Math.abs(Math.sin(pl.walkT * 10)) * 3 : 0;
-      drawCharacter(ctx, sx, sy, '#c9a227', '#e8742a', bob, pl.facing);
-    },
-  });
-  items.sort((a, b) => a.depth - b.depth);
-  for (const it of items) it.draw();
 }
+
+function rarityIndex(defId: string): number {
+  const r = ITEM_DEFS[defId]?.rarity ?? 'common';
+  return Object.keys(RARITY_COLOR).indexOf(r);
+}
+
+export { rarityIndex };

@@ -1,0 +1,1002 @@
+/**
+ * Procedural art, drawn ONCE into offscreen canvases ("sprites") when the
+ * renderer starts or the render scale changes. The frame loop then only blits
+ * these with `drawImage`, which is what keeps it at 60 fps: path filling,
+ * gradients and stroking never run per frame.
+ *
+ * All drawing functions work in CSS pixels relative to the sprite's anchor
+ * (the world point the sprite stands on). `makeSprite` scales the canvas to
+ * the device-pixel render scale so blits are 1:1 and crisp.
+ */
+
+import { TILE_H, TILE_W } from './iso';
+import type { Ground, Prop } from './world';
+
+export interface Sprite {
+  canvas: HTMLCanvasElement;
+  /** Anchor inside the canvas, in device pixels. */
+  ax: number;
+  ay: number;
+}
+
+export type Ctx = CanvasRenderingContext2D;
+
+export function makeCanvas(w: number, h: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(w));
+  c.height = Math.max(1, Math.ceil(h));
+  return c;
+}
+
+/**
+ * @param left/top/right/bottom extent around the anchor, in CSS px
+ */
+export function makeSprite(
+  scale: number,
+  ext: { left: number; top: number; right: number; bottom: number },
+  draw: (ctx: Ctx) => void,
+): Sprite {
+  const c = makeCanvas((ext.left + ext.right) * scale, (ext.top + ext.bottom) * scale);
+  const ctx = c.getContext('2d')!;
+  ctx.scale(scale, scale);
+  ctx.translate(ext.left, ext.top);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  draw(ctx);
+  return { canvas: c, ax: Math.round(ext.left * scale), ay: Math.round(ext.top * scale) };
+}
+
+// ── Small helpers ──────────────────────────────────────────────────────────
+
+/** Seeded PRNG (mulberry32) so baked art is identical on every run. */
+export function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function hash2(x: number, y: number): number {
+  let h = (x * 374761393 + y * 668265263) | 0;
+  h = (h ^ (h >>> 13)) * 1274126177;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+export function shade(hex: string, f: number, alpha = 1): string {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * f)));
+  return `rgba(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)},${alpha})`;
+}
+
+/** Tile-space offset → CSS px offset (same projection as iso.ts). */
+export const iso = (dx: number, dy: number, z = 0) => ({ x: (dx - dy) * (TILE_W / 2), y: (dx + dy) * (TILE_H / 2) - z });
+
+type P = { x: number; y: number };
+
+export function poly(ctx: Ctx, pts: P[], fill?: string | CanvasGradient, stroke?: string, lw = 1) {
+  ctx.beginPath();
+  pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  ctx.closePath();
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+  }
+}
+
+const lerp = (a: P, b: P, t: number): P => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+
+function diamondPath(ctx: Ctx, w = TILE_W, h = TILE_H) {
+  ctx.beginPath();
+  ctx.moveTo(0, -h / 2);
+  ctx.lineTo(w / 2, 0);
+  ctx.lineTo(0, h / 2);
+  ctx.lineTo(-w / 2, 0);
+  ctx.closePath();
+}
+
+/**
+ * Axis-aligned box. (cx, cy) = centre in tile offsets, (bw, bd) = size in
+ * tiles, z0..z1 = height range in px. Draws the two camera-facing sides and
+ * the top; returns the top face corners.
+ */
+export function box(ctx: Ctx, cx: number, cy: number, bw: number, bd: number, z0: number, z1: number, color: string, outline = true): P[] {
+  const N = (z: number) => iso(cx - bw / 2, cy - bd / 2, z);
+  const E = (z: number) => iso(cx + bw / 2, cy - bd / 2, z);
+  const S = (z: number) => iso(cx + bw / 2, cy + bd / 2, z);
+  const W = (z: number) => iso(cx - bw / 2, cy + bd / 2, z);
+  const ol = outline ? 'rgba(20,14,10,0.55)' : undefined;
+  poly(ctx, [W(z0), S(z0), S(z1), W(z1)], shade(color, 0.7), ol);
+  poly(ctx, [S(z0), E(z0), E(z1), S(z1)], shade(color, 0.86), ol);
+  const top = [N(z1), E(z1), S(z1), W(z1)];
+  poly(ctx, top, shade(color, 1.08), ol);
+  return top;
+}
+
+// ── Ground tiles ───────────────────────────────────────────────────────────
+
+const GROUND_BASE: Record<Ground, string> = {
+  grass: '#4d7a37',
+  stone: '#8e8b83',
+  dirt: '#7b5d40',
+  field: '#6e5232',
+};
+
+/** One textured ground tile (variant picks a different random layout). */
+export function drawGroundTile(ctx: Ctx, kind: Ground, variant: number) {
+  const r = rng(variant * 7919 + kind.length * 104729);
+  ctx.save();
+  // Slightly oversized diamond hides anti-aliasing seams between tiles.
+  diamondPath(ctx, TILE_W + 1.5, TILE_H + 1);
+  ctx.clip();
+  const base = GROUND_BASE[kind];
+  const g = ctx.createLinearGradient(0, -TILE_H / 2, 0, TILE_H / 2);
+  g.addColorStop(0, shade(base, 1.06));
+  g.addColorStop(1, shade(base, 0.94));
+  ctx.fillStyle = g;
+  ctx.fillRect(-TILE_W / 2 - 2, -TILE_H / 2 - 2, TILE_W + 4, TILE_H + 4);
+
+  const speck = (n: number, f0: number, f1: number, size = 2) => {
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = shade(base, f0 + r() * (f1 - f0));
+      ctx.fillRect((r() - 0.5) * TILE_W, (r() - 0.5) * TILE_H, size, size * 0.75);
+    }
+  };
+
+  if (kind === 'grass') {
+    speck(70, 0.8, 1.2);
+    ctx.strokeStyle = shade(base, 1.3);
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 10; i++) {
+      const x = (r() - 0.5) * TILE_W * 0.8;
+      const y = (r() - 0.5) * TILE_H * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (r() - 0.5) * 3, y - 3 - r() * 3);
+      ctx.stroke();
+    }
+    if (r() > 0.72) {
+      const colors = ['#f4f1de', '#f2cc4b', '#e07a9f', '#a5b4fc'];
+      const col = colors[Math.floor(r() * colors.length)];
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = col;
+        ctx.fillRect((r() - 0.5) * 30, (r() - 0.5) * 12, 2, 2);
+      }
+    }
+  } else if (kind === 'stone') {
+    ctx.fillStyle = shade(base, 0.62);
+    ctx.fillRect(-TILE_W / 2, -TILE_H / 2, TILE_W, TILE_H);
+    // Cobbles on a jittered grid, each with a lit top edge.
+    for (let gy = -2; gy <= 2; gy++) {
+      for (let gx = -3; gx <= 3; gx++) {
+        const cx = gx * 9 + (gy % 2 ? 4.5 : 0) + (r() - 0.5) * 2;
+        const cy = gy * 6 + (r() - 0.5) * 1.5;
+        const f = 0.88 + r() * 0.24;
+        ctx.fillStyle = shade(base, f);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 4 + r() * 0.8, 2.6 + r() * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = shade(base, f * 1.18);
+        ctx.beginPath();
+        ctx.ellipse(cx - 0.6, cy - 0.8, 2.6, 1.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (kind === 'dirt') {
+    speck(90, 0.78, 1.18);
+    for (let i = 0; i < 5; i++) {
+      const x = (r() - 0.5) * 40;
+      const y = (r() - 0.5) * 16;
+      ctx.fillStyle = '#9a8a74';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 1.6, 1.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#c7b9a2';
+      ctx.fillRect(x - 1, y - 1, 1, 1);
+    }
+  } else {
+    // Tilled soil: furrows along the tile's x axis.
+    speck(40, 0.8, 1.15);
+    for (let i = -3; i <= 3; i++) {
+      const a = iso(-0.5, i / 7);
+      const b = iso(0.5, i / 7);
+      ctx.strokeStyle = shade(base, 0.7);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.strokeStyle = shade(base, 1.2);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y - 1.5);
+      ctx.lineTo(b.x, b.y - 1.5);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/** Grass tufts spilling over a stone/dirt tile's edge toward a grass neighbour. */
+export function drawGrassFringe(ctx: Ctx, dx: number, dy: number, seed: number) {
+  const r = rng(seed);
+  // Edge midpoint direction in tile space → points along that edge.
+  for (let i = 0; i < 9; i++) {
+    const t = r() - 0.5;
+    const ex = dx !== 0 ? dx * 0.45 : t;
+    const ey = dy !== 0 ? dy * 0.45 : t;
+    const p = iso(ex, ey);
+    ctx.fillStyle = r() > 0.5 ? '#4d7a37' : '#5f8f45';
+    ctx.beginPath();
+    ctx.moveTo(p.x - 2, p.y + 1);
+    ctx.lineTo(p.x + (r() - 0.5) * 2, p.y - 3 - r() * 3);
+    ctx.lineTo(p.x + 2, p.y + 1);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+// ── Props ──────────────────────────────────────────────────────────────────
+
+export interface PropArt {
+  sprite: Sprite;
+  /** Extra anchors (CSS px, relative to the prop anchor) for effects. */
+  chimney?: P;
+  lights?: P[];
+  fire?: P;
+}
+
+const OUTLINE = 'rgba(24,16,10,0.6)';
+
+function houseArt(scale: number, p: Prop): PropArt {
+  const w = p.w;
+  const h = p.h;
+  const WH = 46; // wall height
+  const RH = 24 + Math.min(w, h) * 9; // roof height
+  const ov = 0.32; // eave overhang, tiles
+  const tint = p.tint ?? '#3e5c8a';
+  const halfW = ((w + h) / 2) * (TILE_W / 2) + ov * TILE_W + 6;
+  const ext = { left: halfW, right: halfW, top: ((w + h) / 2) * (TILE_H / 2) + WH + RH + 50, bottom: ((w + h) / 2) * (TILE_H / 2) + 16 };
+  const lights: P[] = [];
+  let chimney: P = { x: 0, y: 0 };
+
+  const sprite = makeSprite(scale, ext, (ctx) => {
+    const W2 = w / 2;
+    const H2 = h / 2;
+    const wall = '#d8c9a8';
+    const wallSide = (a: P, b: P, f: number, door: boolean) => {
+      const a1 = { x: a.x, y: a.y - WH };
+      const b1 = { x: b.x, y: b.y - WH };
+      // Plaster with a vertical gradient (warmer at the bottom from bounce light).
+      const g = ctx.createLinearGradient(0, a1.y, 0, a.y);
+      g.addColorStop(0, shade(wall, f * 0.92));
+      g.addColorStop(1, shade(wall, f * 1.02));
+      poly(ctx, [a, b, b1, a1], g);
+      // Stone foundation band.
+      poly(ctx, [a, b, { x: b.x, y: b.y - 7 }, { x: a.x, y: a.y - 7 }], shade('#77726a', f), OUTLINE);
+      // Timber frame: posts, mid rail, top plate.
+      const beam = shade('#5a3a22', f);
+      ctx.strokeStyle = beam;
+      ctx.lineWidth = 3;
+      const n = Math.max(2, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 34));
+      for (let i = 0; i <= n; i++) {
+        const q = lerp(a, b, i / n);
+        ctx.beginPath();
+        ctx.moveTo(q.x, q.y - 7);
+        ctx.lineTo(q.x, q.y - WH);
+        ctx.stroke();
+      }
+      for (const z of [WH * 0.55, WH - 1.5]) {
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y - z);
+        ctx.lineTo(b.x, b.y - z);
+        ctx.stroke();
+      }
+      // Diagonal braces in the outer bays.
+      ctx.lineWidth = 2;
+      const q1 = lerp(a, b, 1 / n);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y - WH * 0.55);
+      ctx.lineTo(q1.x, q1.y - 7);
+      ctx.stroke();
+      // Windows (and the door on the front wall).
+      for (let i = 0; i < n; i++) {
+        const mid = lerp(a, b, (i + 0.5) / n);
+        const isDoor = door && i === Math.floor(n / 2);
+        const slope = (b.y - a.y) / (b.x - a.x);
+        if (isDoor) {
+          const dw = 7;
+          const d0 = { x: mid.x - dw, y: mid.y - dw * slope - 7 };
+          const d1 = { x: mid.x + dw, y: mid.y + dw * slope - 7 };
+          poly(ctx, [d0, d1, { x: d1.x, y: d1.y - 24 }, { x: d0.x, y: d0.y - 24 }], '#3b2616', OUTLINE, 1.5);
+          ctx.fillStyle = '#d9a441';
+          ctx.fillRect(mid.x + 3, mid.y + 3 * slope - 19, 2, 2);
+          lights.push({ x: mid.x, y: mid.y - 20 });
+        } else {
+          const ww = 5;
+          const top = WH * 0.55 + 14;
+          const w0 = { x: mid.x - ww, y: mid.y - ww * slope - WH * 0.55 + 3 };
+          const w1 = { x: mid.x + ww, y: mid.y + ww * slope - WH * 0.55 + 3 };
+          poly(ctx, [w0, w1, { x: w1.x, y: w1.y - (top - WH * 0.55) }, { x: w0.x, y: w0.y - (top - WH * 0.55) }], '#ffcf6e', '#3b2616', 2);
+          ctx.strokeStyle = '#3b2616';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(mid.x, mid.y - WH * 0.55 + 3);
+          ctx.lineTo(mid.x, mid.y - top + 3);
+          ctx.stroke();
+          lights.push({ x: mid.x, y: mid.y - WH * 0.55 - 4 });
+        }
+      }
+    };
+    const Wc = iso(-W2, H2);
+    const Sc = iso(W2, H2);
+    const Ec = iso(W2, -H2);
+    wallSide(Wc, Sc, 0.78, false);
+    wallSide(Sc, Ec, 0.96, true);
+
+    // Hip roof. Eave corners at wall top, ridge along the longer axis.
+    const z = WH;
+    const e = (dx: number, dy: number) => iso(dx, dy, z);
+    const eN = e(-W2 - ov, -H2 - ov);
+    const eE = e(W2 + ov, -H2 - ov);
+    const eS = e(W2 + ov, H2 + ov);
+    const eW = e(-W2 - ov, H2 + ov);
+    const along = w >= h ? 'x' : 'y';
+    const half = Math.abs(w - h) / 2;
+    const r0 = along === 'x' ? iso(-half, 0, z + RH) : iso(0, -half, z + RH);
+    const r1 = along === 'x' ? iso(half, 0, z + RH) : iso(0, half, z + RH);
+    // Faces as (eave a, eave b, ridge b, ridge a).
+    const faces: { q: [P, P, P, P]; f: number }[] =
+      along === 'x'
+        ? [
+            { q: [eN, eE, r1, r0], f: 1.12 }, // back (−y)
+            { q: [eW, eN, r0, r0], f: 0.95 }, // −x end
+            { q: [eE, eS, r1, r1], f: 0.82 }, // +x end (front-right)
+            { q: [eS, eW, r0, r1], f: 0.68 }, // +y (front-left)
+          ]
+        : [
+            { q: [eW, eN, r0, r1], f: 0.95 },
+            { q: [eN, eE, r0, r0], f: 1.12 },
+            { q: [eS, eW, r1, r1], f: 0.68 },
+            { q: [eE, eS, r1, r0], f: 0.82 },
+          ];
+    for (const { q, f } of faces) {
+      const [a, b, rb, ra] = q;
+      poly(ctx, [a, b, rb, ra], shade(tint, f), OUTLINE, 1.5);
+      // Shingle rows parallel to the eave.
+      for (let i = 1; i < 7; i++) {
+        const t = i / 7;
+        const p0 = lerp(a, ra, t);
+        const p1 = lerp(b, rb, t);
+        ctx.strokeStyle = shade(tint, f * 0.72, 0.8);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+        // Staggered tile joints.
+        const n = 6;
+        for (let k = 0; k < n; k++) {
+          const s = (k + (i % 2 ? 0.5 : 0)) / n;
+          const top = lerp(p0, p1, s);
+          const below = lerp(lerp(a, ra, t - 1 / 7), lerp(b, rb, t - 1 / 7), s);
+          ctx.beginPath();
+          ctx.moveTo(top.x, top.y);
+          ctx.lineTo(below.x, below.y);
+          ctx.stroke();
+        }
+      }
+      // Lit eave edge.
+      ctx.strokeStyle = shade(tint, f * 1.35);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = shade(tint, 1.5);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(r0.x, r0.y);
+    ctx.lineTo(r1.x, r1.y);
+    ctx.stroke();
+
+    // Chimney on the back half of the roof.
+    const ch = along === 'x' ? { x: half * 0.6 + 0.2, y: -0.35 } : { x: -0.35, y: half * 0.6 + 0.2 };
+    const baseZ = z + RH * 0.45;
+    box(ctx, ch.x, ch.y, 0.42, 0.42, baseZ, z + RH + 18, '#8a6a58');
+    box(ctx, ch.x, ch.y, 0.52, 0.52, z + RH + 18, z + RH + 22, '#5e4a40');
+    chimney = iso(ch.x, ch.y, z + RH + 24);
+  });
+  return { sprite, chimney, lights };
+}
+
+function treeArt(scale: number, seed: number): PropArt {
+  const r = rng(seed);
+  const pine = r() > 0.6;
+  const ext = { left: 44, right: 44, top: pine ? 110 : 104, bottom: 14 };
+  const sprite = makeSprite(scale, ext, (ctx) => {
+    // Trunk.
+    const tg = ctx.createLinearGradient(-5, 0, 5, 0);
+    tg.addColorStop(0, '#7a5232');
+    tg.addColorStop(1, '#4a2f1b');
+    poly(ctx, [{ x: -5, y: 0 }, { x: 5, y: 0 }, { x: 3, y: -36 }, { x: -3, y: -36 }], tg, OUTLINE);
+    ctx.fillStyle = '#4a2f1b';
+    ctx.fillRect(-7, -2, 4, 3);
+    ctx.fillRect(3, -2, 4, 3);
+    if (pine) {
+      for (let i = 0; i < 4; i++) {
+        const y = -26 - i * 18;
+        const wdt = 32 - i * 6;
+        poly(ctx, [{ x: -wdt, y }, { x: wdt, y }, { x: 0, y: y - 30 }], '#24502c', OUTLINE, 1.5);
+        poly(ctx, [{ x: -wdt * 0.15, y: y - 2 }, { x: -wdt * 0.85, y: y - 2 }, { x: 0, y: y - 28 }], '#33703a');
+      }
+      return;
+    }
+    // Leafy canopy: clusters drawn back to front, each lit from the top-left.
+    const clusters: [number, number, number][] = [];
+    for (let i = 0; i < 11; i++) {
+      const a = r() * Math.PI * 2;
+      const d = r() * 18;
+      clusters.push([Math.cos(a) * d * 1.2, -62 + Math.sin(a) * d * 0.8, 13 + r() * 7]);
+    }
+    clusters.sort((p, q) => p[1] - q[1]);
+    ctx.fillStyle = 'rgba(15,30,12,0.9)';
+    for (const [x, y, rad] of clusters) {
+      ctx.beginPath();
+      ctx.arc(x, y, rad + 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const [x, y, rad] of clusters) {
+      ctx.fillStyle = '#2c5a27';
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3f7a33';
+      ctx.beginPath();
+      ctx.arc(x - rad * 0.2, y - rad * 0.25, rad * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#5c9a43';
+      ctx.beginPath();
+      ctx.arc(x - rad * 0.38, y - rad * 0.45, rad * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < 26; i++) {
+      ctx.fillStyle = r() > 0.5 ? '#7cb85a' : '#244a20';
+      ctx.fillRect((r() - 0.5) * 50, -62 + (r() - 0.5) * 40, 2, 2);
+    }
+    if (r() > 0.5) {
+      // A few red fruits.
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = '#c0392b';
+        ctx.beginPath();
+        ctx.arc((r() - 0.5) * 36, -55 + (r() - 0.5) * 26, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+  return { sprite };
+}
+
+function fenceArt(scale: number, alongX: boolean, alongY: boolean): PropArt {
+  const ext = { left: 36, right: 36, top: 40, bottom: 20 };
+  const sprite = makeSprite(scale, ext, (ctx) => {
+    const rail = (from: P, to: P, z: number) => {
+      const a = { x: from.x, y: from.y - z };
+      const b = { x: to.x, y: to.y - z };
+      poly(ctx, [a, b, { x: b.x, y: b.y - 3.5 }, { x: a.x, y: a.y - 3.5 }], '#8a5f3a', OUTLINE);
+      ctx.strokeStyle = '#b48455';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y - 3.5);
+      ctx.lineTo(b.x, b.y - 3.5);
+      ctx.stroke();
+    };
+    const dirs: [P, P][] = [];
+    if (alongX) dirs.push([iso(-0.5, 0), iso(0.5, 0)]);
+    if (alongY) dirs.push([iso(0, -0.5), iso(0, 0.5)]);
+    for (const [a, b] of dirs) {
+      rail(a, b, 8);
+      rail(a, b, 17);
+    }
+    box(ctx, 0, 0, 0.13, 0.13, 0, 24, '#6b4428');
+    box(ctx, 0, 0, 0.18, 0.18, 24, 26, '#55361f');
+  });
+  return { sprite };
+}
+
+function barrelArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 18, right: 18, top: 36, bottom: 12 }, (ctx) => {
+    const g = ctx.createLinearGradient(-13, 0, 13, 0);
+    g.addColorStop(0, '#5c3b20');
+    g.addColorStop(0.35, '#9a6a3c');
+    g.addColorStop(1, '#4a2e18');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-11, -2);
+    ctx.quadraticCurveTo(-14, -14, -11, -26);
+    ctx.lineTo(11, -26);
+    ctx.quadraticCurveTo(14, -14, 11, -2);
+    ctx.ellipse(0, -2, 11, 5, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke();
+    for (const y of [-6, -20]) {
+      ctx.strokeStyle = '#3a3a3a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, y, 12.6, 5, 0, 0, Math.PI);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#7a5530';
+    ctx.beginPath();
+    ctx.ellipse(0, -26, 11, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#3a3a3a';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+  return { sprite };
+}
+
+function crateArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 26, right: 26, top: 40, bottom: 16 }, (ctx) => {
+    const top = box(ctx, 0, 0, 0.7, 0.7, 0, 22, '#a57c48');
+    // Plank lines and a cross brace on the front faces.
+    const s = 0.35;
+    ctx.strokeStyle = 'rgba(60,35,15,0.7)';
+    ctx.lineWidth = 1;
+    for (const z of [7.5, 15]) {
+      const a = iso(-s, s, z);
+      const b = iso(s, s, z);
+      const c = iso(s, -s, z);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(c.x, c.y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#6e4c26';
+    ctx.lineWidth = 2;
+    const a = iso(-s, s, 0);
+    const b = iso(s, s, 22);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    void top;
+  });
+  return { sprite };
+}
+
+function anvilArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 30, right: 30, top: 40, bottom: 14 }, (ctx) => {
+    box(ctx, 0, 0, 0.42, 0.42, 0, 12, '#6b4a2e'); // stump
+    box(ctx, 0, 0, 0.22, 0.3, 12, 18, '#3f3f46');
+    const top = box(ctx, 0, 0, 0.6, 0.32, 18, 25, '#55555e');
+    // Horn.
+    poly(ctx, [top[1], iso(0.55, -0.05, 22), top[2]], '#4a4a52', OUTLINE);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(top[0].x, top[0].y);
+    ctx.lineTo(top[1].x, top[1].y);
+    ctx.stroke();
+  });
+  return { sprite };
+}
+
+function wellArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 40, right: 40, top: 72, bottom: 18 }, (ctx) => {
+    // Stone ring.
+    for (let ring = 0; ring < 2; ring++) {
+      const y = -ring * 7;
+      ctx.fillStyle = ring ? '#8f8a80' : '#77726a';
+      ctx.beginPath();
+      ctx.ellipse(0, y, 24, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#1f3a52';
+    ctx.beginPath();
+    ctx.ellipse(0, -8, 17, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(160,210,255,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(-4, -10, 7, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Posts and a little roof.
+    for (const x of [-20, 20]) {
+      ctx.fillStyle = '#5e3f24';
+      ctx.fillRect(x - 2, -48, 4, 42);
+    }
+    ctx.strokeStyle = '#3b2a1c';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-20, -38);
+    ctx.lineTo(20, -38);
+    ctx.stroke();
+    poly(ctx, [{ x: -28, y: -44 }, { x: 28, y: -44 }, { x: 0, y: -64 }], '#8a3e3e', OUTLINE, 1.5);
+    poly(ctx, [{ x: 0, y: -64 }, { x: 28, y: -44 }, { x: 22, y: -44 }], '#6e2f2f');
+  });
+  return { sprite };
+}
+
+function forgeArt(scale: number): PropArt {
+  let fire: P = { x: 0, y: 0 };
+  const sprite = makeSprite(scale, { left: 40, right: 40, top: 76, bottom: 18 }, (ctx) => {
+    box(ctx, 0, 0, 0.95, 0.95, 0, 34, '#6e665f');
+    // Stone joints on the two visible sides.
+    ctx.strokeStyle = 'rgba(30,24,20,0.45)';
+    ctx.lineWidth = 1;
+    for (let z = 8; z < 34; z += 8) {
+      const a = iso(-0.475, 0.475, z);
+      const b = iso(0.475, 0.475, z);
+      const c = iso(0.475, -0.475, z);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(c.x, c.y);
+      ctx.stroke();
+    }
+    // Glowing mouth on the front-left face.
+    const m = iso(0, 0.475, 0);
+    ctx.fillStyle = '#2a1408';
+    ctx.beginPath();
+    ctx.ellipse(m.x, m.y - 12, 9, 9, 0, Math.PI, 0);
+    ctx.lineTo(m.x + 9, m.y - 4);
+    ctx.lineTo(m.x - 9, m.y - 4);
+    ctx.fill();
+    const g = ctx.createRadialGradient(m.x, m.y - 8, 1, m.x, m.y - 8, 9);
+    g.addColorStop(0, '#fff3b0');
+    g.addColorStop(0.5, '#ff9a2e');
+    g.addColorStop(1, '#b8360f');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(m.x, m.y - 7, 7, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    fire = { x: m.x, y: m.y - 9 };
+    // Chimney stack.
+    box(ctx, 0.15, -0.15, 0.4, 0.4, 34, 60, '#5d5650');
+  });
+  return { sprite, fire, chimney: iso(0.15, -0.15, 62) };
+}
+
+export function propArt(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boolean }): PropArt {
+  switch (p.kind) {
+    case 'house':
+      return houseArt(scale, p);
+    case 'tree':
+      return treeArt(scale, Math.floor(hash2(p.x, p.y) * 1e6));
+    case 'fence':
+      return fenceArt(scale, fenceDirs?.x ?? true, fenceDirs?.y ?? false);
+    case 'barrel':
+      return barrelArt(scale);
+    case 'crate':
+      return crateArt(scale);
+    case 'anvil':
+      return anvilArt(scale);
+    case 'well':
+      return wellArt(scale);
+    case 'forge':
+      return forgeArt(scale);
+  }
+}
+
+/** A tuft of wheat for one field tile; swayed at draw time with a shear. */
+export function wheatSprite(scale: number, variant: number): Sprite {
+  const r = rng(variant * 31 + 7);
+  return makeSprite(scale, { left: 34, right: 34, top: 34, bottom: 18 }, (ctx) => {
+    const stalks: P[] = [];
+    for (let i = 0; i < 16; i++) stalks.push(iso(r() - 0.5, r() - 0.5));
+    stalks.sort((a, b) => a.y - b.y);
+    for (const s of stalks) {
+      const hgt = 16 + r() * 8;
+      ctx.strokeStyle = r() > 0.5 ? '#b8923a' : '#cfa64a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x + 1, s.y - hgt);
+      ctx.stroke();
+      ctx.fillStyle = r() > 0.4 ? '#e8c35a' : '#f2d77c';
+      ctx.beginPath();
+      ctx.ellipse(s.x + 1, s.y - hgt - 3, 1.8, 4, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
+// ── Characters ─────────────────────────────────────────────────────────────
+
+export interface Palette {
+  skin: string;
+  hair: string;
+  tunic: string;
+  pants: string;
+  boots: string;
+  cape?: string;
+  hat?: 'straw' | 'hood';
+  hatColor?: string;
+  beard?: boolean;
+  apron?: boolean;
+  staff?: boolean;
+  sword?: boolean;
+}
+
+export const WALK_FRAMES = 4;
+
+/** One animation frame of a character, facing right (mirror for left). */
+export function characterSprite(scale: number, pal: Palette, frame: number, walking: boolean): Sprite {
+  return makeSprite(scale, { left: 26, right: 26, top: 70, bottom: 6 }, (ctx) => {
+    const phase = walking ? (frame / WALK_FRAMES) * Math.PI * 2 : 0;
+    const swing = Math.sin(phase) * 4;
+    const lift = walking ? Math.abs(Math.cos(phase)) * 1.5 : 0;
+    const by = -lift; // body offset
+    const ol = 'rgba(25,15,10,0.9)';
+
+    if (pal.cape) {
+      poly(ctx, [{ x: -7, y: by - 34 }, { x: 7, y: by - 34 }, { x: 10 - swing * 0.4, y: by - 8 }, { x: -12 - swing * 0.6, y: by - 6 }], pal.cape, ol, 1.2);
+    }
+    if (pal.sword) {
+      // Blade across the back, hilt over the shoulder.
+      ctx.strokeStyle = '#cfd6e0';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-9, by - 12);
+      ctx.lineTo(8, by - 40);
+      ctx.stroke();
+      ctx.strokeStyle = '#7a4a1e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(8, by - 40);
+      ctx.lineTo(11, by - 45);
+      ctx.stroke();
+      ctx.fillStyle = '#e0b04a';
+      ctx.fillRect(5, by - 40, 6, 2);
+    }
+    // Legs (alternating swing).
+    const leg = (x: number, s: number, back: boolean) => {
+      ctx.fillStyle = back ? shade(pal.pants, 0.8) : pal.pants;
+      ctx.strokeStyle = ol;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.rect(x + s * 0.5 - 2.5, by - 15, 5, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = pal.boots;
+      ctx.beginPath();
+      ctx.rect(x + s - 3, -5 - (s > 0 ? lift : 0), 7, 5);
+      ctx.fill();
+      ctx.stroke();
+    };
+    leg(-3, -swing, true);
+    leg(3, swing, false);
+    // Back arm.
+    ctx.fillStyle = shade(pal.tunic, 0.75);
+    ctx.strokeStyle = ol;
+    ctx.beginPath();
+    ctx.rect(-11 - swing * 0.3, by - 31, 4, 13);
+    ctx.fill();
+    ctx.stroke();
+    // Torso with side shading and belt.
+    const tg = ctx.createLinearGradient(-8, 0, 8, 0);
+    tg.addColorStop(0, shade(pal.tunic, 1.12));
+    tg.addColorStop(1, shade(pal.tunic, 0.78));
+    poly(ctx, [{ x: -8, y: by - 33 }, { x: 8, y: by - 33 }, { x: 9, y: by - 14 }, { x: -9, y: by - 14 }], tg, ol, 1.2);
+    if (pal.apron) poly(ctx, [{ x: -5, y: by - 28 }, { x: 5, y: by - 28 }, { x: 6, y: by - 10 }, { x: -6, y: by - 10 }], '#4a3424', ol, 1);
+    ctx.fillStyle = '#3b2616';
+    ctx.fillRect(-9, by - 18, 18, 3);
+    ctx.fillStyle = '#d9a441';
+    ctx.fillRect(-1.5, by - 18, 3, 3);
+    // Front arm.
+    ctx.fillStyle = pal.tunic;
+    ctx.beginPath();
+    ctx.rect(7 + swing * 0.3, by - 31, 4, 13);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.skin;
+    ctx.fillRect(7 + swing * 0.3, by - 19, 4, 3);
+    if (pal.staff) {
+      ctx.strokeStyle = '#8a6a3a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(12, by - 2);
+      ctx.lineTo(12, by - 52);
+      ctx.stroke();
+      ctx.fillStyle = '#e9c46a';
+      ctx.beginPath();
+      ctx.arc(12, by - 54, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = ol;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    // Head.
+    const hy = by - 42;
+    ctx.fillStyle = pal.skin;
+    ctx.strokeStyle = ol;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, hy, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Hair: back volume + fringe.
+    ctx.fillStyle = pal.hair;
+    ctx.beginPath();
+    ctx.arc(-1, hy - 2, 9.5, Math.PI * 0.95, Math.PI * 2.05);
+    ctx.lineTo(9, hy - 1);
+    ctx.lineTo(4, hy - 4);
+    ctx.lineTo(1, hy - 1);
+    ctx.lineTo(-3, hy - 4);
+    ctx.lineTo(-9, hy + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = shade(pal.hair, 1.3);
+    ctx.fillRect(-4, hy - 10, 5, 2);
+    // Eyes (facing right) and a blush.
+    ctx.fillStyle = '#1d1410';
+    ctx.fillRect(3, hy, 2, 3);
+    ctx.fillRect(-2, hy, 2, 3);
+    ctx.fillStyle = 'rgba(230,110,90,0.35)';
+    ctx.fillRect(4, hy + 4, 3, 1.5);
+    if (pal.beard) {
+      ctx.fillStyle = pal.hair;
+      ctx.beginPath();
+      ctx.moveTo(-7, hy + 2);
+      ctx.quadraticCurveTo(1, hy + 16, 9, hy + 2);
+      ctx.lineTo(6, hy + 5);
+      ctx.lineTo(-4, hy + 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (pal.hat === 'straw') {
+      ctx.fillStyle = pal.hatColor ?? '#d9c28a';
+      ctx.beginPath();
+      ctx.ellipse(0, hy - 6, 15, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-7, hy - 7);
+      ctx.lineTo(0, hy - 16);
+      ctx.lineTo(7, hy - 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (pal.hat === 'hood') {
+      ctx.fillStyle = pal.hatColor ?? '#3d6fb5';
+      ctx.beginPath();
+      ctx.arc(0, hy - 1, 11, Math.PI * 0.9, Math.PI * 2.1);
+      ctx.lineTo(10, hy + 8);
+      ctx.lineTo(7, hy + 2);
+      ctx.lineTo(7, hy - 4);
+      ctx.lineTo(-7, hy - 4);
+      ctx.lineTo(-7, hy + 2);
+      ctx.lineTo(-10, hy + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  });
+}
+
+/** Mirror a sprite horizontally (for left-facing characters). */
+export function mirror(s: Sprite): Sprite {
+  const c = makeCanvas(s.canvas.width, s.canvas.height);
+  const ctx = c.getContext('2d')!;
+  ctx.translate(c.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(s.canvas, 0, 0);
+  return { canvas: c, ax: c.width - s.ax, ay: s.ay };
+}
+
+// ── Effects ────────────────────────────────────────────────────────────────
+
+/** Soft round glow; drawn with 'lighter' compositing for light, 'source-over' for smoke. */
+export function glowSprite(scale: number, radius: number, hex: string, core = 0): Sprite {
+  return makeSprite(scale, { left: radius, right: radius, top: radius, bottom: radius }, (ctx) => {
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+    g.addColorStop(0, shade(hex, 1, 1));
+    if (core > 0) g.addColorStop(core, shade(hex, 1, 0.8));
+    g.addColorStop(0.5, shade(hex, 1, 0.3));
+    g.addColorStop(1, shade(hex, 1, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+/** Ground shadow blob under characters and loot. */
+export function shadowSprite(scale: number, rx: number, ry: number): Sprite {
+  return makeSprite(scale, { left: rx, right: rx, top: ry, bottom: ry }, (ctx) => {
+    ctx.scale(1, ry / rx);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, 'rgba(0,0,0,0.45)');
+    g.addColorStop(0.6, 'rgba(0,0,0,0.25)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+/** Vertical light pillar over loot, coloured by rarity. */
+export function beamSprite(scale: number, color: string, height: number): Sprite {
+  return makeSprite(scale, { left: 14, right: 14, top: height, bottom: 4 }, (ctx) => {
+    const g = ctx.createLinearGradient(0, 0, 0, -height);
+    g.addColorStop(0, shade(color, 1, 0.9));
+    g.addColorStop(0.4, shade(color, 1, 0.35));
+    g.addColorStop(1, shade(color, 1, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(-4, -height, 8, height);
+    ctx.globalAlpha = 0.5;
+    ctx.fillRect(-10, -height * 0.6, 20, height * 0.6);
+  });
+}
+
+export function gemSprite(scale: number, color: string): Sprite {
+  return makeSprite(scale, { left: 10, right: 10, top: 14, bottom: 14 }, (ctx) => {
+    poly(ctx, [{ x: 0, y: -11 }, { x: 7, y: -2 }, { x: 0, y: 11 }, { x: -7, y: -2 }], color, 'rgba(0,0,0,0.6)', 1.2);
+    poly(ctx, [{ x: 0, y: -11 }, { x: 7, y: -2 }, { x: 0, y: -2 }], shade(color, 1.35));
+    poly(ctx, [{ x: 0, y: -2 }, { x: 7, y: -2 }, { x: 0, y: 11 }], shade(color, 0.7));
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(-3, -6, 2, 2);
+  });
+}
+
+/** "!" speech bubble shown over NPCs you can talk to. */
+export function talkSprite(scale: number): Sprite {
+  return makeSprite(scale, { left: 11, right: 11, top: 13, bottom: 13 }, (ctx) => {
+    ctx.fillStyle = '#fff6d8';
+    ctx.strokeStyle = 'rgba(30,20,10,0.85)';
+    ctx.lineWidth = 1.5;
+    // Hand-built rounded rect + tail (CanvasRenderingContext2D.roundRect is
+    // missing from the WebKit in older macOS releases DevTool supports).
+    ctx.beginPath();
+    ctx.moveTo(-4, -11);
+    ctx.arcTo(9, -11, 9, 5, 5);
+    ctx.arcTo(9, 5, -9, 5, 5);
+    ctx.lineTo(3, 5);
+    ctx.lineTo(0, 10);
+    ctx.lineTo(-3, 5);
+    ctx.arcTo(-9, 5, -9, -11, 5);
+    ctx.arcTo(-9, -11, 9, -11, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(-1.5, -8, 3, 7);
+    ctx.fillRect(-1.5, 0, 3, 2.5);
+  });
+}
+
+/**
+ * Pre-sheared copies of a sprite for wind sway: frame i leans by
+ * k = kMax·(2i/(n−1) − 1), anchored at the sprite's base. Picking a frame is
+ * a plain 1:1 blit; shearing at draw time forces the slow resampling path.
+ */
+export function swayFrames(s: Sprite, kMax: number, n: number): Sprite[] {
+  const pad = Math.ceil(kMax * s.ay) + 1;
+  const frames: Sprite[] = [];
+  for (let i = 0; i < n; i++) {
+    const k = kMax * ((2 * i) / (n - 1) - 1);
+    const c = makeCanvas(s.canvas.width + pad * 2, s.canvas.height);
+    const ctx = c.getContext('2d')!;
+    // x' = x − k·(y − ay): pixels above the base move by k per pixel of height.
+    ctx.setTransform(1, 0, -k, 1, pad + k * s.ay, 0);
+    ctx.drawImage(s.canvas, 0, 0);
+    frames.push({ canvas: c, ax: s.ax + pad, ay: s.ay });
+  }
+  return frames;
+}
