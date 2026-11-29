@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { HOTBAR_SIZE, xpForLevel, type Item, type SaveData, type Vec2 } from './data/model';
 import type { SaveRepository } from './data/repository';
 import { useSaveSync, type SyncStatus } from './data/useSaveSync';
-import { GameCanvas } from './game/GameCanvas';
+import { GameCanvas, type GameFx } from './game/GameCanvas';
 import { makeItem, RARITY_COLOR } from './game/items';
 import type { LootSpot, Npc, World } from './game/world';
 import { ItemTooltip, panel } from './ItemTooltip';
+import { pulse, useEnter, type EnterKind } from './useEnter';
 
 const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 
@@ -51,6 +52,17 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   const [hovered, setHovered] = useState<{ item: Item; x: number; y: number } | null>(null);
   const [showBag, setShowBag] = useState(false);
   const [showStats, setShowStats] = useState(false);
+  const fxRef = useRef<GameFx | null>(null);
+
+  // Celebrate level-ups in the world, not only in the HUD number.
+  const prevLevel = useRef(save.player.level);
+  useEffect(() => {
+    if (save.player.level > prevLevel.current) {
+      fxRef.current?.floatText(`LEVEL ${save.player.level}!`, '#ffd166');
+      pulse(rootRef.current?.querySelector('[data-hud="level"]'));
+    }
+    prevLevel.current = save.player.level;
+  }, [save.player.level]);
 
   // Callbacks from a world instance that has since been replaced are ignored.
   const genRef = useRef(sync.generation);
@@ -87,6 +99,8 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         return gainXp({ ...s, inventory: [...s.inventory, item], hotbar, lootTaken: [...s.lootTaken, spot.id] }, 40);
       });
       flash(`Picked up ${item.name}`);
+      // Wait for the gem to reach the player (pickup tween is 0.6 s).
+      setTimeout(() => fxRef.current?.floatText('+40 XP', '#c9a2ff'), 450);
     },
     [gen, update],
   );
@@ -96,7 +110,10 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       if (genRef.current !== gen) return;
       const line = npc.lines[Math.floor(Math.random() * npc.lines.length)];
       setDialog({ npc, line });
-      if (npc.heals) update((s) => ({ ...s, player: { ...s.player, hp: s.player.maxHp, mp: s.player.maxMp } }));
+      if (npc.heals) {
+        update((s) => ({ ...s, player: { ...s.player, hp: s.player.maxHp, mp: s.player.maxMp } }));
+        fxRef.current?.floatText('Restored', '#7bd88f');
+      }
     },
     [gen, update],
   );
@@ -104,8 +121,10 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   const activateSlot = (index: number) => {
     const uid = save.hotbar[index];
     const item = uid ? byUid.get(uid) : undefined;
+    pulse(rootRef.current?.querySelector(`[data-slot="${index}"]`));
     if (!item) return;
     if (item.slot === 'consumable') {
+      fxRef.current?.floatText(`+${item.heal ?? 0} HP`, '#7bd88f');
       update((s) => ({
         ...s,
         player: { ...s.player, hp: Math.min(s.player.maxHp, s.player.hp + (item.heal ?? 0)) },
@@ -173,6 +192,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         initialPos={save.player.pos}
         lootTaken={lootTaken}
         keysRef={keysRef}
+        fxRef={fxRef}
         showStats={showStats}
         onMoved={onMoved}
         onLoot={onLoot}
@@ -193,7 +213,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
 
       {/* Portrait + level, top-left */}
       <div style={{ ...panel, position: 'absolute', left: 12, top: 12, padding: '8px 12px', minWidth: 200 }}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: '#ffd166' }}>
+        <div data-hud="level" style={{ fontSize: 14, fontWeight: 700, color: '#ffd166', transformOrigin: 'left center' }}>
           {p.name} <span style={{ color: '#bfb6a3', fontWeight: 400 }}>· Lv {p.level}</span>
         </div>
         <Bar value={p.xp} max={xpForLevel(p.level)} color="#c9a227" height={5} />
@@ -223,22 +243,22 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
 
       {/* NPC dialog */}
       {dialog && (
-        <div style={{ ...panel, position: 'absolute', left: '50%', top: 70, transform: 'translateX(-50%)', padding: '10px 14px', maxWidth: 420 }}>
+        <Enter kind="drop" animKey={dialog} base="translateX(-50%)" style={{ ...panel, position: 'absolute', left: '50%', top: 70, transform: 'translateX(-50%)', padding: '10px 14px', maxWidth: 420 }}>
           <div style={{ color: '#ffd166', fontSize: 13, marginBottom: 4 }}>{dialog.npc.name}</div>
           <div style={{ fontSize: 14 }}>“{dialog.line}”</div>
           {dialog.npc.heals && <div style={{ fontSize: 12, color: '#7bd88f', marginTop: 6 }}>Health and mana restored.</div>}
-        </div>
+        </Enter>
       )}
 
       {toast && (
-        <div style={{ ...panel, position: 'absolute', left: '50%', bottom: 110, transform: 'translateX(-50%)', padding: '6px 12px', fontSize: 13 }}>
+        <Enter kind="rise" animKey={toast} base="translateX(-50%)" style={{ ...panel, position: 'absolute', left: '50%', bottom: 110, transform: 'translateX(-50%)', padding: '6px 12px', fontSize: 13 }}>
           {toast}
-        </div>
+        </Enter>
       )}
 
       {/* Bag */}
       {showBag && (
-        <div style={{ ...panel, position: 'absolute', right: 12, top: 60, width: 300, padding: 10 }}>
+        <Enter kind="slide-left" style={{ ...panel, position: 'absolute', right: 12, top: 60, width: 300, padding: 10 }}>
           <div style={{ fontSize: 13, color: '#ffd166', marginBottom: 8 }}>Bag ({save.inventory.length}) — click to put on / take off hotbar</div>
           {save.inventory.length === 0 && <div style={{ fontSize: 12, color: '#9a917f' }}>Empty. Walk over glowing loot to pick it up.</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4 }}>
@@ -252,7 +272,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
               />
             ))}
           </div>
-        </div>
+        </Enter>
       )}
 
       {/* HP / MP + hotbar, bottom */}
@@ -269,6 +289,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
                 key={i}
                 item={item}
                 hotkey={i === 9 ? '0' : String(i + 1)}
+                dataSlot={i}
                 onClick={() => activateSlot(i)}
                 onHover={(e) => setHovered(e && item ? { item, ...e } : null)}
               />
@@ -278,7 +299,8 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       </div>
 
       {hovered && (
-        <ItemTooltip
+        <FadeTooltip
+          key={hovered.item.uid}
           item={hovered.item}
           style={{ position: 'fixed', left: Math.min(hovered.x + 16, window.innerWidth - 300), top: Math.max(8, hovered.y - 260), zIndex: 10 }}
         />
@@ -301,18 +323,23 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   );
 }
 
+const BAR_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const pct = (value: number, max: number) => `${Math.max(0, Math.min(100, (value / max) * 100))}%`;
+
 function Bar({ value, max, color, height = 8 }: { value: number; max: number; color: string; height?: number }) {
   return (
     <div style={{ background: '#2a2622', height, marginTop: 4, border: '1px solid #000' }}>
-      <div style={{ width: `${Math.max(0, Math.min(100, (value / max) * 100))}%`, height: '100%', background: color }} />
+      <div style={{ width: pct(value, max), height: '100%', background: color, transition: `width 450ms ${BAR_EASE}` }} />
     </div>
   );
 }
 
 function LabeledBar({ value, max, color }: { value: number; max: number; color: string }) {
   return (
-    <div style={{ flex: 1, position: 'relative', height: 20, background: '#1a1714', border: '2px solid #4a4237' }}>
-      <div style={{ width: `${(value / max) * 100}%`, height: '100%', background: color }} />
+    <div style={{ flex: 1, position: 'relative', height: 20, background: '#1a1714', border: '2px solid #4a4237', overflow: 'hidden' }}>
+      {/* Ghost bar: lingers, then drains after the real bar, so a loss reads as motion. */}
+      <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: pct(value, max), background: 'rgba(255,240,200,0.35)', transition: `width 600ms ease-in 300ms` }} />
+      <div style={{ position: 'relative', width: pct(value, max), height: '100%', background: `linear-gradient(180deg, ${color}, ${color}cc)`, transition: `width 350ms ${BAR_EASE}` }} />
       <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#fff', fontFamily: 'ui-monospace, monospace', textShadow: '0 1px 2px #000' }}>
         {value}/{max}
       </div>
@@ -323,12 +350,14 @@ function LabeledBar({ value, max, color }: { value: number; max: number; color: 
 function Slot({
   item,
   hotkey,
+  dataSlot,
   active,
   onClick,
   onHover,
 }: {
   item?: Item;
   hotkey?: string;
+  dataSlot?: number;
   active?: boolean;
   onClick(): void;
   onHover(pos: { x: number; y: number } | null): void;
@@ -338,6 +367,7 @@ function Slot({
   return (
     <button
       type="button"
+      data-slot={dataSlot}
       onClick={onClick}
       onMouseMove={(e) => onHover({ x: e.clientX, y: e.clientY })}
       onMouseLeave={() => onHover(null)}
@@ -373,7 +403,9 @@ function HudButton({ children, onClick }: { children: string; onClick(): void })
 function Modal({ children }: { children: ReactNode }) {
   return (
     <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 20 }}>
-      <div style={{ ...panel, padding: 16, maxWidth: 440 }}>{children}</div>
+      <Enter kind="pop" style={{ ...panel, padding: 16, maxWidth: 440 }}>
+        {children}
+      </Enter>
     </div>
   );
 }
@@ -401,5 +433,24 @@ function ConflictDialog({ local, remote, onChoose }: { local: SaveData; remote: 
         <HudButton onClick={() => onChoose('local')}>Keep this device's</HudButton>
       </div>
     </Modal>
+  );
+}
+
+/** A div that plays an entrance animation on mount (and when `animKey` changes). */
+function Enter({ kind, animKey, base = '', style, children }: { kind: EnterKind; animKey?: unknown; base?: string; style: CSSProperties; children: ReactNode }) {
+  const ref = useEnter<HTMLDivElement>(kind, animKey, base);
+  return (
+    <div ref={ref} style={style}>
+      {children}
+    </div>
+  );
+}
+
+function FadeTooltip(props: Parameters<typeof ItemTooltip>[0]) {
+  const ref = useEnter<HTMLDivElement>('fade', undefined, '', 140);
+  return (
+    <div ref={ref} style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 10 }}>
+      <ItemTooltip {...props} />
+    </div>
   );
 }

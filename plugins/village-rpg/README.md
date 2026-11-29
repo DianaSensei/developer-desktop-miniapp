@@ -28,6 +28,12 @@ ui/
     quality.ts          adaptive render resolution
     GameCanvas.tsx      frame loop, click-to-move, WASD, F3 stats
     items.ts            item catalog
+    characters.ts       character animation sets: Aseprite sheet or placeholder art
+    anim/
+      easing.ts         easing curves, damp(), tween list
+      clip.ts           animation clips with per-frame durations and directions
+      aseprite.ts       Aseprite sprite-sheet loader (JSON + PNG)
+      motion.ts         acceleration, eased arrival, distance-driven walk cycle
 server/
   server.mjs            reference server (node:http, no dependencies)
 ```
@@ -93,10 +99,43 @@ walking:
 | normal CPU | 58 fps | 60 fps at 2x |
 | CPU throttled ×4 | 15 fps | 59–60 fps (settles at 0.75x) |
 
+## Animation
+
+- **Walking has weight.** The player accelerates to full speed in ~0.18 s,
+  turns in an arc with the keyboard, and eases into the destination when
+  following a click path (speed is capped by the distance left, v² = 2·a·d).
+- **No foot sliding.** The walk cycle advances by distance travelled, not
+  time: one cycle per 1.15 tiles, at any speed. On stopping, the current step
+  finishes instead of freezing mid-stride. 8 walk frames.
+- **Tweens:** loot hops up and flies into the player before bursting; "+XP",
+  "+HP", "LEVEL n!" float up with a pop; a ring expands where you click;
+  NPCs turn to face you and their talk bubble pops in when you come close.
+- **HUD:** dialogs, toasts, the bag and modals animate in with the Web
+  Animations API (no stylesheet needed); HP/MP/XP bars ease, with a ghost bar
+  that drains after a loss; hotbar slots pulse when used. All UI animation is
+  skipped when the OS asks for reduced motion.
+
 ## Replacing the placeholder art
 
-All art is drawn in `sprites.ts`. To use real pixel art, load the images
-once and return them as `Sprite`s (canvas + anchor) from the same functions.
-The renderer only blits sprites, so nothing else changes. A plugin bundle is
-a single JS file: either inline small sprite sheets as data URLs or fetch
-them from an allowed host.
+**Characters: Aseprite sheets.** Export with *File → Export Sprite Sheet*,
+"JSON Data" on (Hash or Array, trimmed or not, no rotation). Tags `idle` and
+`walk`; draw facing right (left is mirrored unless a `walk_left` tag exists);
+optional slice `pivot` marks the feet. Per-frame durations and
+forward/reverse/ping-pong directions are honoured. Register it in
+`game/characters.ts`:
+
+```ts
+import heroJson from './assets/hero.json';
+import heroPng from './assets/hero.png?inline'; // inlined as a data URL
+CHARACTER_SHEETS.player = { json: heroJson, image: heroPng, pixelSize: 2 };
+```
+
+Frames are cut once with nearest-neighbour scaling (crisp pixels) and then
+blitted like any other sprite. A sheet that fails to parse logs a warning and
+falls back to the placeholder art.
+
+**Everything else** is drawn in `sprites.ts`. To use images, load them once
+and return them as `Sprite`s (canvas + anchor) from the same functions. The
+renderer only blits sprites, so nothing else changes. A plugin bundle is a
+single JS file: either inline small sprite sheets as data URLs or fetch them
+from an allowed host.

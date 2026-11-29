@@ -731,7 +731,7 @@ export interface Palette {
   sword?: boolean;
 }
 
-export const WALK_FRAMES = 4;
+export const WALK_FRAMES = 8;
 
 /** One animation frame of a character, facing right (mirror for left). */
 export function characterSprite(scale: number, pal: Palette, frame: number, walking: boolean): Sprite {

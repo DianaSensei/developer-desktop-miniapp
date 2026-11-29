@@ -1,22 +1,23 @@
 import type { Vec2 } from '../data/model';
+import { advanceTweens, easeInQuad, easeOutBack, easeOutCubic, lerp, progress, type Tween } from './anim/easing';
+import { cycleDuration, frameAt } from './anim/clip';
+import { IDLE_SPEED } from './anim/motion';
+import { CHARACTER_SHEETS, proceduralAnim, sheetAnim, type CharacterAnim } from './characters';
 import { TILE_H, TILE_W, screenToTile, tileToScreen } from './iso';
 import { ITEM_DEFS, RARITY_COLOR } from './items';
 import { ParticlePool, PType } from './particles';
 import {
   beamSprite,
-  characterSprite,
   drawGrassFringe,
   drawGroundTile,
   gemSprite,
   glowSprite,
   hash2,
   makeCanvas,
-  mirror,
   propArt,
   swayFrames,
   talkSprite,
   shadowSprite,
-  WALK_FRAMES,
   wheatSprite,
   type Palette,
   type Sprite,
@@ -41,8 +42,10 @@ export interface PlayerView {
   x: number;
   y: number;
   moving: boolean;
-  /** Seconds spent walking, drives the walk cycle. */
-  walkT: number;
+  /** Current speed, tiles/s. */
+  speed: number;
+  /** Walk-cycle phase 0..1, advanced by distance travelled (anim/motion.ts). */
+  phase: number;
   facing: 1 | -1;
 }
 
@@ -72,10 +75,29 @@ const NPC_PALETTES: Record<string, Palette> = {
   farmer: { skin: '#d9a77c', hair: '#6b4a2a', tunic: '#a68b5b', pants: '#5a4630', boots: '#3a2a1c', hat: 'straw' },
 };
 
-interface CharacterFrames {
-  idle: [Sprite, Sprite]; // [right, left]
-  walk: [Sprite, Sprite][];
+/** Gem flying from the ground into the player after a pickup. */
+interface PickupFx {
+  wx: number;
+  wy: number;
+  rarity: string;
+  rarityIndex: number;
 }
+
+/** Text rising over the player ("+40 XP", "Level 2!"). */
+interface FloatFx {
+  sprite: Sprite;
+  wx: number;
+  wy: number;
+}
+
+interface BubbleState {
+  /** 0..1, eased into the bubble's scale. */
+  shown: number;
+  facing: 1 | -1;
+}
+
+/** Talk bubbles pop in when the player comes this close (tiles). */
+const NOTICE_RANGE = 3.5;
 
 interface Drawable {
   depth: number;
@@ -128,8 +150,14 @@ export class Renderer {
   private chimneys: Vec2[] = [];
   private forges: Vec2[] = [];
   private lights: Light[] = [];
-  private player!: CharacterFrames;
-  private npcFrames = new Map<string, CharacterFrames>();
+  private player!: CharacterAnim;
+  private npcFrames = new Map<string, CharacterAnim>();
+  /** Decoded sprite-sheet images by character id (see characters.ts). */
+  private sheetImages = new Map<string, CanvasImageSource>();
+  private pickups: Tween<PickupFx>[] = [];
+  private floats: Tween<FloatFx>[] = [];
+  private clicks: Tween<Vec2>[] = [];
+  private bubbles = new Map<string, BubbleState>();
   private fx!: {
     shadow: Sprite;
     shadowSmall: Sprite;
@@ -362,20 +390,29 @@ export class Renderer {
   }
 
   private buildCharacters(): void {
-    const frames = (pal: Palette): CharacterFrames => {
-      const idle = characterSprite(this.scale, pal, 0, false);
-      const walk: [Sprite, Sprite][] = [];
-      for (let f = 0; f < WALK_FRAMES; f++) {
-        const s = characterSprite(this.scale, pal, f, true);
-        walk.push([s, mirror(s)]);
+    const anim = (id: string, pal: Palette): CharacterAnim => {
+      const sheet = CHARACTER_SHEETS[id];
+      const img = this.sheetImages.get(id);
+      if (sheet && img) {
+        try {
+          return sheetAnim(this.scale, sheet, img);
+        } catch (e) {
+          console.warn(`[village-rpg] sprite sheet for "${id}" rejected, using placeholder art:`, e);
+        }
       }
-      return { idle: [idle, mirror(idle)], walk };
+      return proceduralAnim(this.scale, pal);
     };
-    this.player = frames(PLAYER);
+    this.player = anim('player', PLAYER);
     this.npcFrames.clear();
     for (const n of this.world.npcs) {
-      this.npcFrames.set(n.id, frames(NPC_PALETTES[n.id] ?? { skin: '#f1c9a5', hair: n.hair, tunic: n.body, pants: '#3b2c22', boots: '#2a1a10' }));
+      this.npcFrames.set(n.id, anim(n.id, NPC_PALETTES[n.id] ?? { skin: '#f1c9a5', hair: n.hair, tunic: n.body, pants: '#3b2c22', boots: '#2a1a10' }));
     }
+  }
+
+  /** Supplies decoded sheet images; rebuilds character sprites to use them. */
+  setSheetImages(images: Map<string, CanvasImageSource>): void {
+    this.sheetImages = images;
+    this.buildCharacters();
   }
 
   private buildFx(): void {
@@ -421,13 +458,54 @@ export class Renderer {
     return screenToTile(cx - this.viewW / 2 + this.cam.x, cy - this.viewH / 2 + this.cam.y);
   }
 
+  /** Loot picked up at `tile`: the gem hops up, then flies into the player. */
+  pickup(tile: Vec2, defId: string): void {
+    const s = tileToScreen(tile.x, tile.y);
+    const rarity = ITEM_DEFS[defId]?.rarity ?? 'common';
+    this.pickups.push({ t: 0, duration: 0.6, data: { wx: s.x, wy: s.y, rarity, rarityIndex: rarityIndex(defId) } });
+  }
+
+  /** Floating text over the player. Pre-rendered once, then just blitted. */
+  floatText(text: string, color: string, at: Vec2): void {
+    const S = this.scale;
+    const font = 'bold 14px ui-monospace, SFMono-Regular, Menlo, monospace';
+    const probe = makeCanvas(1, 1).getContext('2d')!;
+    probe.font = font;
+    const w = Math.ceil(probe.measureText(text).width) + 8;
+    const c = makeCanvas(w * S, 22 * S);
+    const ctx = c.getContext('2d')!;
+    ctx.scale(S, S);
+    ctx.font = font;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(10,8,6,0.9)';
+    ctx.strokeText(text, w / 2, 11);
+    ctx.fillStyle = color;
+    ctx.fillText(text, w / 2, 11);
+    const s = tileToScreen(at.x, at.y);
+    // Stack texts that arrive together instead of overlapping.
+    const stack = this.floats.filter((f) => f.t < 0.25).length;
+    this.floats.push({ t: -stack * 0.18, duration: 1.3, data: { sprite: { canvas: c, ax: Math.round((w / 2) * S), ay: Math.round(11 * S) }, wx: s.x, wy: s.y - 74 } });
+  }
+
+  /** Expanding ring where the player clicked to move. */
+  clickAt(tile: Vec2): void {
+    this.clicks.push({ t: 0, duration: 0.45, data: { ...tile } });
+  }
+
   /** Burst of sparkles where loot was picked up. */
   burst(tile: Vec2, rarityIndex: number): void {
     const s = tileToScreen(tile.x, tile.y);
+    this.burstAt(s.x, s.y, 10, rarityIndex);
+  }
+
+  private burstAt(wx: number, wy: number, z: number, rarityIndex: number): void {
+    const s = { x: wx, y: wy };
     for (let i = 0; i < 28; i++) {
       const a = Math.random() * Math.PI * 2;
       const v = 30 + Math.random() * 60;
-      this.particles.spawn(PType.Sparkle, s.x, s.y, 10, Math.cos(a) * v, Math.sin(a) * v * 0.5, 40 + Math.random() * 60, 0.6 + Math.random() * 0.5, 1, rarityIndex);
+      this.particles.spawn(PType.Sparkle, s.x, s.y, z, Math.cos(a) * v, Math.sin(a) * v * 0.5, 40 + Math.random() * 60, 0.6 + Math.random() * 0.5, 1, rarityIndex);
     }
   }
 
@@ -544,6 +622,11 @@ export class Renderer {
       const pulse = 0.75 + 0.25 * Math.sin(st.time * 8);
       this.strokeTile(ctx, X, Y, st.target, `rgba(141,245,141,${pulse})`, 0.6);
     }
+    advanceTweens(this.clicks, st.dt);
+    for (const c of this.clicks) {
+      const t = progress(c);
+      this.strokeTile(ctx, X, Y, c.data, `rgba(141,245,141,${(1 - t) * 0.9})`, lerp(0.3, 1.1, easeOutCubic(t)));
+    }
     this.drawParticles(ctx, X, Y, view, true);
 
     // 3. Everything standing on the ground, depth sorted.
@@ -588,14 +671,23 @@ export class Renderer {
           const n = st.world.npcs[d.index];
           const s = tileToScreen(n.x, n.y);
           const f = this.npcFrames.get(n.id)!;
+          const b = this.bubbles.get(n.id) ?? { shown: 0, facing: -1 as const };
+          // Notice the player: turn toward them and pop the talk bubble in.
+          const near = Math.hypot(st.player.x - n.x, st.player.y - n.y) < NOTICE_RANGE;
+          if (near) b.facing = st.player.x - st.player.y >= n.x - n.y ? 1 : -1;
+          b.shown = Math.max(0, Math.min(1, b.shown + (near ? 1 : -1) * st.dt * 3.5));
+          this.bubbles.set(n.id, b);
           const bx = X(s.x);
           const by = Y(s.y);
           this.blit(ctx, this.fx.shadow, bx, by);
-          const breathe = Math.round(Math.sin(st.time * 2 + n.x) * 0.8 * S);
-          this.blit(ctx, f.idle[1], bx, by + breathe);
-          // Speech bubble bobbing over the head.
-          const my = by - Math.round((70 + Math.sin(st.time * 3 + n.y) * 3) * S);
-          this.blit(ctx, this.fx.talk, bx, my);
+          const breathe = f.breathe ? Math.round(Math.sin(st.time * 2 + n.x) * 0.8 * S) : 0;
+          this.blit(ctx, frameAt(f.idle, st.time + n.x)[b.facing === 1 ? 0 : 1], bx, by + breathe);
+          // Speech bubble: small and faint at a distance, pops to full size up close.
+          const k = 0.55 + 0.45 * easeOutBack(b.shown);
+          const my = by - Math.round((70 + Math.sin(st.time * 3 + n.y) * 3 + b.shown * 4) * S);
+          ctx.globalAlpha = 0.55 + 0.45 * b.shown;
+          this.blitScaled(ctx, this.fx.talk, bx, my, k);
+          ctx.globalAlpha = 1;
           break;
         }
         case 3: {
@@ -622,9 +714,13 @@ export class Renderer {
           this.blit(ctx, this.fx.shadow, bx, by);
           this.blit(ctx, this.fx.ring, bx, by);
           const side = pl.facing === 1 ? 0 : 1;
-          const sprite = pl.moving ? this.player.walk[Math.floor(pl.walkT * 9) % WALK_FRAMES][side] : this.player.idle[side];
-          const breathe = pl.moving ? 0 : Math.round(Math.sin(st.time * 2.2) * 0.8 * S);
-          this.blit(ctx, sprite, bx, by + breathe);
+          const a = this.player;
+          // Walking (or finishing a step): pick the walk frame from the phase, so
+          // legs move exactly as far as the body does. Otherwise idle.
+          const stepping = pl.speed > IDLE_SPEED || (pl.phase !== 0 && pl.phase !== 0.5);
+          const facings = stepping ? frameAt(a.walk, pl.phase * cycleDuration(a.walk)) : frameAt(a.idle, st.time);
+          const breathe = !stepping && a.breathe ? Math.round(Math.sin(st.time * 2.2) * 0.8 * S) : 0;
+          this.blit(ctx, facings[side], bx, by + breathe);
           break;
         }
       }
@@ -641,7 +737,11 @@ export class Renderer {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
 
-    // 5. Airborne particles: smoke, sparks, fireflies, sparkles.
+    // 5. Tweened effects over everything.
+    this.drawPickups(ctx, X, Y, st);
+    this.drawFloats(ctx, X, Y, st);
+
+    // 6. Airborne particles: smoke, sparks, fireflies, sparkles.
     this.drawParticles(ctx, X, Y, view, false);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
@@ -649,6 +749,64 @@ export class Renderer {
 
   private blit(ctx: CanvasRenderingContext2D, s: Sprite, x: number, y: number): void {
     ctx.drawImage(s.canvas, x - s.ax, y - s.ay);
+  }
+
+  /** Scaled around the anchor. Only for short-lived pops; 1:1 `blit` is the fast path. */
+  private blitScaled(ctx: CanvasRenderingContext2D, s: Sprite, x: number, y: number, k: number): void {
+    if (Math.abs(k - 1) < 0.01) return this.blit(ctx, s, x, y);
+    ctx.drawImage(s.canvas, x - s.ax * k, y - s.ay * k, s.canvas.width * k, s.canvas.height * k);
+  }
+
+  private drawPickups(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, st: FrameState): void {
+    const S = this.scale;
+    const head = tileToScreen(st.player.x, st.player.y);
+    head.y -= 40;
+    // Iterate a copy: finished pickups end in a burst at the player.
+    for (const p of this.pickups) {
+      if (p.t + st.dt >= p.duration) this.burstAt(head.x, head.y + 40, 40, p.data.rarityIndex);
+    }
+    advanceTweens(this.pickups, st.dt);
+    for (const p of this.pickups) {
+      const t = progress(p);
+      let wx: number;
+      let wy: number;
+      let k: number;
+      if (t < 0.4) {
+        // Hop: rise with a little overshoot.
+        const u = easeOutBack(t / 0.4);
+        wx = p.data.wx;
+        wy = p.data.wy - 18 - u * 26;
+        k = 1 + u * 0.35;
+      } else {
+        // Fly into the player, accelerating, shrinking.
+        const u = easeInQuad((t - 0.4) / 0.6);
+        const sx = p.data.wx;
+        const sy = p.data.wy - 44;
+        wx = lerp(sx, head.x, u);
+        wy = lerp(sy, head.y, u) - Math.sin(u * Math.PI) * 24;
+        k = lerp(1.35, 0.4, u);
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.7;
+      this.blitScaled(ctx, this.fx.sparkle[p.data.rarityIndex] ?? this.fx.sparkle[0], X(wx), Y(wy), 3 * k);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      this.blitScaled(ctx, this.fx.gems[p.data.rarity], X(wx), Y(wy), k);
+    }
+    void S;
+  }
+
+  private drawFloats(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, st: FrameState): void {
+    advanceTweens(this.floats, st.dt);
+    for (const f of this.floats) {
+      if (f.t < 0) continue; // queued behind another text
+      const t = progress(f);
+      const rise = easeOutCubic(t) * 34;
+      const pop = t < 0.15 ? 0.6 + 0.4 * easeOutBack(t / 0.15) : 1;
+      ctx.globalAlpha = t > 0.65 ? 1 - (t - 0.65) / 0.35 : 1;
+      this.blitScaled(ctx, f.data.sprite, X(f.data.wx), Y(f.data.wy - rise), pop);
+    }
+    ctx.globalAlpha = 1;
   }
 
   private strokeTile(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, t: Vec2, color: string, size = 1): void {

@@ -1,10 +1,15 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import type { Vec2 } from '../data/model';
+import { ACCEL, advancePhase, approachSpeed, arrivalSpeed, DECEL, IDLE_SPEED, MAX_SPEED, settlePhase } from './anim/motion';
+import { loadSheetImages } from './characters';
 import { initialQuality, qualityScales, stepQuality } from './quality';
-import { rarityIndex, Renderer, type PlayerView } from './renderer';
+import { Renderer, type PlayerView } from './renderer';
 import { adjacentWalkable, findPath, walkable, type LootSpot, type Npc, type World } from './world';
 
-const SPEED = 4; // tiles per second
+/** Effects the React layer can trigger in the canvas (level-up text, potion heal…). */
+export interface GameFx {
+  floatText(text: string, color: string): void;
+}
 
 interface Props {
   world: World;
@@ -14,6 +19,8 @@ interface Props {
   keysRef: MutableRefObject<Set<string>>;
   /** Draw the FPS / frame-time / render-scale readout (F3). */
   showStats?: boolean;
+  /** Filled in by the canvas while mounted. */
+  fxRef?: MutableRefObject<GameFx | null>;
   onMoved(pos: Vec2): void;
   onLoot(spot: LootSpot): void;
   onTalk(npc: Npc): void;
@@ -24,7 +31,7 @@ interface Props {
  * state is only touched on discrete events (stopped moving, picked up loot,
  * talked to someone) so a 60 fps loop never re-renders the React tree.
  */
-export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = false, onMoved, onLoot, onTalk }: Props) {
+export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = false, fxRef, onMoved, onLoot, onTalk }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Latest props for the loop without restarting it.
   const live = useRef({ lootTaken, onMoved, onLoot, onTalk, showStats });
@@ -39,11 +46,14 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
       x: initialPos.x,
       y: initialPos.y,
       moving: false,
-      walkT: 0,
+      speed: 0,
+      phase: 0,
       facing: 1,
       path: [],
       talkTo: null,
     };
+    /** Velocity for keyboard movement (tiles/s), eased toward the input direction. */
+    const vel = { x: 0, y: 0 };
     let hover: Vec2 | null = null;
     let target: Vec2 | null = null;
     let size = { w: 0, h: 0 };
@@ -57,6 +67,14 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
     let quality = initialQuality();
     const renderer = new Renderer(world);
     renderer.build(scales[0]);
+    // Real sprite sheets (if any are registered) replace placeholder art once decoded.
+    let disposed = false;
+    void loadSheetImages((id, e) => console.warn(`[village-rpg] could not load sprite sheet "${id}":`, e)).then((imgs) => {
+      if (!disposed && imgs.size) renderer.setSheetImages(imgs);
+    });
+    if (fxRef) {
+      fxRef.current = { floatText: (text, color) => renderer.floatText(text, color, player) };
+    }
     const stats = { fps: 0, frames: 0, acc: 0, work: 0 };
 
     const resize = () => {
@@ -94,6 +112,7 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
       player.path = path;
       player.talkTo = npc;
       target = dest;
+      renderer.clickAt(dest);
       if (!path.length && npc) {
         player.talkTo = null;
         live.current.onTalk(npc);
@@ -103,8 +122,17 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
     canvas.addEventListener('mouseleave', onLeave);
     canvas.addEventListener('click', onClick);
 
+    const ok = (x: number, y: number) => walkable(world, Math.round(x), Math.round(y));
+    /** Turn only on a clear sideways component, so straight up/down moves do not flicker. */
+    const face = (dx: number, dy: number) => {
+      const side = dx - dy;
+      if (Math.abs(side) > 0.15 * Math.hypot(dx, dy)) player.facing = side > 0 ? 1 : -1;
+    };
+
     const step = (dt: number) => {
       const wasMoving = player.moving;
+      const startX = player.x;
+      const startY = player.y;
       const keys = keysRef.current;
       // Screen-aligned WASD on an isometric grid: "up" is −x −y.
       let kx = 0;
@@ -114,36 +142,65 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
       if (keys.has('a') || keys.has('arrowleft')) (kx -= 1), (ky += 1);
       if (keys.has('d') || keys.has('arrowright')) (kx += 1), (ky -= 1);
 
-      if (kx || ky) {
-        player.path = [];
-        player.talkTo = null;
-        target = null;
-        const len = Math.hypot(kx, ky);
-        const nx = player.x + (kx / len) * SPEED * dt;
-        const ny = player.y + (ky / len) * SPEED * dt;
-        const ok = (x: number, y: number) => walkable(world, Math.round(x), Math.round(y));
-        if (ok(nx, ny)) (player.x = nx), (player.y = ny);
-        else if (ok(nx, player.y)) player.x = nx;
-        else if (ok(player.x, ny)) player.y = ny;
-        player.moving = true;
-        player.facing = kx - ky >= 0 ? 1 : -1;
-      } else if (player.path.length) {
-        const next = player.path[0];
-        const dx = next.x - player.x;
-        const dy = next.y - player.y;
-        const dist = Math.hypot(dx, dy);
-        const move = SPEED * dt;
-        if (dist <= move) {
-          player.x = next.x;
-          player.y = next.y;
-          player.path.shift();
-        } else {
-          player.x += (dx / dist) * move;
-          player.y += (dy / dist) * move;
+      if (kx || ky || (!player.path.length && (vel.x || vel.y))) {
+        if (kx || ky) {
+          player.path = [];
+          player.talkTo = null;
+          target = null;
         }
-        player.facing = dx - dy >= 0 ? 1 : -1;
-        player.moving = true;
+        // Steer the velocity toward the input: accelerate, turn in an arc,
+        // and glide to a stop on release instead of snapping.
+        const len = Math.hypot(kx, ky) || 1;
+        const wantX = (kx / len) * MAX_SPEED;
+        const wantY = (ky / len) * MAX_SPEED;
+        const dvx = wantX - vel.x;
+        const dvy = wantY - vel.y;
+        const dl = Math.hypot(dvx, dvy);
+        const maxDv = (kx || ky ? ACCEL : DECEL) * dt;
+        if (dl <= maxDv) {
+          vel.x = wantX;
+          vel.y = wantY;
+        } else {
+          vel.x += (dvx / dl) * maxDv;
+          vel.y += (dvy / dl) * maxDv;
+        }
+        const nx = player.x + vel.x * dt;
+        const ny = player.y + vel.y * dt;
+        if (ok(nx, ny)) (player.x = nx), (player.y = ny);
+        else if (ok(nx, player.y)) (player.x = nx), (vel.y = 0);
+        else if (ok(player.x, ny)) (player.y = ny), (vel.x = 0);
+        else vel.x = vel.y = 0;
+        player.speed = Math.hypot(vel.x, vel.y);
+        if (player.speed < 0.05) vel.x = vel.y = player.speed = 0;
+        if (kx || ky) face(kx, ky);
+      } else if (player.path.length) {
+        // Follow the path: accelerate out, cap speed by the distance left so
+        // the arrival eases out, carry leftover movement across tiles.
+        let remaining = Math.hypot(player.path[0].x - player.x, player.path[0].y - player.y);
+        for (let i = 1; i < player.path.length; i++) {
+          remaining += Math.hypot(player.path[i].x - player.path[i - 1].x, player.path[i].y - player.path[i - 1].y);
+        }
+        player.speed = approachSpeed(player.speed, Math.min(MAX_SPEED, Math.max(0.6, arrivalSpeed(remaining))), dt);
+        let move = player.speed * dt;
+        while (move > 0 && player.path.length) {
+          const next = player.path[0];
+          const dx = next.x - player.x;
+          const dy = next.y - player.y;
+          const dist = Math.hypot(dx, dy);
+          face(dx, dy);
+          if (dist <= move) {
+            player.x = next.x;
+            player.y = next.y;
+            player.path.shift();
+            move -= dist;
+          } else {
+            player.x += (dx / dist) * move;
+            player.y += (dy / dist) * move;
+            move = 0;
+          }
+        }
         if (!player.path.length) {
+          player.speed = 0;
           target = null;
           if (player.talkTo) {
             live.current.onTalk(player.talkTo);
@@ -151,16 +208,21 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
           }
         }
       } else {
-        player.moving = false;
+        player.speed = 0;
       }
-      if (player.moving) player.walkT += dt;
+
+      // Walk cycle follows distance travelled; on stopping, finish the step.
+      const moved = Math.hypot(player.x - startX, player.y - startY);
+      if (moved > 0) player.phase = advancePhase(player.phase, moved);
+      if (player.speed <= IDLE_SPEED) player.phase = settlePhase(player.phase, dt);
+      player.moving = player.speed > IDLE_SPEED;
 
       const tx = Math.round(player.x);
       const ty = Math.round(player.y);
       for (const spot of world.loot) {
         if (spot.x === tx && spot.y === ty && !live.current.lootTaken.has(spot.id) && !pickedThisSession.has(spot.id)) {
           pickedThisSession.add(spot.id);
-          renderer.burst(spot, rarityIndex(spot.defId));
+          renderer.pickup(spot, spot.defId);
           live.current.onLoot(spot);
         }
       }
@@ -229,6 +291,8 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
     raf = requestAnimationFrame(frame);
 
     return () => {
+      disposed = true;
+      if (fxRef) fxRef.current = null;
       cancelAnimationFrame(raf);
       ro.disconnect();
       canvas.removeEventListener('mousemove', onMove);
