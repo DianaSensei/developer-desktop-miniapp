@@ -1,11 +1,8 @@
 name: CI
 
-# main is the SKELETON only — shared/ (vendored UI kit + lib utilities) and
-# scripts/ that every app/<id>/main plugin branch builds on top of. No
-# plugins/ directory lives here, so there's nothing to bundle or
-# cross-compile: just typecheck + test the shared code itself. Each plugin's
-# own build/typecheck/test/sidecar CI lives on its own app/<id>/main branch's
-# ci.yml — see README.md for the branch layout.
+# Fast feedback on every push/PR — catches a broken plugin bundle
+# before anyone pushes a release tag. release.yml (tag push) does the real
+# publish; this just proves things build and pass on Linux, quickly.
 on:
   push:
     branches: ['**']
@@ -15,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  shared:
+  web:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,5 +23,7 @@ jobs:
           cache: npm
 
       - run: npm ci
+      - run: npm run lint:manifests
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build

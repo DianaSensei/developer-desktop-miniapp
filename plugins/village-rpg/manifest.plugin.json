@@ -1,0 +1,31 @@
+{
+  "kind": "plugin",
+  "id": "village-rpg",
+  "version": "0.0.0",
+  "sdk": "^1.0.0",
+  "entry": "REPLACED_BY_CI",
+  "integrity": "REPLACED_BY_CI",
+  "label": "Village RPG",
+  "description": "2.5D isometric RPG with offline (local) and online (server) save modes.",
+  "icon": "dices",
+  "keywords": [
+    "game",
+    "rpg",
+    "isometric",
+    "2.5d",
+    "village",
+    "offline",
+    "online"
+  ],
+  "route": "/village-rpg",
+  "permissions": [
+    "storage",
+    "secrets",
+    "http"
+  ],
+  "commands": [],
+  "hosts": [
+    "localhost",
+    "127.0.0.1"
+  ]
+}
