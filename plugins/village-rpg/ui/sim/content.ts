@@ -153,7 +153,7 @@ export interface MonsterAttackDef {
   limit?: number;
 }
 
-export type SkillEffect = 'strike' | 'sweep' | 'dash' | 'guard' | 'heal' | 'rally' | 'stun' | 'wave';
+export type SkillEffect = 'strike' | 'sweep' | 'dash' | 'guard' | 'heal' | 'rally' | 'stun' | 'wave' | 'lunge' | 'quake' | 'rend' | 'execute' | 'parry' | 'frenzy';
 export interface CombatSkillDef {
   name: string;
   icon: string;
@@ -165,6 +165,8 @@ export interface CombatSkillDef {
   seconds?: number;
   reduce?: number;
   hp?: number;
+  /** execute: only works on targets below this share of their health. */
+  below?: number;
   cooldown: number;
   stamina: number;
   needs: { level?: number; gold?: number; items?: Record<string, number>; kills?: Record<string, number>; hearts?: number };
@@ -777,13 +779,13 @@ export function buildContent(
 
   if (!residentMap.has(cj.teacher ?? '')) throw new ContentError(`combat.teacher: unknown resident ${String(cj.teacher)}`);
   num(cj.hotbarSize, 'combat.hotbarSize', 1);
-  const EFFECTS = ['strike', 'sweep', 'dash', 'guard', 'heal', 'rally', 'stun', 'wave'];
+  const EFFECTS = ['strike', 'sweep', 'dash', 'guard', 'heal', 'rally', 'stun', 'wave', 'lunge', 'quake', 'rend', 'execute', 'parry', 'frenzy'];
   for (const [id, sk] of Object.entries(cj.skills ?? {})) {
     const where = `combat skill ${id}`;
     if (!EFFECTS.includes(sk.effect)) throw new ContentError(`${where}: unknown effect ${String(sk.effect)}`);
     num(sk.cooldown, `${where}.cooldown`, 0.1);
     num(sk.stamina, `${where}.stamina`);
-    for (const k of ['mult', 'radius', 'tiles', 'seconds', 'reduce', 'hp'] as const) if (sk[k] !== undefined) num(sk[k], `${where}.${k}`);
+    for (const k of ['mult', 'radius', 'tiles', 'seconds', 'reduce', 'hp', 'below'] as const) if (sk[k] !== undefined) num(sk[k], `${where}.${k}`);
     for (const k of Object.keys(sk.needs?.items ?? {})) if (!knownItem(k)) throw new ContentError(`${where}: unknown item ${k}`);
     for (const k of Object.keys(sk.needs?.kills ?? {})) if (!cj.monsters[k]) throw new ContentError(`${where}: unknown monster ${k}`);
   }

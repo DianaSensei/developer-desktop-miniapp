@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { screenToTile, tileToScreen } from './iso';
 import { CONTENT } from '../sim/content';
 import { placeAt, stepNpcs } from './npcMotion';
-import { adjacentWalkable, buildVillage, findPath, walkable } from './world';
+import { adjacentWalkable, buildVillage, findPath, lineClear, walkable } from './world';
 
 describe('isometric projection', () => {
   it('screenToTile inverts tileToScreen', () => {
@@ -66,7 +66,7 @@ describe('village', () => {
 
   it('paths never step on blocked tiles or cut blocked corners', () => {
     const target = { x: 4, y: 21 }; // behind the green house: the path must go around it
-    const path = findPath(world, world.spawn, target)!;
+    const path = findPath(world, world.spawn, target, 20000, false)!;
     let prev = world.spawn;
     for (const step of path) {
       expect(walkable(world, step.x, step.y)).toBe(true);
@@ -80,6 +80,19 @@ describe('village', () => {
       prev = step;
     }
     expect(prev).toEqual(target);
+  });
+
+  it('smoothed paths cut corners but every leg is clear and the end is exact', () => {
+    const target = { x: 4, y: 21 };
+    const raw = findPath(world, world.spawn, target, 20000, false)!;
+    const smooth = findPath(world, world.spawn, target)!;
+    expect(smooth.length).toBeLessThan(raw.length);
+    expect(smooth[smooth.length - 1]).toEqual(target);
+    let prev: { x: number; y: number } = world.spawn;
+    for (const p of smooth) {
+      expect(lineClear(world, prev.x, prev.y, p.x, p.y)).toBe(true);
+      prev = p;
+    }
   });
 
   it('returns null for a blocked destination', () => {

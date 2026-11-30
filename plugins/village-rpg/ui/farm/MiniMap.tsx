@@ -23,7 +23,7 @@ const PROP_COLOR: Record<string, string> = { tree: '#1f4a24', deadtree: '#2a2220
 
 const images = new WeakMap<World, HTMLCanvasElement>();
 /** One pixel per tile: ground colour, with props on top. Built once per map. */
-function worldImage(world: World): HTMLCanvasElement {
+export function worldImage(world: World): HTMLCanvasElement {
   let img = images.get(world);
   if (img) return img;
   img = document.createElement('canvas');
@@ -53,13 +53,21 @@ export function areaName(world: World, x: number, y: number): string {
   return tx >= 26 && tx <= 27 ? 'Bờ sông' : 'Làng Rìa Sáng';
 }
 
-const W = 168;
-const H = 126;
+/** What the maps ask the game for: where you are and who and what is around. */
+export interface MapSnapshot {
+  x: number;
+  y: number;
+  mon?: { x: number; y: number; boss: boolean }[];
+  chests?: { x: number; y: number; tier: string }[];
+}
+
+const W = 196;
+const H = 147;
 const TILES_W = 56;
 const TILES_H = 42;
 
 /** Minimap (M): the area around the wanderer, unexplored cells dark; and the name of where they are. */
-export function MiniMap({ v, world, poll }: { v: VillageState; world: World; poll: { current: { skillStatus(): { x: number; y: number } } | null } }) {
+export function MiniMap({ v, world, poll }: { v: VillageState; world: World; poll: { current: { skillStatus(): MapSnapshot } | null } }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [name, setName] = useState('');
   useEffect(() => {
@@ -92,6 +100,22 @@ export function MiniMap({ v, world, poll }: { v: VillageState; world: World; pol
         const y = (n.y - sy) * k;
         if (x > 0 && y > 0 && x < W && y < H) g.fillRect(x - 1, y - 1, 2, 2);
       }
+      for (const c of st.chests ?? []) {
+        g.fillStyle = c.tier === 'gold' ? '#ffd24a' : c.tier === 'silver' ? '#dfe6ee' : '#c58a4a';
+        g.fillRect((c.x - sx) * k - 1.5, (c.y - sy) * k - 1.5, 3, 3);
+      }
+      for (const m of st.mon ?? []) {
+        const x = (m.x - sx) * k;
+        const y = (m.y - sy) * k;
+        if (x < 0 || y < 0 || x > W || y > H) continue;
+        g.fillStyle = m.boss ? '#ff2d2d' : '#e05a4a';
+        g.beginPath();
+        g.arc(x, y, m.boss ? 3.5 : 2, 0, Math.PI * 2);
+        g.fill();
+      }
+      // Gates still shut.
+      g.fillStyle = '#ff8a5b';
+      for (const gate of world.gates) if (world.openStage < gate.stage) g.fillRect((gate.x0 - sx) * k, (gate.y0 - sy) * k, Math.max(2, (gate.x1 - gate.x0 + 1) * k), (gate.y1 - gate.y0 + 1) * k);
       const px = (st.x - sx) * k;
       const py = (st.y - sy) * k;
       g.fillStyle = '#000';
@@ -109,7 +133,7 @@ export function MiniMap({ v, world, poll }: { v: VillageState; world: World; pol
       <canvas ref={ref} width={W} height={H} style={{ width: W, height: H, display: 'block', imageRendering: 'pixelated' }} />
       <div style={{ fontFamily: GAME_MONO, fontSize: 11, marginTop: 3, display: 'flex', justifyContent: 'space-between', color: '#bfb6a3', whiteSpace: 'nowrap' }}>
         <span>📍 {name}</span>
-        <span style={{ color: '#8a8272' }}>M</span>
+        <span style={{ color: '#8a8272' }}>M toàn cảnh</span>
       </div>
     </div>
   );

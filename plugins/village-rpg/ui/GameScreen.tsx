@@ -67,6 +67,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [pondDialog, setPondDialog] = useState<{ pond: string; tile: Vec2 } | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [buildOpen, setBuildOpen] = useState(false);
   /** Building: the pen / buildable being placed. */
   const [placing, setPlacing] = useState<string | null>(null);
@@ -103,7 +104,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || sheetOpen || codexOpen || buildOpen || !!penDialog;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || sheetOpen || codexOpen || mapOpen || buildOpen || !!penDialog;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -123,6 +124,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     setJournalOpen(false);
     setMenuOpen(false);
     setHelpOpen(false);
+    setMapOpen(false);
     setBuyShop(null);
     setTradeOpen(false);
     setTestOpen(false);
@@ -556,8 +558,12 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       setShowStatus((x) => !x);
     } else if (k === 'g') {
       setShowGoals((x) => !x);
-    } else if (k === 'm') {
+    } else if (k === 'm' && e.shiftKey) {
       setShowMap((x) => !x);
+    } else if (k === 'm') {
+      const open = mapOpen;
+      closeDialogs();
+      setMapOpen(!open);
     } else if (k === 'p') {
       const open = testOpen;
       closeDialogs();
@@ -752,6 +758,12 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           setPlacing(what);
         }}
         onDemolish={(what, id) => perform({ kind: 'demolish', what, id })}
+        mapOpen={mapOpen}
+        onToggleFullMap={() => {
+          const open = mapOpen;
+          closeDialogs();
+          setMapOpen(!open);
+        }}
         codexOpen={codexOpen}
         onToggleCodex={() => {
           const open = codexOpen;
@@ -925,7 +937,8 @@ const KEYS: [string, string][] = [
   ['F', 'Ăn món hồi thể lực tốt nhất.'],
   ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],
   ['V', 'Hiện/ẩn thời gian còn lại trên ô ruộng, xưởng, cây đá đang mọc lại.'],
-  ['M', 'Bản đồ nhỏ góc dưới phải: vùng quanh bạn, vùng chưa đi qua tối đen, tên nơi bạn đang đứng.'],
+  ['M', 'Bản đồ toàn cảnh: mọi vùng theo tên, địa danh, cổng chưa mở, rương, quái và boss đang có, vùng bạn đã khám phá (Esc đóng).'],
+  ['Shift + M', 'Bật/tắt bản đồ nhỏ góc dưới phải (quanh bạn, có chấm quái đỏ, rương, cổng khóa).'],
   ['I · G', 'Hiện/ẩn bảng Tình hình (góc phải trên) · bảng mục tiêu (góc trái trên). Hoặc nút 📊 🎯 ở góc dưới trái.'],
   ['P', 'Thử nghiệm: tăng tốc thời gian, rút ngắn thời gian chờ, tua nhanh.'],
   ['U', 'Kiểm tra và cập nhật phiên bản game ngay khi đang chơi (game tự lưu trước).'],

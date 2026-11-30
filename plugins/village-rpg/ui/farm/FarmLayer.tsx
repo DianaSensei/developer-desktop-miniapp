@@ -14,6 +14,7 @@ import { BeaconDialog, BoardDialog, BuyDialog, BuildDialog, ChapterDialog, Chara
 import type { Trading } from './useTrading';
 import { CodexDialog } from './Codex';
 import { MiniMap } from './MiniMap';
+import { FullMap } from './FullMap';
 import { ItemCardLayer, useViewportWidth } from './ui';
 
 /** Village life dialogs (residents, notice board, beacon, journal). */
@@ -91,6 +92,8 @@ interface Props {
   onToggleBag(): void;
   sheetOpen: boolean;
   codexOpen: boolean;
+  mapOpen: boolean;
+  onToggleFullMap(): void;
   buildOpen: boolean;
   placing: string | null;
   onToggleBuild(): void;
@@ -111,7 +114,7 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onEnhance, onDismantle, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, showMap, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, codexOpen, onToggleCodex, buildOpen, placing, onToggleBuild, onStartPlacing, onDemolish, fishPhase, statusTop, tuned }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onEnhance, onDismantle, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, showMap, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, codexOpen, onToggleCodex, mapOpen, onToggleFullMap, buildOpen, placing, onToggleBuild, onStartPlacing, onDemolish, fishPhase, statusTop, tuned }: Props) {
   const v = useVillageState(api);
   const compact = useViewportWidth() < 1240;
   if (!v) return null;
@@ -200,6 +203,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       {buildOpen && <BuildDialog v={v} onPlace={onStartPlacing} onDemolish={onDemolish} onClose={onToggleBuild} />}
       {placing && <PlacingBanner what={placing} />}
       {showMap && <MiniMap v={v} world={world} poll={skillsRef as never} />}
+      {mapOpen && <FullMap v={v} world={world} poll={skillsRef as never} onClose={onToggleFullMap} />}
       {codexOpen && <CodexDialog v={v} onClose={onToggleCodex} />}
       {sheetOpen && <CharacterSheet v={v} name={social.playerName} onClose={onToggleSheet} onEquip={onEquip} onUnequip={onUnequip} onSetHotbar={onSetHotbar} onEnhance={onEnhance} onDismantle={onDismantle} onSell={onSell} />}
       {v.story.unseen && <ChapterDialog v={v} onClose={onStorySeen} />}

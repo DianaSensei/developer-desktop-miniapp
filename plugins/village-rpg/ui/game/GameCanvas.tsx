@@ -5,6 +5,7 @@ import { ACCEL, advancePhase, approachSpeed, arrivalSpeed, DECEL, IDLE_SPEED, MA
 import { loadSheetImages } from './characters';
 import { MonsterField, type Monster, type MonsterEnv } from './monsters';
 import { screenAngle } from './combatFx';
+import type { PoseKind } from './renderer';
 import { applyWorldState, canBuildAt } from './building';
 import { footprint as footprintOf } from '../sim/building';
 import { pickNodeSpot } from './nodeSpots';
@@ -32,6 +33,9 @@ export interface SkillStatus {
   comboLeft: number;
   lastCast: { id: string; at: number };
   fail: { id: string; reason: string; at: number };
+  /** Living monsters and the chests lying about, for the maps. */
+  mon: { x: number; y: number; boss: boolean }[];
+  chests: { x: number; y: number; tier: string }[];
 }
 
 export interface GameFx {
@@ -155,9 +159,22 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     const SEEK_RANGE = 4.6;
     // Combat state: skill cooldowns, buffs, the combo chain, the roll, hit-stop (a freeze of a few frames on impact).
     const cd: Record<string, number> = {};
-    const buff = { guard: 0, guardReduce: 0, rally: 0, rallyMult: 1, invuln: 0 };
+    const buff = { guard: 0, guardReduce: 0, rally: 0, rallyMult: 1, invuln: 0, parry: 0, parryMult: 1.5, haste: 0, hasteMult: 1 };
     const combo = { n: 0, t: 0 };
     let dodgeCd = 0;
+    /** The body's current action, for the animation: swing/thrust/spin/smash (attacks), roll, hurt, cast. */
+    const pose = { kind: 'none' as PoseKind, t: 0, dur: 0.2, ang: 0, flip: 1 as 1 | -1 };
+    const setPose = (kind: PoseKind, dur: number, ang = 0, flip: 1 | -1 = 1) => {
+      pose.kind = kind;
+      pose.t = 0;
+      pose.dur = dur;
+      pose.ang = ang;
+      pose.flip = flip;
+    };
+    const weaponType = () => {
+      const k = farmRef?.current?.village.combat.equip.weapon;
+      return (k && CONTENT.goods.get(k)?.gear?.type) || 'sword';
+    };
     let hitStop = 0;
     let lastCast = { id: '', at: 0 };
     let fail = { id: '', reason: '', at: 0 };
@@ -230,6 +247,21 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         const v = farmRef?.current?.village;
         if (!v) return;
         const fx = renderer.cfx;
+        // A parry turns the blow back on whoever threw it.
+        if (buff.parry > 0) {
+          buff.parry = 0;
+          renderer.floatText('Phản đòn!', '#ffe9a3', player, true);
+          fx.ring(player, 1.6, '#ffe9a3', 0.45);
+          fx.kick(5);
+          hitStop = Math.max(hitStop, 0.09);
+          if (m.state !== 'dead') {
+            m.stun = Math.max(m.stun, 1.5);
+            m.state = 'chase';
+            m.atk = null;
+            strike(m, buff.parryMult, '#ffe9a3', { heavy: true, force: 7 });
+          }
+          return;
+        }
         // Rolling through a blow: no damage, and a short reward for the timing.
         if (buff.invuln > 0) {
           renderer.floatText('Né hoàn hảo!', '#9fd3f0', player, true);
@@ -252,11 +284,12 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         fx.burst(player, g > 0 ? '#bfe6ff' : '#ff6b5b', 10, 90, 50);
         hitStop = Math.max(hitStop, boss ? 0.09 : 0.06);
         impulse(player.x - m.x, player.y - m.y, (boss ? 2.6 : 1.4) * Math.min(1.5, mult));
+        setPose('hurt', 0.3, screenAngle(m.x - player.x, m.y - player.y));
         live.current.onHurt?.(m.kind, g, mult);
       },
     };
     /** One blow lands: damage, impact effects, shake and a hit-stop scaled to how hard it was. */
-    const strike = (m: Monster, mult: number, color = COLORS.white, opts: { force?: number; heavy?: boolean } = {}) => {
+    const strike = (m: Monster, mult: number, color = COLORS.white, opts: { force?: number; heavy?: boolean; bleed?: boolean } = {}) => {
       const v = farmRef?.current?.village;
       if (!v || m.state === 'dead') return;
       const mdef = CONTENT.combat.monsters[m.kind];
@@ -270,7 +303,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       const critMult = 2 + effectSum(v, 'critDmg', CONTENT);
       const dmg = Math.max(1, Math.round(damageDealt(v, m.kind, CONTENT) * mult * (buff.rally > 0 ? buff.rallyMult : 1) * (crit ? critMult : 1)));
       const bleedChance = effectSum(v, 'bleed', CONTENT);
-      const bleeding = !!bleedChance && Math.random() < bleedChance;
+      const bleeding = !!opts.bleed || (!!bleedChance && Math.random() < bleedChance);
       const killed = field.hit(m, dmg, player, (opts.force ?? 4.5 + mult * 1.5) * (1 + effectSum(v, 'knock', CONTENT)), { bleed: bleeding ? Math.max(1, Math.round(dmg * 0.25)) : 0, env: monsterEnv });
       if (bleeding && !killed) renderer.floatText('Chảy máu', '#ff4d4d', m);
       const big = crit || opts.heavy || dmg >= 20;
@@ -299,7 +332,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       }
       {
         const v0 = farmRef?.current?.village;
-        attackCd = CONTENT.combat.attackCooldown / Math.max(0.4, 1 + (v0 ? effectSum(v0, 'speed', CONTENT) : 0));
+        attackCd = CONTENT.combat.attackCooldown / Math.max(0.4, 1 + (v0 ? effectSum(v0, 'speed', CONTENT) : 0) + (buff.haste > 0 ? buff.hasteMult - 1 : 0));
       }
       // Combo: swings in quick succession chain; the last one hits harder and shakes the screen.
       const cfg = CONTENT.combat.combo;
@@ -315,8 +348,9 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       const ang = screenAngle(lx, ly);
       // Each swing of the chain comes from the other side.
       const flip = combo.n % 2 ? 1 : -1;
+      setPose(weaponType() === 'spear' ? 'thrust' : weaponType() === 'hammer' ? 'smash' : 'swing', Math.min(0.3, CONTENT.combat.attackCooldown * 0.9), ang, flip as 1 | -1);
       renderer.cfx.arc(player, ang + flip * 0.25, last ? 34 : 26, last ? COLORS.orange : COLORS.gold, last ? 0.26 : 0.2, last ? 3.1 : 2.3, last ? 7 : 5);
-      strike(m, mult, last ? COLORS.orange : COLORS.white, { heavy: last, force: last ? 8 : 4.5 });
+      strike(m, mult, last ? COLORS.orange : COLORS.white, { heavy: last, force: (last ? 8 : 4.5) * (buff.haste > 0 ? 1.4 : 1) });
       if (last) renderer.floatText(`Liên hoàn ×${cfg.hits}!`, COLORS.orange, player, true);
     };
     /** Why a skill cannot be used now, or null. Chosen target is returned through `out`. */
@@ -327,14 +361,24 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if ((cd[id] ?? 0) > 0) return failWith(id, `${sk.name}: còn ${Math.ceil(cd[id])}s`);
       const near = (r: number) => field.list.filter((m) => m.state !== 'dead' && Math.hypot(m.x - player.x, m.y - player.y) <= r);
       const target = focusMonster ?? field.nearest(player, 3.8);
-      const needsTarget = sk.effect === 'strike' || sk.effect === 'stun';
+      const needsTarget = sk.effect === 'strike' || sk.effect === 'stun' || sk.effect === 'rend' || sk.effect === 'execute';
       if (needsTarget && !target) return failWith(id, 'Không có mục tiêu gần');
-      if (sk.effect === 'sweep' && !near(sk.radius ?? 2).length) return failWith(id, 'Không có quái trong tầm');
+      if ((sk.effect === 'sweep' || sk.effect === 'quake') && !near(sk.radius ?? 2).length) return failWith(id, 'Không có quái trong tầm');
+      if (sk.effect === 'execute' && target && target.hp / target.maxHp > (sk.below ?? 0.4)) return failWith(id, `Mục tiêu còn quá khỏe (dưới ${Math.round((sk.below ?? 0.4) * 100)}% máu)`);
       if (!live.current.onSkill?.(id)) return failWith(id, 'Không đủ thể lực');
       cd[id] = sk.cooldown;
       lastCast = { id, at: performance.now() };
       const mult = sk.mult ?? 1;
       const fx = renderer.cfx;
+      {
+        const tgt = target ? screenAngle(target.x - player.x, target.y - player.y) : screenAngle(heading().x, heading().y);
+        const k = sk.effect;
+        if (k === 'strike' || k === 'rend' || k === 'execute' || k === 'wave') setPose('swing', 0.32, tgt, 1);
+        else if (k === 'lunge' || k === 'dash') setPose('thrust', 0.35, tgt);
+        else if (k === 'sweep') setPose('spin', 0.45, 0);
+        else if (k === 'quake' || k === 'stun') setPose('smash', 0.45, tgt);
+        else setPose('cast', 0.5, 0);
+      }
       switch (sk.effect) {
         case 'strike': {
           const lx = target!.x - player.x;
@@ -357,6 +401,73 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           strike(target!, mult, COLORS.blue, { heavy: true, force: 3 });
           break;
         }
+        case 'rend': {
+          const lx = target!.x - player.x;
+          const ly = target!.y - player.y;
+          face(lx, ly);
+          if (Math.hypot(lx, ly) > 1.2) impulse(lx, ly, Math.min(1.6, Math.hypot(lx, ly) - 1));
+          fx.arc(player, screenAngle(lx, ly), 36, '#ff4d4d', 0.28, 3.2, 8);
+          strike(target!, mult, '#ff6b6b', { heavy: true, force: 5, bleed: true });
+          break;
+        }
+        case 'execute': {
+          const lx = target!.x - player.x;
+          const ly = target!.y - player.y;
+          face(lx, ly);
+          if (Math.hypot(lx, ly) > 1.2) impulse(lx, ly, Math.min(2, Math.hypot(lx, ly) - 1));
+          fx.arc(player, screenAngle(lx, ly), 44, '#ffd1d1', 0.34, 3.6, 10);
+          fx.ring(target!, 1.8, '#ff3b3b', 0.5);
+          fx.white = 0.5;
+          strike(target!, mult, '#ff9b9b', { heavy: true, force: 9 });
+          break;
+        }
+        case 'quake': {
+          const r = sk.radius ?? 2.6;
+          fx.ring(player, r + 0.3, '#c9b18a', 0.5, 0.4);
+          fx.ring(player, r * 0.6, '#ffb347', 0.35, 0.4);
+          fx.burst(player, '#b8a27c', 18, 140, 50, 0.6, 3);
+          fx.kick(8);
+          hitStop = Math.max(hitStop, 0.08);
+          for (const m of near(r)) {
+            m.stun = Math.max(m.stun, sk.seconds ?? 1.2);
+            strike(m, mult, '#ffb347', { heavy: true, force: 10 });
+          }
+          break;
+        }
+        case 'lunge': {
+          const h = heading();
+          const l = Math.hypot(h.x, h.y) || 1;
+          const ux = h.x / l;
+          const uy = h.y / l;
+          const tiles = sk.tiles ?? 4;
+          face(ux, uy);
+          fx.streak(player, { x: player.x + ux * tiles, y: player.y + uy * tiles }, '#bfe6ff', 0.35);
+          fx.arc(player, screenAngle(ux, uy), 36, COLORS.blue, 0.3, 3.2, 8);
+          buff.invuln = Math.max(buff.invuln, 0.5);
+          impulse(ux, uy, tiles);
+          for (const m of field.list) {
+            if (m.state === 'dead') continue;
+            const rx = m.x - player.x;
+            const ry = m.y - player.y;
+            const along = rx * ux + ry * uy;
+            const side = Math.abs(rx * -uy + ry * ux);
+            if (along > -0.3 && along <= tiles + 0.8 && side < 1.1) strike(m, mult, '#bfe6ff', { heavy: true, force: 6 });
+          }
+          break;
+        }
+        case 'parry':
+          buff.parry = sk.seconds ?? 0.7;
+          buff.parryMult = mult;
+          fx.ring(player, 1.3, '#ffe9a3', 0.35);
+          renderer.floatText('Giữ thế!', '#ffe9a3', player);
+          break;
+        case 'frenzy':
+          buff.haste = sk.seconds ?? 6;
+          buff.hasteMult = mult;
+          fx.ring(player, 1.6, '#ffd166', 0.5);
+          fx.burst(player, '#ffd166', 14, 80, 80, 0.7);
+          renderer.floatText(`Đánh nhanh +${Math.round((mult - 1) * 100)}%`, '#ffd166', player, true);
+          break;
         case 'sweep': {
           const r = sk.radius ?? 2;
           fx.ring(player, r + 0.4, COLORS.orange, 0.42, 0.4);
@@ -429,6 +540,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       const l = Math.hypot(h.x, h.y) || 1;
       impulse(h.x, h.y, c.distance);
       buff.invuln = Math.max(buff.invuln, c.iframes);
+      setPose('roll', Math.max(0.3, c.iframes + 0.05), 0, player.facing);
       player.path = [];
       renderer.cfx.streak(player, { x: player.x + (h.x / l) * c.distance, y: player.y + (h.y / l) * c.distance }, '#cfe8ff', 0.28);
       renderer.cfx.burst(player, '#c9b99a', 8, 70, 30, 0.5, 3);
@@ -512,7 +624,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         },
         useSkill,
         dodge,
-        skillStatus: () => ({ inWilds: player.x >= world.wildsX - 1, cd: { ...cd }, guard: buff.guard, rally: buff.rally, invuln: buff.invuln, x: player.x, y: player.y, dodgeCd, combo: combo.t > 0 ? combo.n : 0, comboLeft: combo.t, lastCast, fail }),
+        skillStatus: () => ({ inWilds: player.x >= world.wildsX - 1, cd: { ...cd }, guard: buff.guard, rally: buff.rally, invuln: buff.invuln, x: player.x, y: player.y, dodgeCd, combo: combo.t > 0 ? combo.n : 0, comboLeft: combo.t, lastCast, fail, mon: field.list.filter((m) => m.state !== 'dead' && !m.owner && Math.hypot(m.x - player.x, m.y - player.y) < 32).map((m) => ({ x: m.x, y: m.y, boss: !!CONTENT.combat.monsters[m.kind].boss })), chests: chests.list.map((c) => ({ x: c.x, y: c.y, tier: c.tier })) }),
         teleport: (x, y) => {
           player.x = x;
           player.y = y;
@@ -782,6 +894,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       const fv = farmRef?.current?.village;
       world.openStage = fv?.beacon.stage ?? 0;
       attackCd = Math.max(0, attackCd - dt);
+      if (pose.kind !== 'none' && (pose.t += dt) >= pose.dur) pose.kind = 'none';
       HIT_RANGE = BASE_RANGE + (fv ? effectSum(fv, 'range', CONTENT) : 0);
       if (buffered > 0) {
         buffered -= dt;
@@ -796,6 +909,8 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       dodgeCd = Math.max(0, dodgeCd - dt);
       buff.guard = Math.max(0, buff.guard - dt);
       buff.rally = Math.max(0, buff.rally - dt);
+      buff.parry = Math.max(0, buff.parry - dt);
+      buff.haste = Math.max(0, buff.haste - dt);
       buff.invuln = Math.max(0, buff.invuln - dt);
       const startX = player.x;
       const startY = player.y;
@@ -1044,7 +1159,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         const f = what ? footprintOf(what, CONTENT) : null;
         if (!what || !t || !f || !farm2) return null;
         return { what, x: t.x, y: t.y, w: f.w, h: f.h, ok: canBuildAt(world, farm2.village, what, t.x, t.y).ok };
-      })(), chests: chests.list, focusChest: kbMode ? focusChest : null, monsters: field.list, projectiles: field.bolts, buffs: { guard: buff.guard, rally: buff.rally, invuln: buff.invuln }, focusMonster: kbMode ? focusMonster : null, world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, cursor: kbMode ? cursor : null, aim: kbMode && !cursor ? aim : null, timers: live.current.showTimers, bobber, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
+      })(), chests: chests.list, focusChest: kbMode ? focusChest : null, monsters: field.list, projectiles: field.bolts, buffs: { guard: buff.guard, rally: buff.rally, invuln: buff.invuln, parry: buff.parry, haste: buff.haste }, pose: pose.kind === 'none' ? undefined : { kind: pose.kind, k: Math.min(1, pose.t / pose.dur), ang: pose.ang, flip: pose.flip, weapon: weaponType() }, focusMonster: kbMode ? focusMonster : null, world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, cursor: kbMode ? cursor : null, aim: kbMode && !cursor ? aim : null, timers: live.current.showTimers, bobber, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
       const work = performance.now() - t0;
 
       // `canvas.dataset.forceScale` (settable from DevTools) pins the render

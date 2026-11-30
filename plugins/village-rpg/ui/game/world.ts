@@ -283,7 +283,52 @@ export function walkable(world: World, x: number, y: number): boolean {
  * A* over the tile grid with 8-way moves. Diagonals may not cut a blocked
  * corner. Returns the tiles to walk through, excluding `from`, or null.
  */
-export function findPath(world: World, from: Vec2, to: Vec2, maxExpand = 20000): Vec2[] | null {
+export function findPath(world: World, from: Vec2, to: Vec2, maxExpand = 20000, smooth = true): Vec2[] | null {
+  const raw = findTilePath(world, from, to, maxExpand);
+  return raw && smooth ? smoothPath(world, from, raw) : raw;
+}
+
+/**
+ * Whether a body about 0.56 tiles wide can walk the straight line between two
+ * points: the line and a point to each side of it, sampled every 0.2 tiles.
+ */
+export function lineClear(world: World, x0: number, y0: number, x1: number, y1: number): boolean {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const d = Math.hypot(dx, dy);
+  if (d < 0.01) return true;
+  const nx = (-dy / d) * 0.28;
+  const ny = (dx / d) * 0.28;
+  const n = Math.ceil(d / 0.2);
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + (dx * i) / n;
+    const y = y0 + (dy * i) / n;
+    if (!walkable(world, Math.round(x), Math.round(y)) || !walkable(world, Math.round(x + nx), Math.round(y + ny)) || !walkable(world, Math.round(x - nx), Math.round(y - ny))) return false;
+  }
+  return true;
+}
+
+/**
+ * String-pulling: drops every waypoint that a straight, clear line can skip,
+ * so walkers cut corners and cross open ground in a line instead of stepping
+ * tile by tile. The end point stays exact.
+ */
+export function smoothPath(world: World, from: Vec2, path: Vec2[]): Vec2[] {
+  if (path.length < 2) return path;
+  const out: Vec2[] = [];
+  let cur: Vec2 = from;
+  let i = 0;
+  while (i < path.length) {
+    let j = path.length - 1;
+    while (j > i && !lineClear(world, cur.x, cur.y, path[j].x, path[j].y)) j--;
+    out.push(path[j]);
+    cur = path[j];
+    i = j + 1;
+  }
+  return out;
+}
+
+function findTilePath(world: World, from: Vec2, to: Vec2, maxExpand: number): Vec2[] | null {
   const sx = Math.round(from.x);
   const sy = Math.round(from.y);
   if (!walkable(world, to.x, to.y)) return null;

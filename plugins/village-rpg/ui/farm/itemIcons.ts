@@ -173,6 +173,13 @@ const TEMPLATES: Record<string, (c: Ctx) => void> = {
     c.fillStyle = 'rgba(255,255,255,0.7)';
     c.fillRect(13, 10, 1.6, 9);
   },
+  'res:bone': (c) => {
+    c.save(); c.translate(16, 16); c.rotate(-Math.PI / 4);
+    path(c, [[-2, -9], [2, -9], [2, 9], [-2, 9]], '#efe9d8');
+    ell(c, -3, -10, 3, 3, '#efe9d8', '#a89a78'); ell(c, 3, -10, 3, 3, '#efe9d8', '#a89a78');
+    ell(c, -3, 10, 3, 3, '#efe9d8', '#a89a78'); ell(c, 3, 10, 3, 3, '#efe9d8', '#a89a78');
+    c.restore();
+  },
   'res:shadow_essence': (c) => {
     ell(c, 16, 17, 10, 10, '#35205a');
     ell(c, 16, 17, 7, 7, '#5b3aa6', '');
@@ -273,6 +280,17 @@ const TEMPLATES: Record<string, (c: Ctx) => void> = {
     path(c, [[-1.2, -10], [1.2, -10], [1.2, 15], [-1.2, 15]], '#8a5a30');
     path(c, [[0, -17], [3.6, -9], [0, -10], [-3.6, -9]], '#c4c9d1');
     c.restore();
+  },
+  'gear:war_hammer': (c) => {
+    c.save(); c.translate(16, 16); c.rotate(-Math.PI / 4);
+    path(c, [[-1.3, -8], [1.3, -8], [1.3, 16], [-1.3, 16]], '#8a5a30');
+    path(c, [[-7, -14], [7, -14], [7, -4], [-7, -4]], '#9aa3ad');
+    path(c, [[-7, -14], [7, -14], [7, -11], [-7, -11]], '#c4c9d1');
+    c.restore();
+  },
+  'gear:serrated_blade': (c) => {
+    sword(c, '#d9dee6', '#9a6a3a', '#4a2f1b', 22);
+    for (const [x, y] of [[20, 9], [18, 12], [16, 15]]) path(c, [[x, y], [x + 2.6, y + 0.6], [x + 0.6, y + 2.6]], '#aab1bd');
   },
   'gear:iron_sword': (c) => sword(c, '#cfd4dc', '#8a919c'),
   'gear:moon_blade': (c) => { sword(c, '#cfe0ff', '#7f86ff', '#2b2b5a', 24); ell(c, 25, 7, 2.2, 2.2, 'rgba(210,225,255,0.8)', ''); },

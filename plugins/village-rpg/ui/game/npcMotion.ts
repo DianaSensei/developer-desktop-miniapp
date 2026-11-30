@@ -1,7 +1,7 @@
 import type { Vec2 } from '../data/model';
 import type { Content, ResidentDef } from '../sim/content';
 import { timeOf } from '../sim/clock';
-import { findPath, type Npc, type World } from './world';
+import { findPath, walkable, type Npc, type World } from './world';
 import { advancePhase, settlePhase } from './anim/motion';
 
 /** Residents stroll, slower than the player. */
@@ -62,6 +62,21 @@ export function stepNpcs(world: World, content: Content, gameMs: number, player:
         n.x += (dx / dist) * move;
         n.y += (dy / dist) * move;
         move = 0;
+      }
+    }
+    // Residents give each other room instead of walking through one another.
+    if (n.moving !== false) {
+      for (const o of world.npcs) {
+        if (o === n) continue;
+        const dx = n.x - o.x;
+        const dy = n.y - o.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 0.001 && d < 0.6) {
+          const push = Math.min(0.6 - d, 2 * dt) * 0.5;
+          const nx = n.x + (dx / d) * push;
+          const ny = n.y + (dy / d) * push;
+          if (walkable(world, Math.round(nx), Math.round(ny))) (n.x = nx), (n.y = ny);
+        }
       }
     }
     const moved = Math.hypot(n.x - startX, n.y - startY);

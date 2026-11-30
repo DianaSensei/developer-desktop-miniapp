@@ -1367,6 +1367,12 @@ export function SkillBar({
     if (sk.effect === 'stun') lines.push(`≈ ${Math.round(atk * m)} sát thương, choáng ${sk.seconds}s: quái đứng im, không đánh`);
     if (sk.effect === 'sweep') lines.push(`≈ ${Math.round(atk * m)} sát thương cho MỌI quái trong ${sk.radius} ô quanh bạn`);
     if (sk.effect === 'wave') lines.push(`≈ ${Math.round(atk * m)} sát thương cho mọi quái trên đường dài ${sk.radius} ô phía trước`);
+    if (sk.effect === 'lunge') lines.push(`Lao ${sk.tiles} ô, ≈ ${Math.round(atk * m)} sát thương cho mọi quái trên đường, không bị trúng đòn lúc lao`);
+    if (sk.effect === 'quake') lines.push(`≈ ${Math.round(atk * m)} sát thương, choáng ${sk.seconds}s mọi quái trong ${sk.radius} ô`);
+    if (sk.effect === 'rend') lines.push(`≈ ${Math.round(atk * m)} sát thương và chắc chắn gây chảy máu (4s)`);
+    if (sk.effect === 'execute') lines.push(`≈ ${Math.round(atk * m)} sát thương, chỉ dùng được lên mục tiêu dưới ${Math.round((sk.below ?? 0.4) * 100)}% máu`);
+    if (sk.effect === 'parry') lines.push(`Trong ${sk.seconds}s chặn hẳn một đòn; kẻ đánh choáng 1,5s và nhận ≈ ${Math.round(atk * m)} sát thương`);
+    if (sk.effect === 'frenzy') lines.push(`Đánh nhanh +${Math.round((m - 1) * 100)}% trong ${sk.seconds}s, đòn thường đẩy lùi mạnh hơn`);
     if (sk.effect === 'dash') lines.push(`Lướt ${sk.tiles} ô theo hướng đang đi, không bị trúng đòn ~0,45s`);
     if (sk.effect === 'guard') lines.push(`Nhận −${Math.round((sk.reduce ?? 0) * 100)}% sát thương trong ${sk.seconds}s (có khiên xanh quanh người)`);
     if (sk.effect === 'rally') lines.push(`Công ×${m} trong ${sk.seconds}s: mọi đòn đánh và kỹ năng đều mạnh hơn (có vòng lửa quanh chân)`);
@@ -1382,7 +1388,7 @@ export function SkillBar({
           </div>
         ))}
         <div style={{ ...muted, fontSize: 11 }}>
-          hồi {sk.cooldown}s · {sk.stamina} thể lực{(sk.effect === 'strike' || sk.effect === 'stun') && ' · cần mục tiêu trong ~4 ô'}
+          hồi {sk.cooldown}s · {sk.stamina} thể lực{(['strike', 'stun', 'rend', 'execute'].includes(sk.effect)) && ' · cần mục tiêu trong ~4 ô'}
         </div>
       </div>
     );

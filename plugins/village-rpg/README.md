@@ -175,6 +175,30 @@ chips for the buffs you carry. Wolves leap, wraiths shoot bolts, bosses slam an
 area (telegraphed on the ground), monsters circle the player and are knocked
 back. Tuning is in `content/combat.json`.
 
+**Combat depth (0.9).** Every monster has an attack list (`attacks` in
+`content/combat.json`) it picks from by distance and weight: swing, slam
+(ground-crack circle), pounce (leaps, lands in a circle), charge (a dash along
+a line), bolt, volley (a fan of bolts) and summon (calls minions that vanish
+with their caller). Each shape is drawn on the ground while it winds up. Hits
+now shove monsters back a visible distance (heavier monsters and bosses budge
+less) and build up poise: enough staggers them, interrupting what they were
+doing (a boss winding up an attack has super-armour). Below a share of its
+health a boss enrages: faster, shorter wind-ups, extra attacks. Monsters steer
+around walls as circles, plan a route (A*) when blocked, keep their distance
+(archers) and flit (bats). New monsters (bat, bone archer, bone knight, golem)
+and bosses (alpha wolf, crag titan, cinder lord) spawn in the new regions.
+Gear carries distinctive stats: attack speed, reach, crit damage, accuracy
+(offsets a monster's evade), bleed and knockback, plus a weapon type (sword,
+dagger, spear, hammer, blade) that changes how the swing looks. Spare gear can
+be dismantled in the bag for a share of its recipe by rarity (`dismantle` in
+`combat.json`; enhancement bars come back from the last copy) or sold. Six new
+skills (pierce, quake, rend, execute, parry, frenzy) are taught by Kael. The
+body animates per action (lean while running, wind-up and follow-through for
+each weapon, spin, somersault roll, flinch). Walkers cut corners (string-pulled
+A* paths) and residents give each other room. **M** opens the whole map
+(regions, places, locked gates, chests, monsters, explored share); **Shift+M**
+toggles the minimap, which now shows monsters, chests and shut gates.
+
 **Story.** `content/quests.json` holds chapters of steps (first day, beacon,
 talk, equip, defeat, visit, items); the goals panel (G) shows the current
 step and a finished chapter shows its ending and the next one. Chapters 1–3

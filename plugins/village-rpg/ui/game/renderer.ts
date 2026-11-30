@@ -59,6 +59,8 @@ import type { Ground, World } from './world';
  * Device px = world px × scale, snapped to integers so blits stay 1:1.
  */
 
+export type PoseKind = 'none' | 'swing' | 'thrust' | 'spin' | 'smash' | 'roll' | 'hurt' | 'cast';
+
 export interface PlayerView {
   x: number;
   y: number;
@@ -101,7 +103,9 @@ export interface FrameState {
   /** Bolts in flight (monsters' ranged attacks). */
   projectiles?: readonly { x: number; y: number }[];
   /** The player's combat buffs (seconds left) and roll invulnerability. */
-  buffs?: { guard: number; rally: number; invuln: number };
+  buffs?: { guard: number; rally: number; invuln: number; parry?: number; haste?: number };
+  /** The body's current action (a swing, a roll, a flinch…) and how far along it is (0–1). */
+  pose?: { kind: PoseKind; k: number; ang: number; flip: 1 | -1; weapon: string };
   focusChest?: Chest | null;
   /** The monster the keyboard target points at. */
   focusMonster?: Monster | null;
@@ -1131,12 +1135,14 @@ export class Renderer {
           // Squash on a hit and a hop while moving, so they feel alive; a stunned one sags.
           const jig = m.hitT > 0 ? Math.round(Math.sin(m.hitT * 90) * (m.state === 'stagger' ? 3 : 2) * S) : m.state === 'windup' ? Math.round(Math.sin(st.time * 60) * 0.8 * S) : 0;
           const bob = m.state === 'chase' || m.state === 'act' ? Math.round(Math.abs(Math.sin(st.time * 11 + m.id)) * -2 * S) : 0;
-          this.blit(ctx, fr, X(sp.x) + jig, Y(sp.y) + bob);
+          const leap = m.state === 'act' && m.atk?.type === 'pounce' ? -Math.round(Math.sin((1 - Math.max(0, m.t) / 0.18) * Math.PI) * 16 * S) : 0;
+          const crouch = m.state === 'windup' ? Math.round(Math.min(1, 1 - m.t / (m.wt || 1)) * 2 * S) : m.state === 'stagger' ? Math.round(2 * S) : 0;
+          this.blit(ctx, fr, X(sp.x) + jig, Y(sp.y) + bob + leap + crouch);
           if (m.hitT > 0) {
             // White flash on the frame it is hit.
             ctx.globalCompositeOperation = 'lighter';
             ctx.globalAlpha = Math.min(1, m.hitT / 0.12) * 0.85;
-            this.blit(ctx, fr, X(sp.x) + jig, Y(sp.y) + bob);
+            this.blit(ctx, fr, X(sp.x) + jig, Y(sp.y) + bob + leap + crouch);
             ctx.globalCompositeOperation = 'source-over';
           }
           ctx.globalAlpha = 1;
@@ -1247,7 +1253,7 @@ export class Renderer {
           const breathe = !stepping && a.breathe ? Math.round(Math.sin(st.time * 2.2) * 0.8 * S) : 0;
           const inv = st.buffs?.invuln ?? 0;
           if (inv > 0) ctx.globalAlpha = Math.floor(st.time * 24) % 2 ? 0.35 : 0.8;
-          this.blit(ctx, facings[side], bx, by + breathe);
+          this.drawBody(ctx, facings[side], bx, by + breathe, st, stepping);
           ctx.globalAlpha = 1;
           const guard = st.buffs?.guard ?? 0;
           const rally = st.buffs?.rally ?? 0;
@@ -1410,6 +1416,168 @@ export class Renderer {
   }
 
   /** Over a workshop: a progress ring while working, a bobbing bubble when goods are ready. */
+  /**
+   * The player's body with a pose applied at draw time: leaning into a walk, a
+   * wind-up and follow-through for each swing, a somersault for the roll, a
+   * flinch when hit — and the weapon drawn along the swing.
+   */
+  private drawBody(ctx: CanvasRenderingContext2D, sprite: Sprite, bx: number, by: number, st: FrameState, stepping: boolean): void {
+    const S = this.scale;
+    const pl = st.player;
+    const p = st.pose;
+    const dir = pl.facing === 1 ? 1 : -1;
+    let rot = 0;
+    let sx = 1;
+    let sy = 1;
+    let ox = 0;
+    let oy = 0;
+    if (stepping && !p) {
+      // Lean into the run, a little more the faster it goes.
+      rot = dir * Math.min(0.1, pl.speed * 0.018);
+    }
+    const k = p?.k ?? 0;
+    const strike = (a: number, b: number) => Math.min(1, Math.max(0, (k - a) / (b - a)));
+    if (p) {
+      const fx = Math.cos(p.ang);
+      const fy = Math.sin(p.ang);
+      switch (p.kind) {
+        case 'swing':
+        case 'thrust':
+        case 'smash': {
+          // Draw back, then snap forward and settle.
+          const back = Math.sin(Math.min(1, k / 0.35) * Math.PI * 0.5) * (1 - strike(0.35, 0.6));
+          const fwd = Math.sin(strike(0.35, 0.65) * Math.PI) * (k < 0.9 ? 1 : 1 - (k - 0.9) * 10);
+          rot = dir * (-0.14 * back + 0.2 * fwd);
+          ox = fx * (-1.5 * back + 4 * fwd) * S;
+          oy = fy * (-1 * back + 2 * fwd) * S * 0.5;
+          sx = 1 + 0.07 * fwd;
+          sy = 1 - 0.06 * fwd;
+          break;
+        }
+        case 'spin':
+          rot = dir * k * Math.PI * 2;
+          sy = 1 - 0.1 * Math.sin(k * Math.PI);
+          break;
+        case 'roll':
+          rot = dir * k * Math.PI * 2;
+          sy = 0.82;
+          sx = 1.05;
+          oy = 6 * S * Math.sin(k * Math.PI) * -0.4;
+          break;
+        case 'hurt': {
+          const f = 1 - k;
+          rot = -dir * 0.3 * f;
+          ox = -Math.cos(p.ang) * 5 * f * S;
+          oy = -Math.sin(p.ang) * 2.5 * f * S;
+          sy = 1 - 0.08 * f;
+          sx = 1 + 0.08 * f;
+          break;
+        }
+        case 'cast':
+          sy = 1 + 0.09 * Math.sin(k * Math.PI);
+          sx = 1 - 0.04 * Math.sin(k * Math.PI);
+          oy = -3 * S * Math.sin(k * Math.PI);
+          break;
+      }
+    }
+    const cy = by - 16 * S;
+    ctx.save();
+    ctx.translate(bx + ox, cy + oy);
+    ctx.rotate(rot);
+    ctx.scale(sx, sy);
+    ctx.translate(-bx, -cy);
+    this.blit(ctx, sprite, bx, by);
+    if (p && (p.kind === 'swing' || p.kind === 'thrust' || p.kind === 'smash' || p.kind === 'spin')) this.drawWeapon(ctx, bx, by, p, dir, st.time);
+    ctx.restore();
+    if (p?.kind === 'hurt' && k < 0.5) {
+      // A red flash on the body for the first moments.
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (0.5 - k) * 0.9;
+      ctx.fillStyle = '#ff3b2b';
+      ctx.beginPath();
+      ctx.ellipse(bx, by - 18 * S, 9 * S, 20 * S, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /** The weapon in hand, moving through the swing (so each weapon reads differently). */
+  private drawWeapon(ctx: CanvasRenderingContext2D, bx: number, by: number, p: NonNullable<FrameState['pose']>, dir: number, time: number): void {
+    const S = this.scale;
+    const hx = bx + dir * 6 * S;
+    const hy = by - 24 * S;
+    const k = p.k;
+    const ease = (t: number) => t * t * (3 - 2 * t);
+    const reach: Record<string, number> = { sword: 22, dagger: 13, spear: 30, hammer: 20, blade: 25 };
+    const len = (reach[p.weapon] ?? 22) * S;
+    let ang: number;
+    let ext = 1;
+    if (p.kind === 'spin') ang = p.ang + k * Math.PI * 2 * dir;
+    else if (p.kind === 'smash') ang = p.ang - p.flip * (1.3 - 2.3 * ease(Math.min(1, k / 0.6)));
+    else if (p.kind === 'thrust' || p.weapon === 'spear') {
+      ang = p.ang;
+      ext = 0.35 + 0.65 * Math.sin(Math.min(1, k / 0.55) * Math.PI * 0.5);
+      if (k > 0.7) ext *= 1 - (k - 0.7) * 1.4;
+    } else if (p.weapon === 'dagger') ang = p.ang + p.flip * (-0.5 + 1 * ease(Math.min(1, k / 0.5)));
+    else ang = p.ang + p.flip * (-1.1 + 2.2 * ease(Math.min(1, k / 0.6)));
+    const dx = Math.cos(ang);
+    const dy = Math.sin(ang) * 0.75;
+    const ex = hx + dx * len * ext;
+    const ey = hy + dy * len * ext;
+    ctx.lineCap = 'round';
+    const steel = p.weapon === 'blade' ? '#bfe3ff' : '#dfe6ee';
+    // Handle.
+    ctx.strokeStyle = '#6b4423';
+    ctx.lineWidth = 3 * S;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(hx + dx * len * 0.3 * ext, hy + dy * len * 0.3 * ext);
+    ctx.stroke();
+    if (p.weapon === 'hammer') {
+      ctx.strokeStyle = '#8a6a3a';
+      ctx.lineWidth = 3 * S;
+      ctx.beginPath();
+      ctx.moveTo(hx, hy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.fillStyle = '#9aa3ad';
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(Math.atan2(dy, dx));
+      ctx.fillRect(-3 * S, -6 * S, 9 * S, 12 * S);
+      ctx.restore();
+    } else if (p.weapon === 'spear') {
+      ctx.strokeStyle = '#8a6a3a';
+      ctx.lineWidth = 2.4 * S;
+      ctx.beginPath();
+      ctx.moveTo(hx - dx * 8 * S, hy - dy * 8 * S);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.fillStyle = steel;
+      ctx.beginPath();
+      ctx.moveTo(ex + dx * 7 * S, ey + dy * 7 * S);
+      ctx.lineTo(ex - dy * 3 * S, ey + dx * 3 * S);
+      ctx.lineTo(ex + dy * 3 * S, ey - dx * 3 * S);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = steel;
+      ctx.lineWidth = (p.weapon === 'dagger' ? 2.4 : 3.4) * S;
+      ctx.beginPath();
+      ctx.moveTo(hx + dx * len * 0.3 * ext, hy + dy * len * 0.3 * ext);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.strokeStyle = '#e0b04a';
+      ctx.lineWidth = 2 * S;
+      ctx.beginPath();
+      ctx.moveTo(hx + dx * len * 0.3 * ext - dy * 3 * S, hy + dy * len * 0.3 * ext + dx * 3 * S);
+      ctx.lineTo(hx + dx * len * 0.3 * ext + dy * 3 * S, hy + dy * len * 0.3 * ext - dx * 3 * S);
+      ctx.stroke();
+    }
+    void time;
+  }
+
   /** The danger area of the attack a monster is winding up; it fills as the blow nears. */
   private drawTelegraph(ctx: CanvasRenderingContext2D, m: Monster, X: (n: number) => number, Y: (n: number) => number, time: number): void {
     const a = m.atk!;
