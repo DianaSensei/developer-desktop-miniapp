@@ -40,6 +40,11 @@ const ICONS: Record<string, string> = {
   'gear:fang_charm': '📿',
   'gear:lantern_charm': '🏮',
   'gear:ember_charm': '🔶',
+  'gear:bone_dagger': '🔪',
+  'gear:shadow_cloak': '🥷',
+  'gear:thorn_mail': '🌵',
+  'gear:herb_amulet': '🍀',
+  'gear:hunter_ring': '💍',
 };
 
 export function itemGlyph(key: string): string | null {

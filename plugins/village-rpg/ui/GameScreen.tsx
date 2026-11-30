@@ -229,6 +229,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         flash(`Bạn ngất đi và được Kael cõng về làng.${e.goldLost ? ` Rơi mất ${e.goldLost} vàng.` : ''} Uống thuốc (R) trước khi máu cạn.`);
       } else if (e.type === 'healed') {
         fxRef.current?.floatText(`+${Math.round(e.hp)} máu`, '#ff8a8a');
+      } else if (e.type === 'enhanced') {
+        fxRef.current?.floatText(`${itemName(e.item, C)} +${e.level}!`, '#ffd166');
       } else if (e.type === 'equipped') {
         fxRef.current?.floatText(`Trang bị: ${itemName(e.item, C)}`, '#e8d3a8');
       } else if (e.type === 'storyStep') {
@@ -660,6 +662,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onEquip={(item) => perform({ kind: 'equip', item })}
         onUnequip={(slot) => perform({ kind: 'unequip', slot })}
         onStorySeen={() => perform({ kind: 'storySeen' })}
+        onEnhance={(item) => perform({ kind: 'enhance', item })}
         onLearnSkill={(skill) => perform({ kind: 'learnSkill', skill })}
         onSetHotbar={(slot, skill) => perform({ kind: 'setHotbar', slot, skill })}
         skillsRef={fxRef}

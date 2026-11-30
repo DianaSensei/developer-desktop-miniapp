@@ -1,5 +1,5 @@
 {
-  "_comment": "Combat in the wilds. Player: hp = baseHp + hpPerLevel per combat level above 1 + gear; attack = baseAtk + atkPerLevel per level above 1 + gear; a hit deals max(1, attack - monster def). Monsters hit for max(1, atk - player def). hp regenerates regenPerMinute per REAL minute. Fainting sends you home with half hp and costs faintGoldShare of your gold (at most faintGoldMax). Monsters (client AI, rules here): hp, atk, def, speed tiles/s, aggro tiles, range tiles, windup s (the red flash: step away to dodge), cooldown s, xp, gold [min,max], drops [item, chance, qty], night = only after dark, boss = once per game day. skills: combat techniques taught by `teacher`; learn any number (each needs its conditions: level = combat level, gold, items consumed, kills of a monster, hearts with the teacher), put up to hotbarSize on the hotbar (keys 1–8 in the wilds). effect: strike (mult × damage to the target), sweep (mult × damage to every monster within radius), dash (tiles forward, brief invulnerability), guard (damage taken × (1 - reduce) for seconds), heal (hp), rally (attack × mult for seconds), stun (seconds, mult damage), wave (mult damage along a line of `radius` tiles). cooldown s, stamina cost.",
+  "_comment": "Combat in the wilds. Player: hp = baseHp + hpPerLevel per combat level above 1 + gear; attack = baseAtk + atkPerLevel per level above 1 + gear; a hit deals max(1, attack - monster def). Monsters hit for max(1, atk - player def). hp regenerates regenPerMinute per REAL minute. Fainting sends you home with half hp and costs faintGoldShare of your gold (at most faintGoldMax). Monsters (client AI, rules here): hp, atk, def, speed tiles/s, aggro tiles, range tiles, windup s (the red flash: step away to dodge), cooldown s, xp, gold [min,max], drops [item, chance, qty], night = only after dark, boss = once per game day. skills: combat techniques taught by `teacher`; learn any number (each needs its conditions: level = combat level, gold, items consumed, kills of a monster, hearts with the teacher), put up to hotbarSize on the hotbar (keys 1–8 in the wilds). effect: strike (mult × damage to the target), sweep (mult × damage to every monster within radius), dash (tiles forward, brief invulnerability), guard (damage taken × (1 - reduce) for seconds), heal (hp), rally (attack × mult for seconds), stun (seconds, mult damage), wave (mult damage along a line of `radius` tiles). cooldown s, stamina cost. enhance: levels 1..max of a piece of gear; each level costs bars[l-1] iron bars and gold[l-1] and adds statPerLevel of its base atk/def/hp (at least +1 per level to any stat it has).",
   "baseHp": 100,
   "hpPerLevel": 10,
   "baseAtk": 2,
@@ -259,5 +259,23 @@
         }
       }
     }
+  },
+  "enhance": {
+    "max": 5,
+    "statPerLevel": 0.15,
+    "bars": [
+      2,
+      3,
+      4,
+      6,
+      8
+    ],
+    "gold": [
+      60,
+      120,
+      200,
+      320,
+      500
+    ]
   }
 }

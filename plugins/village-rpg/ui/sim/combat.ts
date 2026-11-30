@@ -4,7 +4,7 @@
  * that persists or can be cheated: health, damage taken (from the monster's
  * attack and the player's armour), rewards for a defeat, fainting.
  */
-import { GEAR_SLOTS, type Content, type GearSlot } from './content';
+import { GEAR_SLOTS, type Content, type GearEffect, type GearSlot } from './content';
 import { dayIndexOf } from './clock';
 import { hash01 } from './weather';
 import type { VillageEvent, VillageState } from './village';
@@ -18,6 +18,8 @@ export interface CombatState {
   bossDay: Record<string, number>;
   /** Combat skills learned (any number). */
   learned: string[];
+  /** Enhancement level by gear item (0–enhance.max). */
+  upgrades: Record<string, number>;
   /** Skills on the hotbar (keys 1–8 in the wilds); null = empty slot. */
   hotbar: (string | null)[];
 }
@@ -30,6 +32,7 @@ export type CombatAction =
   /** Drink / eat the item that restores the most health (R). */
   | { kind: 'heal' }
   | { kind: 'learnSkill'; skill: string }
+  | { kind: 'enhance'; item: string }
   | { kind: 'setHotbar'; slot: number; skill: string | null }
   /** Pays a skill's stamina (and applies its heal); the client plays out the rest. */
   | { kind: 'useSkill'; skill: string };
@@ -40,6 +43,7 @@ export const emptyCombat = (content: Content): CombatState => ({
   kills: {},
   bossDay: {},
   learned: [],
+  upgrades: {},
   hotbar: Array.from({ length: content.combat.hotbarSize }, () => null),
 });
 
@@ -62,14 +66,37 @@ export function skillConditions(s: VillageState, id: string, content: Content): 
 
 const levelOf = (xp: number, content: Content) => Math.floor(Math.sqrt(xp / content.skills.base)) + 1;
 
-/** Sum of a stat over worn gear. */
+/** A piece's stat after enhancement: +statPerLevel per level, at least +1 each. */
+export function enhancedStat(base: number, level: number, content: Content): number {
+  if (!base || !level) return base;
+  return base + Math.max(level, Math.round(base * content.combat.enhance.statPerLevel * level));
+}
+
+/** Sum of a stat over worn gear (with enhancement). */
 function gearSum(s: VillageState, stat: 'atk' | 'def' | 'hp', content: Content): number {
   let n = 0;
   for (const slot of GEAR_SLOTS) {
     const k = s.combat.equip[slot];
-    if (k) n += content.goods.get(k)?.gear?.[stat] ?? 0;
+    if (k) n += enhancedStat(content.goods.get(k)?.gear?.[stat] ?? 0, s.combat.upgrades[k] ?? 0, content);
   }
   return n;
+}
+
+/** Sum of a special effect over worn gear (crit chance, thorns damage, …). */
+export function effectSum(s: VillageState, effect: GearEffect, content: Content): number {
+  let n = 0;
+  for (const slot of GEAR_SLOTS) {
+    const k = s.combat.equip[slot];
+    if (k) n += content.goods.get(k)?.gear?.effects?.[effect] ?? 0;
+  }
+  return n;
+}
+
+/** What the next enhancement of `item` costs, or null at the maximum. */
+export function enhanceCost(s: VillageState, item: string, content: Content): { bars: number; gold: number; level: number } | null {
+  const lvl = s.combat.upgrades[item] ?? 0;
+  const en = content.combat.enhance;
+  return lvl >= en.max ? null : { bars: en.bars[lvl], gold: en.gold[lvl], level: lvl + 1 };
 }
 
 export function maxHp(s: VillageState, content: Content): number {
@@ -102,7 +129,7 @@ export const bossAvailable = (s: VillageState, monster: string, content: Content
 export function regenHp(s: VillageState, ms: number, content: Content): void {
   const max = maxHp(s, content);
   if (s.combat.hp >= max) return;
-  s.combat = { ...s.combat, hp: Math.min(max, s.combat.hp + (content.combat.regenPerMinute * ms) / 60_000) };
+  s.combat = { ...s.combat, hp: Math.min(max, s.combat.hp + ((content.combat.regenPerMinute + effectSum(s, 'regen', content)) * ms) / 60_000) };
 }
 
 /** Applies a combat action to an already-cloned state. Returns a refusal reason, or null. */
@@ -138,7 +165,9 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
         if (!bossAvailable(s, action.monster, content)) return `${m.name} đã bị hạ hôm nay.`;
       }
       const roll = (salt: number) => hash01(s.seed, s.actions, salt, 23);
-      const gold = Math.round(m.gold[0] + (m.gold[1] - m.gold[0]) * roll(1));
+      const gold = Math.round((m.gold[0] + (m.gold[1] - m.gold[0]) * roll(1)) * (1 + effectSum(s, 'loot', content)));
+      const kh = effectSum(s, 'killHeal', content);
+      if (kh) s.combat = { ...s.combat, hp: Math.min(maxHp(s, content), s.combat.hp + kh) };
       const drops: Record<string, number> = {};
       m.drops.forEach(([k, chance, qty], i) => {
         if (roll(10 + i) < chance) drops[k] = (drops[k] ?? 0) + qty;
@@ -169,6 +198,22 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
       s.gold -= lost;
       s.combat = { ...s.combat, hp: Math.ceil(maxHp(s, content) / 2) };
       events.push({ type: 'fainted', monster: action.monster, goldLost: lost });
+      return null;
+    }
+    case 'enhance': {
+      const g = content.goods.get(action.item)?.gear;
+      if (!g) return 'Món này không tôi luyện được.';
+      const worn = s.combat.equip[g.slot] === action.item;
+      if (!worn && (s.items[action.item] ?? 0) < 1) return 'Bạn không có món này.';
+      const cost = enhanceCost(s, action.item, content);
+      if (!cost) return 'Đã tôi luyện tối đa.';
+      if ((s.items['mat:iron_bar'] ?? 0) < cost.bars) return `Thiếu thỏi sắt (cần ${cost.bars}).`;
+      if (s.gold < cost.gold) return `Thiếu vàng (cần ${cost.gold}).`;
+      s.items['mat:iron_bar'] -= cost.bars;
+      if (s.items['mat:iron_bar'] === 0) delete s.items['mat:iron_bar'];
+      s.gold -= cost.gold;
+      s.combat = { ...s.combat, upgrades: { ...s.combat.upgrades, [action.item]: cost.level } };
+      events.push({ type: 'enhanced', item: action.item, level: cost.level });
       return null;
     }
     case 'learnSkill': {
@@ -226,4 +271,20 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
       return null;
     }
   }
+}
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+/** Short Vietnamese text for each special effect of a piece of gear. */
+export function effectTexts(key: string, content: Content): string[] {
+  const e = content.goods.get(key)?.gear?.effects;
+  if (!e) return [];
+  const out: string[] = [];
+  if (e.crit) out.push(`${pct(e.crit)} chí mạng (×2)`);
+  if (e.burn) out.push(`thiêu ${e.burn}/giây trong 4 giây`);
+  if (e.dodge) out.push(`${pct(e.dodge)} né đòn`);
+  if (e.thorns) out.push(`phản ${e.thorns} sát thương`);
+  if (e.regen) out.push(`hồi ${e.regen} máu/phút`);
+  if (e.killHeal) out.push(`hồi ${e.killHeal} máu khi hạ quái`);
+  if (e.loot) out.push(`+${pct(e.loot)} vàng từ quái`);
+  return out;
 }

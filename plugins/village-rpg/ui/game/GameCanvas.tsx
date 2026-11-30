@@ -5,7 +5,7 @@ import { ACCEL, advancePhase, approachSpeed, arrivalSpeed, DECEL, IDLE_SPEED, MA
 import { loadSheetImages } from './characters';
 import { MonsterField, type Monster } from './monsters';
 import { CONTENT } from '../sim/content';
-import { bossAvailable, damageDealt, damageTaken } from '../sim/combat';
+import { bossAvailable, damageDealt, damageTaken, effectSum } from '../sim/combat';
 import { initialQuality, nativeScale, qualityScales, stepQuality, type RenderQuality } from './quality';
 import { Renderer, type FrameState, type PlayerView } from './renderer';
 import { plotAt } from '../sim/village';
@@ -98,9 +98,12 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     const strike = (m: Monster, mult: number, color = '#ffffff') => {
       const v = farmRef?.current?.village;
       if (!v || m.state === 'dead') return;
-      const dmg = Math.max(1, Math.round(damageDealt(v, m.kind, CONTENT) * mult * (buff.rally > 0 ? buff.rallyMult : 1)));
+      const crit = Math.random() < effectSum(v, 'crit', CONTENT);
+      const dmg = Math.max(1, Math.round(damageDealt(v, m.kind, CONTENT) * mult * (buff.rally > 0 ? buff.rallyMult : 1) * (crit ? 2 : 1)));
       const killed = field.hit(m, dmg, player);
-      renderer.floatText(String(dmg), killed ? '#ffd166' : color, m);
+      renderer.floatText(crit ? `Chí mạng! ${dmg}` : String(dmg), killed ? '#ffd166' : crit ? '#ff9f43' : color, m);
+      const burn = effectSum(v, 'burn', CONTENT);
+      if (burn && !killed) (m.burn = burn), (m.burnT = 4);
       if (killed) live.current.onDefeat?.(m.kind);
     };
     const attack = (m: Monster) => {
@@ -649,8 +652,13 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         field.update(dt, player, {
           night: renderer.night > 0.5,
           bossAvailable: (k) => bossAvailable(v, k, CONTENT),
+          onBurnKill: (m) => live.current.onDefeat?.(m.kind),
           onHit: (m) => {
             if (buff.invuln > 0) return renderer.floatText('Né!', '#9fd3f0', player);
+            if (Math.random() < effectSum(v, 'dodge', CONTENT)) return renderer.floatText('Né!', '#9fd3f0', player);
+            const thorns = effectSum(v, 'thorns', CONTENT);
+            if (thorns && m.state !== 'dead' && field.hit(m, thorns, player)) live.current.onDefeat?.(m.kind);
+            else if (thorns) renderer.floatText(`Phản ${thorns}`, '#ffb347', m);
             const g = buff.guard > 0 ? buff.guardReduce : 0;
             renderer.floatText(`-${Math.max(1, Math.round(damageTaken(v, m.kind, CONTENT) * (1 - g)))}`, '#ff6b5b', player);
             live.current.onHurt?.(m.kind, g);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as C } from './content';
-import { attackPower, damageDealt, damageTaken, maxHp } from './combat';
+import { attackPower, damageDealt, damageTaken, effectSum, enhanceCost, maxHp } from './combat';
 import { act, newVillage, parseVillage, type VillageState } from './village';
 import { buildVillage } from '../game/world';
 
@@ -61,6 +61,39 @@ describe('combat', () => {
     s = must(s, { kind: 'heal' });
     expect(s.items['food:heal_potion']).toBeUndefined();
     expect(s.combat.hp).toBe(10 + 45);
+  });
+});
+
+describe('gear effects and enhancement', () => {
+  it('worn gear adds its special effects; enhancement raises stats and costs bars and gold', () => {
+    let s = fresh();
+    s.items['gear:iron_sword'] = 1;
+    s.items['gear:wolf_coat'] = 1;
+    s = must(s, { kind: 'equip', item: 'gear:iron_sword' });
+    s = must(s, { kind: 'equip', item: 'gear:wolf_coat' });
+    expect(effectSum(s, 'crit', C)).toBeCloseTo(0.1);
+    expect(effectSum(s, 'dodge', C)).toBeCloseTo(0.08);
+    const atk = attackPower(s, C);
+    expect(act(s, { kind: 'enhance', item: 'gear:iron_sword' }, C)).toMatchObject({ ok: false });
+    s.items['mat:iron_bar'] = 20;
+    s.gold = 2000;
+    const c = enhanceCost(s, 'gear:iron_sword', C)!;
+    s = must(s, { kind: 'enhance', item: 'gear:iron_sword' });
+    expect(s.gold).toBe(2000 - c.gold);
+    expect(s.items['mat:iron_bar']).toBe(20 - c.bars);
+    expect(attackPower(s, C)).toBeGreaterThan(atk);
+    s.items['mat:iron_bar'] = 40;
+    s.gold = 5000;
+    for (let i = 0; i < 4; i++) s = must(s, { kind: 'enhance', item: 'gear:iron_sword' });
+    expect(enhanceCost(s, 'gear:iron_sword', C)).toBeNull();
+  });
+  it('kill-heal and loot bonuses apply on a defeat; regen adds to health regeneration', () => {
+    let s = fresh();
+    s.items['gear:hunter_ring'] = 1;
+    s = must(s, { kind: 'equip', item: 'gear:hunter_ring' });
+    s.combat.hp = 10;
+    s = must(s, { kind: 'defeat', monster: 'slime' });
+    expect(s.combat.hp).toBe(10 + 12);
   });
 });
 

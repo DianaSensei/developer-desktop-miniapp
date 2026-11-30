@@ -28,6 +28,9 @@ export interface Monster {
   phase: number;
   /** Seconds stunned (a skill): it does nothing. */
   stun: number;
+  /** Burning: damage per second, seconds left. */
+  burn: number;
+  burnT: number;
 }
 
 export interface MonsterEnv {
@@ -36,6 +39,8 @@ export interface MonsterEnv {
   bossAvailable(kind: string): boolean;
   /** The monster's swing landed on the player. */
   onHit(m: Monster): void;
+  /** A burning monster died of its burns. */
+  onBurnKill(m: Monster): void;
 }
 
 const RESPAWN_SECONDS = 25;
@@ -68,7 +73,7 @@ export class MonsterField {
       const x = z.x0 + Math.floor(this.seed() * (z.x1 - z.x0 + 1));
       const y = z.y0 + Math.floor(this.seed() * (z.y1 - z.y0 + 1));
       if (!this.free(x, y) || Math.hypot(x - player.x, y - player.y) < 6) continue;
-      this.list.push({ id: this.nextId++, kind: z.monster, zone, x, y, hp: def.hp, maxHp: def.hp, state: 'idle', t: 1 + this.seed() * 2, goal: null, facing: 1, hitT: 0, phase: this.seed() * 4, stun: 0 });
+      this.list.push({ id: this.nextId++, kind: z.monster, zone, x, y, hp: def.hp, maxHp: def.hp, state: 'idle', t: 1 + this.seed() * 2, goal: null, facing: 1, hitT: 0, phase: this.seed() * 4, stun: 0, burn: 0, burnT: 0 });
       return;
     }
   }
@@ -107,6 +112,17 @@ export class MonsterField {
     for (const m of this.list) {
       const def = this.defs[m.kind];
       m.hitT = Math.max(0, m.hitT - dt);
+      if (m.burnT > 0 && m.state !== 'dead') {
+        m.burnT -= dt;
+        m.hp -= m.burn * dt;
+        if (m.hp <= 0) {
+          m.state = 'dead';
+          m.t = 0.6;
+          this.cooldown[m.zone] = Math.max(this.cooldown[m.zone], def.boss ? 60 : RESPAWN_SECONDS);
+          env.onBurnKill(m);
+          continue;
+        }
+      }
       if (m.stun > 0) {
         m.stun -= dt;
         if (m.state === 'windup') m.state = 'chase';

@@ -131,7 +131,9 @@ Combat level raises attack and health; gear (weapon / armour / charm, from
 Borra, the forge, or drops) is worn from the character sheet (C). Kael teaches
 combat skills with conditions (level, gold, items, kills, hearts); learn as
 many as you like and put up to 8 on the hotbar (keys 1–8 in the wilds).
-Monsters, skills, gear and rewards are data in `content/combat.json`,
+Gear has special effects (crit, burn, dodge, thorns, regen, heal on defeat,
+bonus gold) and a worn piece can be enhanced +1…+5 at the character sheet for
+iron bars and gold. Monsters, skills, gear and rewards are data in `content/combat.json`,
 `goods.json`, `recipes.json` (Lò rèn).
 
 **Story.** `content/quests.json` holds chapters of steps (first day, beacon,

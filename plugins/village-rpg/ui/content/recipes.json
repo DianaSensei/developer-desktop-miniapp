@@ -223,6 +223,63 @@
       "output": "gear:ember_charm",
       "minutes": 4,
       "xp": 20
+    },
+    {
+      "id": "bone_dagger",
+      "station": "forge",
+      "inputs": {
+        "res:wolf_fang": 4,
+        "mat:iron_bar": 1
+      },
+      "output": "gear:bone_dagger",
+      "minutes": 2,
+      "xp": 10
+    },
+    {
+      "id": "shadow_cloak",
+      "station": "forge",
+      "inputs": {
+        "res:shadow_essence": 5,
+        "res:wolf_pelt": 3
+      },
+      "output": "gear:shadow_cloak",
+      "minutes": 4,
+      "xp": 22
+    },
+    {
+      "id": "thorn_mail",
+      "station": "forge",
+      "inputs": {
+        "mat:iron_bar": 6,
+        "res:wolf_fang": 4
+      },
+      "output": "gear:thorn_mail",
+      "minutes": 5,
+      "xp": 24
+    },
+    {
+      "id": "herb_amulet",
+      "station": "forge",
+      "inputs": {
+        "res:herb": 6,
+        "res:slime_gel": 3,
+        "mat:iron_bar": 1
+      },
+      "output": "gear:herb_amulet",
+      "minutes": 2,
+      "xp": 8
+    },
+    {
+      "id": "hunter_ring",
+      "station": "forge",
+      "inputs": {
+        "res:wolf_pelt": 2,
+        "res:wolf_fang": 3,
+        "mat:iron_bar": 2
+      },
+      "output": "gear:hunter_ring",
+      "minutes": 3,
+      "xp": 14
     }
   ]
 }

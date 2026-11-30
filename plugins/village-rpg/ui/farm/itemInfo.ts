@@ -1,3 +1,4 @@
+import { effectTexts, enhancedStat } from '../sim/combat';
 import { CONTENT } from '../sim/content';
 import { canPlantNow, itemName, itemValue, seedKey, skillLevel, type VillageState } from '../sim/village';
 
@@ -85,7 +86,9 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
   if (good?.gear) {
     const g = good.gear;
     const worn = v.combat.equip[g.slot] === key;
-    lines.push({ label: 'Chỉ số', text: [g.atk ? `+${g.atk} công` : '', g.def ? `+${g.def} thủ` : '', g.hp ? `+${g.hp} máu tối đa` : ''].filter(Boolean).join(' · ') });
+    const up = v.combat.upgrades[key] ?? 0;
+    lines.push({ label: 'Chỉ số', text: `${[g.atk ? `+${enhancedStat(g.atk, up, C)} công` : '', g.def ? `+${enhancedStat(g.def, up, C)} thủ` : '', g.hp ? `+${enhancedStat(g.hp, up, C)} máu tối đa` : ''].filter(Boolean).join(' · ')}${up ? ` (tôi luyện +${up})` : ''}` });
+    for (const t of effectTexts(key, C)) lines.push({ label: 'Hiệu ứng', text: t });
     lines.push({ label: 'Ô', text: `${{ weapon: 'Vũ khí', armor: 'Áo giáp', charm: 'Bùa' }[g.slot]} · mặc/cầm ở bảng Nhân vật (C)${worn ? ' · đang mặc' : ''}` });
   }
 

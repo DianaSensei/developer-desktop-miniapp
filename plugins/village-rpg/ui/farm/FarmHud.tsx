@@ -40,7 +40,7 @@ export const STAR_COLOR = ['#d6d3cb', '#7cc4ff', '#ffd166'];
 
 /** Clock, weather, stamina and gold, top centre. */
 /** `tuned`: test speed-up label, shown while any tuning is on. */
-export function ClockBar({ v, tuned }: { v: VillageState; tuned?: string }) {
+export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: string; compact?: boolean }) {
   const t = timeOf(v.gameMs, C.rules);
   const w = weatherToday(v, C);
   const [icon, label] = SKY[w.sky];
@@ -48,7 +48,7 @@ export function ClockBar({ v, tuned }: { v: VillageState; tuned?: string }) {
   const hpMax = maxHp(v, C);
   return (
     <div
-      style={{ ...panel, position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', padding: '6px 12px', display: 'flex', gap: 14, alignItems: 'center', fontSize: 12, whiteSpace: 'nowrap' }}
+      style={{ ...panel, position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', padding: '6px 12px', display: 'flex', gap: compact ? 9 : 14, alignItems: 'center', fontSize: 12, whiteSpace: 'nowrap' }}
     >
       <span>
         <b style={{ color: '#ffd166' }}>Ngày {t.day}</b> · {C.rules.time.seasonNames[t.season]} {t.dayOfSeason}/{C.rules.time.daysPerSeason}
@@ -56,20 +56,20 @@ export function ClockBar({ v, tuned }: { v: VillageState; tuned?: string }) {
       <span style={{ fontFamily: mono, fontSize: 14, color: t.night > 0.5 ? '#a9b8ff' : '#fff3c4' }}>
         {pad2(t.hour)}:{pad2(t.minute)}
       </span>
-      <span title={w.fogNight ? 'Đêm nay có sương mù' : undefined}>
-        {icon} {label}
-        {w.fogNight ? ' · sương đêm' : ''}
+      <span title={`${label}${w.fogNight ? ' · sương đêm' : ''}`}>
+        {icon}
+        {!compact && ` ${label}${w.fogNight ? ' · sương đêm' : ''}`}
       </span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6 }} title="Thể lực: hồi dần theo thời gian">
         ⚡
-        <span style={{ width: 70, height: 8, background: '#1a1714', border: '1px solid #000', display: 'inline-block' }}>
+        <span style={{ width: compact ? 44 : 70, height: 8, background: '#1a1714', border: '1px solid #000', display: 'inline-block' }}>
           <span style={{ display: 'block', height: '100%', width: `${(v.stamina / max) * 100}%`, background: '#7bd88f', transition: 'width 300ms ease-out' }} />
         </span>
         <span style={{ fontFamily: mono }}>{Math.floor(v.stamina)}</span>
       </span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6 }} title="Máu: hồi dần; R uống thuốc">
         ❤️
-        <span style={{ width: 56, height: 8, background: '#1a1714', border: '1px solid #000', display: 'inline-block' }}>
+        <span style={{ width: compact ? 40 : 56, height: 8, background: '#1a1714', border: '1px solid #000', display: 'inline-block' }}>
           <span style={{ display: 'block', height: '100%', width: `${(v.combat.hp / hpMax) * 100}%`, background: v.combat.hp / hpMax < 0.3 ? '#ff4a4a' : '#e05d5d', transition: 'width 200ms ease-out' }} />
         </span>
         <span style={{ fontFamily: mono }}>{Math.ceil(v.combat.hp)}</span>

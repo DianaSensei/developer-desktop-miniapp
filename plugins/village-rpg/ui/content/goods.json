@@ -1,5 +1,5 @@
 {
-  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only). animal: goods come from the pens (animals.json); fish: goods are caught at the pond (fishing.json); tool:/farm: goods are bought from residents' shops (prices in shops.json) and cannot be sold. hp: health restored when eaten. gear: equipment (slot weapon/armor/charm; atk, def, hp bonuses), worn from the character sheet (C).",
+  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only). animal: goods come from the pens (animals.json); fish: goods are caught at the pond (fishing.json); tool:/farm: goods are bought from residents' shops (prices in shops.json) and cannot be sold. hp: health restored when eaten. gear: equipment (slot weapon/armor/charm; atk, def, hp bonuses), worn from the character sheet (C). gear.effects: crit (chance of a double hit), burn (damage per second for 4 s after a hit), dodge (chance to avoid a hit), thorns (damage back to an attacker), regen (hp per minute), killHeal (hp when you defeat a monster), loot (extra gold share from defeats). Enhancement (+1…+5) at the character sheet raises a worn piece's atk/def/hp.",
   "goods": [
     {
       "key": "res:log",
@@ -198,7 +198,10 @@
       "sellPrice": 60,
       "gear": {
         "slot": "weapon",
-        "atk": 6
+        "atk": 6,
+        "effects": {
+          "crit": 0.08
+        }
       }
     },
     {
@@ -207,7 +210,10 @@
       "sellPrice": 140,
       "gear": {
         "slot": "weapon",
-        "atk": 10
+        "atk": 10,
+        "effects": {
+          "crit": 0.1
+        }
       }
     },
     {
@@ -217,7 +223,11 @@
       "gear": {
         "slot": "weapon",
         "atk": 17,
-        "hp": 10
+        "hp": 10,
+        "effects": {
+          "crit": 0.18,
+          "burn": 3
+        }
       }
     },
     {
@@ -236,7 +246,10 @@
       "gear": {
         "slot": "armor",
         "def": 4,
-        "hp": 10
+        "hp": 10,
+        "effects": {
+          "dodge": 0.08
+        }
       }
     },
     {
@@ -245,7 +258,10 @@
       "sellPrice": 220,
       "gear": {
         "slot": "armor",
-        "def": 7
+        "def": 7,
+        "effects": {
+          "thorns": 4
+        }
       }
     },
     {
@@ -254,7 +270,10 @@
       "sellPrice": 70,
       "gear": {
         "slot": "charm",
-        "hp": 25
+        "hp": 25,
+        "effects": {
+          "killHeal": 8
+        }
       }
     },
     {
@@ -264,7 +283,10 @@
       "gear": {
         "slot": "charm",
         "atk": 1,
-        "hp": 15
+        "hp": 15,
+        "effects": {
+          "regen": 6
+        }
       }
     },
     {
@@ -275,7 +297,74 @@
         "slot": "charm",
         "atk": 3,
         "def": 2,
-        "hp": 30
+        "hp": 30,
+        "effects": {
+          "burn": 4,
+          "regen": 10,
+          "loot": 0.25
+        }
+      }
+    },
+    {
+      "key": "gear:bone_dagger",
+      "name": "Dao xương sói",
+      "sellPrice": 110,
+      "gear": {
+        "slot": "weapon",
+        "atk": 7,
+        "effects": {
+          "crit": 0.15
+        }
+      }
+    },
+    {
+      "key": "gear:shadow_cloak",
+      "name": "Áo choàng bóng",
+      "sellPrice": 260,
+      "gear": {
+        "slot": "armor",
+        "def": 5,
+        "hp": 20,
+        "effects": {
+          "dodge": 0.14
+        }
+      }
+    },
+    {
+      "key": "gear:thorn_mail",
+      "name": "Giáp gai",
+      "sellPrice": 300,
+      "gear": {
+        "slot": "armor",
+        "def": 8,
+        "effects": {
+          "thorns": 8
+        }
+      }
+    },
+    {
+      "key": "gear:herb_amulet",
+      "name": "Bùa thảo dược",
+      "sellPrice": 80,
+      "gear": {
+        "slot": "charm",
+        "hp": 15,
+        "effects": {
+          "regen": 12
+        }
+      }
+    },
+    {
+      "key": "gear:hunter_ring",
+      "name": "Bùa thợ săn",
+      "sellPrice": 160,
+      "gear": {
+        "slot": "charm",
+        "atk": 2,
+        "effects": {
+          "killHeal": 12,
+          "loot": 0.15
+        }
       }
     }
   ]

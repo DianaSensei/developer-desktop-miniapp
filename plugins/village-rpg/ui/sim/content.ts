@@ -56,11 +56,22 @@ export interface GoodDef {
 
 export type GearSlot = 'weapon' | 'armor' | 'charm';
 export const GEAR_SLOTS: GearSlot[] = ['weapon', 'armor', 'charm'];
+export interface GearEffects {
+  crit?: number;
+  burn?: number;
+  dodge?: number;
+  thorns?: number;
+  regen?: number;
+  killHeal?: number;
+  loot?: number;
+}
+export type GearEffect = keyof GearEffects;
 export interface GearStats {
   slot: GearSlot;
   atk?: number;
   def?: number;
   hp?: number;
+  effects?: GearEffects;
 }
 
 export interface MonsterDef {
@@ -99,6 +110,7 @@ export interface CombatSkillDef {
 }
 
 export interface CombatRules {
+  enhance: { max: number; statPerLevel: number; bars: number[]; gold: number[] };
   teacher: string;
   hotbarSize: number;
   skills: Record<string, CombatSkillDef>;
@@ -421,6 +433,10 @@ export function buildContent(
     if (g.gear) {
       if (!GEAR_SLOTS.includes(g.gear.slot)) throw new ContentError(`good ${g.key}: unknown gear slot ${String(g.gear.slot)}`);
       for (const k of ['atk', 'def', 'hp'] as const) if (g.gear[k] !== undefined) num(g.gear[k], `good ${g.key}.gear.${k}`);
+      for (const [k, x] of Object.entries(g.gear.effects ?? {})) {
+        if (!['crit', 'burn', 'dodge', 'thorns', 'regen', 'killHeal', 'loot'].includes(k)) throw new ContentError(`good ${g.key}: unknown effect ${k}`);
+        num(x, `good ${g.key}.effects.${k}`);
+      }
     }
     goodMap.set(g.key, g);
   }
@@ -625,6 +641,11 @@ export function buildContent(
     for (const k of Object.keys(sk.needs?.items ?? {})) if (!knownItem(k)) throw new ContentError(`${where}: unknown item ${k}`);
     for (const k of Object.keys(sk.needs?.kills ?? {})) if (!cj.monsters[k]) throw new ContentError(`${where}: unknown monster ${k}`);
   }
+
+  const en = cj.enhance!;
+  num(en?.max, 'combat.enhance.max', 1);
+  num(en?.statPerLevel, 'combat.enhance.statPerLevel');
+  if (!Array.isArray(en.bars) || !Array.isArray(en.gold) || en.bars.length < en.max || en.gold.length < en.max) throw new ContentError('combat.enhance: bars and gold need one entry per level');
 
   // Story chapters
   const qj = quests as { chapters?: Chapter[] };

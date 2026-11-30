@@ -3,7 +3,7 @@ import { GAME_MONO } from '../fonts';
 import { panel } from '../ItemTooltip';
 import { dayIndexOf } from '../sim/clock';
 import { CONTENT, GEAR_SLOTS, SKILLS, type GearSlot, type SkillId } from '../sim/content';
-import { attackPower, defense, maxHp, skillConditions } from '../sim/combat';
+import { attackPower, defense, effectTexts, enhanceCost, enhancedStat, maxHp, skillConditions } from '../sim/combat';
 import { currentStep } from '../sim/story';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
@@ -458,18 +458,18 @@ export function BeaconDialog({ v, onContribute, onClose }: { v: VillageState; on
 }
 
 /** Top-left: who you are, plus the first-day checklist until it is done. */
-export function PlayerPanel({ v, name }: { v: VillageState; name: string }) {
+export function PlayerPanel({ v, name, compact }: { v: VillageState; name: string; compact?: boolean }) {
   const steps = C.tutorial;
   const done = v.tutorial >= steps.length;
   return (
-    <div style={{ ...panel, position: 'absolute', left: 12, top: 12, padding: '8px 12px', width: 250, pointerEvents: 'none' }}>
+    <div style={{ ...panel, position: 'absolute', left: 12, top: 12, padding: compact ? '6px 10px' : '8px 12px', width: compact ? 200 : 250, pointerEvents: 'none' }}>
       <div style={{ fontSize: 14, fontWeight: 700, color: '#ffd166' }}>
         {name} <span style={{ color: '#bfb6a3', fontWeight: 400 }}>· Cấp {characterLevel(v, C)}</span>
       </div>
       {!done && (
         <div style={{ marginTop: 6 }}>
           <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 2 }}>Ngày đầu tiên</div>
-          {steps.map((s, i) => (
+          {steps.map((s, i) => compact && i !== v.tutorial ? null : (
             <div key={s.id} style={{ fontSize: 12, lineHeight: 1.45, color: i < v.tutorial ? '#7c8a6f' : i === v.tutorial ? '#fff3c4' : '#6b6458' }}>
               {i < v.tutorial ? '✓' : i === v.tutorial ? '▸' : '·'} {s.text}
             </div>
@@ -477,7 +477,7 @@ export function PlayerPanel({ v, name }: { v: VillageState; name: string }) {
           <div style={{ ...muted, marginTop: 4 }}>Xong cả: +{C.tutorialReward.gold} vàng và một trang nhật ký</div>
         </div>
       )}
-      {done && <StoryGoal v={v} />}
+      {done && <StoryGoal v={v} compact={compact} />}
       {/* Instructions live in the H panel and in prompts by the target; only the way in stays on screen (see docs/UI_RULES.md). */}
       <div style={{ fontSize: 11, color: '#8a8272', marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' }}>
         <KeyCap>H</KeyCap> phím tắt và cách chơi
@@ -487,7 +487,7 @@ export function PlayerPanel({ v, name }: { v: VillageState; name: string }) {
 }
 
 /** The current story chapter and step (after the first day). */
-function StoryGoal({ v }: { v: VillageState }) {
+function StoryGoal({ v, compact }: { v: VillageState; compact?: boolean }) {
   const ch = C.chapters[v.story.chapter];
   const step = currentStep(v, C);
   if (!ch || !step) return <div style={{ ...muted, marginTop: 6 }}>Đã xong mọi chương hiện có. Chương mới sẽ đến trong bản cập nhật sau.</div>;
@@ -496,7 +496,7 @@ function StoryGoal({ v }: { v: VillageState }) {
     <div style={{ marginTop: 6 }}>
       <div style={{ fontSize: 11, color: '#e9c46a' }}>{ch.title}</div>
       {ch.steps.map((st, i) =>
-        i < v.story.step - 1 || i > v.story.step ? null : (
+        i < (compact ? v.story.step : v.story.step - 1) || i > v.story.step ? null : (
           <div key={st.id} style={{ fontSize: 12, lineHeight: 1.45, color: i < v.story.step ? '#7c8a6f' : '#fff3c4' }}>
             {i < v.story.step ? '✓' : '▸'} {st.text}
             {i === v.story.step && n > 1 && <span style={{ fontFamily: mono, color: '#bfb6a3' }}> ({v.story.count}/{n})</span>}
@@ -681,7 +681,7 @@ export function TradeDialog({ v, trading, onClose }: { v: VillageState; trading:
 }
 
 /** Compact "what needs me" summary: one line per thing, icon + label + value, never wrapping. Toggled with I. */
-export function StatusPanel({ v, top = 56 }: { v: VillageState; top?: number }) {
+export function StatusPanel({ v, top = 56, compact }: { v: VillageState; top?: number; compact?: boolean }) {
   const fz = C.shopRules.fertilizer.speedBonus;
   let ripe = 0;
   let growing = 0;
@@ -744,7 +744,7 @@ export function StatusPanel({ v, top = 56 }: { v: VillageState; top?: number }) 
   rows.push({ icon: '🏮', label: 'Ngọn đèn', value: stage ? `${stage.name} ${pct}%` : 'đã sáng ✓', tone: stage ? undefined : 'good' });
   const color = { good: '#7bd88f', warn: '#ffb347', info: '#9fd3f0', mute: '#8a8272' };
   return (
-    <div style={{ ...panel, position: 'absolute', right: 12, top, padding: '6px 10px', width: 250, pointerEvents: 'none' }} data-hud="status">
+    <div style={{ ...panel, position: 'absolute', right: 12, top, padding: '6px 10px', width: compact ? 210 : 250, pointerEvents: 'none' }} data-hud="status">
       <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 3, display: 'flex', justifyContent: 'space-between' }}>
         <span>📊 Tình hình</span>
         <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
@@ -752,7 +752,7 @@ export function StatusPanel({ v, top = 56 }: { v: VillageState; top?: number }) 
         </span>
       </div>
       {rows.map((r, i) => (
-        <div key={i} style={{ display: 'grid', gridTemplateColumns: '18px 72px 1fr', gap: 4, alignItems: 'center', fontSize: 11.5, lineHeight: 1.6, whiteSpace: 'nowrap' }}>
+        <div key={i} style={{ display: 'grid', gridTemplateColumns: compact ? '18px 1fr auto' : '18px 72px 1fr', gap: 4, alignItems: 'center', fontSize: 11.5, lineHeight: 1.6, whiteSpace: 'nowrap' }}>
           <span>{r.icon}</span>
           <span style={{ color: '#bfb6a3', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</span>
           <span style={{ textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', color: r.tone ? color[r.tone] : '#e8e2d4', fontWeight: r.tone === 'good' || r.tone === 'warn' ? 600 : 400 }}>{r.value}</span>
@@ -866,10 +866,11 @@ export const SLOT_NAME: Record<GearSlot, { icon: string; name: string }> = {
 };
 
 /** "+3 công · +10 máu" for a gear item. */
-export function gearText(key: string): string {
+export function gearText(key: string, level = 0): string {
   const g = C.goods.get(key)?.gear;
   if (!g) return '';
-  return [g.atk ? `+${g.atk} công` : '', g.def ? `+${g.def} thủ` : '', g.hp ? `+${g.hp} máu` : ''].filter(Boolean).join(' · ');
+  const st = (n: number | undefined) => enhancedStat(n ?? 0, level, C);
+  return [g.atk ? `+${st(g.atk)} công` : '', g.def ? `+${st(g.def)} thủ` : '', g.hp ? `+${st(g.hp)} máu` : ''].filter(Boolean).join(' · ');
 }
 
 /** What a skill gives at `level` (and the next one), from the content's perks. */
@@ -913,9 +914,11 @@ export function CharacterSheet({
   onEquip,
   onUnequip,
   onSetHotbar,
+  onEnhance,
 }: {
   v: VillageState;
   name: string;
+  onEnhance(item: string): void;
   onClose(): void;
   onEquip(item: string): void;
   onUnequip(slot: GearSlot): void;
@@ -977,29 +980,6 @@ export function CharacterSheet({
         </span>
       </div>
 
-      <div style={section}>Kỹ năng</div>
-      {SKILLS.map((k) => {
-        const level = skillLevel(v.skills[k], C);
-        const a = C.skills.base * (level - 1) ** 2;
-        const b = C.skills.base * level ** 2;
-        return (
-          <div key={k} style={{ display: 'grid', gridTemplateColumns: '22px 96px 1fr 64px', gap: 8, alignItems: 'center', padding: '3px 0', borderBottom: '1px solid #2a2622' }}>
-            <span style={{ fontSize: 16 }}>{SKILL_INFO[k].icon}</span>
-            <span style={{ fontSize: 12 }}>
-              {C.skills.names[k]} <b style={{ color: '#ffd166' }}>{level}</b>
-            </span>
-            <span>
-              <Bar value={(v.skills[k] - a) / (b - a)} />
-              <span style={{ fontSize: 10.5, color: '#bfb6a3' }}>{skillEffect(k, level)}</span>
-              <span style={{ fontSize: 10.5, color: '#7c7466' }}> · lên cấp: {SKILL_INFO[k].how}</span>
-            </span>
-            <span style={{ fontFamily: mono, fontSize: 11, color: '#9a917f', textAlign: 'right' }}>
-              {v.skills[k] - a}/{b - a}
-            </span>
-          </div>
-        );
-      })}
-
       <div style={section}>
         Trang bị <span style={muted}>· ⚔️ công {attackPower(v, C)} · 🛡️ thủ {defense(v, C)}</span>
       </div>
@@ -1015,11 +995,36 @@ export function CharacterSheet({
                 <>
                   <div>
                     <ItemIcon k={k} size={14} tip /> {itemName(k, C)}
+                    {(v.combat.upgrades[k] ?? 0) > 0 && <b style={{ color: '#ffd166' }}> +{v.combat.upgrades[k]}</b>}
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ ...muted, fontSize: 10.5 }}>{gearText(k)}</span>
+                  <div style={{ ...muted, fontSize: 10.5 }}>{gearText(k, v.combat.upgrades[k] ?? 0)}</div>
+                  {effectTexts(k, C).map((t) => (
+                    <div key={t} style={{ fontSize: 10.5, color: '#9fd3f0' }}>
+                      ✦ {t}
+                    </div>
+                  ))}
+                  <div style={{ display: 'flex', gap: 4, marginTop: 3 }}>
                     <SmallButton onClick={() => onUnequip(slot)}>Tháo</SmallButton>
+                    {(() => {
+                      const cost = enhanceCost(v, k, C);
+                      return cost ? (
+                        <SmallButton
+                          primary={(v.items['mat:iron_bar'] ?? 0) >= cost.bars && v.gold >= cost.gold}
+                          disabled={(v.items['mat:iron_bar'] ?? 0) < cost.bars || v.gold < cost.gold}
+                          onClick={() => onEnhance(k)}
+                        >
+                          ⚒ +{cost.level}
+                        </SmallButton>
+                      ) : (
+                        <Chip color="#ffd166">tối đa</Chip>
+                      );
+                    })()}
                   </div>
+                  {enhanceCost(v, k, C) && (
+                    <div style={{ ...muted, fontSize: 10 }}>
+                      tôi luyện: {enhanceCost(v, k, C)!.bars} thỏi sắt · {enhanceCost(v, k, C)!.gold}●
+                    </div>
+                  )}
                 </>
               ) : (
                 <div style={muted}>trống</div>
@@ -1032,7 +1037,7 @@ export function CharacterSheet({
         <div style={{ marginTop: 6 }}>
           {gearOwned.map((k) => (
             <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, lineHeight: 1.8 }}>
-              <ItemIcon k={k} size={14} tip /> {itemName(k, C)} ×{v.items[k]} <span style={muted}>· {SLOT_NAME[C.goods.get(k)!.gear!.slot].name} · {gearText(k)}</span>
+              <ItemIcon k={k} size={14} tip /> {itemName(k, C)} ×{v.items[k]} <span style={muted}>· {SLOT_NAME[C.goods.get(k)!.gear!.slot].name} · {gearText(k, v.combat.upgrades[k] ?? 0)}{effectTexts(k, C).length ? ` · ✦ ${effectTexts(k, C).join(', ')}` : ''}</span>
               <span style={{ marginLeft: 'auto' }}>
                 <SmallButton primary onClick={() => onEquip(k)}>
                   Mặc / cầm
@@ -1079,6 +1084,30 @@ export function CharacterSheet({
           </div>
         </>
       )}
+
+      <div style={section}>Kỹ năng</div>
+      {SKILLS.map((k) => {
+        const level = skillLevel(v.skills[k], C);
+        const a = C.skills.base * (level - 1) ** 2;
+        const b = C.skills.base * level ** 2;
+        return (
+          <div key={k} style={{ display: 'grid', gridTemplateColumns: '22px 96px 1fr 64px', gap: 8, alignItems: 'center', padding: '3px 0', borderBottom: '1px solid #2a2622' }}>
+            <span style={{ fontSize: 16 }}>{SKILL_INFO[k].icon}</span>
+            <span style={{ fontSize: 12 }}>
+              {C.skills.names[k]} <b style={{ color: '#ffd166' }}>{level}</b>
+            </span>
+            <span>
+              <Bar value={(v.skills[k] - a) / (b - a)} />
+              <span style={{ fontSize: 10.5, color: '#bfb6a3' }} title={`Lên cấp bằng: ${SKILL_INFO[k].how}`}>
+                {skillEffect(k, level)}
+              </span>
+            </span>
+            <span style={{ fontFamily: mono, fontSize: 11, color: '#9a917f', textAlign: 'right' }}>
+              {v.skills[k] - a}/{b - a}
+            </span>
+          </div>
+        );
+      })}
 
       <div style={section}>Dụng cụ</div>
       {tools.length === 0 ? (

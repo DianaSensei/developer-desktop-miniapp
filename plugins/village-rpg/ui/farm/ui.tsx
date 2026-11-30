@@ -200,3 +200,14 @@ export function Chip({ children, color = '#9a917f' }: { children: ReactNode; col
     <span style={{ fontSize: 10.5, color, border: `1px solid ${color}55`, borderRadius: 8, padding: '0 6px', whiteSpace: 'nowrap' }}>{children}</span>
   );
 }
+
+/** Window width, so the HUD can switch to a compact layout on narrow windows. */
+export function useViewportWidth(): number {
+  const [w, setW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1280));
+  useEffect(() => {
+    const on = () => setW(window.innerWidth);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return w;
+}

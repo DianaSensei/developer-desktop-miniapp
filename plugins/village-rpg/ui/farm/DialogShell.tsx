@@ -176,6 +176,8 @@ export function DialogShell({
         padding: 14,
         width,
         maxWidth: 'calc(100% - 32px)',
+        maxHeight: center ? 'calc(100% - 48px)' : 'calc(100% - 84px)',
+        overflowY: 'auto',
         zIndex: 6,
         cursor: dragFrom.current ? 'grabbing' : 'grab',
         ...style,
