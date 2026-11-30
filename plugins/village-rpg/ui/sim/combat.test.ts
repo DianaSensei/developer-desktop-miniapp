@@ -295,6 +295,27 @@ describe('workshop slots', () => {
   });
 });
 
+describe('dodge and combos', () => {
+  it('the roll costs stamina and refuses when there is too little', () => {
+    let s = fresh();
+    const cost = C.combat.dodge.stamina;
+    s = must(s, { kind: 'dodge' });
+    expect(s.stamina).toBe(C.rules.stamina.max - cost);
+    s.stamina = cost - 1;
+    expect(act(s, { kind: 'dodge' }, C)).toMatchObject({ ok: false });
+  });
+  it('the combo chain has one multiplier per hit and the last hit is the strongest', () => {
+    const m = C.combat.combo.mult;
+    expect(m).toHaveLength(C.combat.combo.hits);
+    expect(m[m.length - 1]).toBe(Math.max(...m));
+  });
+  it('wolves leap, wraiths shoot and bosses have an area blow (content)', () => {
+    expect(C.combat.monsters.wolf.pounce).toBeGreaterThan(0);
+    expect(C.combat.monsters.wraith.ranged?.range).toBeGreaterThan(C.combat.monsters.wraith.range);
+    expect(C.combat.monsters.ember_eater.aoe).toBeGreaterThan(C.combat.monsters.ember_eater.range);
+  });
+});
+
 describe('combat skills', () => {
   it('need all their conditions, cost gold and items, and fill the hotbar (max 8 slots)', () => {
     let s = fresh();

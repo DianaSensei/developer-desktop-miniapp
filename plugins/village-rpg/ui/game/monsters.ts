@@ -18,7 +18,7 @@ export interface Monster {
   y: number;
   hp: number;
   maxHp: number;
-  state: 'idle' | 'chase' | 'windup' | 'recover' | 'dead';
+  state: 'idle' | 'chase' | 'windup' | 'pounce' | 'recover' | 'dead';
   /** Seconds left in the current state (windup, recover, dead) or until the next wander. */
   t: number;
   goal: Vec2 | null;
@@ -31,6 +31,24 @@ export interface Monster {
   /** Burning: damage per second, seconds left. */
   burn: number;
   burnT: number;
+  /** Knockback velocity (tiles/s), decaying. */
+  kx: number;
+  ky: number;
+  /** Circles the player to one side (+1 / -1) while closing in. */
+  strafe: 1 | -1;
+  /** Aim of the current windup (where a leap or a bolt goes). */
+  ax: number;
+  ay: number;
+}
+
+/** A bolt in flight. */
+export interface Bolt {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  from: Monster;
 }
 
 export interface MonsterEnv {
@@ -41,6 +59,8 @@ export interface MonsterEnv {
   onHit(m: Monster): void;
   /** A burning monster died of its burns. */
   onBurnKill(m: Monster): void;
+  /** A monster launched a bolt (for a sound / flash). */
+  onFire?(m: Monster): void;
 }
 
 const ACTIVE_RANGE = 45;
@@ -48,6 +68,7 @@ const FORGET_RANGE = 70;
 
 export class MonsterField {
   list: Monster[] = [];
+  bolts: Bolt[] = [];
   private nextId = 1;
   /** Per zone: seconds until it may spawn again. */
   private cooldown: number[];
@@ -70,6 +91,16 @@ export class MonsterField {
     return tx >= this.world.wildsX && walkable(this.world, tx, ty);
   }
 
+  /** Puts a monster of `kind` at a spot (for testing and scripted fights). */
+  spawnAt(kind: string, x: number, y: number): Monster | null {
+    const def = this.defs[kind];
+    const zone = this.zones.findIndex((z) => z.monster === kind);
+    if (!def) return null;
+    const m: Monster = { id: this.nextId++, kind, zone: Math.max(0, zone), x, y, hp: def.hp, maxHp: def.hp, state: 'chase', t: 0, goal: null, facing: 1, hitT: 0, phase: 0, stun: 0, burn: 0, burnT: 0, kx: 0, ky: 0, strafe: 1, ax: 0, ay: 0 };
+    this.list.push(m);
+    return m;
+  }
+
   private spawn(zone: number, player: Vec2): void {
     const z = this.zones[zone];
     const [zx0, zy0, zx1, zy1] = z.area;
@@ -78,7 +109,7 @@ export class MonsterField {
       const x = zx0 + Math.floor(this.seed() * (zx1 - zx0 + 1));
       const y = zy0 + Math.floor(this.seed() * (zy1 - zy0 + 1));
       if (!this.free(x, y) || Math.hypot(x - player.x, y - player.y) < 6) continue;
-      this.list.push({ id: this.nextId++, kind: z.monster, zone, x, y, hp: def.hp, maxHp: def.hp, state: 'idle', t: 1 + this.seed() * 2, goal: null, facing: 1, hitT: 0, phase: this.seed() * 4, stun: 0, burn: 0, burnT: 0 });
+      this.list.push({ id: this.nextId++, kind: z.monster, zone, x, y, hp: def.hp, maxHp: def.hp, state: 'idle', t: 1 + this.seed() * 2, goal: null, facing: 1, hitT: 0, phase: this.seed() * 4, stun: 0, burn: 0, burnT: 0, kx: 0, ky: 0, strafe: this.seed() < 0.5 ? 1 : -1, ax: 0, ay: 0 });
       return;
     }
   }
@@ -122,6 +153,17 @@ export class MonsterField {
     for (const m of this.list) {
       const def = this.defs[m.kind];
       m.hitT = Math.max(0, m.hitT - dt);
+      if (m.kx || m.ky) {
+        const nx = m.x + m.kx * dt;
+        const ny = m.y + m.ky * dt;
+        if (this.free(nx, ny)) (m.x = nx), (m.y = ny);
+        else if (this.free(nx, m.y)) m.x = nx;
+        else if (this.free(m.x, ny)) m.y = ny;
+        const decay = m.state === 'pounce' ? 1 : Math.exp(-dt * 9);
+        m.kx *= decay;
+        m.ky *= decay;
+        if (Math.abs(m.kx) + Math.abs(m.ky) < 0.05) m.kx = m.ky = 0;
+      }
       if (m.burnT > 0 && m.state !== 'dead') {
         m.burnT -= dt;
         m.hp -= m.burn * dt;
@@ -174,18 +216,64 @@ export class MonsterField {
             m.goal = null;
             break;
           }
-          if (d <= def.range) {
+          const reach = def.aoe ? Math.min(def.aoe, def.range + 0.4) : def.range;
+          if (def.ranged && d <= def.ranged.range && d > def.range + 1) {
+            // Stops at range and takes aim; the bolt flies to where the player stood.
             m.state = 'windup';
             m.t = def.windup;
+            m.ax = player.x;
+            m.ay = player.y;
             break;
           }
-          this.moveToward(m, player.x, player.y, def.speed, dt);
+          if (d <= reach || (def.pounce && d <= def.pounce + def.range && d > def.range + 0.8 && m.t <= 0)) {
+            m.state = 'windup';
+            m.t = def.windup;
+            m.ax = player.x;
+            m.ay = player.y;
+            break;
+          }
+          m.t -= dt;
+          // Close in, circling a little once near so the blow does not come straight down the line.
+          if (d < def.range + 2.2 && d > def.range + 0.3) {
+            const px = -(player.y - m.y) / (d || 1);
+            const py = (player.x - m.x) / (d || 1);
+            this.moveToward(m, m.x + px * m.strafe * 2 + (player.x - m.x) * 0.5, m.y + py * m.strafe * 2 + (player.y - m.y) * 0.5, def.speed * 0.85, dt);
+          } else this.moveToward(m, player.x, player.y, def.speed, dt);
           break;
         }
         case 'windup': {
           m.t -= dt;
           if (m.t <= 0) {
-            if (d <= def.range + 0.35) env.onHit(m);
+            if (def.ranged && d > def.range + 1) {
+              const dx = m.ax - m.x;
+              const dy = m.ay - m.y;
+              const l = Math.hypot(dx, dy) || 1;
+              this.bolts.push({ x: m.x, y: m.y, vx: (dx / l) * def.ranged.speed, vy: (dy / l) * def.ranged.speed, life: 1.6, from: m });
+              env.onFire?.(m);
+              m.state = 'recover';
+              m.t = def.cooldown;
+            } else if (def.pounce && d > def.range + 0.6) {
+              // The leap: a short fast dash at where the player was, then the blow.
+              const dx = m.ax - m.x;
+              const dy = m.ay - m.y;
+              const l = Math.hypot(dx, dy) || 1;
+              const go = Math.min(def.pounce, l);
+              m.kx = (dx / l) * (go / 0.14);
+              m.ky = (dy / l) * (go / 0.14);
+              m.state = 'pounce';
+              m.t = 0.16;
+            } else {
+              if (d <= (def.aoe ?? def.range) + 0.35) env.onHit(m);
+              m.state = 'recover';
+              m.t = def.cooldown;
+            }
+          }
+          break;
+        }
+        case 'pounce': {
+          m.t -= dt;
+          if (m.t <= 0) {
+            if (d <= def.range + 0.45) env.onHit(m);
             m.state = 'recover';
             m.t = def.cooldown;
           }
@@ -200,6 +288,18 @@ export class MonsterField {
         }
       }
     }
+    // Bolts fly straight, hit the player once, and die on walls.
+    for (const b of this.bolts) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.life -= dt;
+      if (!walkable(this.world, Math.round(b.x), Math.round(b.y))) b.life = 0;
+      else if (Math.hypot(b.x - player.x, b.y - player.y) < 0.6) {
+        env.onHit(b.from);
+        b.life = 0;
+      }
+    }
+    this.bolts = this.bolts.filter((b) => b.life > 0);
     // Chasers do not stack on one tile: push overlapping ones apart.
     const L = this.list;
     for (let i = 0; i < L.length; i++) {
@@ -242,13 +342,15 @@ export class MonsterField {
   }
 
   /** Applies a hit; returns true if it killed the monster. Knocks it back from `from`. */
-  hit(m: Monster, dmg: number, from: Vec2): boolean {
+  hit(m: Monster, dmg: number, from: Vec2, force = 4.5): boolean {
     m.hp -= dmg;
-    m.hitT = 0.18;
+    m.hitT = 0.2;
     const d = Math.hypot(m.x - from.x, m.y - from.y) || 1;
-    const kx = m.x + ((m.x - from.x) / d) * 0.35;
-    const ky = m.y + ((m.y - from.y) / d) * 0.35;
-    if (this.free(kx, ky)) (m.x = kx), (m.y = ky);
+    // Bosses barely budge; a heavier blow pushes further.
+    const f = this.defs[m.kind].boss ? force * 0.2 : force;
+    m.kx = ((m.x - from.x) / d) * f;
+    m.ky = ((m.y - from.y) / d) * f;
+    if (m.state === 'windup' && !this.defs[m.kind].boss && force > 5) m.state = 'chase'; // a heavy blow breaks the wind-up
     if (m.state === 'idle') m.state = 'chase';
     if (m.hp <= 0) {
       m.state = 'dead';

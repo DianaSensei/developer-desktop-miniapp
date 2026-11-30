@@ -513,6 +513,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       eatBest();
     } else if (k === 'r') {
       perform({ kind: 'heal' });
+    } else if (k === 'x') {
+      // The roll: the canvas polls this marker (like the E tap) so it works while walking.
+      if (!e.repeat) keysRef.current.add('x');
     } else if (k === 'l') {
       closeDialogs();
       setLandPlot('home');
@@ -635,6 +638,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onHurt={(monster, guard) => perform({ kind: 'hurt', monster, guard })}
         onSkill={(skill) => perform({ kind: 'useSkill', skill }).ok}
         onChest={(tier) => perform({ kind: 'openChest', tier })}
+        onDodge={() => perform({ kind: 'dodge' }).ok}
         placing={placing}
         onPlace={(what, x, y) => {
           const r = perform({ kind: 'build', what, x, y });
@@ -904,7 +908,9 @@ const KEYS: [string, string][] = [
   ['Giữ E khi đi', 'Làm liền cả hàng ruộng (như kéo chuột qua các ô).'],
   ['Câu cá (E ở ao)', 'Mở Ao cá: Câu tay (E lần nữa), chờ phao hiện “!” rồi nhấn E kịp lúc; kéo ngay lúc cá cắn là hoàn hảo, dễ ra cá hiếm. Hoặc Treo cần: cá tự vào giỏ theo thời gian trong lúc bạn chơi. Cấp Câu cá mở thêm loài và tăng tỉ lệ cá hiếm.'],
   ['1–9 / Q', 'Chọn hạt giống (hoặc phân bón) / đổi lần lượt. Ở vùng hoang (sau cầu đá), khi đã học kỹ năng: 1–8 là kỹ năng chiến đấu.'],
-  ['E (gần quái)', 'Đánh quái gần nhất (giữ E để đánh liên tục). Quái loé đỏ + “!” là sắp đánh: bước ra xa để né.'],
+  ['E (gần quái)', 'Đánh quái: giữ E để chém liên tục, 3 nhát liền nhau thành Liên hoàn (nhát cuối mạnh hơn, đẩy lùi). Bấm E khi quái ở xa trong ~4,5 ô: lao tới đánh. Quái loé đỏ + vòng đỏ dưới chân là sắp ra đòn: bước ra ngoài vòng hoặc lăn.'],
+  ['X', 'Lăn né: lướt ~3 ô theo hướng đang đi, không bị trúng đòn ~0,35s. Lăn đúng lúc quái ra đòn → né hoàn hảo, +30% công trong 2,5s. Tốn 3 thể lực, hồi 1,1s.'],
+  ['Kỹ năng (1–8)', 'Ở vùng hoang: phím số hoặc click vào ô kỹ năng. Rê chuột lên ô để xem sát thương ước tính, hồi chiêu, thể lực. Ô viền trắng sáng = vừa hồi xong. Hiệu ứng đang có hiện thành thanh trên hàng ô.'],
   ['R', 'Uống thuốc / dùng món hồi máu tốt nhất.'],
   ['G', 'Hiện/ẩn bảng mục tiêu (nhiệm vụ chương).'],
   ['B', 'Mở/đóng túi đồ (hoặc nút 🎒 góc dưới trái).'],

@@ -3,6 +3,7 @@ import { GAME_MONO } from '../fonts';
 import { panel } from '../ItemTooltip';
 import { dayIndexOf } from '../sim/clock';
 import { CONTENT, GEAR_SLOTS, SKILLS, type GearSlot, type SkillId } from '../sim/content';
+import type { SkillStatus } from '../game/GameCanvas';
 import { attackPower, defense, effectTexts, enhanceCost, enhancedStat, maxHp, skillConditions } from '../sim/combat';
 import { currentStep } from '../sim/story';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
@@ -1278,35 +1279,136 @@ export function PenDialog({
   );
 }
 
-/** Combat hotbar (keys 1–8), shown in the wilds once a skill is learned. */
-export function SkillBar({ v, status }: { v: VillageState; status: { inWilds: boolean; cd: Record<string, number>; guard: number; rally: number } | null }) {
-  if (!status || !status.inWilds || !v.combat.learned.length) return null;
-  return (
-    <div style={{ position: 'absolute', left: '50%', bottom: 12, transform: 'translateX(-50%)', display: 'flex', gap: 4, pointerEvents: 'none', zIndex: 3 }}>
-      {v.combat.hotbar.map((id, i) => {
-        const sk = id ? C.combat.skills[id] : null;
-        const cd = id ? (status.cd[id] ?? 0) : 0;
-        const poor = !!sk && v.stamina < sk.stamina;
-        return (
-          <div key={i} style={{ ...panel, position: 'relative', width: 40, height: 40, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, opacity: sk ? (poor ? 0.5 : 1) : 0.4, borderColor: sk && cd === 0 && !poor ? '#8a7f6a' : '#3a342c' }}>
-            {sk?.icon}
-            {sk && cd > 0 && (
-              <>
-                <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${Math.min(1, cd / sk.cooldown) * 100}%`, background: 'rgba(0,0,0,0.6)' }} />
-                <span style={{ position: 'absolute', fontSize: 12, fontFamily: mono, color: '#fff' }}>{Math.ceil(cd)}</span>
-              </>
-            )}
-            <span style={{ position: 'absolute', left: 3, top: 1, fontSize: 10, fontFamily: mono, color: '#ffd166' }}>{i + 1}</span>
-            {sk && <span style={{ position: 'absolute', right: 3, bottom: 1, fontSize: 9, fontFamily: mono, color: poor ? '#ff8a7a' : '#9a917f' }}>{sk.stamina}</span>}
+/** Combat hotbar (keys 1–8 in the wilds) with the roll (X): cooldown sweeps, a flash when a skill is ready again, a shake when it cannot be used, a card on hover, and the buffs you carry. Slots are clickable. */
+export function SkillBar({
+  v,
+  status,
+  readyAt,
+  onUse,
+  onDodge,
+}: {
+  v: VillageState;
+  status: SkillStatus | null;
+  readyAt: Record<string, number>;
+  onUse(id: string): void;
+  onDodge(): void;
+}) {
+  const [hover, setHover] = useState<string | null>(null);
+  if (!status || (!status.inWilds && !v.combat.learned.length)) return null;
+  const now = performance.now();
+  const atk = attackPower(v, C);
+  const dodge = C.combat.dodge;
+  const slotBox = (id: string, key: string, icon: ReactNode, cdLeft: number, cdMax: number, opts: { poor?: boolean; dim?: boolean; cost?: number; onClick?(): void; empty?: boolean }) => {
+    const failing = status.fail.id === id && now - status.fail.at < 380;
+    const ready = now - (readyAt[id] ?? 0) < 420;
+    const deg = cdMax > 0 && cdLeft > 0 ? Math.min(360, (cdLeft / cdMax) * 360) : 0;
+    return (
+      <button
+        key={id + key}
+        type="button"
+        onClick={opts.onClick}
+        onMouseEnter={() => setHover(id)}
+        onMouseLeave={() => setHover((h) => (h === id ? null : h))}
+        tabIndex={-1}
+        style={{
+          ...panel,
+          position: 'relative',
+          width: 42,
+          height: 42,
+          padding: 0,
+          fontSize: 20,
+          cursor: opts.empty ? 'default' : 'pointer',
+          opacity: opts.empty ? 0.4 : opts.dim ? 0.55 : opts.poor ? 0.65 : 1,
+          boxShadow: ready ? 'inset 0 0 0 2px #fff, 0 0 12px 2px rgba(255,240,180,0.9), 0 0 0 1px #000' : failing ? 'inset 0 0 0 2px #ff6b5b, 0 0 0 1px #000' : cdLeft > 0 ? 'inset 0 0 0 1px #4a4237, 0 0 0 1px #000' : 'inset 0 0 0 1px #c9a227, 0 0 0 1px #000',
+          animation: failing ? 'vrpgShake 0.3s' : undefined,
+          transform: ready ? 'scale(1.08)' : undefined,
+          transition: 'transform 120ms, box-shadow 120ms',
+          color: '#e8e2d4',
+        }}
+      >
+        {icon}
+        {deg > 0 && <span style={{ position: 'absolute', inset: 0, background: `conic-gradient(rgba(0,0,0,0.68) ${deg}deg, transparent ${deg}deg)`, transform: 'scaleX(-1)', pointerEvents: 'none' }} />}
+        {cdLeft > 0 && <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontFamily: mono, fontWeight: 700, color: '#fff', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>{cdLeft >= 10 ? Math.ceil(cdLeft) : cdLeft.toFixed(1)}</span>}
+        <span style={{ position: 'absolute', left: 3, top: 1, fontSize: 10, fontFamily: mono, color: '#ffd166', textShadow: '0 1px 1px #000' }}>{key}</span>
+        {!!opts.cost && <span style={{ position: 'absolute', right: 3, bottom: 1, fontSize: 9, fontFamily: mono, color: opts.poor ? '#ff8a7a' : '#9fe39a', textShadow: '0 1px 1px #000' }}>{opts.cost}</span>}
+      </button>
+    );
+  };
+  const card = (id: string) => {
+    if (id === 'dodge') {
+      return (
+        <div>
+          <b style={{ color: '#ffd166' }}>Lăn né</b> <span style={muted}>(X)</span>
+          <div style={{ fontSize: 11.5, lineHeight: 1.5 }}>Lăn {dodge.distance} ô theo hướng đang đi, không bị trúng đòn trong {dodge.iframes}s. Né trúng lúc quái ra đòn → <b style={{ color: '#ffb347' }}>+30% công</b> trong 2,5s.</div>
+          <div style={{ ...muted, fontSize: 11 }}>
+            hồi {dodge.cooldown}s · {dodge.stamina} thể lực
           </div>
-        );
-      })}
-      {(status.guard > 0 || status.rally > 0) && (
-        <div style={{ ...panel, padding: '2px 8px', fontSize: 11, display: 'flex', alignItems: 'center', gap: 6 }}>
-          {status.guard > 0 && <span>🛡️ {Math.ceil(status.guard)}s</span>}
-          {status.rally > 0 && <span>📣 {Math.ceil(status.rally)}s</span>}
         </div>
-      )}
+      );
+    }
+    const sk = C.combat.skills[id];
+    if (!sk) return null;
+    const m = sk.mult ?? 1;
+    const lines: string[] = [];
+    if (sk.effect === 'strike') lines.push(`≈ ${Math.round(atk * m)} sát thương (trừ giáp) lên mục tiêu, đẩy lùi mạnh`);
+    if (sk.effect === 'stun') lines.push(`≈ ${Math.round(atk * m)} sát thương, choáng ${sk.seconds}s: quái đứng im, không đánh`);
+    if (sk.effect === 'sweep') lines.push(`≈ ${Math.round(atk * m)} sát thương cho MỌI quái trong ${sk.radius} ô quanh bạn`);
+    if (sk.effect === 'wave') lines.push(`≈ ${Math.round(atk * m)} sát thương cho mọi quái trên đường dài ${sk.radius} ô phía trước`);
+    if (sk.effect === 'dash') lines.push(`Lướt ${sk.tiles} ô theo hướng đang đi, không bị trúng đòn ~0,45s`);
+    if (sk.effect === 'guard') lines.push(`Nhận −${Math.round((sk.reduce ?? 0) * 100)}% sát thương trong ${sk.seconds}s (có khiên xanh quanh người)`);
+    if (sk.effect === 'rally') lines.push(`Công ×${m} trong ${sk.seconds}s: mọi đòn đánh và kỹ năng đều mạnh hơn (có vòng lửa quanh chân)`);
+    if (sk.effect === 'heal') lines.push(`Hồi ${sk.hp} máu ngay lập tức`);
+    return (
+      <div>
+        <b style={{ color: '#ffd166' }}>
+          {sk.icon} {sk.name}
+        </b>
+        {lines.map((l) => (
+          <div key={l} style={{ fontSize: 11.5, lineHeight: 1.5 }}>
+            {l}
+          </div>
+        ))}
+        <div style={{ ...muted, fontSize: 11 }}>
+          hồi {sk.cooldown}s · {sk.stamina} thể lực{(sk.effect === 'strike' || sk.effect === 'stun') && ' · cần mục tiêu trong ~4 ô'}
+        </div>
+      </div>
+    );
+  };
+  const chip = (icon: string, text: string, left: number, max: number, color: string) => (
+    <div key={text} style={{ ...panel, padding: '2px 8px 3px', fontSize: 11, display: 'grid', gap: 2, minWidth: 96 }}>
+      <span>
+        {icon} {text} <span style={{ fontFamily: mono, color }}>{left.toFixed(1)}s</span>
+      </span>
+      <span style={{ display: 'block', height: 3, background: '#0d0b09' }}>
+        <span style={{ display: 'block', height: '100%', width: `${Math.min(1, left / max) * 100}%`, background: color }} />
+      </span>
+    </div>
+  );
+  const guardSk = Object.values(C.combat.skills).find((x) => x.effect === 'guard');
+  const rallySk = Object.values(C.combat.skills).find((x) => x.effect === 'rally');
+  const chips = [
+    status.guard > 0 && guardSk ? chip('🛡️', `Thủ thế −${Math.round((guardSk.reduce ?? 0) * 100)}%`, status.guard, guardSk.seconds ?? 4, '#7ec8ff') : null,
+    status.rally > 0 ? chip('🔥', 'Tăng công', status.rally, Math.max(2.5, rallySk?.seconds ?? 8), '#ffb347') : null,
+    status.invuln > 0 ? chip('💨', 'Bất khả xâm phạm', status.invuln, 0.5, '#cfe8ff') : null,
+    status.combo > 0 ? chip('⚔️', `Liên hoàn ×${status.combo}`, status.comboLeft, C.combat.combo.window, '#ffe9a3') : null,
+  ].filter(Boolean);
+  const hovered = hover === 'dodge' ? 'dodge' : hover && C.combat.skills[hover] ? hover : null;
+  return (
+    <div style={{ position: 'absolute', left: '50%', marginLeft: 96, bottom: 12, transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, zIndex: 3, pointerEvents: 'none' }}>
+      <style>{'@keyframes vrpgShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}'}</style>
+      {hovered && <div style={{ ...panel, padding: '6px 10px', width: 270, marginBottom: 2 }}>{card(hovered)}</div>}
+      {chips.length > 0 && <div style={{ display: 'flex', gap: 5 }}>{chips}</div>}
+      <div style={{ display: 'flex', gap: 4, alignItems: 'flex-end', pointerEvents: 'auto' }}>
+        {v.combat.hotbar.map((id, i) => {
+          const sk = id ? C.combat.skills[id] : null;
+          if (!sk || !id) return slotBox(`empty${i}`, String(i + 1), '', 0, 0, { empty: true });
+          const cdLeft = status.cd[id] ?? 0;
+          const poor = v.stamina < sk.stamina;
+          return slotBox(id, String(i + 1), sk.icon, cdLeft, sk.cooldown, { poor, dim: !status.inWilds, cost: sk.stamina, onClick: () => onUse(id) });
+        })}
+        <span style={{ width: 8 }} />
+        {slotBox('dodge', 'X', '💨', status.dodgeCd, dodge.cooldown, { poor: v.stamina < dodge.stamina, dim: !status.inWilds, cost: dodge.stamina, onClick: onDodge })}
+      </div>
     </div>
   );
 }

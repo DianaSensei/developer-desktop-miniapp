@@ -1,10 +1,10 @@
 {
-  "_comment": "Combat in the wilds. Player: hp = baseHp + hpPerLevel per combat level above 1 + gear; attack = baseAtk + atkPerLevel per level above 1 + gear; a hit deals max(1, attack - monster def). Monsters hit for max(1, atk - player def). hp regenerates regenPerMinute per REAL minute. Fainting sends you home with half hp and costs faintGoldShare of your gold (at most faintGoldMax). Monsters (client AI, rules here): hp, atk, def, speed tiles/s, aggro tiles, range tiles, windup s (the red flash: step away to dodge), cooldown s, xp, gold [min,max], drops [item, chance, qty], night = only after dark, boss = once per game day. skills: combat techniques taught by `teacher`; learn any number (each needs its conditions: level = combat level, gold, items consumed, kills of a monster, hearts with the teacher), put up to hotbarSize on the hotbar (keys 1–8 in the wilds). effect: strike (mult × damage to the target), sweep (mult × damage to every monster within radius), dash (tiles forward, brief invulnerability), guard (damage taken × (1 - reduce) for seconds), heal (hp), rally (attack × mult for seconds), stun (seconds, mult damage), wave (mult damage along a line of `radius` tiles). cooldown s, stamina cost. enhance: levels 1..max of a piece of gear; each level costs bars[l-1] iron bars and gold[l-1] and adds statPerLevel of its base atk/def/hp (at least +1 per level to any stat it has). drops: [item, chance 0–1, qty, optional max qty]. zones: where and how often monsters appear — monster, area [x0,y0,x1,y1] in tiles, max alive, every (seconds between spawns while below max), stage (beacon stage needed; the zone is empty before it). chests: random treasure chests in the wilds — areas (with tier weights), max alive, everySeconds between spawns, lifeSeconds before one vanishes; tiers: gold [min,max] and loot [item, chance, qty, optional max qty]. monsters: sprite (a base look: slime, wolf, wraith, ember_eater) and tint (a CSS filter) make variants cheap. Zones and chests only come alive when the player is within about 45 tiles.",
+  "_comment": "Combat in the wilds. Player: hp = baseHp + hpPerLevel per combat level above 1 + gear; attack = baseAtk + atkPerLevel per level above 1 + gear; a hit deals max(1, attack - monster def). Monsters hit for max(1, atk - player def). hp regenerates regenPerMinute per REAL minute. Fainting sends you home with half hp and costs faintGoldShare of your gold (at most faintGoldMax). Monsters (client AI, rules here): hp, atk, def, speed tiles/s, aggro tiles, range tiles, windup s (the red flash: step away to dodge), cooldown s, xp, gold [min,max], drops [item, chance, qty], night = only after dark, boss = once per game day. skills: combat techniques taught by `teacher`; learn any number (each needs its conditions: level = combat level, gold, items consumed, kills of a monster, hearts with the teacher), put up to hotbarSize on the hotbar (keys 1–8 in the wilds). effect: strike (mult × damage to the target), sweep (mult × damage to every monster within radius), dash (tiles forward, brief invulnerability), guard (damage taken × (1 - reduce) for seconds), heal (hp), rally (attack × mult for seconds), stun (seconds, mult damage), wave (mult damage along a line of `radius` tiles). cooldown s, stamina cost. enhance: levels 1..max of a piece of gear; each level costs bars[l-1] iron bars and gold[l-1] and adds statPerLevel of its base atk/def/hp (at least +1 per level to any stat it has). drops: [item, chance 0–1, qty, optional max qty]. zones: where and how often monsters appear — monster, area [x0,y0,x1,y1] in tiles, max alive, every (seconds between spawns while below max), stage (beacon stage needed; the zone is empty before it). chests: random treasure chests in the wilds — areas (with tier weights), max alive, everySeconds between spawns, lifeSeconds before one vanishes; tiers: gold [min,max] and loot [item, chance, qty, optional max qty]. monsters: sprite (a base look: slime, wolf, wraith, ember_eater) and tint (a CSS filter) make variants cheap. Zones and chests only come alive when the player is within about 45 tiles. dodge: the roll (X): stamina, cooldown s, distance in tiles, invulnerable seconds. combo: successive swings within `window` s chain up to `hits`; the last deals mult[2]× and hits harder. Monster fields: speed is tiles/s (the player walks at 5.4), pounce = tiles it leaps just before the blow (wolves), ranged = {range, speed}: it fires a bolt instead of closing in (wraiths), aoe = radius of the blow, which then also telegraphs that radius (bosses).",
   "baseHp": 100,
   "hpPerLevel": 10,
   "baseAtk": 2,
   "atkPerLevel": 1,
-  "attackCooldown": 0.45,
+  "attackCooldown": 0.3,
   "regenPerMinute": 12,
   "faintGoldShare": 0.1,
   "faintGoldMax": 150,
@@ -14,7 +14,7 @@
       "hp": 14,
       "atk": 5,
       "def": 0,
-      "speed": 1.1,
+      "speed": 1.59,
       "aggro": 4,
       "range": 1.0,
       "windup": 0.75,
@@ -48,10 +48,10 @@
       "hp": 30,
       "atk": 9,
       "def": 1,
-      "speed": 2.3,
+      "speed": 3.33,
       "aggro": 5,
       "range": 1.1,
-      "windup": 0.55,
+      "windup": 0.5,
       "cooldown": 1.6,
       "xp": 12,
       "gold": [
@@ -79,14 +79,15 @@
           0.03,
           1
         ]
-      ]
+      ],
+      "pounce": 2.6
     },
     "wraith": {
       "name": "Bóng ma đèn tắt",
       "hp": 40,
       "atk": 11,
       "def": 2,
-      "speed": 1.5,
+      "speed": 2.17,
       "aggro": 6,
       "range": 1.2,
       "windup": 0.8,
@@ -113,14 +114,18 @@
           0.02,
           1
         ]
-      ]
+      ],
+      "ranged": {
+        "range": 5.5,
+        "speed": 6.5
+      }
     },
     "ember_eater": {
       "name": "Kẻ Nuốt Lửa",
       "hp": 320,
       "atk": 15,
       "def": 3,
-      "speed": 1.3,
+      "speed": 1.89,
       "aggro": 6,
       "range": 1.6,
       "windup": 1.0,
@@ -158,7 +163,8 @@
           1,
           2
         ]
-      ]
+      ],
+      "aoe": 2.6
     },
     "bog_slime": {
       "name": "Chất nhờn đầm",
@@ -167,7 +173,7 @@
       "hp": 22,
       "atk": 8,
       "def": 0,
-      "speed": 1.2,
+      "speed": 1.74,
       "aggro": 4.5,
       "range": 1.0,
       "windup": 0.7,
@@ -204,7 +210,7 @@
       "hp": 38,
       "atk": 10,
       "def": 4,
-      "speed": 0.9,
+      "speed": 1.3,
       "aggro": 4,
       "range": 1.0,
       "windup": 0.9,
@@ -241,7 +247,7 @@
       "hp": 52,
       "atk": 13,
       "def": 2,
-      "speed": 2.4,
+      "speed": 3.48,
       "aggro": 6,
       "range": 1.1,
       "windup": 0.5,
@@ -272,7 +278,8 @@
           0.05,
           1
         ]
-      ]
+      ],
+      "pounce": 2.6
     },
     "ember_wolf": {
       "name": "Sói than hồng",
@@ -281,7 +288,7 @@
       "hp": 70,
       "atk": 17,
       "def": 4,
-      "speed": 2.5,
+      "speed": 3.62,
       "aggro": 6.5,
       "range": 1.1,
       "windup": 0.5,
@@ -319,7 +326,8 @@
           0.015,
           1
         ]
-      ]
+      ],
+      "pounce": 2.6
     },
     "bog_matron": {
       "name": "Mẹ Đầm",
@@ -328,7 +336,7 @@
       "hp": 520,
       "atk": 16,
       "def": 3,
-      "speed": 1.2,
+      "speed": 1.74,
       "aggro": 6,
       "range": 1.6,
       "windup": 1.0,
@@ -367,7 +375,8 @@
           0.1,
           1
         ]
-      ]
+      ],
+      "aoe": 2.6
     }
   },
   "teacher": "guard",
@@ -948,5 +957,20 @@
         ]
       }
     }
+  },
+  "dodge": {
+    "stamina": 3,
+    "cooldown": 1.1,
+    "distance": 2.8,
+    "iframes": 0.35
+  },
+  "combo": {
+    "window": 1.0,
+    "hits": 3,
+    "mult": [
+      1,
+      1.15,
+      1.7
+    ]
   }
 }

@@ -38,7 +38,9 @@ export type CombatAction =
   | { kind: 'openChest'; tier: string }
   | { kind: 'setHotbar'; slot: number; skill: string | null }
   /** Pays a skill's stamina (and applies its heal); the client plays out the rest. */
-  | { kind: 'useSkill'; skill: string };
+  | { kind: 'useSkill'; skill: string }
+  /** The roll (X): pays its stamina; the client does the movement and the invulnerability. */
+  | { kind: 'dodge' };
 
 export const emptyCombat = (content: Content): CombatState => ({
   hp: content.combat.baseHp,
@@ -271,6 +273,12 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
       if (s.stamina < sk.stamina) return `Không đủ thể lực cho ${sk.name} (cần ${sk.stamina}).`;
       s.stamina -= sk.stamina;
       if (sk.effect === 'heal' && sk.hp) s.combat = { ...s.combat, hp: Math.min(maxHp(s, content), s.combat.hp + sk.hp) };
+      return null;
+    }
+    case 'dodge': {
+      const d = content.combat.dodge;
+      if (s.stamina < d.stamina) return `Không đủ thể lực để lăn (cần ${d.stamina}).`;
+      s.stamina -= d.stamina;
       return null;
     }
     case 'heal': {

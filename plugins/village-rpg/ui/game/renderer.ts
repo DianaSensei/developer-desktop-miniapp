@@ -1,5 +1,7 @@
 import type { Monster } from './monsters';
 import type { Chest } from './chests';
+import { CombatFx } from './combatFx';
+import { maxHp } from '../sim/combat';
 import type { Vec2 } from '../data/model';
 import { GAME_MONO } from '../fonts';
 import { advanceTweens, easeInQuad, easeOutBack, easeOutCubic, lerp, progress, type Tween } from './anim/easing';
@@ -96,6 +98,10 @@ export interface FrameState {
   ghost?: { what: string; x: number; y: number; w: number; h: number; ok: boolean } | null;
   /** Treasure chests in the wilds (game/chests.ts). */
   chests?: readonly Chest[];
+  /** Bolts in flight (monsters' ranged attacks). */
+  projectiles?: readonly { x: number; y: number }[];
+  /** The player's combat buffs (seconds left) and roll invulnerability. */
+  buffs?: { guard: number; rally: number; invuln: number };
   focusChest?: Chest | null;
   /** The monster the keyboard target points at. */
   focusMonster?: Monster | null;
@@ -157,7 +163,7 @@ const NOTICE_RANGE = 3.5;
 
 interface Drawable {
   depth: number;
-  kind: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10; // prop, wheat, npc, loot, player, crop, animal, monster, gate, chest, built structure
+  kind: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11; // prop, wheat, npc, loot, player, crop, animal, monster, gate, chest, built structure, bolt
   index: number;
 }
 
@@ -681,11 +687,8 @@ export class Renderer {
     return this.scale < 1 ? 0.85 : this.scale;
   }
 
-  private slashes: { x: number; y: number; t: number }[] = [];
-  /** A sword swing toward `at` (tile coords). */
-  slash(at: Vec2): void {
-    this.slashes.push({ x: at.x, y: at.y, t: 0 });
-  }
+  /** Combat effects (slashes, rings, sparks, shake); the game loop adds to it. */
+  readonly cfx = new CombatFx();
   /** 0 by day, 1 at full night (from the last frame). */
   get night(): number {
     return this.env.night;
@@ -695,16 +698,17 @@ export class Renderer {
   /** Pre-rendered float-text sprites by text + colour (damage numbers repeat a lot). */
   private floatCache = new Map<string, { canvas: HTMLCanvasElement; ax: number; ay: number }>();
 
-  floatText(text: string, color: string, at: Vec2): void {
+  floatText(text: string, color: string, at: Vec2, big = false): void {
     const S = this.textScale;
-    const ck = `${S}|${color}|${text}`;
+    const ck = `${S}|${color}|${big ? 'B' : 'n'}|${text}`;
     let sprite = this.floatCache.get(ck);
     if (!sprite) {
-      const font = `bold 14px ${GAME_MONO}`;
+      const font = `bold ${big ? 21 : 14}px ${GAME_MONO}`;
       const probe = makeCanvas(1, 1).getContext('2d')!;
       probe.font = font;
       const w = Math.ceil(probe.measureText(text).width) + 8;
-      const c = makeCanvas(w * S, 22 * S);
+      const hgt = big ? 30 : 22;
+      const c = makeCanvas(w * S, hgt * S);
       const ctx = c.getContext('2d')!;
       ctx.scale(S, S);
       ctx.font = font;
@@ -712,10 +716,10 @@ export class Renderer {
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(10,8,6,0.9)';
-      ctx.strokeText(text, w / 2, 11);
+      ctx.strokeText(text, w / 2, hgt / 2);
       ctx.fillStyle = color;
-      ctx.fillText(text, w / 2, 11);
-      sprite = { canvas: c, ax: Math.round((w / 2) * S), ay: Math.round(11 * S) };
+      ctx.fillText(text, w / 2, hgt / 2);
+      sprite = { canvas: c, ax: Math.round((w / 2) * S), ay: Math.round((hgt / 2) * S) };
       if (this.floatCache.size > 120) this.floatCache.clear();
       this.floatCache.set(ck, sprite);
     }
@@ -854,8 +858,10 @@ export class Renderer {
       this.cam.x += (target.x - this.cam.x) * k;
       this.cam.y += (target.y - this.cam.y) * k;
     }
-    const ox = Math.round((cssW / 2 - this.cam.x) * S);
-    const oy = Math.round((cssH / 2 - this.cam.y) * S);
+    this.cfx.update(st.dt);
+    const sh = this.cfx.shakeOffset();
+    const ox = Math.round((cssW / 2 - this.cam.x + sh.x) * S);
+    const oy = Math.round((cssH / 2 - this.cam.y + sh.y) * S);
     const X = (wx: number) => Math.round(wx * S) + ox;
     const Y = (wy: number) => Math.round(wy * S) + oy;
     const view = {
@@ -993,6 +999,7 @@ export class Renderer {
       if (p.maxX < view.minX || p.minX > view.maxX || p.maxY < view.minY || p.minY > view.maxY) continue;
       list.push({ depth: p.depth, kind: 10, index: i });
     }
+    st.projectiles?.forEach((p, i) => list.push({ depth: p.x + p.y + 0.04, kind: 11, index: i }));
     st.chests?.forEach((c, i) => list.push({ depth: c.x + c.y + 0.02, kind: 9, index: i }));
     st.world.gates.forEach((g, i) => {
       if (st.world.openStage < g.stage) for (let y = g.y0; y <= g.y1; y++) list.push({ depth: g.x0 + y + 0.5, kind: 8, index: i * 100 + (y - g.y0) });
@@ -1118,14 +1125,15 @@ export class Renderer {
           const sp = tileToScreen(m.x, m.y);
           const side = m.facing === 1 ? 0 : 1;
           const fr = m.state === 'windup' && Math.floor(st.time * 10) % 2 === 0 ? art.flash[side] : art.frames[Math.floor(m.phase) % 4][side];
-          ctx.globalAlpha = m.state === 'dead' ? Math.max(0, m.t / 0.6) : m.hitT > 0 ? 0.55 : 1;
+          ctx.globalAlpha = m.state === 'dead' ? Math.max(0, m.t / 0.6) : 1;
           if (m.state === 'windup') {
             // Ground telegraph: the danger area fills as the swing nears.
             const mdef = st.farm?.content.combat.monsters[m.kind];
             if (mdef) {
               const k = 1 - Math.max(0, m.t) / mdef.windup;
-              const rx = (mdef.range + 0.35) * (TILE_W / 2) * 1.414 * S;
-              const ry = (mdef.range + 0.35) * (TILE_H / 2) * 1.414 * S;
+              const rad = (mdef.aoe ?? mdef.range) + 0.35;
+              const rx = rad * (TILE_W / 2) * 1.414 * S;
+              const ry = rad * (TILE_H / 2) * 1.414 * S;
               ctx.fillStyle = `rgba(255,60,40,${0.12 + 0.25 * k})`;
               ctx.strokeStyle = 'rgba(255,90,70,0.8)';
               ctx.lineWidth = 1.5 * S;
@@ -1139,9 +1147,30 @@ export class Renderer {
             }
           }
           this.blit(ctx, this.fx.shadowSmall, X(sp.x), Y(sp.y));
-          this.blit(ctx, fr, X(sp.x), Y(sp.y));
+          // Squash on a hit and a hop while moving, so they feel alive; a stunned one sags.
+          const jig = m.hitT > 0 ? Math.round(Math.sin(m.hitT * 90) * 2 * S) : 0;
+          const bob = m.state === 'chase' ? Math.round(Math.abs(Math.sin(st.time * 11 + m.id)) * -2 * S) : 0;
+          this.blit(ctx, fr, X(sp.x) + jig, Y(sp.y) + bob);
+          if (m.hitT > 0) {
+            // White flash on the frame it is hit.
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = Math.min(1, m.hitT / 0.12) * 0.85;
+            this.blit(ctx, fr, X(sp.x) + jig, Y(sp.y) + bob);
+            ctx.globalCompositeOperation = 'source-over';
+          }
           ctx.globalAlpha = 1;
           if (m.state === 'dead') break;
+          if (m.stun > 0) {
+            // Stars circling over a stunned monster.
+            ctx.fillStyle = '#9fd3f0';
+            for (let i = 0; i < 3; i++) {
+              const a = st.time * 5 + (i * Math.PI * 2) / 3;
+              const sx = X(sp.x) + Math.cos(a) * 12 * S;
+              const sy = Y(sp.y) - ((m.kind === 'wraith' ? 50 : 38) + Math.sin(a) * 3) * S;
+              ctx.fillRect(sx - 2 * S, sy - 2 * S, 4 * S, 4 * S);
+            }
+          }
+          if (m.burnT > 0 && Math.random() < 0.35) this.cfx.burst({ x: m.x, y: m.y }, '#ff9a3c', 1, 25, 70, 0.4, 2);
           const def = st.farm?.content.combat.monsters[m.kind];
           const top = (def?.boss ? 104 : m.kind === 'wraith' ? 52 : 36) * S;
           const focused = st.focusMonster === m;
@@ -1161,6 +1190,23 @@ export class Renderer {
             ctx.fillStyle = '#ff5a4a';
             ctx.fillText('!', X(sp.x), Y(sp.y) - top - 6 * S);
           }
+          break;
+        }
+        case 11: {
+          const b = st.projectiles![d.index];
+          const sp = tileToScreen(b.x, b.y);
+          const x = X(sp.x);
+          const y = Y(sp.y) - 18 * S;
+          ctx.globalCompositeOperation = 'lighter';
+          const g = ctx.createRadialGradient(x, y, 0, x, y, 11 * S);
+          g.addColorStop(0, 'rgba(255,255,255,0.95)');
+          g.addColorStop(0.35, 'rgba(180,140,255,0.8)');
+          g.addColorStop(1, 'rgba(120,80,220,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, 11 * S, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
           break;
         }
         case 10: {
@@ -1208,7 +1254,41 @@ export class Renderer {
           const stepping = pl.speed > IDLE_SPEED || (pl.phase !== 0 && pl.phase !== 0.5);
           const facings = stepping ? frameAt(a.walk, pl.phase * cycleDuration(a.walk)) : frameAt(a.idle, st.time);
           const breathe = !stepping && a.breathe ? Math.round(Math.sin(st.time * 2.2) * 0.8 * S) : 0;
+          const inv = st.buffs?.invuln ?? 0;
+          if (inv > 0) ctx.globalAlpha = Math.floor(st.time * 24) % 2 ? 0.35 : 0.8;
           this.blit(ctx, facings[side], bx, by + breathe);
+          ctx.globalAlpha = 1;
+          const guard = st.buffs?.guard ?? 0;
+          const rally = st.buffs?.rally ?? 0;
+          if (guard > 0) {
+            // A shield bubble that shimmers, and blinks out in its last second.
+            const fade = guard < 1 ? (Math.floor(st.time * 10) % 2 ? 0.4 : 1) : 1;
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.28 * fade;
+            ctx.fillStyle = '#7ec8ff';
+            ctx.beginPath();
+            ctx.ellipse(bx, by - 14 * S, 17 * S, 22 * S, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = (0.7 + 0.2 * Math.sin(st.time * 6)) * fade;
+            ctx.strokeStyle = '#bfe6ff';
+            ctx.lineWidth = 1.6 * S;
+            ctx.stroke();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
+          }
+          if (rally > 0) {
+            // A warm aura at the feet and embers rising off the wanderer.
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.35 + 0.15 * Math.sin(st.time * 7);
+            ctx.strokeStyle = '#ffb347';
+            ctx.lineWidth = 2.2 * S;
+            ctx.beginPath();
+            ctx.ellipse(bx, by, 20 * S, 9 * S, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
+            if (Math.random() < 0.3) this.cfx.burst({ x: pl.x, y: pl.y }, '#ffb347', 1, 18, 60, 0.6, 2.2);
+          }
           break;
         }
       }
@@ -1262,19 +1342,8 @@ export class Renderer {
     if (st.bobber) this.drawBobber(ctx, X, Y, st, st.bobber);
     if (st.timers && st.farm) this.drawTimers(ctx, X, Y, st);
     if (st.ghost) this.drawGhost(ctx, X, Y, st.ghost);
-    // Sword swings: a short bright arc in front of the player.
-    for (const sl of this.slashes) {
-      sl.t += st.dt;
-      const sp = tileToScreen(sl.x, sl.y);
-      const k = sl.t / 0.18;
-      if (k >= 1) continue;
-      ctx.strokeStyle = `rgba(255,245,210,${1 - k})`;
-      ctx.lineWidth = 3 * S;
-      ctx.beginPath();
-      ctx.arc(X(sp.x), Y(sp.y) - 14 * S, 18 * S, -Math.PI * 0.9 + k * 1.4, -Math.PI * 0.2 + k * 1.4);
-      ctx.stroke();
-    }
-    this.slashes = this.slashes.filter((sl) => sl.t < 0.18);
+    // Combat effects: slashes, rings, waves, sparks.
+    this.cfx.draw(ctx, X, Y, S);
     this.drawPickups(ctx, X, Y, st);
     this.drawFloats(ctx, X, Y, st);
 
@@ -1282,6 +1351,10 @@ export class Renderer {
     this.drawParticles(ctx, X, Y, view, false);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+    // 7. Screen overlays: red when hurt or close to death.
+    const vv = st.farm?.village;
+    const low = vv && st.farm ? Math.max(0, 1 - (vv.combat.hp / maxHp(vv, st.farm.content)) / 0.3) : 0;
+    this.cfx.drawOverlay(ctx, devW, devH, vv && vv.combat.hp < maxHp(vv, st.farm!.content) * 0.3 ? low : 0, st.time);
   }
 
   private drawPlot(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, v: VillageState, content: Content): void {

@@ -863,7 +863,7 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     s.actions += 1;
     return { ok: true, state: s, events };
   }
-  if (action.kind === 'equip' || action.kind === 'unequip' || action.kind === 'defeat' || action.kind === 'hurt' || action.kind === 'heal' || action.kind === 'learnSkill' || action.kind === 'enhance' || action.kind === 'openChest' || action.kind === 'setHotbar' || action.kind === 'useSkill') {
+  if (action.kind === 'equip' || action.kind === 'unequip' || action.kind === 'defeat' || action.kind === 'hurt' || action.kind === 'heal' || action.kind === 'learnSkill' || action.kind === 'enhance' || action.kind === 'openChest' || action.kind === 'setHotbar' || action.kind === 'useSkill' || action.kind === 'dodge') {
     const s = cloneState(state);
     const events: VillageEvent[] = [];
     const reason = combatAct(s, action, content, events, (xp) => gainSkill(s, 'combat', xp, content, events));

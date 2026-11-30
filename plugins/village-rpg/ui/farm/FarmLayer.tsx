@@ -1,5 +1,6 @@
 import type { GearSlot } from '../sim/content';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { GameFx, SkillStatus } from '../game/GameCanvas';
 import { nodeAt, type VillageState } from '../sim/village';
 import { gateAt } from '../game/world';
 import type { Vec2 } from '../data/model';
@@ -63,7 +64,7 @@ interface Props {
   onEnhance(item: string): void;
   onLearnSkill(skill: string): void;
   onSetHotbar(slot: number, skill: string | null): void;
-  skillsRef: { current: { skillStatus(): { inWilds: boolean; cd: Record<string, number>; guard: number; rally: number } } | null };
+  skillsRef: { current: Pick<GameFx, 'skillStatus' | 'useSkill' | 'dodge'> | null };
   shopOpen: boolean;
   onBuy(crop: string, qty: number): void;
   onCloseShop(): void;
@@ -140,7 +141,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
     : hint.monster
       ? hint.monster.kind === 'chest'
         ? { act: `Mở ${hint.monster.name}`, info: `đứng sát rương · có vàng và vật phẩm ngẫu nhiên` }
-        : { act: `Đánh ${hint.monster.name}`, info: `${hint.monster.hp}/${hint.monster.maxHp} máu · rơi: ${dropText(hint.monster.id)} · lùi lại khi nó loé đỏ` }
+        : { act: `Đánh ${hint.monster.name}`, info: hint.keyboard ? `${hint.monster.hp}/${hint.monster.maxHp} máu` : `${hint.monster.hp}/${hint.monster.maxHp} máu · rơi: ${dropText(hint.monster.id)} · lùi khi nó loé đỏ` }
       : gate && v.beacon.stage < gate.stage
         ? { info: `🔒 ${gate.label}` }
         : hint.tile.x === 35 && hint.tile.y === 5
@@ -227,14 +228,24 @@ function DockButton({ left, icon, k, on, onClick, title }: { left: number; icon:
   );
 }
 
-/** Polls the canvas for cooldowns a few times a second (they change every frame; React need not). */
+/** Polls the canvas for cooldowns a few times a second (they change every frame; React need not). Notes when a cooldown ends, for the "ready" flash. */
 function SkillBarLive({ v, skillsRef }: { v: VillageState; skillsRef: Props['skillsRef'] }) {
-  const [status, setStatus] = useState<ReturnType<NonNullable<Props['skillsRef']['current']>['skillStatus']> | null>(null);
+  const [status, setStatus] = useState<SkillStatus | null>(null);
+  const readyAt = useRef<Record<string, number>>({});
+  const prev = useRef<Record<string, number>>({});
   useEffect(() => {
-    const id = setInterval(() => setStatus(skillsRef.current?.skillStatus() ?? null), 120);
+    const id = setInterval(() => {
+      const st = skillsRef.current?.skillStatus() ?? null;
+      if (st) {
+        const cds = { ...st.cd, dodge: st.dodgeCd };
+        for (const [k, left] of Object.entries(cds)) if ((prev.current[k] ?? 0) > 0 && left <= 0) readyAt.current[k] = performance.now();
+        prev.current = cds;
+      }
+      setStatus(st);
+    }, 66);
     return () => clearInterval(id);
   }, [skillsRef]);
-  return <SkillBar v={v} status={status} />;
+  return <SkillBar v={v} status={status} readyAt={readyAt.current} onUse={(id) => skillsRef.current?.useSkill(id)} onDodge={() => skillsRef.current?.dodge()} />;
 }
 
 /** "Nhựa chất nhờn 80% · Thảo dược 20%" for a monster's drop table. */

@@ -5,9 +5,9 @@
  * of movement always shows half a step of animation, at any speed.
  */
 
-export const MAX_SPEED = 4; // tiles / s
-export const ACCEL = 22; // tiles / s²  → full speed in ~0.18 s
-export const DECEL = 26; // tiles / s²  → stops from full speed in ~0.3 tiles
+export const MAX_SPEED = 5.4; // tiles / s
+export const ACCEL = 44; // tiles / s²  → full speed in ~0.12 s
+export const DECEL = 56; // tiles / s²  → stops from full speed in ~0.26 tiles
 /** Tiles covered by one full walk cycle (two steps). */
 export const STRIDE = 1.15;
 /** Below this speed the character shows the idle pose. */

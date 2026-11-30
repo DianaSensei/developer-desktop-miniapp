@@ -161,6 +161,20 @@ recipe at once. Trees, rocks, ore and herbs vanish when used up and come back
 a while later near others of their kind. The codex (N) lists every item and
 monster, unlocked by owning the item / defeating the monster.
 
+**Combat feel (0.8).** Walking is faster (5.4 tiles/s) and snappier; swings
+chain into a 3-hit combo (the last hit is heavier), pressing attack with a
+monster nearby lunges at it, the roll (X) dodges with a short invulnerable
+window and rewards a perfectly timed roll. Hits freeze the game for a few
+frames, shake the screen, flash the monster, knock it back and throw sparks and
+damage numbers; being hit flashes the screen red (and keeps a pulse at low
+health). Every skill has its own effect (heavy slash and shockwave, expanding
+ring, a flying crescent, a dash streak, a shield bubble, a fire aura, healing
+motes, stars over a stunned monster) and the hotbar shows cooldown sweeps, a
+flash when ready, a shake when it fails, a card with the numbers on hover, and
+chips for the buffs you carry. Wolves leap, wraiths shoot bolts, bosses slam an
+area (telegraphed on the ground), monsters circle the player and are knocked
+back. Tuning is in `content/combat.json`.
+
 **Story.** `content/quests.json` holds chapters of steps (first day, beacon,
 talk, equip, defeat, visit, items); the goals panel (G) shows the current
 step and a finished chapter shows its ending and the next one. Chapters 1–3

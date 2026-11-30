@@ -90,7 +90,7 @@ describe('locomotion', () => {
     expect(pos).toBe(3);
     expect(peak).toBe(MAX_SPEED);
     // Arrived slowly (eased out), not at full speed.
-    expect(v).toBeLessThan(1.5);
+    expect(v).toBeLessThan(MAX_SPEED * 0.6);
   });
 
   it('walk phase advances by distance: one stride = one cycle', () => {

@@ -99,6 +99,12 @@ export interface MonsterDef {
   drops: [string, number, number, number?][];
   night?: boolean;
   boss?: boolean;
+  /** Tiles it leaps just before the blow. */
+  pounce?: number;
+  /** Fires a bolt from this far instead of closing in. */
+  ranged?: { range: number; speed: number };
+  /** Radius of the blow (also its telegraph); default: `range`. */
+  aoe?: number;
 }
 
 export type SkillEffect = 'strike' | 'sweep' | 'dash' | 'guard' | 'heal' | 'rally' | 'stun' | 'wave';
@@ -161,6 +167,8 @@ export interface WorldRules {
 }
 
 export interface CombatRules {
+  dodge: { stamina: number; cooldown: number; distance: number; iframes: number };
+  combo: { window: number; hits: number; mult: number[] };
   zones: SpawnZoneDef[];
   chests: ChestRules;
   enhance: { max: number; statPerLevel: number; bars: number[]; gold: number[] };
@@ -765,6 +773,18 @@ export function buildContent(
     for (const [id, w] of Object.entries(a.weights)) {
       if (!ch.tiers[id]) throw new ContentError(`chest area: unknown tier ${id}`);
       num(w, `chest weight ${id}`);
+    }
+  }
+  for (const k of ['stamina', 'cooldown', 'distance', 'iframes'] as const) num(cj.dodge?.[k], `combat.dodge.${k}`);
+  num(cj.combo?.window, 'combat.combo.window', 0.1);
+  const combo = cj.combo!;
+  if (!Array.isArray(combo.mult) || combo.mult.length !== combo.hits || combo.mult.some((n) => typeof n !== 'number' || n <= 0)) throw new ContentError('combat.combo.mult needs one multiplier per hit');
+  for (const [id, m] of Object.entries(cj.monsters)) {
+    if (m.pounce !== undefined) num(m.pounce, `monster ${id}.pounce`);
+    if (m.aoe !== undefined) num(m.aoe, `monster ${id}.aoe`);
+    if (m.ranged) {
+      num(m.ranged.range, `monster ${id}.ranged.range`, 1);
+      num(m.ranged.speed, `monster ${id}.ranged.speed`, 1);
     }
   }
   const en = cj.enhance!;
