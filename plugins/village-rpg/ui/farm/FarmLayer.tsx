@@ -11,6 +11,7 @@ import { dayIndexOf } from '../sim/clock';
 import { useVillageState, type VillageApi } from './useVillage';
 import { BeaconDialog, BoardDialog, BuyDialog, ChapterDialog, CharacterSheet, SkillBar, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
+import { CodexDialog } from './Codex';
 import { ItemCardLayer, useViewportWidth } from './ui';
 
 /** Village life dialogs (residents, notice board, beacon, journal). */
@@ -85,6 +86,8 @@ interface Props {
   bagOpen: boolean;
   onToggleBag(): void;
   sheetOpen: boolean;
+  codexOpen: boolean;
+  onToggleCodex(): void;
   onToggleSheet(): void;
   /** Fishing in progress: waiting for a bite, or a fish is on. */
   fishPhase: 'wait' | 'bite' | null;
@@ -99,7 +102,7 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onEnhance, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, fishPhase, statusTop, tuned }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onEnhance, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, codexOpen, onToggleCodex, fishPhase, statusTop, tuned }: Props) {
   const v = useVillageState(api);
   const compact = useViewportWidth() < 1240;
   if (!v) return null;
@@ -181,8 +184,10 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       {social.boardOpen && <BoardDialog v={v} onDeliver={social.onDeliver} onTrade={social.onOpenTrade} onClose={social.onCloseBoard} />}
       {/* Floating dock: bag (B) is in SeedBar; the others follow it, each showing its key. */}
       <DockButton left={66} icon="👤" k="C" on={sheetOpen} onClick={onToggleSheet} title={sheetOpen ? 'Đóng bảng nhân vật (C)' : 'Nhân vật, kỹ năng (C)'} />
-      <DockButton left={120} icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn bảng mục tiêu (G)' : 'Hiện bảng mục tiêu (G)'} />
-      <DockButton left={174} icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
+      <DockButton left={120} icon="📖" k="N" on={codexOpen} onClick={onToggleCodex} title={codexOpen ? 'Đóng Sổ tay (N)' : 'Sổ tay vật phẩm, quái vật (N)'} />
+      <DockButton left={174} icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn bảng mục tiêu (G)' : 'Hiện bảng mục tiêu (G)'} />
+      <DockButton left={228} icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
+      {codexOpen && <CodexDialog v={v} onClose={onToggleCodex} />}
       {sheetOpen && <CharacterSheet v={v} name={social.playerName} onClose={onToggleSheet} onEquip={onEquip} onUnequip={onUnequip} onSetHotbar={onSetHotbar} onEnhance={onEnhance} />}
       {v.story.unseen && <ChapterDialog v={v} onClose={onStorySeen} />}
       {social.pen && <PenDialog v={v} pen={social.pen} onAction={social.onPenAction} onClose={social.onClosePen} />}

@@ -28,6 +28,20 @@ import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTu
  */
 export const VILLAGE_VERSION = 8;
 
+/** Codex key of an item: produce of any star quality shares one entry. */
+export const seenKey = (k: string) => (/^crop:[^:]+:[123]$/.test(k) ? k.split(':').slice(0, 2).join(':') : k);
+
+/** Adds everything now in the bag to the codex (mutates `s.seen` when something is new). */
+export function markSeen(s: VillageState): VillageState {
+  let seen = s.seen;
+  for (const [k, n] of Object.entries(s.items)) {
+    const sk = seenKey(k);
+    if (n > 0 && !seen[sk]) seen = { ...seen, [sk]: true };
+  }
+  if (seen !== s.seen) s.seen = seen;
+  return s;
+}
+
 export type Tenure = 'none' | 'rent' | 'own';
 
 /** A land parcel as placed in the world. */
@@ -143,6 +157,8 @@ export interface VillageState extends SocialState {
   pens: Record<string, PenState>;
   combat: CombatState;
   story: StoryState;
+  /** Items ever owned (by codex key: crops without their stars), for the codex. */
+  seen: Record<string, true>;
 }
 
 export type VillageEvent =
@@ -245,9 +261,11 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
     pens: emptyPens(content),
     combat: emptyCombat(content),
     story: emptyStory(),
+    seen: {},
     ...emptySocial(content),
   }, nodes, content, parcels);
   assignRequests(s, 0, content);
+  markSeen(s);
   return s;
 }
 
@@ -344,6 +362,12 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   if (isObj(raw.combat) && !Array.isArray(raw.combat.learned)) raw = { ...raw, combat: { ...raw.combat, learned: [], hotbar: emptyCombat(content).hotbar } };
   if (isObj(raw.combat) && !isObj(raw.combat.upgrades)) raw = { ...raw, combat: { ...raw.combat, upgrades: {} } };
   if (isObj(raw.combat) && !isObj(raw.combat.chests)) raw = { ...raw, combat: { ...raw.combat, chests: {} } };
+  if (!isObj(raw.seen)) {
+    // Older saves: everything held now counts as seen.
+    const seen: Record<string, true> = {};
+    if (isObj(raw.items)) for (const [k, n] of Object.entries(raw.items)) if (isNum(n) && n > 0) seen[seenKey(k)] = true;
+    raw = { ...raw, seen };
+  }
   const cb = raw.combat;
   if (!isObj(cb) || !isNum(cb.hp) || !isObj(cb.equip) || !isObj(cb.kills) || !isObj(cb.bossDay) || !Array.isArray(cb.learned) || !Array.isArray(cb.hotbar) || !isObj(cb.upgrades) || !isObj(cb.chests)) throw new InvalidVillageError('bad combat');
   if (cb.hotbar.length !== content.combat.hotbarSize) raw = { ...raw, combat: { ...cb, hotbar: Array.from({ length: content.combat.hotbarSize }, (_, i) => (cb.hotbar as unknown[])[i] ?? null) } };
@@ -390,6 +414,7 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   }
   const out = raw as unknown as VillageState;
   progressStory(out, [], content);
+  markSeen(out);
   return out;
 }
 
@@ -731,6 +756,7 @@ export function act(state: VillageState, action: Action, content: Content): ActR
   // The story listens to every action's events (and to state such as the beacon).
   const r = { ...r0, state: { ...r0.state }, events: [...r0.events] };
   progressStory(r.state, r.events, content);
+  markSeen(r.state);
   // The first-day script listens to what the player just did.
   const key =
     action.kind === 'plant' ? 'plant' : action.kind === 'queue' ? `queue:${action.station}` : action.kind === 'talk' ? `talk:${action.npc}` : action.kind === 'contribute' ? `contribute:${action.key}` : null;

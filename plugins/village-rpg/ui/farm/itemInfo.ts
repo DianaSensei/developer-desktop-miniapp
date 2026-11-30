@@ -128,6 +128,14 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
     lines.push({ label: 'Có từ', text: `${fromPen.name}: ${a.name.toLowerCase()} được cho ăn hôm nay → sáng mai`, ok: v.pens?.[fromPen.id]?.built });
   }
 
+  // Where it comes from: nodes, shops, trades.
+  const nodes = Object.values(C.nodeTypes).filter((n) => n.item === key && n.item !== 'fish:carp');
+  if (nodes.length) lines.push({ label: 'Khai thác', text: join(nodes.map((n) => `${n.name} (${n.stamina} thể lực)`)) });
+  const sells = C.shops.flatMap((sh) => sh.stock.filter((x) => x.item === key).map((x) => `${C.residentById.get(sh.npc)?.name}: ${x.price} vàng`));
+  if (sells.length) lines.push({ label: 'Bán ở', text: join(sells) });
+  const gets = C.barters.filter((b) => key in b.get);
+  if (gets.length) lines.push({ label: 'Đổi lấy', text: join(gets.map((b) => `${C.residentById.get(b.npc)?.name} (${join(Object.entries(b.give).map(([k, n]) => `${n} ${itemName(k, C)}`))})`)) });
+
   // Selling: the item's own price (the market moves it day to day).
   if (/^(crop|food|res|mat|fish|animal|gear):/.test(key) && !key.startsWith('seed:')) lines.push({ label: 'Giá gốc', text: `${itemValue(key, C)} vàng · bán ở chỗ Mira` });
 

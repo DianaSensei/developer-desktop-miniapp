@@ -64,6 +64,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [updateOpen, setUpdateOpen] = useState(false);
   const [pondDialog, setPondDialog] = useState<{ pond: string; tile: Vec2 } | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [codexOpen, setCodexOpen] = useState(false);
   const [penDialog, setPenDialog] = useState<string | null>(null);
   const [tuning, setTuning] = useState<Tuning>(() => parseTuning(readPref('tuning', DEFAULT_TUNING)));
   // First visit: one hint at where the instructions are, then never again.
@@ -97,7 +98,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || sheetOpen || !!penDialog;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || sheetOpen || codexOpen || !!penDialog;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -123,6 +124,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     setUpdateOpen(false);
     setPondDialog(null);
     setSheetOpen(false);
+    setCodexOpen(false);
     setPenDialog(null);
   };
   const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number; keyboard?: boolean; monster?: MonsterHint } | null>(null);
@@ -517,6 +519,10 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       closeDialogs();
       setUpdateOpen(!open);
       if (!open && !updates.checking) void updates.check();
+    } else if (k === 'n') {
+      const open = codexOpen;
+      closeDialogs();
+      setCodexOpen(!open);
     } else if (k === 'c') {
       const open = sheetOpen;
       closeDialogs();
@@ -695,6 +701,12 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         showGoals={showGoals}
         onToggleGoals={() => setShowGoals((x) => !x)}
         sheetOpen={sheetOpen}
+        codexOpen={codexOpen}
+        onToggleCodex={() => {
+          const open = codexOpen;
+          closeDialogs();
+          setCodexOpen(!open);
+        }}
         onToggleSheet={() => {
           const open = sheetOpen;
           closeDialogs();
@@ -854,6 +866,7 @@ const KEYS: [string, string][] = [
   ['G', 'Hiện/ẩn bảng mục tiêu (nhiệm vụ chương).'],
   ['B', 'Mở/đóng túi đồ (hoặc nút 🎒 góc dưới trái).'],
   ['Chuồng (E ở chuồng)', 'Chuồng gà, chuồng bò cạnh ao: xây bằng hàng rào, ván, (đá), vàng. Mua thú, cho ăn lúa mì mỗi ngày; sáng hôm sau có trứng/sữa. Vuốt ve mỗi ngày để thân hơn, dễ được thêm sản phẩm.'],
+  ['N', 'Sổ tay: mọi vật phẩm và quái vật, cách dùng, nguồn gốc, tỉ lệ rơi. Mục mở ra khi bạn từng có món đó / từng hạ quái đó (hoặc nút 📖).'],
   ['C', 'Nhân vật: cấp, thể lực, kỹ năng và tác dụng của từng cấp, dụng cụ, mức thân thiết (hoặc nút 👤).'],
   ['F', 'Ăn món hồi thể lực tốt nhất.'],
   ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],
