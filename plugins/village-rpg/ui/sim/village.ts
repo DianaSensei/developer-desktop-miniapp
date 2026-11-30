@@ -201,7 +201,7 @@ export type ShopAction = { kind: 'buy'; crop: string; qty: number } | { kind: 's
 
 export type WorkAction =
   | { kind: 'gather'; node: string }
-  | { kind: 'queue'; station: string; recipe: string }
+  | { kind: 'queue'; station: string; recipe: string; qty?: number }
   | { kind: 'collect'; station: string }
   | { kind: 'eat'; key: string };
 
@@ -588,14 +588,16 @@ function advanceWork(s: VillageState, ms: number, content: Content, events: Vill
     // Cooking / carpentry level: the workshop works that much faster.
     const skill = content.stations.get(id)?.skill;
     let t = ms * (1 + content.skills.perks.workshopSpeedPerLevel * ((skill ? skillLevel(s.skills[skill], content) : 1) - 1));
+    const slots = content.stations.get(id)?.slots ?? 1;
+    // The first `slots` jobs run side by side; a waiting job starts the moment one finishes.
     while (t > 0 && st.queue.length) {
-      const job = st.queue[0];
-      if (t < job.leftMs) {
-        job.leftMs -= t;
-        t = 0;
-      } else {
-        t -= job.leftMs;
-        st.queue.shift();
+      const active = st.queue.slice(0, slots);
+      const dt = Math.min(t, ...active.map((j) => j.leftMs));
+      for (const j of active) j.leftMs -= dt;
+      t -= dt;
+      for (const job of active) {
+        if (job.leftMs > 0.0001) continue;
+        st.queue.splice(st.queue.indexOf(job), 1);
         const rc = content.recipeById.get(job.recipe)!;
         addItem(st.output, rc.output, rc.outputQty ?? 1);
         const station = content.stations.get(id)!;
@@ -957,12 +959,17 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       const rc = content.recipeById.get(action.recipe);
       if (!st || !station) return { ok: false, reason: 'Không có xưởng này.' };
       if (!rc || rc.station !== action.station) return { ok: false, reason: 'Xưởng này không làm được món đó.' };
-      if (st.queue.length >= station.queue) return { ok: false, reason: `${station.name} đang đủ ${station.queue} việc.` };
-      for (const [k, need] of Object.entries(rc.inputs)) {
-        if (countInput(s.items, k) < need) return { ok: false, reason: `Thiếu ${itemName(k, content)} (cần ${need}).` };
+      const want = Math.max(1, Math.min(50, Math.floor(action.qty ?? 1)));
+      const space = station.queue - st.queue.length;
+      if (space < 1) return { ok: false, reason: `${station.name} đang đủ ${station.queue} việc.` };
+      let can = Math.min(want, space);
+      for (const [k, need] of Object.entries(rc.inputs)) can = Math.min(can, Math.floor(countInput(s.items, k) / need));
+      if (can < 1) {
+        const k = Object.keys(rc.inputs).find((x) => countInput(s.items, x) < rc.inputs[x])!;
+        return { ok: false, reason: `Thiếu ${itemName(k, content)} (cần ${rc.inputs[k]}).` };
       }
-      for (const [k, need] of Object.entries(rc.inputs)) consumeInput(s.items, k, need);
-      st.queue.push({ recipe: rc.id, leftMs: rc.minutes * 60_000 });
+      for (const [k, need] of Object.entries(rc.inputs)) consumeInput(s.items, k, need * can);
+      for (let i = 0; i < can; i++) st.queue.push({ recipe: rc.id, leftMs: rc.minutes * 60_000 });
       break;
     }
     case 'collect': {

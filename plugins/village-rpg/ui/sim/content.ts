@@ -260,6 +260,9 @@ export interface AnimalRules {
 export interface StationDef {
   id: string;
   name: string;
+  /** Jobs worked in parallel. */
+  slots: number;
+  /** Most jobs (working + waiting) at once. */
   queue: number;
   skill: SkillId;
 }
@@ -475,6 +478,8 @@ export function buildContent(
   for (const st of rj.stations) {
     if (typeof st?.id !== 'string' || stationMap.has(st.id)) throw new ContentError(`station ${String(st?.id)}: bad or duplicate id`);
     num(st.queue, `station ${st.id}.queue`, 1);
+    num(st.slots, `station ${st.id}.slots`, 1);
+    if (st.slots > st.queue) throw new ContentError(`station ${st.id}: slots cannot exceed queue`);
     if (!SKILLS.includes(st.skill)) throw new ContentError(`station ${st.id}: unknown skill ${String(st.skill)}`);
     stationMap.set(st.id, st);
   }

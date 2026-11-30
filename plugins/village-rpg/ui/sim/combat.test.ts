@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as C } from './content';
 import { attackPower, damageDealt, damageTaken, effectSum, enhanceCost, maxHp } from './combat';
-import { act, newVillage, parseVillage, type VillageState } from './village';
+import { act, advance, newVillage, parseVillage, type VillageState } from './village';
 import { buildVillage } from '../game/world';
 
 const W = buildVillage();
 const fresh = (): VillageState => newVillage(C, W.parcels, 7, 1_000, W.nodes);
+const advanceBy = (s: VillageState, ms: number) => advance(s, ms, C).state;
 function must(s: VillageState, a: Parameters<typeof act>[1]): VillageState {
   const r = act(s, a, C);
   if (!r.ok) throw new Error(r.reason);
@@ -131,6 +132,31 @@ describe('drops, zones and chests', () => {
     expect(s.items['mat:iron_bar']).toBeGreaterThanOrEqual(2); // a sure drop of 2–4
     expect(s.combat.chests.gold).toBe(1);
     expect(act(s, { kind: 'openChest', tier: 'nope' }, C)).toMatchObject({ ok: false });
+  });
+});
+
+describe('workshop slots', () => {
+  it('runs `slots` jobs side by side and can queue several at once', () => {
+    let s = fresh();
+    s.items['res:log'] = 40;
+    const slots = C.stations.get('carpenter')!.slots;
+    expect(slots).toBeGreaterThan(1);
+    s = must(s, { kind: 'queue', station: 'carpenter', recipe: 'plank', qty: 4 });
+    expect(s.stations.carpenter.queue).toHaveLength(4);
+    expect(s.items['res:log']).toBe(40 - 4 * 2);
+    const per = C.recipeById.get('plank')!.minutes * 60_000;
+    // After one job's time, `slots` jobs are done at once; the rest are still waiting.
+    const r = advanceBy(s, per);
+    expect(r.stations.carpenter.queue).toHaveLength(4 - slots);
+    expect(r.stations.carpenter.output['mat:plank']).toBe(slots * 2);
+  });
+  it('queues as many as it can when materials or room run short, and refuses when none fit', () => {
+    let s = fresh();
+    s.items['res:log'] = 5; // plank needs 2 logs → 2 jobs
+    s = must(s, { kind: 'queue', station: 'carpenter', recipe: 'plank', qty: 9 });
+    expect(s.stations.carpenter.queue).toHaveLength(2);
+    s.items['res:log'] = 1;
+    expect(act(s, { kind: 'queue', station: 'carpenter', recipe: 'plank', qty: 2 }, C)).toMatchObject({ ok: false });
   });
 });
 

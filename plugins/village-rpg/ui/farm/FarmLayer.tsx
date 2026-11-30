@@ -73,7 +73,7 @@ interface Props {
   onCloseLand(): void;
   world: World;
   workshop: string | null;
-  onQueue(recipe: string): void;
+  onQueue(recipe: string, qty: number): void;
   onCollect(): void;
   onCloseWorkshop(): void;
   onEat(key: string): void;

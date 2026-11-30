@@ -686,7 +686,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onCloseLand={() => setLandPlot(null)}
         world={world}
         workshop={workshop}
-        onQueue={(recipe) => perform({ kind: 'queue', station: workshop!, recipe })}
+        onQueue={(recipe, qty) => perform({ kind: 'queue', station: workshop!, recipe, qty })}
         onCollect={() => perform({ kind: 'collect', station: workshop! })}
         onCloseWorkshop={() => setWorkshop(null)}
         onEat={(key) => perform({ kind: 'eat', key })}

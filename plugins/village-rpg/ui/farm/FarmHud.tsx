@@ -460,7 +460,7 @@ export function WorkshopDialog({
 }: {
   v: VillageState;
   station: string;
-  onQueue(recipe: string): void;
+  onQueue(recipe: string, qty: number): void;
   onCollect(): void;
   onClose(): void;
 }) {
@@ -468,70 +468,98 @@ export function WorkshopDialog({
   const st = v.stations[station];
   if (!def || !st) return null;
   const output = Object.entries(st.output);
-  const full = st.queue.length >= def.queue;
+  const space = def.queue - st.queue.length;
   const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
+  const waiting = st.queue.slice(def.slots);
   return (
-    <DialogShell width={400} onClose={onClose} label="Xưởng">
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+    <DialogShell width={460} onClose={onClose} label="Xưởng">
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
         <span style={{ color: '#ffd166', fontSize: 14 }}>{def.name}</span>
         <span style={{ fontSize: 11, color: '#9a917f' }}>
-          {C.skills.names[def.skill]} Lv {skillLevel(v.skills[def.skill], C)} · hàng chờ {st.queue.length}/{def.queue}
+          {C.skills.names[def.skill]} Lv {skillLevel(v.skills[def.skill], C)} · {st.queue.length}/{def.queue} việc
         </span>
       </div>
-      {st.queue.map((job, i) => {
-        const rc = C.recipeById.get(job.recipe)!;
-        const total = rc.minutes * 60_000;
-        const pct = i === 0 ? (1 - job.leftMs / total) * 100 : 0;
-        return (
-          <div key={i} style={{ ...row, borderBottom: 'none', padding: '2px 0' }}>
-            <span style={{ flex: 1, fontSize: 12 }}>{itemName(rc.output, C)}</span>
-            <span style={{ width: 120, height: 8, background: '#1a1714', border: '1px solid #000', display: 'inline-block' }}>
-              <span style={{ display: 'block', height: '100%', width: `${pct}%`, background: '#ffd166', transition: 'width 900ms linear' }} />
-            </span>
-            <span style={{ fontFamily: mono, fontSize: 11, color: '#9a917f', width: 54, textAlign: 'right' }}>
-              {i === 0 ? `${Math.ceil(job.leftMs / 60_000)} phút` : 'chờ'}
-            </span>
-          </div>
-        );
-      })}
-      {output.length > 0 && (
-        <div style={{ ...row, background: 'rgba(47,158,68,0.12)', padding: '6px 8px', margin: '6px 0' }}>
-          <span style={{ flex: 1 }}>Thành phẩm: {output.map(([k, n]) => `${itemName(k, C)} ×${n}`).join(', ')}</span>
-          <SmallButton onClick={onCollect}>Lấy</SmallButton>
-        </div>
-      )}
-      <div style={{ fontSize: 11, color: '#bfb6a3', margin: '8px 0 2px' }}>CÔNG THỨC</div>
-      {C.recipes
-        .filter((rc) => rc.station === station)
-        .map((rc) => {
-          const missing = Object.entries(rc.inputs).some(([k, n]) => countInput(v.items, k) < n);
-          const out = C.goods.get(rc.output);
+      {/* Slots: always shown, empty or working, side by side. */}
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${def.slots}, 1fr)`, gap: 6 }}>
+        {Array.from({ length: def.slots }, (_, i) => {
+          const job = st.queue[i];
+          const rc = job ? C.recipeById.get(job.recipe) : undefined;
+          const pct = job && rc ? (1 - job.leftMs / (rc.minutes * 60_000)) * 100 : 0;
           return (
-            <div key={rc.id} style={row}>
-              <span style={{ flex: 1 }}>
-                <ItemIcon k={rc.output} size={14} tip /> {out?.name}
-                {rc.outputQty && rc.outputQty > 1 ? ` ×${rc.outputQty}` : ''}
-                <span style={{ fontSize: 11, color: '#9a917f' }}>
-                  {' · '}
-                  {Object.entries(rc.inputs).map(([k, n], j) => {
-                    const have = countInput(v.items, k);
-                    return (
-                      <span key={k} style={{ color: have >= n ? '#9fe39a' : '#ff8a7a' }}>
-                        {j ? ' + ' : ''}
-                        <ItemIcon k={k} size={12} tip /> {itemName(k, C)} {have}/{n}
-                      </span>
-                    );
-                  })}
-                  {' · '}
-                  {rc.minutes} phút{out?.stamina ? ` · +${out.stamina} thể lực` : ''}
-                </span>
-              </span>
-              <SmallButton onClick={() => onQueue(rc.id)} disabled={missing || full}>
-                Làm
-              </SmallButton>
+            <div key={i} style={{ border: `1px solid ${job ? '#6a5a30' : '#3a342c'}`, background: job ? 'rgba(255,209,102,0.06)' : 'rgba(255,255,255,0.02)', borderRadius: 4, padding: '5px 7px', minHeight: 50 }}>
+              <div style={{ fontSize: 10, color: '#8a8272' }}>Ô {i + 1}</div>
+              {job && rc ? (
+                <>
+                  <div style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <ItemIcon k={rc.output} size={13} /> {itemName(rc.output, C)}
+                  </div>
+                  <span style={{ display: 'block', height: 6, background: '#1a1714', border: '1px solid #000', marginTop: 3 }}>
+                    <span style={{ display: 'block', height: '100%', width: `${pct}%`, background: '#ffd166', transition: 'width 900ms linear' }} />
+                  </span>
+                  <div style={{ fontFamily: mono, fontSize: 10.5, color: '#9a917f', textAlign: 'right' }}>{Math.ceil(job.leftMs / 60_000)} phút</div>
+                </>
+              ) : (
+                <div style={{ fontSize: 11.5, color: '#5d564a', marginTop: 6 }}>trống</div>
+              )}
             </div>
           );
         })}
+      </div>
+      {waiting.length > 0 && (
+        <div style={{ fontSize: 11, color: '#bfb6a3', marginTop: 5 }}>
+          ⏳ Đang chờ ô ({waiting.length}):{' '}
+          {Object.entries(waiting.reduce<Record<string, number>>((m, j) => ({ ...m, [C.recipeById.get(j.recipe)!.output]: (m[C.recipeById.get(j.recipe)!.output] ?? 0) + 1 }), {}))
+            .map(([k, n]) => `${itemName(k, C)} ×${n}`)
+            .join(', ')}
+        </div>
+      )}
+      {output.length > 0 && (
+        <div style={{ ...row, background: 'rgba(47,158,68,0.12)', padding: '6px 8px', margin: '6px 0' }}>
+          <span style={{ flex: 1 }}>Thành phẩm: {output.map(([k, n]) => `${itemName(k, C)} ×${n}`).join(', ')}</span>
+          <SmallButton primary onClick={onCollect}>
+            Lấy hết
+          </SmallButton>
+        </div>
+      )}
+      <div style={{ fontSize: 11, color: '#bfb6a3', margin: '8px 0 2px' }}>CÔNG THỨC · làm 1, 5 hoặc tối đa theo nguyên liệu và chỗ trống</div>
+      <div style={{ maxHeight: 'min(300px, calc(100vh - 380px))', overflowY: 'auto' }}>
+        {C.recipes
+          .filter((rc) => rc.station === station)
+          .map((rc) => {
+            const canMake = Math.min(space, ...Object.entries(rc.inputs).map(([k, n]) => Math.floor(countInput(v.items, k) / n)));
+            const out = C.goods.get(rc.output);
+            return (
+              <div key={rc.id} style={row}>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <ItemIcon k={rc.output} size={14} tip /> {out?.name}
+                  {rc.outputQty && rc.outputQty > 1 ? ` ×${rc.outputQty}` : ''}
+                  <div style={{ fontSize: 11, color: '#9a917f' }}>
+                    {Object.entries(rc.inputs).map(([k, n], j) => {
+                      const have = countInput(v.items, k);
+                      return (
+                        <span key={k} style={{ color: have >= n ? '#9fe39a' : '#ff8a7a' }}>
+                          {j ? ' + ' : ''}
+                          <ItemIcon k={k} size={12} tip /> {itemName(k, C)} {have}/{n}
+                        </span>
+                      );
+                    })}
+                    {' · '}
+                    {rc.minutes} phút{out?.stamina ? ` · +${out.stamina} thể lực` : ''}
+                  </div>
+                </span>
+                <SmallButton onClick={() => onQueue(rc.id, 1)} disabled={canMake < 1}>
+                  Làm
+                </SmallButton>
+                <SmallButton onClick={() => onQueue(rc.id, 5)} disabled={canMake < 2}>
+                  ×{Math.min(5, Math.max(2, canMake))}
+                </SmallButton>
+                <SmallButton onClick={() => onQueue(rc.id, canMake)} disabled={canMake < 3}>
+                  Tối đa {canMake > 0 ? canMake : ''}
+                </SmallButton>
+              </div>
+            );
+          })}
+      </div>
       <div style={{ fontSize: 11, color: '#9a917f', marginTop: 6 }}>Xưởng làm trong lúc bạn chơi; tắt game thì mọi thứ dừng lại, mở lại chạy tiếp.</div>
       <div style={{ textAlign: 'right', marginTop: 8 }}>
         <SmallButton onClick={onClose}>Đóng</SmallButton>

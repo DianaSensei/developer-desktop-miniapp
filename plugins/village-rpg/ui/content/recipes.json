@@ -1,23 +1,26 @@
 {
-  "_comment": "Workshops and recipes. Inputs use item keys; \"crop:<id>\" accepts any star quality (lowest stars are used first). minutes = REAL minutes per job; jobs run while the game is open (see rules.json time.offlineCapHours). skill gets xp per job. outputQty (default 1) = units made per job.",
+  "_comment": "Workshops and recipes. Inputs use item keys; \"crop:<id>\" accepts any star quality (lowest stars are used first). minutes = REAL minutes per job; jobs run while the game is open (see rules.json time.offlineCapHours). skill gets xp per job. outputQty (default 1) = units made per job. Stations: slots = jobs worked in parallel (each shown as a permanent slot), queue = most jobs (working + waiting) at once. A job can be queued several times in one go (quantity).",
   "stations": [
     {
       "id": "kitchen",
       "name": "Bếp",
-      "queue": 6,
-      "skill": "cooking"
+      "queue": 9,
+      "skill": "cooking",
+      "slots": 3
     },
     {
       "id": "carpenter",
       "name": "Bàn mộc",
-      "queue": 6,
-      "skill": "carpentry"
+      "queue": 8,
+      "skill": "carpentry",
+      "slots": 2
     },
     {
       "id": "forge",
       "name": "Lò rèn",
-      "queue": 4,
-      "skill": "combat"
+      "queue": 6,
+      "skill": "combat",
+      "slots": 2
     }
   ],
   "recipes": [
