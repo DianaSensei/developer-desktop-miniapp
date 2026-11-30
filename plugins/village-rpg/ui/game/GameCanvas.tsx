@@ -72,6 +72,20 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
     const vel = { x: 0, y: 0 };
     let hover: Vec2 | null = null;
     let target: Vec2 | null = null;
+    /** Last direction walked on the grid; the keyboard target is the tile in front. */
+    const dir = { x: 1, y: 1 };
+    /** True after keyboard input, false after mouse input: shows the keyboard target. */
+    let kbMode = false;
+    let focus: Vec2 | null = null;
+    let focusNpc: Npc | null = null;
+    let focusKey = '';
+    let interactHeld = false;
+    let lastActedKey = '';
+    /** Plot tiles swept by a mouse drag, worked in order. */
+    let queue: Vec2[] = [];
+    let drag: { tiles: Vec2[]; moved: boolean } | null = null;
+    let suppressClick = false;
+    const isPlot = (t: Vec2) => !!farmRef?.current && plotAt(farmRef.current.village, t.x, t.y) !== null;
     let size = { w: 0, h: 0 };
     let raf = 0;
     let last = performance.now();
@@ -113,17 +127,73 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
       return { x: Math.round(t.x), y: Math.round(t.y) };
     };
 
+    /** Work a plot tile / node / workshop: right away if in reach, else walk over first. */
+    const goFarm = (t: Vec2): void => {
+      player.talkTo = null;
+      if (Math.hypot(t.x - player.x, t.y - player.y) <= REACH) {
+        player.path = [];
+        player.farmTarget = null;
+        live.current.onFarmTile?.(t);
+        nextQueued();
+        return;
+      }
+      // Plot tiles can be walked on; trees, rocks and workshops are approached from beside.
+      const dest = walkable(world, t.x, t.y) ? t : adjacentWalkable(world, t, player);
+      const path = dest && findPath(world, player, dest);
+      if (!path) return nextQueued();
+      player.path = path;
+      player.farmTarget = t;
+      target = dest;
+      renderer.clickAt(t);
+    };
+    /** After one dragged tile is worked, move on to the next. */
+    const nextQueued = () => {
+      const t = queue.shift();
+      if (t) goFarm(t);
+    };
+
     const onMove = (e: MouseEvent) => {
       const t = tileAt(e);
       const r = canvas.getBoundingClientRect();
+      if (kbMode) {
+        kbMode = false;
+        hover = null; // re-report the mouse tile below
+      }
       if (!hover || hover.x !== t.x || hover.y !== t.y) live.current.onHoverTile?.(t, { x: e.clientX - r.left, y: e.clientY - r.top });
       hover = t;
+      // Dragging across the field: collect each plot tile swept over.
+      if (drag && e.buttons & 1 && isPlot(t) && !drag.tiles.some((q) => q.x === t.x && q.y === t.y)) {
+        drag.tiles.push(t);
+        drag.moved = true;
+      }
+    };
+    const onDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      kbMode = false;
+      const t = tileAt(e);
+      drag = isPlot(t) && !npcAtTile(world, t) ? { tiles: [t], moved: false } : null;
+    };
+    const onUp = () => {
+      if (drag?.moved) {
+        // A sweep, not a click: work every tile in the order swept.
+        suppressClick = true;
+        queue = drag.tiles;
+        player.farmTarget = null;
+        nextQueued();
+      }
+      drag = null;
     };
     const onLeave = () => {
       hover = null;
       live.current.onHoverTile?.(null, null);
     };
     const onClick = (e: MouseEvent) => {
+      if (suppressClick) {
+        suppressClick = false;
+        return;
+      }
+      queue = [];
+      kbMode = false;
       const t = tileAt(e);
       // Residents walk around: a click near one talks to them, before anything else.
       const npc = npcAtTile(world, t);
@@ -145,24 +215,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
         renderer.clickAt(dest);
         return;
       }
-      if (isFarmTile(t)) {
-        player.talkTo = null;
-        if (Math.hypot(t.x - player.x, t.y - player.y) <= REACH) {
-          player.path = [];
-          player.farmTarget = null;
-          live.current.onFarmTile?.(t);
-          return;
-        }
-        // Plot tiles can be walked on; trees, rocks and workshops are approached from beside.
-        const dest = walkable(world, t.x, t.y) ? t : adjacentWalkable(world, t, player);
-        const path = dest && findPath(world, player, dest);
-        if (!path) return;
-        player.path = path;
-        player.farmTarget = t;
-        target = dest;
-        renderer.clickAt(t);
-        return;
-      }
+      if (isFarmTile(t)) return goFarm(t);
       player.farmTarget = null;
       player.talkTo = null;
       const path = findPath(world, player, t);
@@ -174,8 +227,65 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
     canvas.addEventListener('mousemove', onMove);
     canvas.addEventListener('mouseleave', onLeave);
     canvas.addEventListener('click', onClick);
+    canvas.addEventListener('mousedown', onDown);
+    window.addEventListener('mouseup', onUp);
 
     const ok = (x: number, y: number) => walkable(world, Math.round(x), Math.round(y));
+
+    /**
+     * Keyboard target: a resident close by, else the plot tile / node /
+     * workshop in the direction last walked, else whichever one in reach is
+     * most in front.
+     */
+    const updateFocus = () => {
+      let npc: Npc | null = null;
+      let nd = 1.6;
+      for (const n of world.npcs) {
+        const d = Math.hypot(n.x - player.x, n.y - player.y);
+        if (d < nd) (npc = n), (nd = d);
+      }
+      let tile: Vec2 | null = null;
+      if (npc) tile = { x: Math.round(npc.x), y: Math.round(npc.y) };
+      else {
+        const px = Math.round(player.x);
+        const py = Math.round(player.y);
+        const dl = Math.hypot(dir.x, dir.y) || 1;
+        let best = -0.5;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const t = { x: px + dx, y: py + dy };
+            if (!isFarmTile(t)) continue;
+            const score = dx || dy ? (dx * dir.x + dy * dir.y) / (Math.hypot(dx, dy) * dl) : 0.3;
+            if (score > best) (best = score), (tile = t);
+          }
+        }
+      }
+      focusNpc = npc;
+      focus = tile;
+      const key = npc ? `npc:${npc.id}` : tile ? `${tile.x},${tile.y}` : '';
+      if (key !== focusKey) {
+        focusKey = key;
+        if (kbMode) reportFocus();
+      }
+    };
+    /** Keyboard mode: the hover hint follows the target instead of the mouse. */
+    const reportFocus = () => {
+      if (!focus) return live.current.onHoverTile?.(null, null);
+      const p = renderer.tileToView(focus.x, focus.y);
+      live.current.onHoverTile?.(focus, { x: p.x, y: p.y - 40 });
+    };
+    const interact = () => {
+      lastActedKey = focusKey;
+      queue = [];
+      player.path = [];
+      player.farmTarget = null;
+      player.talkTo = null;
+      target = null;
+      if (focusNpc) live.current.onTalk(focusNpc);
+      else if (focus) live.current.onFarmTile?.(focus);
+      // The tile changed state (tilled → planted…): refresh its hint.
+      if (kbMode) reportFocus();
+    };
     /** Turn only on a clear sideways component, so straight up/down moves do not flicker. */
     const face = (dx: number, dy: number) => {
       const side = dx - dy;
@@ -201,6 +311,10 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
           player.talkTo = null;
           player.farmTarget = null;
           target = null;
+          queue = [];
+          kbMode = true;
+          dir.x = Math.sign(kx);
+          dir.y = Math.sign(ky);
         }
         // Steer the velocity toward the input: accelerate, turn in an arc,
         // and glide to a stop on release instead of snapping.
@@ -245,6 +359,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
           target = null;
           live.current.onFarmTile?.(ft);
           move = 0;
+          nextQueued();
         }
         while (move > 0 && player.path.length) {
           const next = player.path[0];
@@ -252,6 +367,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
           const dy = next.y - player.y;
           const dist = Math.hypot(dx, dy);
           face(dx, dy);
+          if (dist > 0.01) (dir.x = Math.sign(Math.round(dx / dist))), (dir.y = Math.sign(Math.round(dy / dist)));
           if (dist <= move) {
             player.x = next.x;
             player.y = next.y;
@@ -267,8 +383,10 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
           player.speed = 0;
           target = null;
           if (player.farmTarget) {
-            live.current.onFarmTile?.(player.farmTarget);
+            const ft = player.farmTarget;
             player.farmTarget = null;
+            live.current.onFarmTile?.(ft);
+            nextQueued();
           }
           const npc = player.talkTo;
           player.talkTo = null;
@@ -298,6 +416,17 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
 
       const farm = farmRef?.current;
       if (farm) stepNpcs(world, farm.content, farm.village.gameMs, player, dt);
+      updateFocus();
+      // E / Space / Enter: act on the target. Held while walking along a row,
+      // it works each new plot tile stepped in front of (like a mouse sweep).
+      const tap = keys.delete('tap');
+      const down = tap || keys.has('e') || keys.has(' ') || keys.has('enter');
+      if (down) kbMode = true;
+      if (down && (focus || focusNpc)) {
+        if (!interactHeld || tap) interact();
+        else if (!focusNpc && focus && focusKey !== lastActedKey && isPlot(focus)) interact();
+      }
+      interactHeld = down;
       if (wasMoving && !player.moving) {
         live.current.onMoved({ x: Math.round(player.x * 100) / 100, y: Math.round(player.y * 100) / 100 });
       }
@@ -313,7 +442,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
       const t0 = performance.now();
       time += dt;
       step(dt);
-      renderer.render(ctx, { world, player, lootTaken: NO_LOOT, hover, target, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
+      renderer.render(ctx, { world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
       const work = performance.now() - t0;
 
       // `canvas.dataset.forceScale` (settable from DevTools) pins the render
@@ -378,6 +507,8 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
       canvas.removeEventListener('mousemove', onMove);
       canvas.removeEventListener('mouseleave', onLeave);
       canvas.removeEventListener('click', onClick);
+      canvas.removeEventListener('mousedown', onDown);
+      window.removeEventListener('mouseup', onUp);
       // Remember where the player stood even if they were mid-walk.
       live.current.onMoved({ x: Math.round(player.x * 100) / 100, y: Math.round(player.y * 100) / 100 });
     };

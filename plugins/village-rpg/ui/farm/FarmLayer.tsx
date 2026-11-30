@@ -55,14 +55,18 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
   const v = useVillageState(api);
   if (!v) return null;
   const at = (p: { x: number; y: number }) => !!hint && hint.tile.x === p.x && hint.tile.y === p.y;
+  const npc = hint ? world.npcs.find((n) => Math.hypot(n.x - hint.tile.x, n.y - hint.tile.y) < 0.8) : undefined;
+  const res = npc ? CONTENT.residentById.get(npc.id) : undefined;
   const text = !hint
     ? null
-    : at(world.beacon)
+    : res
+      ? `${res.name} · ${res.job} · E / click để nói chuyện`
+      : at(world.beacon)
       ? v.beacon.stage >= CONTENT.beacon.stages.length
         ? 'Ngọn đèn canh · đã sáng trọn vẹn'
-        : `Ngọn đèn canh · ${CONTENT.beacon.stages[v.beacon.stage].name} · click để góp`
+        : `Ngọn đèn canh · ${CONTENT.beacon.stages[v.beacon.stage].name} · E / click để góp`
       : at(world.board)
-        ? `Bảng tin · ${CONTENT.residents.filter((r) => v.npcs[r.id]?.request).length} việc nhờ hôm nay`
+        ? `Bảng tin · ${CONTENT.residents.filter((r) => v.npcs[r.id]?.request).length} việc nhờ hôm nay · E / click để xem`
         : hoverHint(v, hint.tile.x, hint.tile.y, selectedSeed, world.nodes, world.stations);
   return (
     <>

@@ -68,6 +68,10 @@ export interface FrameState {
   target: Vec2 | null;
   time: number;
   dt: number;
+  /** Keyboard target: the tile E / Space / Enter acts on (null when using the mouse). */
+  focus?: Vec2 | null;
+  /** Plot tiles swept by a mouse drag, worked one after another. */
+  queue?: readonly Vec2[];
   /** The player's farm and the world clock (absent before the village loads). */
   farm?: { village: VillageState; content: Content };
 }
@@ -518,6 +522,12 @@ export class Renderer {
     return screenToTile(cx - this.viewW / 2 + this.cam.x, cy - this.viewH / 2 + this.cam.y);
   }
 
+  /** Tile → CSS-pixel point on the canvas, using the current camera (inverse of screenToTile). */
+  tileToView(x: number, y: number): Vec2 {
+    const s = tileToScreen(x, y);
+    return { x: s.x - this.cam.x + this.viewW / 2, y: s.y - this.cam.y + this.viewH / 2 };
+  }
+
   /** Loot picked up at `tile`: the gem hops up, then flies into the player. */
   pickup(tile: Vec2, defId: string): void {
     const s = tileToScreen(tile.x, tile.y);
@@ -712,6 +722,12 @@ export class Renderer {
 
     // 2. Ground-level overlays: hover tile, move target, dust.
     if (st.hover) this.strokeTile(ctx, X, Y, st.hover, st.world.blocked[st.hover.y]?.[st.hover.x] ? 'rgba(255,120,120,0.7)' : 'rgba(255,255,255,0.6)');
+    if (st.queue) for (const q of st.queue) this.strokeTile(ctx, X, Y, q, 'rgba(255,209,102,0.55)', 0.8);
+    if (st.focus) {
+      const k = 0.5 + 0.5 * Math.sin(st.time * 6);
+      this.strokeTile(ctx, X, Y, st.focus, `rgba(255,209,102,${0.65 + k * 0.35})`, 0.92 + k * 0.08);
+      this.strokeTile(ctx, X, Y, st.focus, 'rgba(255,209,102,0.25)', 0.7);
+    }
     if (st.target) {
       const pulse = 0.75 + 0.25 * Math.sin(st.time * 8);
       this.strokeTile(ctx, X, Y, st.target, `rgba(141,245,141,${pulse})`, 0.6);

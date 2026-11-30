@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { moveFocus } from './farm/DialogShell';
 import { usePluginSdk, usePluginState } from '@/platform';
 import manifest from '../manifest.plugin.json';
 import { LocalSaveRepository } from './data/localRepository';
@@ -42,6 +43,13 @@ export function VillageRpg() {
   const local = useMemo(() => new LocalSaveRepository(sdk.storage), [sdk]);
   const [serverUrl, setServerUrl] = usePluginState(sdk, 'online.serverUrl', DEFAULT_SERVER);
   const [screen, setScreen] = useState<Screen>({ kind: 'menu' });
+  const menuRef = useRef<HTMLDivElement>(null);
+  // Keyboard first: each menu screen starts with focus on its first control
+  // (forms focus their first field themselves).
+  useEffect(() => {
+    const el = menuRef.current;
+    if (el && !el.contains(document.activeElement)) el.querySelector<HTMLElement>('input, button:not([disabled])')?.focus();
+  }, [screen.kind]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -130,7 +138,19 @@ export function VillageRpg() {
 
   return (
     <Backdrop>
-      <div style={{ ...panel, width: 'min(460px, calc(100% - 32px))', padding: 20 }}>
+      <div
+        ref={menuRef}
+        onKeyDown={(e) => {
+          // Arrow keys move between the menu's buttons (not inside text fields).
+          if (e.target instanceof HTMLInputElement) return;
+          const k = e.key;
+          if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'ArrowLeft' || k === 'ArrowRight') {
+            e.preventDefault();
+            moveFocus(e.currentTarget, k === 'ArrowDown' ? 'down' : k === 'ArrowUp' ? 'up' : k === 'ArrowLeft' ? 'left' : 'right');
+          }
+        }}
+        style={{ ...panel, width: 'min(460px, calc(100% - 32px))', padding: 20 }}
+      >
         <div style={{ textAlign: 'center', marginBottom: 16 }}>
           <div style={{ fontSize: 22, fontWeight: 700, color: '#ffd166', letterSpacing: 2 }}>VILLAGE RPG</div>
           <div style={{ fontSize: 12, color: '#9a917f' }}>v{manifest.version}</div>
@@ -221,14 +241,19 @@ const inputStyle: CSSProperties = {
 };
 
 function MenuButton({ children, onClick, disabled, primary }: { children: ReactNode; onClick(): void; disabled?: boolean; primary?: boolean }) {
+  const [focused, setFocused] = useState(false);
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       style={{
         background: primary ? '#6b4f12' : '#2a2622',
-        border: `1px solid ${primary ? '#c9a227' : '#4a4237'}`,
+        border: `1px solid ${focused ? '#ffd166' : primary ? '#c9a227' : '#4a4237'}`,
+        boxShadow: focused ? '0 0 0 1px #ffd166' : undefined,
+        outline: 'none',
         color: '#e8e2d4',
         padding: '8px 12px',
         fontSize: 13,

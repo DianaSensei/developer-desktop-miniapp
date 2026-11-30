@@ -6,6 +6,7 @@ import { CONTENT } from '../sim/content';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { characterLevel, itemName, type VillageState } from '../sim/village';
 import { sellable, SmallButton, STAR_COLOR } from './FarmHud';
+import { DialogShell } from './DialogShell';
 
 const C = CONTENT;
 const mono = GAME_MONO;
@@ -23,7 +24,7 @@ const whoName = (who: string) => (who === 'player' ? 'Bạn' : (C.residentById.g
 
 function Dialog({ title, right, width = 400, children, onClose }: { title: ReactNode; right?: ReactNode; width?: number; children: ReactNode; onClose(): void }) {
   return (
-    <div style={{ ...panel, position: 'absolute', left: '50%', top: 70, transform: 'translateX(-50%)', padding: 14, width, maxWidth: 'calc(100% - 32px)', zIndex: 6 }}>
+    <DialogShell width={width} onClose={onClose} label={typeof title === 'string' ? title : undefined}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8, gap: 8 }}>
         <span style={{ color: '#ffd166', fontSize: 14 }}>{title}</span>
         {right}
@@ -32,7 +33,7 @@ function Dialog({ title, right, width = 400, children, onClose }: { title: React
       <div style={{ textAlign: 'right', marginTop: 10 }}>
         <SmallButton onClick={onClose}>Đóng</SmallButton>
       </div>
-    </div>
+    </DialogShell>
   );
 }
 
@@ -251,7 +252,7 @@ export function PlayerPanel({ v, name }: { v: VillageState; name: string }) {
         </div>
       )}
       <div style={{ fontSize: 10.5, color: '#8a8272', marginTop: 6, lineHeight: 1.45 }}>
-        Click / WASD đi · click người, ruộng, cây, đá, bếp, bàn mộc, đèn, bảng tin · Q hạt · F ăn · L đất · J nhật ký
+        WASD / click: đi · E / click: làm việc, nói chuyện · giữ E hoặc kéo chuột: cả hàng ruộng · 1–9 hạt · F ăn · J nhật ký · H phím tắt · Esc menu
       </div>
     </div>
   );

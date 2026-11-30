@@ -41,6 +41,7 @@ ui/
   farm/
     useVillage.ts       runs the rules engine in the game: ticks, catch-up, actions
     FarmLayer.tsx       HUD that follows the clock (re-renders alone each tick)
+    DialogShell.tsx     dialog frame: keyboard navigation, focus, drag to move
     FarmHud.tsx         clock/weather/stamina bar, seed bar, hover hint, shop, market, land, workshops
     SocialHud.tsx       residents, notice board, beacon, first-day checklist, journal
   sim/                  RULES ENGINE — pure TS, no DOM; the future server runs it too
@@ -82,11 +83,26 @@ account.
 
 ## Playing
 
-Click or WASD to walk. Click a plot tile to till, plant, water and harvest;
-trees and rocks to gather; the stove and workbench to queue food and planks;
-a resident to talk, give a gift or deliver their request; the notice board for
-every request at once; the beacon to contribute. Keys: **Q** next seed, **F**
-eat, **L** land, **J** journal, **Esc** close, **F3** stats.
+Everything can be done from the keyboard; the mouse is optional.
+
+| Keyboard | Mouse | |
+|---|---|---|
+| WASD / arrows | click the ground | walk |
+| E / Space / Enter | click it | act on the target: till, plant, water, harvest, gather, open a workshop, the beacon, the notice board; talk to a resident |
+| hold E while walking | drag across plot tiles | work a whole row, tile by tile |
+| 1–9 / Q | click a seed | choose seed |
+| F | click a food | eat |
+| L · J · H | | land · journal · key list |
+| Esc | Menu button | close dialog / open menu |
+| Ctrl+S | Save button | save now |
+
+The keyboard target (the tile in the direction you last walked, or a resident
+close by) is outlined in gold, with the same hint the mouse hover shows. In
+dialogs, arrows / WASD move between buttons, Enter / Space / E press, Tab
+cycles, Alt + arrows move the dialog (the mouse drags it), Esc closes. A dialog
+opened from the keyboard takes focus; one opened with a click leaves the keys
+on the game (Tab hands them to the dialog). The title menu is keyboard-driven
+too (arrows, Enter).
 
 ## Running the server
 

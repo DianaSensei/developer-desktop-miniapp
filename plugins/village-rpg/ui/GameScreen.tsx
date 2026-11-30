@@ -8,6 +8,8 @@ import { panel } from './ItemTooltip';
 import { useEnter, type EnterKind } from './useEnter';
 import { STAR_COLOR } from './farm/FarmHud';
 import { FarmLayer } from './farm/FarmLayer';
+import { DialogShell, focusFirst, useInputModeTracking } from './farm/DialogShell';
+import { SmallButton } from './farm/FarmHud';
 import { needName } from './farm/SocialHud';
 import { useVillage } from './farm/useVillage';
 import { CONTENT } from './sim/content';
@@ -51,6 +53,17 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   const [boardOpen, setBoardOpen] = useState(false);
   const [beaconOpen, setBeaconOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  useInputModeTracking();
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen;
+  // When the last dialog closes (Esc, a button that closes it), hand the
+  // keyboard back to the game instead of leaving focus on the page.
+  useEffect(() => {
+    if (anyDialog) return;
+    const a = document.activeElement;
+    if (!a || a === document.body || !rootRef.current?.contains(a)) rootRef.current?.focus({ preventScroll: true });
+  }, [anyDialog]);
   /** At most one dialog at a time. */
   const closeDialogs = () => {
     setShopOpen(false);
@@ -61,6 +74,8 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     setBoardOpen(false);
     setBeaconOpen(false);
     setJournalOpen(false);
+    setMenuOpen(false);
+    setHelpOpen(false);
   };
   const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number } | null>(null);
 
@@ -251,13 +266,42 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     [gen, village],
   );
 
+  /** Seeds that can be planted now, in seed-bar order (keys 1–9). */
+  const seedOptions = () => {
+    const v = village.get();
+    return v ? CONTENT.crops.filter((c) => canPlantNow(v, c, CONTENT)).map((c) => c.id) : [];
+  };
+
   // Keys are captured on the game's own focusable root, so they never reach
   // the host app's shortcuts while you play, and stop the moment focus leaves.
+  // Every action has a key: the mouse is optional.
   const onKeyDown = (e: KeyboardEvent) => {
     const k = e.key.toLowerCase();
-    if (MOVE_KEYS.has(k)) {
+    const onButton = e.target instanceof HTMLButtonElement;
+    if ((e.ctrlKey || e.metaKey) && k === 's') {
+      sync.saveNow();
+      flash('Đã lưu');
+    } else if (e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    } else if (MOVE_KEYS.has(k)) {
       keysRef.current.add(k);
       setNpcTalk(null);
+    } else if (k === 'e' || k === ' ' || k === 'enter') {
+      // On a focused HUD button these press it; on the map they act on the target tile.
+      if (onButton) {
+        if (k !== 'e') return;
+        (e.target as HTMLButtonElement).click();
+      } else {
+        keysRef.current.add(k);
+        // A tap shorter than one frame still counts: the canvas consumes this marker.
+        if (!e.repeat) keysRef.current.add('tap');
+      }
+    } else if (/^[1-9]$/.test(k)) {
+      const id = seedOptions()[Number(k) - 1];
+      if (id) setSelectedSeed(id);
+    } else if (k === 'tab' && anyDialog && !onButton) {
+      // Mouse-opened dialog: Tab hands it the keyboard.
+      focusFirst(rootRef.current?.querySelector<HTMLElement>('[data-dialog]') ?? null);
     } else if (k === 'f3') {
       setShowStats((v) => !v);
     } else if (k === 'q') {
@@ -271,8 +315,15 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       const open = journalOpen;
       closeDialogs();
       setJournalOpen(!open);
-    } else if (k === 'escape') {
+    } else if (k === 'h' || k === '?') {
+      const open = helpOpen;
       closeDialogs();
+      setHelpOpen(!open);
+    } else if (k === 'escape') {
+      // Esc closes what is open; with nothing open it brings up the menu.
+      const open = anyDialog;
+      closeDialogs();
+      if (!open) setMenuOpen(true);
     } else {
       return;
     }
@@ -354,8 +405,8 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         <span style={{ color: statusColor }} title={sync.error ?? repo.label}>
           ● {statusText}
         </span>
-        <HudButton onClick={sync.saveNow}>Lưu</HudButton>
-        <HudButton onClick={onExit}>Thoát</HudButton>
+        <HudButton onClick={sync.saveNow} title="Ctrl+S">Lưu</HudButton>
+        <HudButton onClick={() => (closeDialogs(), setMenuOpen(true))} title="Esc">Menu</HudButton>
       </div>
 
       {toast && (
@@ -412,6 +463,31 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         }}
       />
 
+      {menuOpen && (
+        <DialogShell center width={300} onClose={() => setMenuOpen(false)} label="Menu">
+          <div style={{ color: '#ffd166', fontSize: 15, marginBottom: 10 }}>Tạm dừng</div>
+          <div style={{ display: 'grid', gap: 6 }}>
+            <SmallButton primary onClick={() => setMenuOpen(false)}>
+              Tiếp tục (Esc)
+            </SmallButton>
+            <SmallButton
+              onClick={() => {
+                sync.saveNow();
+                flash('Đã lưu');
+              }}
+            >
+              Lưu ngay (Ctrl+S)
+            </SmallButton>
+            <SmallButton onClick={() => (setMenuOpen(false), setHelpOpen(true))}>Phím tắt (H)</SmallButton>
+            <SmallButton onClick={() => (setMenuOpen(false), setJournalOpen(true))}>Nhật ký (J)</SmallButton>
+            <SmallButton onClick={() => (setMenuOpen(false), setShowStats((v) => !v))}>Hiện/ẩn FPS (F3)</SmallButton>
+            <SmallButton onClick={onExit}>Lưu và thoát</SmallButton>
+          </div>
+          <div style={{ fontSize: 11, color: '#9a917f', marginTop: 10 }}>{repo.label} · {statusText}</div>
+        </DialogShell>
+      )}
+      {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
+
       {sync.conflict && <ConflictDialog local={save} remote={sync.conflict} onChoose={sync.resolveConflict} />}
 
       {sync.status === 'signed-out' && (
@@ -425,10 +501,11 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   );
 }
 
-function HudButton({ children, onClick }: { children: string; onClick(): void }) {
+function HudButton({ children, onClick, title }: { children: string; onClick(): void; title?: string }) {
   return (
     <button
       type="button"
+      title={title}
       onClick={onClick}
       style={{ background: '#2a2622', border: '1px solid #4a4237', color: '#e8e2d4', padding: '2px 8px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}
     >
@@ -437,13 +514,51 @@ function HudButton({ children, onClick }: { children: string; onClick(): void })
   );
 }
 
-function Modal({ children }: { children: ReactNode }) {
+function Modal({ children, onClose = () => {} }: { children: ReactNode; onClose?(): void }) {
   return (
-    <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 20 }}>
-      <Enter kind="pop" style={{ ...panel, padding: 16, maxWidth: 440 }}>
-        {children}
-      </Enter>
-    </div>
+    <DialogShell center width={440} onClose={onClose}>
+      {children}
+    </DialogShell>
+  );
+}
+
+const KEYS: [string, string][] = [
+  ['W A S D / mũi tên', 'Đi lại (hoặc click chuột lên đất)'],
+  ['E / Space / Enter', 'Làm việc với ô trước mặt: cuốc, gieo, tưới, thu hoạch, chặt cây, đập đá, mở bếp, bàn mộc, đèn, bảng tin; nói chuyện với người ở gần'],
+  ['Giữ E khi đi', 'Làm liền cả hàng ruộng (như kéo chuột qua các ô)'],
+  ['1–9 / Q', 'Chọn hạt giống / đổi hạt'],
+  ['F', 'Ăn món hồi thể lực tốt nhất'],
+  ['L', 'Đất nhà (thuê, mua, trả nợ)'],
+  ['J', 'Nhật ký'],
+  ['H / ?', 'Bảng phím tắt này'],
+  ['Esc', 'Đóng hộp thoại / mở menu'],
+  ['Ctrl+S', 'Lưu ngay'],
+  ['F3', 'FPS'],
+  ['Trong hộp thoại', 'Mũi tên / WASD chọn nút · Enter / Space / E bấm · Tab vòng nút · Alt + mũi tên dời hộp thoại · Esc đóng'],
+  ['Chuột', 'Click để đi và làm việc · kéo qua nhiều ô ruộng để làm lần lượt · kéo hộp thoại để dời chỗ'],
+];
+
+function HelpDialog({ onClose }: { onClose(): void }) {
+  return (
+    <DialogShell center width={560} onClose={onClose} label="Phím tắt">
+      <div style={{ color: '#ffd166', fontSize: 15, marginBottom: 8 }}>Phím tắt</div>
+      <div style={{ fontSize: 12, color: '#9a917f', marginBottom: 8 }}>Mọi thao tác đều làm được bằng bàn phím; chuột là tuỳ chọn.</div>
+      <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+        <tbody>
+          {KEYS.map(([k, d]) => (
+            <tr key={k}>
+              <td style={{ padding: '4px 10px 4px 0', fontSize: 12, color: '#ffd166', whiteSpace: 'nowrap', verticalAlign: 'top' }}>{k}</td>
+              <td style={{ padding: '4px 0', fontSize: 12, lineHeight: 1.5 }}>{d}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div style={{ textAlign: 'right', marginTop: 10 }}>
+        <SmallButton primary onClick={onClose}>
+          Đóng
+        </SmallButton>
+      </div>
+    </DialogShell>
   );
 }
 

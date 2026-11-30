@@ -1,6 +1,7 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { GAME_MONO } from '../fonts';
 import { panel } from '../ItemTooltip';
+import { DialogShell } from './DialogShell';
 import { pad2, timeOf } from '../sim/clock';
 import { CONTENT, SKILLS, type CropDef } from '../sim/content';
 import type { NodeSpot } from '../sim/village';
@@ -74,7 +75,7 @@ export function SeedBar({ v, selected, onSelect, onEat }: { v: VillageState; sel
   return (
     <div style={{ ...panel, position: 'absolute', left: 12, bottom: 124, padding: 8, width: 236 }}>
       <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 6, display: 'flex', justifyContent: 'space-between' }}>
-        <span>Hạt giống (Q đổi)</span>
+        <span>Hạt giống (1–9 / Q)</span>
         <span title={`${into}/${span} XP`}>Trồng trọt Lv {level}</span>
       </div>
       <div style={{ display: 'grid', gap: 4 }}>
@@ -82,6 +83,7 @@ export function SeedBar({ v, selected, onSelect, onEat }: { v: VillageState; sel
           const have = v.items[seedKey(c.id)] ?? 0;
           const inSeason = canPlantNow(v, c, C);
           if (!have && !inSeason) return null;
+          const hotkey = inSeason ? C.crops.filter((x) => canPlantNow(v, x, C)).indexOf(c) + 1 : 0;
           return (
             <button
               key={c.id}
@@ -103,6 +105,7 @@ export function SeedBar({ v, selected, onSelect, onEat }: { v: VillageState; sel
                 textAlign: 'left',
               }}
             >
+              <span style={{ fontFamily: mono, fontSize: 10, color: '#9a917f', width: 8 }}>{hotkey > 0 && hotkey < 10 ? hotkey : ''}</span>
               <Dot c={c} />
               <span style={{ flex: 1 }}>{c.name}</span>
               <span style={{ fontFamily: mono, color: have ? '#e8e2d4' : '#6b6458' }}>×{have}</span>
@@ -179,16 +182,16 @@ export function hoverHint(v: VillageState, x: number, y: number, selected: strin
     const st = v.stations[station.id];
     const def = C.stations.get(station.id);
     if (!st || !def) return null;
-    if (Object.keys(st.output).length) return `${def.name} · có thành phẩm, click để lấy`;
+    if (Object.keys(st.output).length) return `${def.name} · có thành phẩm, E / click để lấy`;
     if (st.queue.length) return `${def.name} · đang làm ${st.queue.length}/${def.queue} việc · còn ${Math.ceil(st.queue[0].leftMs / 60_000)} phút`;
-    return `${def.name} · click để đặt việc`;
+    return `${def.name} · E / click để đặt việc`;
   }
   const plot = plotAt(v, x, y);
-  if (plot?.tenure === 'none') return `Đất trống ${plot.w}×${plot.h} · thuê ${rentOf(plot, C)}/mùa · mua ${landPrice(v, C)} · click để xem`;
+  if (plot?.tenure === 'none') return `Đất trống ${plot.w}×${plot.h} · thuê ${rentOf(plot, C)}/mùa · mua ${landPrice(v, C)} · E / click để xem`;
   const t = tileAt(v, x, y);
   if (!t) return null;
   const a = suggestAction(v, x, y, selected, C);
-  if (plot?.locked && a?.kind !== 'harvest') return `Đất bị khoá: nợ ${rentOwed(v, plot, C)} vàng tiền thuê · click để trả`;
+  if (plot?.locked && a?.kind !== 'harvest') return `Đất bị khoá: nợ ${rentOwed(v, plot, C)} vàng tiền thuê · E / click để trả`;
   const cost = (k: Parameters<typeof staminaCost>[0]) => `−${staminaCost(k, C)} thể lực`;
   if (a?.kind === 'till') return `Cuốc đất · ${cost('till')}`;
   if (a?.kind === 'plant') {
@@ -220,7 +223,7 @@ export const sellable = (key: string) => /^(crop|food|res|mat):/.test(key);
 export function ShopDialog({ v, onBuy, onClose }: { v: VillageState; onBuy(crop: string, qty: number): void; onClose(): void }) {
   const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
   return (
-    <div style={{ ...panel, position: 'absolute', left: '50%', top: 70, transform: 'translateX(-50%)', padding: 14, width: 360, zIndex: 6 }}>
+    <DialogShell width={360} onClose={onClose} label="Quầy hạt giống">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
         <span style={{ color: '#ffd166', fontSize: 14 }}>Quầy hạt giống của Già Pell</span>
         <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
@@ -246,17 +249,31 @@ export function ShopDialog({ v, onBuy, onClose }: { v: VillageState; onBuy(crop:
       <div style={{ textAlign: 'right', marginTop: 8 }}>
         <SmallButton onClick={onClose}>Đóng</SmallButton>
       </div>
-    </div>
+    </DialogShell>
   );
 }
 
-export function SmallButton({ children, onClick, disabled }: { children: ReactNode; onClick(): void; disabled?: boolean }) {
+export function SmallButton({ children, onClick, disabled, primary }: { children: ReactNode; onClick(): void; disabled?: boolean; primary?: boolean }) {
+  const [focused, setFocused] = useState(false);
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      style={{ background: '#2a2622', border: '1px solid #4a4237', color: disabled ? '#6b6458' : '#e8e2d4', padding: '2px 8px', fontSize: 12, cursor: disabled ? 'default' : 'pointer', fontFamily: 'inherit' }}
+      data-primary={primary ? '' : undefined}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      style={{
+        background: focused ? '#3a3020' : '#2a2622',
+        border: `1px solid ${focused ? '#ffd166' : '#4a4237'}`,
+        boxShadow: focused ? '0 0 0 1px #ffd166' : undefined,
+        outline: 'none',
+        color: disabled ? '#6b6458' : '#e8e2d4',
+        padding: '2px 8px',
+        fontSize: 12,
+        cursor: disabled ? 'default' : 'pointer',
+        fontFamily: 'inherit',
+      }}
     >
       {children}
     </button>
@@ -284,7 +301,7 @@ export function WorkshopDialog({
   const full = st.queue.length >= def.queue;
   const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
   return (
-    <div style={{ ...panel, position: 'absolute', left: '50%', top: 70, transform: 'translateX(-50%)', padding: 14, width: 400, zIndex: 6 }}>
+    <DialogShell width={400} onClose={onClose} label="Xưởng">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
         <span style={{ color: '#ffd166', fontSize: 14 }}>{def.name}</span>
         <span style={{ fontSize: 11, color: '#9a917f' }}>
@@ -349,7 +366,7 @@ export function WorkshopDialog({
       <div style={{ textAlign: 'right', marginTop: 8 }}>
         <SmallButton onClick={onClose}>Đóng</SmallButton>
       </div>
-    </div>
+    </DialogShell>
   );
 }
 
@@ -358,7 +375,7 @@ export function MarketDialog({ v, onSell, onClose }: { v: VillageState; onSell(k
   const goods = Object.entries(v.items).filter(([k, n]) => sellable(k) && n > 0);
   const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
   return (
-    <div style={{ ...panel, position: 'absolute', left: '50%', top: 70, transform: 'translateX(-50%)', padding: 14, width: 440, zIndex: 6 }}>
+    <DialogShell width={440} onClose={onClose} label="Chợ">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
         <span style={{ color: '#ffd166', fontSize: 14 }}>Chợ của Mira</span>
         <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
@@ -393,7 +410,7 @@ export function MarketDialog({ v, onSell, onClose }: { v: VillageState; onSell(k
       <div style={{ textAlign: 'right', marginTop: 8 }}>
         <SmallButton onClick={onClose}>Đóng</SmallButton>
       </div>
-    </div>
+    </DialogShell>
   );
 }
 
@@ -409,7 +426,7 @@ export function LandDialog({ v, plotId, onAction, onClose }: { v: VillageState; 
   const name = p.starter ? 'Ruộng nhà' : `Đất ${p.w}×${p.h}`;
   const status = p.tenure === 'own' ? 'Đã mua · không phải trả tiền thuê' : p.tenure === 'rent' ? (p.locked ? `Bị khoá · nợ ${owed} vàng` : `Đang thuê · ${rent} vàng/mùa · kỳ tới sau ${daysLeft} ngày`) : 'Đất trống';
   return (
-    <div style={{ ...panel, position: 'absolute', left: '50%', top: 70, transform: 'translateX(-50%)', padding: 14, width: 360, zIndex: 6 }}>
+    <DialogShell width={360} onClose={onClose} label="Đất">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
         <span style={{ color: '#ffd166', fontSize: 14 }}>{name}</span>
         <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
@@ -438,6 +455,6 @@ export function LandDialog({ v, plotId, onAction, onClose }: { v: VillageState; 
         )}
         <SmallButton onClick={onClose}>Đóng</SmallButton>
       </div>
-    </div>
+    </DialogShell>
   );
 }
