@@ -36,7 +36,8 @@ const SKY: Record<string, [string, string]> = { sun: ['☀', 'Nắng'], cloudy: 
 export const STAR_COLOR = ['#d6d3cb', '#7cc4ff', '#ffd166'];
 
 /** Clock, weather, stamina and gold, top centre. */
-export function ClockBar({ v }: { v: VillageState }) {
+/** `tuned`: test speed-up label, shown while any tuning is on. */
+export function ClockBar({ v, tuned }: { v: VillageState; tuned?: string }) {
   const t = timeOf(v.gameMs, C.rules);
   const w = weatherToday(v, C);
   const [icon, label] = SKY[w.sky];
@@ -63,6 +64,11 @@ export function ClockBar({ v }: { v: VillageState }) {
         <span style={{ fontFamily: mono }}>{Math.floor(v.stamina)}</span>
       </span>
       <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
+      {tuned && (
+        <span style={{ color: '#7cc4ff', fontFamily: mono, border: '1px solid #7cc4ff', padding: '0 4px' }} title="Đang bật chế độ thử nghiệm (P)">
+          » {tuned}
+        </span>
+      )}
     </div>
   );
 }
@@ -203,56 +209,108 @@ function Dot({ c }: { c: CropDef }) {
   return <span style={{ width: 10, height: 10, borderRadius: 5, background: c.color, boxShadow: `0 0 0 2px ${c.leaf}`, display: 'inline-block' }} />;
 }
 
-/** What clicking the hovered tile would do: plot tile, resource node or workshop. */
-export function hoverHint(v: VillageState, x: number, y: number, selected: string | null, nodes: NodeSpot[] = [], stations: StationSpot[] = []): string | null {
+/** What acting on a tile would do: `act` is done by E / click, `info` is detail. */
+export interface Hint {
+  act?: string;
+  info?: string;
+}
+
+/** What E / a click on this tile would do: plot tile, resource node or workshop. */
+export function hoverHint(v: VillageState, x: number, y: number, selected: string | null, nodes: NodeSpot[] = [], stations: StationSpot[] = []): Hint | null {
   const spot = nodes.find((n) => n.x === x && n.y === y);
   if (spot) {
     const n = v.nodes[spot.id];
     const def = n && C.nodeTypes[n.type];
     if (!n || !def) return null;
-    const verb = n.type === 'wood' ? 'Chặt cây' : 'Đập đá';
-    if (n.stock < 1) return `${def.name} đã cạn · mọc lại sau ${Math.ceil(nodeRegenLeftMs(n, C) / 60_000)} phút`;
-    return `${verb} · còn ${n.stock}/${def.stock} · −${toolStamina(v, `gather:${n.type}`, def.stamina, C)} thể lực${n.exhausted ? ' · đang hồi chậm vì khai thác cạn' : ''}`;
+    if (n.stock < 1) return { info: `${def.name} đã cạn · mọc lại sau ${Math.ceil(nodeRegenLeftMs(n, C) / 60_000)} phút` };
+    return {
+      act: n.type === 'wood' ? 'Chặt cây' : 'Đập đá',
+      info: `còn ${n.stock}/${def.stock} · −${toolStamina(v, `gather:${n.type}`, def.stamina, C)} thể lực${n.exhausted ? ' · đang hồi chậm vì khai thác cạn' : ''}`,
+    };
   }
   const station = stations.find((st) => st.x === x && st.y === y);
   if (station) {
     const st = v.stations[station.id];
     const def = C.stations.get(station.id);
     if (!st || !def) return null;
-    if (Object.keys(st.output).length) return `${def.name} · có thành phẩm, E / click để lấy`;
-    if (st.queue.length) return `${def.name} · đang làm ${st.queue.length}/${def.queue} việc · còn ${Math.ceil(st.queue[0].leftMs / 60_000)} phút`;
-    return `${def.name} · E / click để đặt việc`;
+    if (Object.keys(st.output).length) return { act: `Lấy thành phẩm · ${def.name}` };
+    if (st.queue.length) return { act: `Mở ${def.name}`, info: `đang làm ${st.queue.length}/${def.queue} việc · còn ${Math.ceil(st.queue[0].leftMs / 60_000)} phút` };
+    return { act: `Mở ${def.name}`, info: 'đặt việc nấu / làm đồ' };
   }
   const plot = plotAt(v, x, y);
-  if (plot?.tenure === 'none') return `Đất trống ${plot.w}×${plot.h} · thuê ${rentOf(plot, C)}/mùa · mua ${landPrice(v, C)} · E / click để xem`;
+  if (plot?.tenure === 'none') return { act: 'Xem mảnh đất', info: `trống ${plot.w}×${plot.h} · thuê ${rentOf(plot, C)}/mùa · mua ${landPrice(v, C)}` };
   const t = tileAt(v, x, y);
   if (!t) return null;
   const a = suggestAction(v, x, y, selected, C);
-  if (plot?.locked && a?.kind !== 'harvest') return `Đất bị khoá: nợ ${rentOwed(v, plot, C)} vàng tiền thuê · E / click để trả`;
+  if (plot?.locked && a?.kind !== 'harvest') return { act: 'Trả nợ tiền thuê', info: `đất bị khoá: nợ ${rentOwed(v, plot, C)} vàng` };
   const cost = (k: Parameters<typeof staminaCost>[0]) => `−${staminaCost(k, C, v)} thể lực`;
   const fert = t.fert ? ' · đã bón phân' : '';
-  if (a?.kind === 'till') return `Cuốc đất · ${cost('till')}`;
-  if (a?.kind === 'fertilize') return `Bón phân (cây lớn nhanh ${Math.round(C.shopRules.fertilizer.speedBonus * 100)}%, dễ ra sao) · ${cost('fertilize')}`;
+  const left = (watered: boolean) => Math.ceil(minutesLeft(t.crop!, watered, C) / (t.fert ? 1 + C.shopRules.fertilizer.speedBonus : 1));
+  if (a?.kind === 'till') return { act: 'Cuốc đất', info: cost('till') };
+  if (a?.kind === 'fertilize') return { act: 'Bón phân', info: `cây lớn nhanh ${Math.round(C.shopRules.fertilizer.speedBonus * 100)}%, dễ ra sao · ${cost('fertilize')}` };
   if (a?.kind === 'plant') {
     const def = C.cropById.get(a.crop)!;
     const have = v.items[seedKey(def.id)] ?? 0;
-    return have ? `Gieo ${def.name} · ${cost('plant')}${fert}` : `Hết hạt ${def.name} — mua ở chỗ Già Pell`;
+    return have ? { act: `Gieo ${def.name}`, info: `${def.growMinutes} phút · ${cost('plant')}${fert}` } : { info: `Hết hạt ${def.name} — mua ở chỗ Già Pell, hoặc chọn hạt khác (1–9)` };
   }
-  if (a?.kind === 'harvest') return `Thu hoạch ${C.cropById.get(t.crop!.id)!.name} · ${cost('harvest')}`;
-  if (a?.kind === 'water') {
-    const left = Math.ceil(minutesLeft(t.crop!, false, C));
-    return `Tưới nước (nhanh hơn ${Math.round(C.rules.farming.waterSpeedBonus * 100)}% hôm nay) · còn ${left} phút · ${cost('water')}`;
-  }
-  if (t.crop) return `${C.cropById.get(t.crop.id)!.name} · còn ${Math.ceil(minutesLeft(t.crop, t.watered, C) / (t.fert ? 1 + C.shopRules.fertilizer.speedBonus : 1))} phút${t.watered ? ' · đã tưới' : ''}${fert}`;
-  if (selected === FERTILIZE && t.fert) return 'Đã bón phân · chọn hạt để gieo (phím 1–9)';
-  return 'Chọn hạt giống để gieo (phím Q)';
+  if (a?.kind === 'harvest') return { act: `Thu hoạch ${C.cropById.get(t.crop!.id)!.name}`, info: cost('harvest') };
+  if (a?.kind === 'water') return { act: 'Tưới nước', info: `nhanh hơn ${Math.round(C.rules.farming.waterSpeedBonus * 100)}% hôm nay · còn ${left(false)} phút · ${cost('water')}` };
+  if (t.crop) return { info: `${C.cropById.get(t.crop.id)!.name} · còn ${left(t.watered)} phút${t.watered ? ' · đã tưới' : ''}${fert}` };
+  if (selected === FERTILIZE && t.fert) return { info: 'Đã bón phân · chọn hạt để gieo (phím 1–9)' };
+  return { info: 'Đất đã cuốc · chọn hạt giống để gieo (phím 1–9 hoặc Q)' };
 }
 
-export function HoverHint({ text, x, y }: { text: string; x: number; y: number }) {
+/**
+ * The prompt next to the target: a key badge for what E (keyboard) or a click
+ * (mouse) will do, then the detail. Info-only hints have no badge.
+ */
+export function HoverHint({ hint, x, y, keyboard }: { hint: Hint; x: number; y: number; keyboard: boolean }) {
   return (
-    <div style={{ ...panel, position: 'absolute', left: x + 16, top: y + 14, padding: '4px 8px', fontSize: 12, pointerEvents: 'none', whiteSpace: 'nowrap', zIndex: 5 }}>
-      {text}
+    <div
+      style={{
+        ...panel,
+        position: 'absolute',
+        left: keyboard ? x : x + 16,
+        top: keyboard ? y : y + 14,
+        transform: keyboard ? 'translate(-50%, -100%)' : undefined,
+        padding: '4px 8px',
+        fontSize: 12,
+        pointerEvents: 'none',
+        whiteSpace: 'nowrap',
+        zIndex: 5,
+        display: 'flex',
+        gap: 6,
+        alignItems: 'center',
+      }}
+    >
+      {hint.act && <KeyCap>{keyboard ? 'E' : 'Click'}</KeyCap>}
+      {hint.act && <b style={{ color: '#fff3c4', fontWeight: 600 }}>{hint.act}</b>}
+      {hint.info && <span style={{ color: hint.act ? '#bfb6a3' : '#e8e2d4' }}>{hint.info}</span>}
     </div>
+  );
+}
+
+/** A key drawn as a keycap, for prompts and help. */
+export function KeyCap({ children }: { children: ReactNode }) {
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        minWidth: 14,
+        padding: '0 5px',
+        border: '1px solid #8a7f6a',
+        borderBottomWidth: 2,
+        borderRadius: 3,
+        background: '#2a2622',
+        color: '#ffd166',
+        fontFamily: mono,
+        fontSize: 11,
+        lineHeight: '15px',
+        textAlign: 'center',
+      }}
+    >
+      {children}
+    </span>
   );
 }
 

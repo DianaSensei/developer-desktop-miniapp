@@ -12,6 +12,10 @@ import { npcAtTile, stepNpcs } from './npcMotion';
 /** Effects the React layer can trigger in the canvas (level-up text, potion heal…). */
 export interface GameFx {
   floatText(text: string, color: string): void;
+  /** Keyboard free cursor (Shift + direction): moves one tile in screen direction. */
+  moveCursor(dx: number, dy: number): void;
+  /** Hides the free cursor; returns whether one was shown. */
+  clearCursor(): boolean;
 }
 
 interface Props {
@@ -21,6 +25,8 @@ interface Props {
   keysRef: MutableRefObject<Set<string>>;
   /** Draw the FPS / frame-time / render-scale readout (F3). */
   showStats?: boolean;
+  /** Countdown labels over crops, workshops and bare nodes. */
+  showTimers?: boolean;
   /** Filled in by the canvas while mounted. */
   fxRef?: MutableRefObject<GameFx | null>;
   /** Farm + clock to draw; read every frame, so updates need no re-render. */
@@ -30,7 +36,7 @@ interface Props {
   /** Whether a tile holds something to interact with besides plot tiles (nodes, workshops). */
   isInteractive?(tile: Vec2): boolean;
   /** The tile under the mouse changed (null = left the canvas). */
-  onHoverTile?(tile: Vec2 | null, screen: { x: number; y: number } | null): void;
+  onHoverTile?(tile: Vec2 | null, screen: { x: number; y: number } | null, keyboard?: boolean): void;
   onMoved(pos: Vec2): void;
   onTalk(npc: Npc): void;
 }
@@ -40,11 +46,11 @@ interface Props {
  * state is only touched on discrete events (stopped moving, picked up loot,
  * talked to someone) so a 60 fps loop never re-renders the React tree.
  */
-export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk }: Props) {
+export function GameCanvas({ world, initialPos, keysRef, showStats = false, showTimers = true, fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Latest props for the loop without restarting it.
-  const live = useRef({ onMoved, onTalk, showStats, onFarmTile, onHoverTile, isInteractive });
-  live.current = { onMoved, onTalk, showStats, onFarmTile, onHoverTile, isInteractive };
+  const live = useRef({ onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive });
+  live.current = { onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive };
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -80,6 +86,11 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
     let focusNpc: Npc | null = null;
     let focusKey = '';
     let interactHeld = false;
+    /** Free keyboard cursor (Shift + direction), like pointing with the mouse. */
+    let cursor: Vec2 | null = null;
+    /** Tile directly in front of the player (shown faintly in keyboard mode). */
+    let aim: Vec2 | null = null;
+    let reported = { x: 0, y: 0, at: 0 };
     let lastActedKey = '';
     /** Plot tiles swept by a mouse drag, worked in order. */
     let queue: Vec2[] = [];
@@ -103,7 +114,21 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
       if (!disposed && imgs.size) renderer.setSheetImages(imgs);
     });
     if (fxRef) {
-      fxRef.current = { floatText: (text, color) => renderer.floatText(text, color, player) };
+      fxRef.current = {
+        floatText: (text, color) => renderer.floatText(text, color, player),
+        moveCursor: (dx, dy) => {
+          kbMode = true;
+          const from = cursor ?? aim ?? { x: Math.round(player.x), y: Math.round(player.y) };
+          cursor = { x: Math.max(0, Math.min(world.width - 1, from.x + dx)), y: Math.max(0, Math.min(world.height - 1, from.y + dy)) };
+          focusKey = ''; // force a fresh hint
+        },
+        clearCursor: () => {
+          const had = cursor !== null;
+          cursor = null;
+          focusKey = '';
+          return had;
+        },
+      };
     }
     const stats = { fps: 0, frames: 0, acc: 0, work: 0 };
     let justRebuilt = false;
@@ -159,7 +184,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
         kbMode = false;
         hover = null; // re-report the mouse tile below
       }
-      if (!hover || hover.x !== t.x || hover.y !== t.y) live.current.onHoverTile?.(t, { x: e.clientX - r.left, y: e.clientY - r.top });
+      if (!hover || hover.x !== t.x || hover.y !== t.y) live.current.onHoverTile?.(t, { x: e.clientX - r.left, y: e.clientY - r.top }, false);
       hover = t;
       // Dragging across the field: collect each plot tile swept over.
       if (drag && e.buttons & 1 && isPlot(t) && !drag.tiles.some((q) => q.x === t.x && q.y === t.y)) {
@@ -233,36 +258,36 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
     const ok = (x: number, y: number) => walkable(world, Math.round(x), Math.round(y));
 
     /**
-     * Keyboard target: a resident close by, else the plot tile / node /
-     * workshop in the direction last walked, else whichever one in reach is
-     * most in front.
+     * Keyboard target, by fixed rules (also listed in the H help):
+     *  1. a free cursor (Shift + direction) targets its tile;
+     *  2. else a resident within reach;
+     *  3. else the tile directly in front of you (the direction you last
+     *     walked), if there is something to do there;
+     *  4. else the plot tile you stand on;
+     *  5. else nothing — the faint outline shows where you face.
      */
     const updateFocus = () => {
+      const px = Math.round(player.x);
+      const py = Math.round(player.y);
+      aim = { x: px + dir.x, y: py + dir.y };
       let npc: Npc | null = null;
-      let nd = 1.6;
-      for (const n of world.npcs) {
-        const d = Math.hypot(n.x - player.x, n.y - player.y);
-        if (d < nd) (npc = n), (nd = d);
-      }
       let tile: Vec2 | null = null;
-      if (npc) tile = { x: Math.round(npc.x), y: Math.round(npc.y) };
-      else {
-        const px = Math.round(player.x);
-        const py = Math.round(player.y);
-        const dl = Math.hypot(dir.x, dir.y) || 1;
-        let best = -0.5;
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            const t = { x: px + dx, y: py + dy };
-            if (!isFarmTile(t)) continue;
-            const score = dx || dy ? (dx * dir.x + dy * dir.y) / (Math.hypot(dx, dy) * dl) : 0.3;
-            if (score > best) (best = score), (tile = t);
-          }
+      if (cursor) {
+        npc = npcAtTile(world, cursor);
+        tile = cursor;
+      } else {
+        let nd = 1.6;
+        for (const n of world.npcs) {
+          const d = Math.hypot(n.x - player.x, n.y - player.y);
+          if (d < nd) (npc = n), (nd = d);
         }
+        if (npc) tile = { x: Math.round(npc.x), y: Math.round(npc.y) };
+        else if (isFarmTile(aim)) tile = aim;
+        else if (isPlot({ x: px, y: py })) tile = { x: px, y: py };
       }
       focusNpc = npc;
       focus = tile;
-      const key = npc ? `npc:${npc.id}` : tile ? `${tile.x},${tile.y}` : '';
+      const key = (cursor ? 'cur:' : '') + (npc ? `npc:${npc.id}` : tile ? `${tile.x},${tile.y}` : '');
       if (key !== focusKey) {
         focusKey = key;
         if (kbMode) reportFocus();
@@ -272,7 +297,8 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
     const reportFocus = () => {
       if (!focus) return live.current.onHoverTile?.(null, null);
       const p = renderer.tileToView(focus.x, focus.y);
-      live.current.onHoverTile?.(focus, { x: p.x, y: p.y - 40 });
+      reported = { x: p.x, y: p.y, at: performance.now() };
+      live.current.onHoverTile?.(focus, { x: p.x, y: p.y - 34 }, true);
     };
     const interact = () => {
       lastActedKey = focusKey;
@@ -281,7 +307,23 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
       player.farmTarget = null;
       player.talkTo = null;
       target = null;
-      if (focusNpc) live.current.onTalk(focusNpc);
+      if (cursor) {
+        // Like a click on the cursor's tile: walk there if needed, then act.
+        const t = cursor;
+        const npc = focusNpc;
+        if (npc) {
+          if (Math.hypot(npc.x - player.x, npc.y - player.y) <= TALK_RANGE) live.current.onTalk(npc);
+          else {
+            const dest = adjacentWalkable(world, { x: Math.round(npc.x), y: Math.round(npc.y) }, player);
+            const path = dest && findPath(world, player, dest);
+            if (path) (player.path = path), (player.talkTo = npc), (target = dest);
+          }
+        } else if (isFarmTile(t)) goFarm(t);
+        else {
+          const path = findPath(world, player, t);
+          if (path) (player.path = path), (target = t);
+        }
+      } else if (focusNpc) live.current.onTalk(focusNpc);
       else if (focus) live.current.onFarmTile?.(focus);
       // The tile changed state (tilled → planted…): refresh its hint.
       if (kbMode) reportFocus();
@@ -313,6 +355,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
           target = null;
           queue = [];
           kbMode = true;
+          cursor = null;
           dir.x = Math.sign(kx);
           dir.y = Math.sign(ky);
         }
@@ -424,7 +467,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
       if (down) kbMode = true;
       if (down && (focus || focusNpc)) {
         if (!interactHeld || tap) interact();
-        else if (!focusNpc && focus && focusKey !== lastActedKey && isPlot(focus)) interact();
+        else if (!cursor && !focusNpc && focus && focusKey !== lastActedKey && isPlot(focus)) interact();
       }
       interactHeld = down;
       if (wasMoving && !player.moving) {
@@ -442,7 +485,12 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRe
       const t0 = performance.now();
       time += dt;
       step(dt);
-      renderer.render(ctx, { world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
+      if (kbMode && focus) {
+        // The camera follows the player: keep the prompt on its tile.
+        const p = renderer.tileToView(focus.x, focus.y);
+        if (Math.hypot(p.x - reported.x, p.y - reported.y) > 3 && now - reported.at > 80) reportFocus();
+      }
+      renderer.render(ctx, { world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, cursor: kbMode ? cursor : null, aim: kbMode && !cursor ? aim : null, timers: live.current.showTimers, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
       const work = performance.now() - t0;
 
       // `canvas.dataset.forceScale` (settable from DevTools) pins the render

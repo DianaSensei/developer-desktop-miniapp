@@ -85,6 +85,9 @@ account.
 
 ## Playing
 
+What appears on screen, and when, follows [docs/UI_RULES.md](docs/UI_RULES.md):
+state stays on screen, instructions appear by the target or on demand (H).
+
 Everything can be done from the keyboard; the mouse is optional.
 
 | Keyboard | Mouse | |
@@ -94,7 +97,10 @@ Everything can be done from the keyboard; the mouse is optional.
 | hold E while walking | drag across plot tiles | work a whole row, tile by tile |
 | 1–9 / Q | click a seed | choose seed (or fertilizer) |
 | F | click a food | eat |
-| L · J · H | | land · journal · key list |
+| L · J · T · H | | land · journal · player market · key list |
+| Shift + direction | point anywhere | free cursor: E walks there and acts |
+| V · I | | timers on tiles · status panel |
+| P | | testing: speed up time, shorten waits, skip ahead |
 | Esc | Menu button | close dialog / open menu |
 | Ctrl+S | Save button | save now |
 

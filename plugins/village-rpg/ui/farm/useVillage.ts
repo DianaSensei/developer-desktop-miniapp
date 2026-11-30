@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { SaveData } from '../data/model';
 import type { FrameState } from '../game/renderer';
 import { CONTENT } from '../sim/content';
-import { act, catchUp, ensureWorld, newVillage, type Action, type ActResult, type NodeSpot, type ParcelSpot, type VillageEvent, type VillageState } from '../sim/village';
+import { act, advance, catchUp, ensureWorld, newVillage, type Action, type ActResult, type NodeSpot, type ParcelSpot, type VillageEvent, type VillageState } from '../sim/village';
 
 const TICK_MS = 1000; // one game minute
 /**
@@ -22,6 +22,8 @@ export interface VillageApi {
   /** For useSyncExternalStore: notified on every tick and action. */
   subscribe(listener: () => void): () => void;
   perform(action: Action): ActResult;
+  /** Testing: jumps the world forward by `gameMs` of world time. */
+  skip(gameMs: number): void;
 }
 
 /** Re-renders the calling component on every village change (tick or action). */
@@ -45,7 +47,12 @@ export function useVillage(
   generation: number,
   onEvents: (events: VillageEvent[], info: { awayMs?: number }) => void,
   world: { nodes: NodeSpot[]; parcels: ParcelSpot[] },
+  /** Testing: world time runs this many times faster while playing (time away is not scaled). */
+  timeScale = 1,
 ): VillageApi {
+  const scaleRef = useRef(timeScale);
+  scaleRef.current = timeScale;
+  const lastTick = useRef(Date.now());
   const worldRef = useRef(world);
   const ref = useRef<VillageState | null>(null);
   const farmRef = useRef<FrameState['farm'] | null>(null);
@@ -81,15 +88,24 @@ export function useVillage(
   }, [generation, commit]);
 
   useEffect(() => {
+    lastTick.current = Date.now();
     const id = setInterval(() => {
       const v = ref.current;
       if (!v) return;
+      const now = Date.now();
       // Wall-clock delta, capped like time away: a sleeping laptop is "away".
-      const r = catchUp(v, Date.now(), CONTENT);
+      let r = catchUp(v, now, CONTENT);
+      // Sped-up testing: run the extra world time on top (only while playing).
+      const extra = Math.min(now - lastTick.current, 5_000) * (scaleRef.current - 1);
+      lastTick.current = now;
+      if (extra > 0) {
+        const more = advance(r.state, extra, CONTENT);
+        r = { ...r, state: { ...more.state, lastRealMs: now }, events: [...r.events, ...more.events] };
+      }
       ticks.current += 1;
       commit(r.state, r.events.length > 0 || ticks.current % COMMIT_EVERY_TICKS === 0);
       if (r.events.length) events.current(r.events, {});
-    }, TICK_MS);
+    }, timeScale > 1 ? TICK_MS / 4 : TICK_MS);
     // Hidden or closing: make sure the latest clock is in the save the autosave flushes.
     const flush = () => {
       if (ref.current) update((s) => (s.village === ref.current ? s : { ...s, village: ref.current }));
@@ -100,7 +116,7 @@ export function useVillage(
       document.removeEventListener('visibilitychange', flush);
       flush();
     };
-  }, [commit, update]);
+  }, [commit, update, timeScale > 1]);
 
   const perform = useCallback(
     (action: Action): ActResult => {
@@ -116,11 +132,22 @@ export function useVillage(
     [commit],
   );
 
+  const skip = useCallback(
+    (gameMs: number) => {
+      const v = ref.current;
+      if (!v) return;
+      const r = advance(v, gameMs, CONTENT);
+      commit({ ...r.state, lastRealMs: Date.now() });
+      if (r.events.length) events.current(r.events, {});
+    },
+    [commit],
+  );
+
   const subscribe = useCallback((l: () => void) => {
     listeners.current.add(l);
     return () => listeners.current.delete(l);
   }, []);
   const get = useCallback(() => ref.current, []);
 
-  return { farmRef, get, subscribe, perform };
+  return { farmRef, get, subscribe, perform, skip };
 }

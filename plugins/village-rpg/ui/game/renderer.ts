@@ -6,7 +6,7 @@ import { IDLE_SPEED } from './anim/motion';
 import { CHARACTER_SHEETS, proceduralAnim, sheetAnim, type CharacterAnim } from './characters';
 import { timeOf } from '../sim/clock';
 import type { Content } from '../sim/content';
-import { weatherToday, type VillageState } from '../sim/village';
+import { minutesLeft, nodeRegenLeftMs, weatherToday, type VillageState } from '../sim/village';
 import { parcelUnlockStage } from '../sim/social';
 import { TILE_H, TILE_W, screenToTile, tileToScreen } from './iso';
 import { ITEM_DEFS, RARITY_COLOR } from './items';
@@ -70,6 +70,12 @@ export interface FrameState {
   dt: number;
   /** Keyboard target: the tile E / Space / Enter acts on (null when using the mouse). */
   focus?: Vec2 | null;
+  /** Keyboard free cursor (Shift + direction). */
+  cursor?: Vec2 | null;
+  /** Tile directly in front of the player (keyboard mode), drawn faintly. */
+  aim?: Vec2 | null;
+  /** Countdown labels over growing crops, busy workshops and bare trees/rocks. */
+  timers?: boolean;
   /** Plot tiles swept by a mouse drag, worked one after another. */
   queue?: readonly Vec2[];
   /** The player's farm and the world clock (absent before the village loads). */
@@ -193,6 +199,7 @@ export class Renderer {
   private clicks: Tween<Vec2>[] = [];
   private soil: { dry: Sprite[]; wet: Sprite[] } = { dry: [], wet: [] };
   private crops = new Map<string, Sprite[]>();
+  private labels = new Map<string, Sprite>();
   private env: Env = { night: 0, rain: false, cloudy: false, fog: false };
   private bubbles = new Map<string, BubbleState>();
   private fx!: {
@@ -723,7 +730,27 @@ export class Renderer {
     // 2. Ground-level overlays: hover tile, move target, dust.
     if (st.hover) this.strokeTile(ctx, X, Y, st.hover, st.world.blocked[st.hover.y]?.[st.hover.x] ? 'rgba(255,120,120,0.7)' : 'rgba(255,255,255,0.6)');
     if (st.queue) for (const q of st.queue) this.strokeTile(ctx, X, Y, q, 'rgba(255,209,102,0.55)', 0.8);
-    if (st.focus) {
+    if (st.aim && !(st.focus && st.focus.x === st.aim.x && st.focus.y === st.aim.y)) this.strokeTile(ctx, X, Y, st.aim, 'rgba(255,255,255,0.35)', 0.85);
+    if (st.cursor) {
+      const k = 0.5 + 0.5 * Math.sin(st.time * 6);
+      this.strokeTile(ctx, X, Y, st.cursor, `rgba(120,220,255,${0.7 + k * 0.3})`, 1);
+      this.strokeTile(ctx, X, Y, st.cursor, 'rgba(120,220,255,0.3)', 0.6);
+    }
+    if (st.focus && !st.cursor) {
+      // A dotted line from the player's feet to the target: which tile E acts on.
+      const a = tileToScreen(st.player.x, st.player.y);
+      const b = tileToScreen(st.focus.x, st.focus.y);
+      ctx.save();
+      ctx.setLineDash([2 * this.scale, 4 * this.scale]);
+      ctx.strokeStyle = 'rgba(255,209,102,0.6)';
+      ctx.lineWidth = 1.5 * this.scale;
+      ctx.beginPath();
+      ctx.moveTo(X(a.x), Y(a.y));
+      ctx.lineTo(X(b.x), Y(b.y));
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (st.focus && !st.cursor) {
       const k = 0.5 + 0.5 * Math.sin(st.time * 6);
       this.strokeTile(ctx, X, Y, st.focus, `rgba(255,209,102,${0.65 + k * 0.35})`, 0.92 + k * 0.08);
       this.strokeTile(ctx, X, Y, st.focus, 'rgba(255,209,102,0.25)', 0.7);
@@ -909,6 +936,7 @@ export class Renderer {
     ctx.globalCompositeOperation = 'source-over';
 
     // 5. Tweened effects over everything.
+    if (st.timers && st.farm) this.drawTimers(ctx, X, Y, st);
     this.drawPickups(ctx, X, Y, st);
     this.drawFloats(ctx, X, Y, st);
 
@@ -1002,6 +1030,66 @@ export class Renderer {
     ctx.beginPath();
     ctx.arc(x, by, 8 * S, -Math.PI / 2, -Math.PI / 2 + done * Math.PI * 2);
     ctx.stroke();
+  }
+
+  /** "7'", "1h05" — compact minutes for countdown labels. */
+  private static mins(m: number): string {
+    const r = Math.max(1, Math.ceil(m));
+    return r < 60 ? `${r}'` : `${Math.floor(r / 60)}h${String(r % 60).padStart(2, '0')}`;
+  }
+
+  /** A small pill with text, drawn once per (text, colour) and cached. */
+  private label(text: string, color: string): Sprite {
+    const key = `${text}|${color}|${this.scale}`;
+    let sp = this.labels.get(key);
+    if (sp) return sp;
+    if (this.labels.size > 400) this.labels.clear();
+    const S = this.scale;
+    const font = `bold 10px ${GAME_MONO}`;
+    const probe = makeCanvas(1, 1).getContext('2d')!;
+    probe.font = font;
+    const w = Math.ceil(probe.measureText(text).width) + 8;
+    const h = 13;
+    const c = makeCanvas(w * S, h * S);
+    const g = c.getContext('2d')!;
+    g.scale(S, S);
+    g.fillStyle = 'rgba(14,12,10,0.78)';
+    g.beginPath();
+    g.roundRect(0.5, 0.5, w - 1, h - 1, 4);
+    g.fill();
+    g.font = font;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = color;
+    g.fillText(text, w / 2, h / 2 + 0.5);
+    sp = { canvas: c, ax: Math.round((w / 2) * S), ay: Math.round(h * S) };
+    this.labels.set(key, sp);
+    return sp;
+  }
+
+  /** Countdowns over growing crops (amber = not watered today), workshop jobs and bare nodes. */
+  private drawTimers(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, st: FrameState): void {
+    const { village: v, content } = st.farm!;
+    const fz = content.shopRules.fertilizer.speedBonus;
+    for (const p of v.plots) {
+      p.tiles.forEach((t, i) => {
+        if (!t.crop) return;
+        const s = tileToScreen(p.x0 + (i % p.w), p.y0 + Math.floor(i / p.w));
+        const sp =
+          t.crop.growth >= 1
+            ? this.label('✓', '#7bd88f')
+            : this.label(Renderer.mins(minutesLeft(t.crop, t.watered, content) / (t.fert ? 1 + fz : 1)), t.watered ? '#e8e2d4' : '#ffb347');
+        this.blit(ctx, sp, X(s.x), Y(s.y - 30));
+      });
+    }
+    for (const prop of this.props) {
+      if (!prop.id) continue;
+      const station = v.stations[prop.id];
+      const job = station?.queue[0];
+      if (job) this.blit(ctx, this.label(Renderer.mins(job.leftMs / 60_000), '#ffd166'), X(prop.wx), Y(prop.wy - 46));
+      const node = v.nodes[prop.id];
+      if (node && node.stock < 1) this.blit(ctx, this.label(Renderer.mins(nodeRegenLeftMs(node, content) / 60_000), '#bfb6a3'), X(prop.wx), Y(prop.wy - 20));
+    }
   }
 
   private blit(ctx: CanvasRenderingContext2D, s: Sprite, x: number, y: number): void {

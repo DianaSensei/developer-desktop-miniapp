@@ -6,8 +6,8 @@ import { CONTENT } from '../sim/content';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
 import type { Trading } from './useTrading';
-import { characterLevel, itemName, type VillageState } from '../sim/village';
-import { sellable, SmallButton, STAR_COLOR } from './FarmHud';
+import { characterLevel, itemName, minutesLeft, type VillageState } from '../sim/village';
+import { KeyCap, sellable, SmallButton, STAR_COLOR } from './FarmHud';
 import { DialogShell } from './DialogShell';
 
 const C = CONTENT;
@@ -339,8 +339,9 @@ export function PlayerPanel({ v, name }: { v: VillageState; name: string }) {
           <div style={{ ...muted, marginTop: 4 }}>Xong cả: +{C.tutorialReward.gold} vàng và một trang nhật ký</div>
         </div>
       )}
-      <div style={{ fontSize: 10.5, color: '#8a8272', marginTop: 6, lineHeight: 1.45 }}>
-        WASD / click: đi · E / click: làm việc, nói chuyện · giữ E hoặc kéo chuột: cả hàng ruộng · 1–9 hạt · F ăn · J nhật ký · T chợ · H phím tắt · Esc menu
+      {/* Instructions live in the H panel and in prompts by the target; only the way in stays on screen (see docs/UI_RULES.md). */}
+      <div style={{ fontSize: 11, color: '#8a8272', marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' }}>
+        <KeyCap>H</KeyCap> phím tắt và cách chơi
       </div>
     </div>
   );
@@ -483,3 +484,83 @@ export function TradeDialog({ v, trading, onClose }: { v: VillageState; trading:
     </Dialog>
   );
 }
+
+/** Compact "what needs me" summary: field, workshops, requests, beacon. Toggled with I. */
+export function StatusPanel({ v }: { v: VillageState }) {
+  const fz = C.shopRules.fertilizer.speedBonus;
+  let ripe = 0;
+  let growing = 0;
+  let dry = 0;
+  let empty = 0;
+  let soonest = Infinity;
+  for (const p of v.plots) {
+    if (p.tenure === 'none') continue;
+    for (const t of p.tiles) {
+      if (!t.crop) {
+        if (t.soil === 'tilled') empty++;
+        continue;
+      }
+      if (t.crop.growth >= 1) ripe++;
+      else {
+        growing++;
+        if (!t.watered) dry++;
+        soonest = Math.min(soonest, minutesLeft(t.crop, t.watered, C) / (t.fert ? 1 + fz : 1));
+      }
+    }
+  }
+  const lineStyle: CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 11.5, lineHeight: 1.55 };
+  const strong = (on: boolean, color = '#7bd88f'): CSSProperties => ({ color: on ? color : '#9a917f', fontWeight: on ? 600 : 400 });
+  const requests = C.residents.filter((r) => v.npcs[r.id]?.request).length;
+  const stage = C.beacon.stages[v.beacon.stage];
+  const pct = stage
+    ? Math.round(
+        (Object.entries(stage.needs).reduce((a, [k, n]) => a + Math.min(n, v.beacon.given[k] ?? 0) / n, 0) / Object.keys(stage.needs).length) * 100,
+      )
+    : 100;
+  return (
+    <div style={{ ...panel, position: 'absolute', right: 12, top: 56, padding: '6px 10px', width: 260, pointerEvents: 'none' }} data-hud="status">
+      <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 2, display: 'flex', justifyContent: 'space-between' }}>
+        <span>Tình hình</span>
+        <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+          <KeyCap>I</KeyCap> ẩn
+        </span>
+      </div>
+      <div style={lineStyle}>
+        <span>Ruộng</span>
+        <span>
+          <span style={strong(ripe > 0)}>{ripe} chín</span> · {growing} đang lớn{growing ? ` · chín sau ${Math.max(1, Math.ceil(soonest))}'` : ''}
+        </span>
+      </div>
+      {(dry > 0 || empty > 0) && (
+        <div style={lineStyle}>
+          <span />
+          <span>
+            {dry > 0 && <span style={strong(true, '#ffb347')}>{dry} chưa tưới</span>}
+            {dry > 0 && empty > 0 && ' · '}
+            {empty > 0 && <span style={strong(true, '#e9c46a')}>{empty} ô trống</span>}
+          </span>
+        </div>
+      )}
+      {[...C.stations.values()].map((def) => {
+        const st = v.stations[def.id];
+        const out = st ? Object.keys(st.output).length > 0 : false;
+        const job = st?.queue[0];
+        return (
+          <div key={def.id} style={lineStyle}>
+            <span>{def.name}</span>
+            <span style={strong(out)}>{out ? 'có thành phẩm' : job ? `${st!.queue.length} việc · ${Math.max(1, Math.ceil(job.leftMs / 60_000))}'` : <span style={{ color: '#9a917f' }}>rảnh</span>}</span>
+          </div>
+        );
+      })}
+      <div style={lineStyle}>
+        <span>Việc nhờ</span>
+        <span style={strong(requests > 0, '#e9c46a')}>{requests ? `${requests} chưa giao` : 'xong hết'}</span>
+      </div>
+      <div style={lineStyle}>
+        <span>Ngọn đèn</span>
+        <span>{stage ? `${stage.name} ${pct}%` : 'đã sáng trọn vẹn'}</span>
+      </div>
+    </div>
+  );
+}
+

@@ -10,6 +10,8 @@ import { STAR_COLOR } from './farm/FarmHud';
 import { FarmLayer } from './farm/FarmLayer';
 import { DialogShell, focusFirst, isFormField, useInputModeTracking } from './farm/DialogShell';
 import { useTrading } from './farm/useTrading';
+import { applyWaitScales, DEFAULT_TUNING, isTuned, parseTuning, TIME_SCALES, WAIT_SCALES, type Tuning } from './sim/tuning';
+import { dayMs } from './sim/clock';
 import { goodsLabel } from './farm/SocialHud';
 import { SmallButton } from './farm/FarmHud';
 import { needName } from './farm/SocialHud';
@@ -45,6 +47,26 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   useEffect(() => rootRef.current?.focus(), []);
   const [toast, setToast] = useState<string | null>(null);
   const [showStats, setShowStats] = useState(false);
+  const [showTimers, setShowTimers] = useState(() => readPref('timers', true));
+  const [showStatus, setShowStatus] = useState(() => readPref('status', true));
+  const [testOpen, setTestOpen] = useState(false);
+  const [tuning, setTuning] = useState<Tuning>(() => parseTuning(readPref('tuning', DEFAULT_TUNING)));
+  // First visit: one hint at where the instructions are, then never again.
+  useEffect(() => {
+    if (readPref('helpTipShown', false)) return;
+    const id = setTimeout(() => {
+      flash('Mới chơi? Nhấn H để xem phím tắt và cách chơi. Gợi ý [E] hiện ngay trên ô bạn chọn.');
+      writePref('helpTipShown', true);
+    }, 1500);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => writePref('timers', showTimers), [showTimers]);
+  useEffect(() => writePref('status', showStatus), [showStatus]);
+  useEffect(() => {
+    writePref('tuning', tuning);
+    applyWaitScales(CONTENT, tuning);
+  }, [tuning]);
   const fxRef = useRef<GameFx | null>(null);
   const [selectedSeed, setSelectedSeed] = useState<string | null>('turnip');
   const [shopOpen, setShopOpen] = useState(false);
@@ -60,7 +82,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -82,8 +104,9 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     setHelpOpen(false);
     setBuyShop(null);
     setTradeOpen(false);
+    setTestOpen(false);
   };
-  const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number } | null>(null);
+  const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number; keyboard?: boolean } | null>(null);
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -167,7 +190,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     if (ready && !info.awayMs) flash(ready === 1 ? 'Một ô ruộng vừa chín' : `${ready} ô ruộng vừa chín`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const village = useVillage(save, update, sync.generation, onVillageEvents, world);
+  const village = useVillage(save, update, sync.generation, onVillageEvents, world, tuning.timeScale);
   const trading = useTrading(repo, village, (goods) => {
     fxRef.current?.floatText('Hàng từ chợ đã về', '#e8d3a8');
     flash(`Nhận từ chợ người chơi: ${Object.entries(goods).map(([k, n]) => `${n} ${goodsLabel(k)}`).join(', ')}`);
@@ -300,6 +323,10 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       flash('Đã lưu');
     } else if (e.ctrlKey || e.metaKey || e.altKey) {
       return;
+    } else if (MOVE_KEYS.has(k) && e.shiftKey) {
+      // Shift + direction: move the free cursor one tile (screen-aligned), like pointing with the mouse.
+      const d: Record<string, [number, number]> = { w: [-1, -1], arrowup: [-1, -1], s: [1, 1], arrowdown: [1, 1], a: [-1, 1], arrowleft: [-1, 1], d: [1, -1], arrowright: [1, -1] };
+      fxRef.current?.moveCursor(...d[k]);
     } else if (MOVE_KEYS.has(k)) {
       keysRef.current.add(k);
       setNpcTalk(null);
@@ -336,12 +363,25 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       const open = tradeOpen;
       closeDialogs();
       setTradeOpen(!open);
+    } else if (k === 'v') {
+      setShowTimers((x) => !x);
+    } else if (k === 'i') {
+      setShowStatus((x) => !x);
+    } else if (k === 'p') {
+      const open = testOpen;
+      closeDialogs();
+      setTestOpen(!open);
     } else if (k === 'h' || k === '?') {
       const open = helpOpen;
       closeDialogs();
       setHelpOpen(!open);
     } else if (k === 'escape') {
-      // Esc closes what is open; with nothing open it brings up the menu.
+      // Esc closes what is open (the free cursor first); with nothing open it brings up the menu.
+      if (fxRef.current?.clearCursor()) {
+        setHint(null);
+        e.preventDefault();
+        return;
+      }
       const open = anyDialog;
       closeDialogs();
       if (!open) setMenuOpen(true);
@@ -392,12 +432,13 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         keysRef={keysRef}
         fxRef={fxRef}
         showStats={showStats}
+        showTimers={showTimers}
         onMoved={onMoved}
         onTalk={onTalk}
         farmRef={village.farmRef}
         onFarmTile={onFarmTile}
         isInteractive={interactive}
-        onHoverTile={(tile, at) => setHint(tile && at ? { tile, ...at } : null)}
+        onHoverTile={(tile, at, keyboard) => setHint(tile && at ? { tile, ...at, keyboard } : null)}
       />
 
       {/* Vignette + warm grade. A CSS layer is composited by the GPU, so it
@@ -460,6 +501,8 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         onCollect={() => perform({ kind: 'collect', station: workshop! })}
         onCloseWorkshop={() => setWorkshop(null)}
         onEat={(key) => perform({ kind: 'eat', key })}
+        showStatus={showStatus}
+        tuned={isTuned(tuning) ? (tuning.timeScale > 1 ? `x${tuning.timeScale}` : 'chờ ngắn') : undefined}
         social={{
           playerName: save.player.name,
           npc: npcTalk,
@@ -517,6 +560,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
             <SmallButton onClick={() => (setMenuOpen(false), setHelpOpen(true))}>Phím tắt (H)</SmallButton>
             <SmallButton onClick={() => (setMenuOpen(false), setJournalOpen(true))}>Nhật ký (J)</SmallButton>
             <SmallButton onClick={() => (setMenuOpen(false), setTradeOpen(true))}>Chợ người chơi (T)</SmallButton>
+            <SmallButton onClick={() => (setMenuOpen(false), setTestOpen(true))}>Thử nghiệm: tăng tốc thời gian (P)</SmallButton>
             <SmallButton onClick={() => (setMenuOpen(false), setShowStats((v) => !v))}>Hiện/ẩn FPS (F3)</SmallButton>
             <SmallButton onClick={onExit}>Lưu và thoát</SmallButton>
           </div>
@@ -524,6 +568,14 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         </DialogShell>
       )}
       {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
+      {testOpen && (
+        <TestDialog
+          tuning={tuning}
+          onChange={setTuning}
+          onSkip={(hours) => village.skip((dayMs(CONTENT.rules) / 24) * hours)}
+          onClose={() => setTestOpen(false)}
+        />
+      )}
 
       {sync.conflict && <ConflictDialog local={save} remote={sync.conflict} onChoose={sync.resolveConflict} />}
 
@@ -560,21 +612,80 @@ function Modal({ children, onClose = () => {} }: { children: ReactNode; onClose?
 }
 
 const KEYS: [string, string][] = [
-  ['W A S D / mũi tên', 'Đi lại (hoặc click chuột lên đất)'],
-  ['E / Space / Enter', 'Làm việc với ô trước mặt: cuốc, gieo, tưới, thu hoạch, chặt cây, đập đá, mở bếp, bàn mộc, đèn, bảng tin; nói chuyện với người ở gần'],
-  ['Giữ E khi đi', 'Làm liền cả hàng ruộng (như kéo chuột qua các ô)'],
-  ['1–9 / Q', 'Chọn hạt giống / đổi hạt'],
-  ['F', 'Ăn món hồi thể lực tốt nhất'],
-  ['L', 'Đất nhà (thuê, mua, trả nợ)'],
-  ['J', 'Nhật ký'],
-  ['T', 'Chợ người chơi (online): rao bán, nhận tin rao của người khác'],
-  ['H / ?', 'Bảng phím tắt này'],
-  ['Esc', 'Đóng hộp thoại / mở menu'],
-  ['Ctrl+S', 'Lưu ngay'],
-  ['F3', 'FPS'],
-  ['Trong hộp thoại', 'Mũi tên / WASD chọn nút · Enter / Space / E bấm · Tab vòng nút · Alt + mũi tên dời hộp thoại · Esc đóng'],
-  ['Chuột', 'Click để đi và làm việc · kéo qua nhiều ô ruộng để làm lần lượt · kéo hộp thoại để dời chỗ'],
+  ['W A S D / mũi tên', 'Đi lại (hoặc click chuột lên đất). Hướng theo màn hình: W lên, S xuống, A trái, D phải; bấm hai phím để đi chéo.'],
+  ['E / Space / Enter', 'Làm việc với ô đang chọn (khung vàng, có gợi ý [E] ngay trên ô): cuốc, gieo, tưới, thu hoạch, chặt cây, đập đá, mở bếp, bàn mộc, đèn, bảng tin; nói chuyện với người ở gần.'],
+  ['Ô nào được chọn?', '1) người ở sát bạn; 2) ô ngay trước mặt theo hướng vừa đi, nếu ở đó có việc để làm; 3) ô ruộng bạn đang đứng. Khung trắng mờ là ô trước mặt; đường chấm vàng nối bạn với ô sẽ được làm.'],
+  ['Shift + hướng', 'Con trỏ tự do (khung xanh): chọn ô bất kỳ như dùng chuột; E để đi tới và làm. Esc hoặc đi bình thường để bỏ con trỏ.'],
+  ['Giữ E khi đi', 'Làm liền cả hàng ruộng (như kéo chuột qua các ô).'],
+  ['1–9 / Q', 'Chọn hạt giống (hoặc phân bón) / đổi lần lượt.'],
+  ['F', 'Ăn món hồi thể lực tốt nhất.'],
+  ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],
+  ['V', 'Hiện/ẩn thời gian còn lại trên ô ruộng, xưởng, cây đá đang mọc lại.'],
+  ['I', 'Hiện/ẩn bảng Tình hình (ruộng, xưởng, việc nhờ, ngọn đèn).'],
+  ['P', 'Thử nghiệm: tăng tốc thời gian, rút ngắn thời gian chờ, tua nhanh.'],
+  ['H / ?', 'Bảng này.'],
+  ['Esc', 'Bỏ con trỏ / đóng hộp thoại / mở menu.'],
+  ['Ctrl+S · F3', 'Lưu ngay · FPS.'],
+  ['Trong hộp thoại', 'Mũi tên / WASD chọn nút · Enter / Space / E bấm · Tab vòng nút · Alt + mũi tên dời hộp thoại · Esc đóng.'],
+  ['Chuột', 'Click để đi và làm việc · kéo qua nhiều ô ruộng để làm lần lượt · kéo hộp thoại để dời chỗ.'],
 ];
+
+/** Per-device display preferences and test tuning (not part of the save). */
+function readPref<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(`village-rpg:pref:${key}`);
+    return raw === null ? fallback : (JSON.parse(raw) as T);
+  } catch {
+    return fallback;
+  }
+}
+function writePref(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(`village-rpg:pref:${key}`, JSON.stringify(value));
+  } catch {
+    // Storage blocked: the preference lasts for this session only.
+  }
+}
+
+/** Testing: speed up the world, shorten specific waits, jump ahead. */
+function TestDialog({ tuning, onChange, onSkip, onClose }: { tuning: Tuning; onChange(t: Tuning): void; onSkip(hours: number): void; onClose(): void }) {
+  const row = (label: string, key: keyof Tuning, values: number[], hint: string) => (
+    <div style={{ marginBottom: 8 }}>
+      <div style={{ fontSize: 12, marginBottom: 3 }}>
+        {label} <span style={{ color: '#9a917f', fontSize: 11 }}>· {hint}</span>
+      </div>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+        {values.map((n) => (
+          <SmallButton key={n} primary={tuning[key] === n} onClick={() => onChange({ ...tuning, [key]: n })}>
+            {tuning[key] === n ? `▸ x${n}` : `x${n}`}
+          </SmallButton>
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <DialogShell width={460} onClose={onClose} label="Thử nghiệm">
+      <div style={{ color: '#ffd166', fontSize: 14, marginBottom: 4 }}>Thử nghiệm</div>
+      <div style={{ fontSize: 11, color: '#9a917f', marginBottom: 10 }}>
+        Chỉ để test, lưu trên máy này (không vào bản lưu). Đồng hồ hiện » khi đang bật.
+      </div>
+      {row('Tốc độ thời gian', 'timeScale', TIME_SCALES, 'cả đồng hồ, ngày, cây lớn, xưởng, thể lực chạy nhanh hơn')}
+      {row('Cây lớn nhanh', 'grow', WAIT_SCALES, 'chỉ thời gian cây lớn')}
+      {row('Xưởng làm nhanh', 'craft', WAIT_SCALES, 'chỉ bếp và bàn mộc')}
+      {row('Cây, đá mọc lại nhanh', 'regen', WAIT_SCALES, 'chỉ tài nguyên chung')}
+      <div style={{ fontSize: 12, margin: '10px 0 3px' }}>Tua nhanh</div>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+        <SmallButton onClick={() => onSkip(1)}>+1 giờ</SmallButton>
+        <SmallButton onClick={() => onSkip(6)}>+6 giờ</SmallButton>
+        <SmallButton onClick={() => onSkip(24)}>+1 ngày</SmallButton>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12 }}>
+        <SmallButton onClick={() => onChange(DEFAULT_TUNING)}>Về bình thường</SmallButton>
+        <SmallButton onClick={onClose}>Đóng</SmallButton>
+      </div>
+    </DialogShell>
+  );
+}
 
 function HelpDialog({ onClose }: { onClose(): void }) {
   return (

@@ -554,3 +554,21 @@ describe('shops, trades and tools', () => {
   });
 });
 
+
+describe('test tuning', () => {
+  it('wait scales shorten growth, crafting and regrowth, and scale 1 restores them', async () => {
+    const { applyWaitScales } = await import('./tuning');
+    const content = buildContent(cropsJson, rulesJson);
+    const grow = content.crops[0].growMinutes;
+    const craft = content.recipes[0].minutes;
+    const regen = content.nodeTypes.wood.regenMinutes;
+    applyWaitScales(content, { grow: 10, craft: 5, regen: 2 });
+    applyWaitScales(content, { grow: 10, craft: 5, regen: 2 }); // idempotent
+    expect(content.crops[0].growMinutes).toBeCloseTo(grow / 10);
+    expect(content.recipes[0].minutes).toBeCloseTo(craft / 5);
+    expect(content.nodeTypes.wood.regenMinutes).toBeCloseTo(regen / 2);
+    applyWaitScales(content, { grow: 1, craft: 1, regen: 1 });
+    expect(content.crops[0].growMinutes).toBe(grow);
+    expect(content.recipes[0].minutes).toBe(craft);
+  });
+});
