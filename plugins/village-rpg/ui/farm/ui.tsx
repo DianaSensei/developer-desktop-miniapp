@@ -5,6 +5,7 @@ import { itemInfo } from './itemInfo';
 import { GAME_MONO } from '../fonts';
 import { CONTENT } from '../sim/content';
 import { itemGlyph } from './icons';
+import { itemIconUrl } from './itemIcons';
 
 /**
  * Shared pieces for dialogs and panels, so every screen reads the same way:
@@ -109,6 +110,11 @@ export function ItemIcon({ k, size = 16, tip: withTip = false }: { k: string; si
   if (crop) {
     const d = Math.round(size * 0.8);
     return <span {...handlers} style={{ width: d, height: d, borderRadius: d / 2, background: crop.color, boxShadow: `0 0 0 2px ${crop.leaf}`, display: 'inline-block', flex: 'none', cursor: withTip ? 'help' : undefined }} />;
+  }
+  const url = itemIconUrl(k);
+  if (url) {
+    const d = Math.round(size * 1.25);
+    return <img {...handlers} src={url} alt="" draggable={false} width={d} height={d} style={{ width: d, height: d, imageRendering: 'auto', flex: 'none', verticalAlign: 'middle', cursor: withTip ? 'help' : undefined }} />;
   }
   return (
     <span {...handlers} style={{ fontSize: size, lineHeight: 1, cursor: withTip ? 'help' : undefined }}>

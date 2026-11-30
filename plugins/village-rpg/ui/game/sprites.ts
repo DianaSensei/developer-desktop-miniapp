@@ -401,6 +401,13 @@ function houseArt(scale: number, p: Prop): PropArt {
           poly(ctx, [d0, d1, { x: d1.x, y: d1.y - 24 }, { x: d0.x, y: d0.y - 24 }], '#3b2616', OUTLINE, 1.5);
           ctx.fillStyle = '#d9a441';
           ctx.fillRect(mid.x + 3, mid.y + 3 * slope - 19, 2, 2);
+          // Awning over the door, a worn step, and a small hanging lantern.
+          poly(ctx, [{ x: d0.x - 3, y: d0.y - 24 }, { x: d1.x + 3, y: d1.y - 24 }, { x: d1.x + 3, y: d1.y - 28 }, { x: d0.x - 3, y: d0.y - 28 }], '#7a4a2a', OUTLINE, 1.2);
+          poly(ctx, [{ x: d0.x - 2, y: d0.y + 1 }, { x: d1.x + 2, y: d1.y + 1 }, { x: d1.x + 2, y: d1.y + 4 }, { x: d0.x - 2, y: d0.y + 4 }], '#8e8b83', OUTLINE, 1);
+          ctx.fillStyle = '#ffd36a';
+          ctx.fillRect(d1.x + 6, d1.y - 24, 3, 4);
+          ctx.fillStyle = '#2a2018';
+          ctx.fillRect(d1.x + 6, d1.y - 26, 3, 1.4);
           lights.push({ x: mid.x, y: mid.y - 20 });
         } else {
           const ww = 5;
@@ -414,6 +421,16 @@ function houseArt(scale: number, p: Prop): PropArt {
           ctx.moveTo(mid.x, mid.y - WH * 0.55 + 3);
           ctx.lineTo(mid.x, mid.y - top + 3);
           ctx.stroke();
+          // Shutters either side and a flower box underneath.
+          const sh = '#3f6a5a';
+          const hgt = top - WH * 0.55;
+          poly(ctx, [{ x: w0.x - 3, y: w0.y }, { x: w0.x, y: w0.y }, { x: w0.x, y: w0.y - hgt }, { x: w0.x - 3, y: w0.y - hgt }], sh, OUTLINE, 0.8);
+          poly(ctx, [{ x: w1.x, y: w1.y }, { x: w1.x + 3, y: w1.y }, { x: w1.x + 3, y: w1.y - hgt }, { x: w1.x, y: w1.y - hgt }], sh, OUTLINE, 0.8);
+          poly(ctx, [{ x: w0.x - 1, y: w0.y + 4 }, { x: w1.x + 1, y: w1.y + 4 }, { x: w1.x + 1, y: w1.y + 1 }, { x: w0.x - 1, y: w0.y + 1 }], '#6a4a2a', OUTLINE, 0.8);
+          for (let f = 0; f < 4; f++) {
+            ctx.fillStyle = ['#e86a8a', '#f4d35e', '#ffffff', '#b992ff'][f];
+            ctx.fillRect(w0.x + f * ((w1.x - w0.x) / 3.4), w0.y + f * ((w1.y - w0.y) / 3.4) - 1.5, 2, 2);
+          }
           lights.push({ x: mid.x, y: mid.y - WH * 0.55 - 4 });
         }
       }
@@ -1035,63 +1052,131 @@ function barnArt(scale: number): PropArt {
 
 /** Small animals, drawn once: facing right (left is mirrored). */
 export function chickenSprite(scale: number): Sprite {
-  return makeSprite(scale, { left: 10, right: 10, top: 18, bottom: 3 }, (ctx) => {
+  return makeSprite(scale, { left: 12, right: 12, top: 22, bottom: 4 }, (ctx) => {
     ctx.fillStyle = 'rgba(0,0,0,0.22)';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 6, 2, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 7, 2.2, 0, 0, Math.PI * 2);
     ctx.fill();
+    // Legs and feet.
     ctx.strokeStyle = '#e0a020';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(-1, -3);
-    ctx.lineTo(-1, 0);
-    ctx.moveTo(2, -3);
-    ctx.lineTo(2, 0);
+    ctx.moveTo(-1.5, -4); ctx.lineTo(-2, 0); ctx.lineTo(-4, 0.5);
+    ctx.moveTo(2.5, -4); ctx.lineTo(3, 0); ctx.lineTo(5, 0.5);
     ctx.stroke();
-    ctx.fillStyle = '#f4f1e6';
+    // Tail feathers.
+    ctx.fillStyle = '#d8d3c4';
+    ctx.strokeStyle = 'rgba(40,30,20,0.6)';
+    ctx.lineWidth = 0.9;
+    for (const [dx, dy] of [[-8, -13], [-9, -10], [-8, -7]]) {
+      ctx.beginPath();
+      ctx.ellipse(dx, dy, 3.2, 1.8, -0.5 - dy * 0.03, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Body, wing, head.
+    ctx.fillStyle = '#f7f3e8';
     ctx.beginPath();
-    ctx.ellipse(0, -7, 6, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -8, 7, 5.2, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e6dfcb';
     ctx.beginPath();
-    ctx.arc(5, -11, 3, 0, Math.PI * 2);
+    ctx.ellipse(-1.5, -8, 4, 2.8, -0.2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#f7f3e8';
+    ctx.beginPath();
+    ctx.arc(5.5, -13, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Comb, wattle, beak, eye.
     ctx.fillStyle = '#d63a3a';
-    ctx.fillRect(4, -15, 3, 2);
+    ctx.fillRect(4, -17.5, 1.8, 2);
+    ctx.fillRect(5.8, -17, 1.6, 1.6);
+    ctx.fillRect(6.6, -11.2, 1.6, 2.6);
     ctx.fillStyle = '#f0a020';
-    ctx.fillRect(7.5, -11, 2, 1.5);
-    ctx.fillStyle = '#222';
-    ctx.fillRect(5.5, -12, 1, 1);
+    path2(ctx, [[8.6, -13.6], [11.6, -12.6], [8.6, -11.8]]);
+    ctx.fillStyle = '#1a1410';
+    ctx.fillRect(6, -14, 1, 1);
   });
 }
 
+function path2(ctx: Ctx, pts: [number, number][]) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.fill();
+}
+
 export function cowSprite(scale: number): Sprite {
-  return makeSprite(scale, { left: 18, right: 18, top: 26, bottom: 4 }, (ctx) => {
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  return makeSprite(scale, { left: 26, right: 26, top: 36, bottom: 5 }, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 13, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 18, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#3a2a20';
-    for (const x of [-8, -4, 5, 9]) ctx.fillRect(x, -7, 2, 7);
-    ctx.fillStyle = '#f2efe8';
+    const hide = '#f6f2ea';
+    const spot = '#3a2f2a';
+    ctx.strokeStyle = 'rgba(30,22,16,0.7)';
+    ctx.lineWidth = 1.3;
+    // Legs.
+    ctx.fillStyle = '#e8e2d4';
+    for (const [x, y] of [[-12, 0], [-5, 1], [6, 1], [13, 0]]) {
+      ctx.fillRect(x - 2, y - 12, 4, 12);
+      ctx.fillStyle = '#4a3a30';
+      ctx.fillRect(x - 2, y - 2, 4, 2);
+      ctx.fillStyle = '#e8e2d4';
+    }
+    // Body.
+    ctx.fillStyle = hide;
     ctx.beginPath();
-    ctx.ellipse(0, -11, 12, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -18, 18, 10, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#2b2b2b';
+    ctx.stroke();
+    // Spots.
+    ctx.fillStyle = spot;
+    for (const [x, y, rx, ry] of [[-7, -22, 5, 3.4], [6, -15, 4.5, 3.2], [-2, -12, 3, 2.2], [11, -23, 3, 2.4]] as const) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Udder.
+    ctx.fillStyle = '#f2b6b0';
     ctx.beginPath();
-    ctx.ellipse(-4, -12, 4, 2.5, 0.3, 0, Math.PI * 2);
-    ctx.ellipse(5, -10, 3, 2, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(-1, -9, 5, 2.6, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#f2efe8';
+    // Tail.
+    ctx.strokeStyle = '#3a2f2a';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(13, -15, 4.5, 4, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#e8a8a0';
+    ctx.moveTo(-18, -22);
+    ctx.quadraticCurveTo(-24, -18, -22, -10);
+    ctx.stroke();
+    ctx.fillStyle = '#3a2f2a';
+    ctx.fillRect(-23.5, -11, 3, 4);
+    // Head with horns, ears, muzzle.
+    ctx.strokeStyle = 'rgba(30,22,16,0.7)';
+    ctx.lineWidth = 1.3;
+    ctx.fillStyle = hide;
     ctx.beginPath();
-    ctx.ellipse(16, -13, 2.5, 2, 0, 0, Math.PI * 2);
+    ctx.ellipse(19, -22, 8, 6.4, 0.1, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#d8c79a';
-    ctx.fillRect(10, -21, 2, 3);
-    ctx.fillRect(14, -21, 2, 3);
+    ctx.stroke();
+    ctx.fillStyle = '#e8d8a8';
+    path2(ctx, [[16, -27], [14, -33], [18, -28]]);
+    path2(ctx, [[23, -27], [26, -33], [22, -28]]);
+    ctx.fillStyle = spot;
+    ctx.beginPath();
+    ctx.ellipse(14, -26, 3, 2, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f2b6b0';
+    ctx.beginPath();
+    ctx.ellipse(24.5, -19.5, 4, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#7a4a4a';
+    ctx.fillRect(23, -20, 1.2, 1.2);
+    ctx.fillRect(26, -20, 1.2, 1.2);
+    ctx.fillStyle = '#1a1410';
+    ctx.fillRect(18.5, -25, 1.6, 1.6);
   });
 }
 
