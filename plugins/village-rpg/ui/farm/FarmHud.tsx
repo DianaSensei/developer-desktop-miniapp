@@ -25,8 +25,10 @@ import {
   suggestAction,
   tileAt,
   weatherToday,
+  FERTILIZE,
   type VillageState,
 } from '../sim/village';
+import { toolStamina } from '../sim/shops';
 
 const C = CONTENT;
 const mono = GAME_MONO;
@@ -112,7 +114,42 @@ export function SeedBar({ v, selected, onSelect, onEat }: { v: VillageState; sel
             </button>
           );
         })}
+        {(v.items[C.shopRules.fertilizer.item] ?? 0) > 0 && (
+          <button
+            type="button"
+            onClick={() => onSelect(FERTILIZE)}
+            title={C.shopRules.fertilizer.text}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              background: selected === FERTILIZE ? '#3a3020' : '#1a1714',
+              border: `1px solid ${selected === FERTILIZE ? '#ffd166' : '#3a342c'}`,
+              color: '#e8e2d4',
+              padding: '3px 8px',
+              fontSize: 12,
+              fontFamily: 'inherit',
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <span style={{ fontFamily: mono, fontSize: 10, color: '#9a917f', width: 8 }}>
+              {(() => {
+                const n = C.crops.filter((x) => canPlantNow(v, x, C)).length + 1;
+                return n < 10 ? n : '';
+              })()}
+            </span>
+            <span style={{ width: 10, height: 10, borderRadius: 2, background: '#5a3b1e', boxShadow: '0 0 0 2px #8a6a3a', display: 'inline-block' }} />
+            <span style={{ flex: 1 }}>{itemName(C.shopRules.fertilizer.item, C)}</span>
+            <span style={{ fontFamily: mono }}>×{v.items[C.shopRules.fertilizer.item]}</span>
+          </button>
+        )}
       </div>
+      {Object.keys(C.shopRules.tools).some((k) => (v.items[k] ?? 0) > 0) && (
+        <div style={{ marginTop: 6, fontSize: 10.5, color: '#bfb6a3' }} title={Object.keys(C.shopRules.tools).filter((k) => v.items[k]).map((k) => C.shopRules.tools[k].text).join('\n')}>
+          Dụng cụ: {Object.keys(C.shopRules.tools).filter((k) => (v.items[k] ?? 0) > 0).map((k) => itemName(k, C)).join(', ')}
+        </div>
+      )}
       {goods.length > 0 && (
         <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {goods.map(([k, n]) => {
@@ -175,7 +212,7 @@ export function hoverHint(v: VillageState, x: number, y: number, selected: strin
     if (!n || !def) return null;
     const verb = n.type === 'wood' ? 'Chặt cây' : 'Đập đá';
     if (n.stock < 1) return `${def.name} đã cạn · mọc lại sau ${Math.ceil(nodeRegenLeftMs(n, C) / 60_000)} phút`;
-    return `${verb} · còn ${n.stock}/${def.stock} · −${def.stamina} thể lực${n.exhausted ? ' · đang hồi chậm vì khai thác cạn' : ''}`;
+    return `${verb} · còn ${n.stock}/${def.stock} · −${toolStamina(v, `gather:${n.type}`, def.stamina, C)} thể lực${n.exhausted ? ' · đang hồi chậm vì khai thác cạn' : ''}`;
   }
   const station = stations.find((st) => st.x === x && st.y === y);
   if (station) {
@@ -192,19 +229,22 @@ export function hoverHint(v: VillageState, x: number, y: number, selected: strin
   if (!t) return null;
   const a = suggestAction(v, x, y, selected, C);
   if (plot?.locked && a?.kind !== 'harvest') return `Đất bị khoá: nợ ${rentOwed(v, plot, C)} vàng tiền thuê · E / click để trả`;
-  const cost = (k: Parameters<typeof staminaCost>[0]) => `−${staminaCost(k, C)} thể lực`;
+  const cost = (k: Parameters<typeof staminaCost>[0]) => `−${staminaCost(k, C, v)} thể lực`;
+  const fert = t.fert ? ' · đã bón phân' : '';
   if (a?.kind === 'till') return `Cuốc đất · ${cost('till')}`;
+  if (a?.kind === 'fertilize') return `Bón phân (cây lớn nhanh ${Math.round(C.shopRules.fertilizer.speedBonus * 100)}%, dễ ra sao) · ${cost('fertilize')}`;
   if (a?.kind === 'plant') {
     const def = C.cropById.get(a.crop)!;
     const have = v.items[seedKey(def.id)] ?? 0;
-    return have ? `Gieo ${def.name} · ${cost('plant')}` : `Hết hạt ${def.name} — mua ở chỗ Già Pell`;
+    return have ? `Gieo ${def.name} · ${cost('plant')}${fert}` : `Hết hạt ${def.name} — mua ở chỗ Già Pell`;
   }
   if (a?.kind === 'harvest') return `Thu hoạch ${C.cropById.get(t.crop!.id)!.name} · ${cost('harvest')}`;
   if (a?.kind === 'water') {
     const left = Math.ceil(minutesLeft(t.crop!, false, C));
     return `Tưới nước (nhanh hơn ${Math.round(C.rules.farming.waterSpeedBonus * 100)}% hôm nay) · còn ${left} phút · ${cost('water')}`;
   }
-  if (t.crop) return `${C.cropById.get(t.crop.id)!.name} · còn ${Math.ceil(minutesLeft(t.crop, t.watered, C))} phút${t.watered ? ' · đã tưới' : ''}`;
+  if (t.crop) return `${C.cropById.get(t.crop.id)!.name} · còn ${Math.ceil(minutesLeft(t.crop, t.watered, C) / (t.fert ? 1 + C.shopRules.fertilizer.speedBonus : 1))} phút${t.watered ? ' · đã tưới' : ''}${fert}`;
+  if (selected === FERTILIZE && t.fert) return 'Đã bón phân · chọn hạt để gieo (phím 1–9)';
   return 'Chọn hạt giống để gieo (phím Q)';
 }
 

@@ -966,6 +966,16 @@ export class Renderer {
       const s = tileToScreen(tx, ty);
       const variant = (tx * 7 + ty * 3) % 3;
       this.blit(ctx, (t.watered ? this.soil.wet : this.soil.dry)[variant], X(s.x), Y(s.y));
+      if (t.fert) {
+        // Fertilized: a scatter of dark compost flecks on the soil.
+        const S = this.scale;
+        ctx.fillStyle = 'rgba(52,30,12,0.75)';
+        for (let k = 0; k < 7; k++) {
+          const fx = ((tx * 13 + ty * 7 + k * 29) % 23) - 11;
+          const fy = ((tx * 5 + ty * 11 + k * 17) % 11) - 5;
+          ctx.fillRect(X(s.x + fx) , Y(s.y + fy), 2 * S, 2 * S);
+        }
+      }
     });
   }
 

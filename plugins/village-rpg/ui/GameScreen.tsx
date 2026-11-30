@@ -13,7 +13,7 @@ import { SmallButton } from './farm/FarmHud';
 import { needName } from './farm/SocialHud';
 import { useVillage } from './farm/useVillage';
 import { CONTENT } from './sim/content';
-import { canPlantNow, itemName, plotAt, rentOf, suggestAction, tileAt, type Action, type VillageEvent } from './sim/village';
+import { canPlantNow, FERTILIZE, itemName, plotAt, rentOf, suggestAction, tileAt, type Action, type VillageEvent } from './sim/village';
 
 const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 
@@ -55,8 +55,9 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   const [journalOpen, setJournalOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [buyShop, setBuyShop] = useState<string | null>(null);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -76,6 +77,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     setJournalOpen(false);
     setMenuOpen(false);
     setHelpOpen(false);
+    setBuyShop(null);
   };
   const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number } | null>(null);
 
@@ -143,6 +145,12 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         flash(`Cả làng đã thắp xong "${e.name}"!${e.stage === 1 ? ' Đất phía đông đã mở.' : ''}`);
       } else if (e.type === 'page') {
         flash(`Bạn tìm thấy một trang nhật ký: "${C.pages.get(e.id)?.title}" (phím J)`);
+      } else if (e.type === 'bought') {
+        fxRef.current?.floatText(`+${e.qty} ${itemName(e.item, C)}`, '#e8d3a8');
+        if (e.item.startsWith('tool:')) flash(`${itemName(e.item, C)}: ${C.shopRules.tools[e.item]?.text}`);
+      } else if (e.type === 'bartered') {
+        const b = C.barterById.get(e.offer);
+        if (b) fxRef.current?.floatText(Object.entries(b.get).map(([k, n]) => `+${n} ${itemName(k, C)}`).join(' '), '#e8d3a8');
       } else if (e.type === 'tutorialStep') {
         const next = C.tutorial[e.step];
         if (next) flash(`✓ Tiếp theo: ${next.text}`);
@@ -203,7 +211,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       }
       const action = node ? ({ kind: 'gather', node: node.id } as const) : suggestAction(cur, t.x, t.y, selectedSeed, CONTENT);
       if (!action) {
-        flash(here?.crop ? 'Cây đang lớn, đã tưới hôm nay.' : 'Chọn hạt giống trước (phím Q).');
+        flash(here?.crop ? 'Cây đang lớn, đã tưới hôm nay.' : selectedSeed === FERTILIZE && here?.fert ? 'Ô này đã bón phân. Chọn hạt để gieo (phím 1–9).' : 'Chọn hạt giống trước (phím Q).');
         return;
       }
       perform(action);
@@ -226,9 +234,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   };
 
   const cycleSeed = () => {
-    const v = village.get();
-    if (!v) return;
-    const options = CONTENT.crops.filter((c) => canPlantNow(v, c, CONTENT)).map((c) => c.id);
+    const options = seedOptions();
     if (!options.length) return;
     const i = selectedSeed ? options.indexOf(selectedSeed) : -1;
     setSelectedSeed(options.at((i + 1) % options.length)!);
@@ -269,7 +275,9 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   /** Seeds that can be planted now, in seed-bar order (keys 1–9). */
   const seedOptions = () => {
     const v = village.get();
-    return v ? CONTENT.crops.filter((c) => canPlantNow(v, c, CONTENT)).map((c) => c.id) : [];
+    if (!v) return [];
+    const crops = CONTENT.crops.filter((c) => canPlantNow(v, c, CONTENT)).map((c) => c.id);
+    return (v.items[CONTENT.shopRules.fertilizer.item] ?? 0) > 0 ? [...crops, FERTILIZE] : crops;
   };
 
   // Keys are captured on the game's own focusable root, so they never reach
@@ -453,6 +461,14 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
             closeDialogs();
             setMarketOpen(true);
           },
+          buyShop,
+          onOpenBuy: (shop) => {
+            closeDialogs();
+            setBuyShop(shop);
+          },
+          onBuyItem: (item, qty) => perform({ kind: 'shopBuy', shop: buyShop!, item, qty }),
+          onCloseBuy: () => setBuyShop(null),
+          onBarter: (offer) => perform({ kind: 'barter', offer }),
           boardOpen,
           onCloseBoard: () => setBoardOpen(false),
           beaconOpen,

@@ -50,6 +50,7 @@ ui/
     weather.ts          deterministic weather per (world seed, day)
     village.ts          state, advance(), act(): farm, trade, gather, craft, land
     social.ts           residents (affection, requests), beacon stages, first day, journal
+    shops.ts            residents' shops (daily stock, rising prices), trades, tools
     simulate.ts         scripted player for balance runs
   content/
     crops.json          crops: season, grow time, prices — edit freely
@@ -60,6 +61,7 @@ ui/
     npcs.json           residents: schedule, likes, requests, lines
     beacon.json         beacon stages: needs and what each unlocks
     story.json          journal pages and the first-day steps
+    shops.json          what each resident sells, trade offers, tools, fertilizer
 server/
   server.mjs            reference server (node:http, no dependencies)
 ```
@@ -90,11 +92,20 @@ Everything can be done from the keyboard; the mouse is optional.
 | WASD / arrows | click the ground | walk |
 | E / Space / Enter | click it | act on the target: till, plant, water, harvest, gather, open a workshop, the beacon, the notice board; talk to a resident |
 | hold E while walking | drag across plot tiles | work a whole row, tile by tile |
-| 1–9 / Q | click a seed | choose seed |
+| 1–9 / Q | click a seed | choose seed (or fertilizer) |
 | F | click a food | eat |
 | L · J · H | | land · journal · key list |
 | Esc | Menu button | close dialog / open menu |
 | Ctrl+S | Save button | save now |
+
+**Trading.** Old Pell sells seeds and Mira buys everything at supply/demand
+prices. Residents also sell: Mira has materials and food, Borra tools (each
+makes one job cheaper in stamina), Sơ Ilva fertilizer (faster growth and
+better quality until harvest). Stock comes back every game morning, buying
+pushes a price up for a while, and each heart with the shopkeeper takes 1%
+off. Each resident also offers a few trades (some need hearts), a few times a
+day. `balance.test.ts` checks that nothing bought can be resold, crafted or
+traded back into a profit.
 
 The keyboard target (the tile in the direction you last walked, or a resident
 close by) is outlined in gold, with the same hint the mouse hover shows. In

@@ -4,6 +4,7 @@ import { panel } from '../ItemTooltip';
 import { dayIndexOf } from '../sim/clock';
 import { CONTENT } from '../sim/content';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
+import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft } from '../sim/shops';
 import { characterLevel, itemName, type VillageState } from '../sim/village';
 import { sellable, SmallButton, STAR_COLOR } from './FarmHud';
 import { DialogShell } from './DialogShell';
@@ -60,6 +61,8 @@ export function NpcDialog({
   onDeliver,
   onShop,
   onMarket,
+  onBuy,
+  onBarter,
   onClose,
 }: {
   v: VillageState;
@@ -69,6 +72,9 @@ export function NpcDialog({
   onDeliver(): void;
   onShop?(): void;
   onMarket?(): void;
+  /** Opens this resident's shop (if they have one). */
+  onBuy?(shop: string): void;
+  onBarter(offer: string): void;
   onClose(): void;
 }) {
   const r = C.residentById.get(npc);
@@ -79,6 +85,8 @@ export function NpcDialog({
   const gifts = Object.entries(v.items).filter(([k, n]) => sellable(k) && n > 0);
   const base = (k: string) => (k.startsWith('crop:') ? k.split(':').slice(0, 2).join(':') : k);
   const req = st.request;
+  const shop = C.shops.find((sh) => sh.npc === npc);
+  const offers = C.barters.filter((b) => b.npc === npc);
   return (
     <Dialog
       title={
@@ -91,9 +99,10 @@ export function NpcDialog({
       onClose={onClose}
     >
       <div style={{ fontSize: 14, marginBottom: 10 }}>“{line}”</div>
-      {(onShop || onMarket) && (
-        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+      {(onShop || onMarket || (shop && onBuy)) && (
+        <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
           {onShop && <SmallButton onClick={onShop}>Mua hạt giống</SmallButton>}
+          {shop && onBuy && <SmallButton onClick={() => onBuy(shop.id)}>{shop.id === 'mira' ? 'Mua hàng' : shop.name}</SmallButton>}
           {onMarket && <SmallButton onClick={onMarket}>Bán hàng</SmallButton>}
         </div>
       )}
@@ -110,6 +119,30 @@ export function NpcDialog({
         </div>
       ) : (
         <div style={{ ...muted, padding: '4px 0' }}>Đã xong. Mai quay lại nhé.</div>
+      )}
+      {offers.length > 0 && (
+        <>
+          <div style={{ fontSize: 12, color: '#bfb6a3', margin: '10px 0 2px' }}>
+            Đổi đồ <span style={muted}>· thân hơn thì đổi được nhiều món hơn</span>
+          </div>
+          {offers.map((b) => {
+            const open = barterUnlocked(v, b.id, C);
+            const left = barterLeft(v, b.id, C);
+            const enough = Object.entries(b.give).every(([k, n]) => holdingFor(v, k) >= n);
+            const list = (m: Record<string, number>) => Object.entries(m).map(([k, n]) => `${n} ${itemName(k, C)}`).join(' + ');
+            return (
+              <div key={b.id} style={row}>
+                <span style={{ flex: 1, color: open ? undefined : '#6b6458' }}>
+                  {list(b.give)} → {list(b.get)}
+                  <span style={muted}> {open ? `· còn ${left} lượt hôm nay` : `· cần ${b.minHearts} tim`}</span>
+                </span>
+                <SmallButton onClick={() => onBarter(b.id)} disabled={!open || !left || !enough}>
+                  Đổi
+                </SmallButton>
+              </div>
+            );
+          })}
+        </>
       )}
       <div style={{ fontSize: 12, color: '#bfb6a3', margin: '10px 0 2px' }}>
         Tặng quà {giftedToday ? <span style={muted}>· đã tặng hôm nay</span> : <span style={muted}>· mỗi ngày một món</span>}
@@ -132,6 +165,55 @@ export function NpcDialog({
           );
         })}
       </div>
+    </Dialog>
+  );
+}
+
+/** A resident's shop: today's stock, price (rises as you buy), what a tool does. */
+export function BuyDialog({ v, shop: shopId, onBuy, onClose }: { v: VillageState; shop: string; onBuy(item: string, qty: number): void; onClose(): void }) {
+  const shop = C.shopById.get(shopId);
+  if (!shop) return null;
+  const off = heartDiscount(v, shop, C);
+  const owner = C.residentById.get(shop.npc);
+  return (
+    <Dialog title={shop.name} right={<span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>} width={460} onClose={onClose}>
+      <div style={{ ...muted, marginBottom: 6 }}>
+        Hàng về mỗi sáng. Mua nhiều một món thì giá nhích lên, rồi hạ dần theo ngày.
+        {off > 0 ? ` ${owner?.name} bớt cho bạn ${Math.round(off * 100)}% vì quen thân.` : ` Thân với ${owner?.name} sẽ được bớt giá.`}
+      </div>
+      {shop.stock.map((st) => {
+        const left = stockLeft(v, shop, st.item, C);
+        const one = buyQuote(v, shop, st.item, 1, C);
+        const five = buyQuote(v, shop, st.item, Math.min(5, left), C);
+        const tool = C.shopRules.tools[st.item];
+        const fert = st.item === C.shopRules.fertilizer.item;
+        const owned = !!tool && (v.items[st.item] ?? 0) > 0;
+        const pct = Math.round((one.unit / st.price) * 100);
+        return (
+          <div key={st.item} style={{ ...row, alignItems: 'flex-start' }}>
+            <span style={{ flex: 1 }}>
+              {itemName(st.item, C)}
+              <span style={muted}> {owned ? '· đã có' : `· còn ${left}`}</span>
+              {(tool || fert) && <div style={muted}>{tool ? tool.text : C.shopRules.fertilizer.text}</div>}
+              {!tool && !fert && (v.items[st.item] ?? 0) > 0 && <span style={muted}> · đang có {v.items[st.item]}</span>}
+            </span>
+            <span style={{ fontFamily: mono, fontSize: 12, color: '#ffd166' }} title="Giá một món lúc này">
+              {one.unit}
+            </span>
+            <span style={{ fontFamily: mono, fontSize: 11, width: 40, textAlign: 'right', color: pct > 105 ? '#ff8a7a' : pct < 100 ? '#9fe39a' : '#9a917f' }} title="So với giá gốc">
+              {pct}%
+            </span>
+            <SmallButton onClick={() => onBuy(st.item, 1)} disabled={owned || left < 1 || v.gold < one.unit}>
+              Mua{tool ? '' : ' 1'}
+            </SmallButton>
+            {!tool && (
+              <SmallButton onClick={() => onBuy(st.item, Math.min(5, left))} disabled={left < 2 || v.gold < five.total}>
+                {Math.min(5, left) || 5} · {five.total}
+              </SmallButton>
+            )}
+          </div>
+        );
+      })}
     </Dialog>
   );
 }
