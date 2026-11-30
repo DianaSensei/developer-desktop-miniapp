@@ -68,6 +68,9 @@ interface Props {
   onEat(key: string): void;
   social: SocialProps;
   showStatus: boolean;
+  onToggleStatus(): void;
+  showGoals: boolean;
+  onToggleGoals(): void;
   bagOpen: boolean;
   onToggleBag(): void;
   sheetOpen: boolean;
@@ -85,7 +88,7 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, showStatus, bagOpen, onToggleBag, sheetOpen, onToggleSheet, fishPhase, statusTop, tuned }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, showStatus, onToggleStatus, showGoals, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, fishPhase, statusTop, tuned }: Props) {
   const v = useVillageState(api);
   if (!v) return null;
   const at = (p: { x: number; y: number }) => !!hint && hint.tile.x === p.x && hint.tile.y === p.y;
@@ -129,7 +132,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       <ClockBar v={v} tuned={tuned} />
       <ItemCardLayer v={v} />
       {showStatus && <StatusPanel v={v} top={statusTop} />}
-      <PlayerPanel v={v} name={social.playerName} />
+      {showGoals && <PlayerPanel v={v} name={social.playerName} />}
       <SeedBar v={v} selected={selectedSeed} onSelect={onSelectSeed} onEat={onEat} open={bagOpen} onToggle={onToggleBag} />
       {hint && text && <HoverHint hint={text} x={hint.x} y={hint.y} keyboard={!!hint.keyboard} />}
       {shopOpen && <ShopDialog v={v} onBuy={onBuy} onClose={onCloseShop} />}
@@ -152,19 +155,10 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       )}
       {social.buyShop && <BuyDialog v={v} shop={social.buyShop} onBuy={social.onBuyItem} onClose={social.onCloseBuy} />}
       {social.boardOpen && <BoardDialog v={v} onDeliver={social.onDeliver} onTrade={social.onOpenTrade} onClose={social.onCloseBoard} />}
-      {/* Floating dock: bag (B) is in SeedBar; the character sheet (C) next to it. */}
-      <button
-        type="button"
-        onClick={onToggleSheet}
-        title={sheetOpen ? 'Đóng bảng nhân vật (C)' : 'Nhân vật, kỹ năng (C)'}
-        aria-pressed={sheetOpen}
-        style={{ ...panel, position: 'absolute', left: 66, bottom: 12, width: 46, height: 46, borderRadius: 23, fontSize: 22, cursor: 'pointer', padding: 0, borderColor: sheetOpen ? '#ffd166' : '#4a4237', zIndex: 4 }}
-      >
-        👤
-        <span style={{ position: 'absolute', right: -4, bottom: -4 }}>
-          <KeyCap>C</KeyCap>
-        </span>
-      </button>
+      {/* Floating dock: bag (B) is in SeedBar; the others follow it, each showing its key. */}
+      <DockButton left={66} icon="👤" k="C" on={sheetOpen} onClick={onToggleSheet} title={sheetOpen ? 'Đóng bảng nhân vật (C)' : 'Nhân vật, kỹ năng (C)'} />
+      <DockButton left={120} icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn bảng mục tiêu (G)' : 'Hiện bảng mục tiêu (G)'} />
+      <DockButton left={174} icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
       {sheetOpen && <CharacterSheet v={v} name={social.playerName} onClose={onToggleSheet} />}
       {social.pen && <PenDialog v={v} pen={social.pen} onAction={social.onPenAction} onClose={social.onClosePen} />}
       {social.pond && <PondDialog v={v} pond={social.pond} onManual={social.onPondManual} onAuto={social.onPondAuto} onClose={social.onClosePond} />}
@@ -172,5 +166,22 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       {social.beaconOpen && <BeaconDialog v={v} onContribute={social.onContribute} onClose={social.onCloseBeacon} />}
       {social.journalOpen && <JournalDialog v={v} onClose={social.onCloseJournal} />}
     </>
+  );
+}
+
+function DockButton({ left, icon, k, on, onClick, title }: { left: number; icon: string; k: string; on: boolean; onClick(): void; title: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-pressed={on}
+      style={{ ...panel, position: 'absolute', left, bottom: 12, width: 46, height: 46, borderRadius: 23, fontSize: 22, cursor: 'pointer', padding: 0, borderColor: on ? '#ffd166' : '#4a4237', opacity: on ? 1 : 0.75, zIndex: 4 }}
+    >
+      {icon}
+      <span style={{ position: 'absolute', right: -4, bottom: -4 }}>
+        <KeyCap>{k}</KeyCap>
+      </span>
+    </button>
   );
 }

@@ -1,8 +1,5 @@
-import { timeOf } from '../sim/clock';
 import { CONTENT } from '../sim/content';
-import { autoInterval } from '../sim/fishing';
-import { beaconRemaining } from '../sim/social';
-import { canPlantNow, itemName, itemValue, marketKey, priceFactor, seedKey, skillLevel, type VillageState } from '../sim/village';
+import { canPlantNow, itemName, itemValue, seedKey, skillLevel, type VillageState } from '../sim/village';
 
 const C = CONTENT;
 
@@ -50,16 +47,20 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
   const stars = /^crop:[^:]+:([123])$/.exec(key) ? Number(key.split(':')[2]) : 0;
   const kind = KIND.find(([p]) => key.startsWith(p))?.[1] ?? 'Vật phẩm';
   const have = v.items[key] ?? 0;
-  const t = timeOf(v.gameMs, C.rules);
   const good = C.goods.get(key);
 
   // Seeds: when they can be planted, how long they take, what they give.
   if (key.startsWith('seed:')) {
     const crop = C.cropById.get(key.slice(5))!;
     const now = canPlantNow(v, crop, C);
-    lines.push({ label: 'Gieo', text: `${seasons(crop.seasons)}${now ? ' · đang đúng mùa' : ` · trái mùa (bây giờ là ${C.rules.time.seasonNames[t.season]})`}`, ok: now });
-    lines.push({ label: 'Lớn', text: `${Math.round(crop.growMinutes)} phút${crop.regrowMinutes ? ` · sau đó ra lại mỗi ${Math.round(crop.regrowMinutes)} phút` : ''} · tưới để nhanh hơn` });
-    lines.push({ label: 'Thu hoạch', text: `${crop.name}, bán ~${crop.sellPrice} (★ cao bán đắt hơn)` });
+    lines.push({ label: 'Gieo', text: seasons(crop.seasons), ok: now });
+    lines.push({ label: 'Lớn', text: `${Math.round(crop.growMinutes)} phút` });
+    lines.push(
+      crop.regrowMinutes
+        ? { label: 'Thu hoạch', text: `nhiều lần: ra quả lại mỗi ${Math.round(crop.regrowMinutes)} phút, tới hết mùa` }
+        : { label: 'Thu hoạch', text: 'một lần, rồi gieo lại' },
+    );
+    lines.push({ label: 'Cho ra', text: `${crop.name} · giá gốc ${crop.sellPrice}` });
     lines.push({ label: 'Mua', text: `Già Pell · ${crop.seedPrice} vàng/hạt` });
   }
 
@@ -82,8 +83,7 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
   if (fish) {
     const level = skillLevel(v.skills.fishing, C);
     lines.push({ label: 'Câu được', text: `${seasons(fish.seasons)}${fish.hours ? ` · ${fish.hours[0]}h–${fish.hours[1]}h` : ' · mọi giờ'}${fish.rare ? ' · hiếm (câu tay, kéo hoàn hảo dễ ra hơn)' : ''}` });
-    lines.push({ label: 'Cần', text: `Câu cá cấp ${fish.minLevel} (bạn cấp ${level})`, ok: level >= fish.minLevel });
-    if (level >= fish.minLevel) lines.push({ label: 'Cần treo', text: `~${Math.round(autoInterval(level, C) / 60_000)} phút/con, ít ra cá hiếm` });
+    lines.push({ label: 'Cần', text: `Câu cá cấp ${fish.minLevel}`, ok: level >= fish.minLevel });
   }
 
   // Animal products: where they come from.
@@ -93,12 +93,8 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
     lines.push({ label: 'Có từ', text: `${fromPen.name}: ${a.name.toLowerCase()} được cho ăn hôm nay → sáng mai`, ok: v.pens?.[fromPen.id]?.built });
   }
 
-  // Selling: today's price.
-  if (/^(crop|food|res|mat|fish|animal):/.test(key)) {
-    const base = itemValue(key, C);
-    const f = priceFactor(v, marketKey(key), C);
-    lines.push({ label: 'Bán', text: `Mira trả ~${Math.max(1, Math.round(base * f))} (${Math.round(f * 100)}% giá gốc ${base})` });
-  }
+  // Selling: the item's own price (the market moves it day to day).
+  if (/^(crop|food|res|mat|fish|animal):/.test(key) && !key.startsWith('seed:')) lines.push({ label: 'Giá gốc', text: `${itemValue(key, C)} vàng · bán ở chỗ Mira` });
 
   // Uses: recipes, buildings, the beacon, trades.
   const recipes = C.recipes.filter((r) => Object.keys(r.inputs).some((n) => accepts(n, key)));
@@ -109,19 +105,11 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
   if (pens.length) lines.push({ label: 'Xây', text: join(pens.map((p) => `${p.name} cần ${p.build[key]}`)) });
   const feeds = Object.values(C.animals.animals).filter((a) => Object.keys(a.feed).some((n) => accepts(n, key)));
   if (feeds.length) lines.push({ label: 'Thức ăn', text: join(feeds.map((a) => `${a.name} (${Object.values(a.feed)[0]}/con/ngày)`)) });
-  const left = beaconRemaining(v, C);
-  const beaconNeed = Object.entries(left).find(([k, n]) => n > 0 && accepts(k, key));
-  if (beaconNeed) lines.push({ label: 'Ngọn đèn', text: `còn cần ${beaconNeed[1]}` });
   const trades = C.barters.filter((b) => Object.keys(b.give).some((n) => accepts(n, key)));
   if (trades.length) lines.push({ label: 'Đổi được', text: join(trades.map((b) => `${C.residentById.get(b.npc)?.name} → ${join(Object.entries(b.get).map(([k, n]) => `${n} ${itemName(k, C)}`))}`)) });
 
   // People: who asks for it today, who loves / likes it as a gift.
   const base = key.startsWith('crop:') ? key.split(':').slice(0, 2).join(':') : key;
-  const asks = C.residents.filter((r) => {
-    const req = v.npcs[r.id]?.request;
-    return req && accepts(req.item, key);
-  });
-  if (asks.length) lines.push({ label: 'Đang nhờ', text: join(asks.map((r) => `${r.name} (${v.npcs[r.id].request!.qty}, +${v.npcs[r.id].request!.gold} vàng)`)), ok: true });
   const loves = C.residents.filter((r) => r.loves.includes(base)).map((r) => r.name);
   const likes = C.residents.filter((r) => r.likes.includes(base)).map((r) => r.name);
   if (loves.length || likes.length) lines.push({ label: 'Làm quà', text: join([loves.length ? `♥♥ ${loves.join(', ')}` : '', likes.length ? `♥ ${likes.join(', ')}` : '']) });

@@ -522,7 +522,7 @@ export function TradeDialog({ v, trading, onClose }: { v: VillageState; trading:
   );
 }
 
-/** Compact "what needs me" summary: field, workshops, requests, beacon. Toggled with I. */
+/** Compact "what needs me" summary: one line per thing, icon + label + value, never wrapping. Toggled with I. */
 export function StatusPanel({ v, top = 56 }: { v: VillageState; top?: number }) {
   const fz = C.shopRules.fertilizer.speedBonus;
   let ripe = 0;
@@ -545,84 +545,61 @@ export function StatusPanel({ v, top = 56 }: { v: VillageState; top?: number }) 
       }
     }
   }
-  const lineStyle: CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 11.5, lineHeight: 1.55 };
-  const strong = (on: boolean, color = '#7bd88f'): CSSProperties => ({ color: on ? color : '#9a917f', fontWeight: on ? 600 : 400 });
+  const today = dayIndexOf(v.gameMs, C.rules);
+  const rows: { icon: string; label: string; value: ReactNode; tone?: 'good' | 'warn' | 'info' | 'mute' }[] = [];
+  rows.push({ icon: '🌾', label: 'Ruộng', value: `${ripe} chín · ${growing} đang lớn`, tone: ripe ? 'good' : undefined });
+  if (growing) rows.push({ icon: '⏱️', label: 'Chín tiếp', value: `${Math.max(1, Math.ceil(soonest))} phút` });
+  if (dry || empty) rows.push({ icon: '💧', label: 'Cần làm', value: [dry ? `${dry} chưa tưới` : '', empty ? `${empty} ô trống` : ''].filter(Boolean).join(' · '), tone: 'warn' });
+  for (const def of C.stations.values()) {
+    const st = v.stations[def.id];
+    const out = st ? Object.keys(st.output).length > 0 : false;
+    const job = st?.queue[0];
+    rows.push({
+      icon: def.id === 'kitchen' ? '🍳' : '🪚',
+      label: def.name,
+      value: out ? 'có thành phẩm' : job ? `${st!.queue.length} việc · ${Math.max(1, Math.ceil(job.leftMs / 60_000))} phút` : 'rảnh',
+      tone: out ? 'good' : job ? undefined : 'mute',
+    });
+  }
+  for (const d of C.animals.pens) {
+    const pen = v.pens?.[d.id];
+    if (!pen?.built || !pen.animals.length) continue;
+    const hungry = pen.animals.filter((a) => a.fedDay !== today).length;
+    const waiting = pen.animals.reduce((a, x) => a + x.waiting, 0);
+    rows.push({
+      icon: d.id === 'coop' ? '🐔' : '🐄',
+      label: d.name,
+      value: [hungry ? `${hungry} đói` : '', waiting ? `${waiting} sản phẩm` : ''].filter(Boolean).join(' · ') || 'no ✓',
+      tone: hungry ? 'warn' : waiting ? 'good' : 'mute',
+    });
+  }
+  if (v.autoFish) {
+    const n = Object.values(v.autoFish.basket).reduce((a, x) => a + x, 0);
+    rows.push({ icon: '🎣', label: 'Cần câu', value: `giỏ ${n}/${C.fishing.auto.basket}`, tone: n >= C.fishing.auto.basket ? 'good' : 'info' });
+  }
   const requests = C.residents.filter((r) => v.npcs[r.id]?.request).length;
+  rows.push({ icon: '📋', label: 'Việc nhờ', value: requests ? `${requests} chưa giao` : 'xong hết', tone: requests ? 'warn' : 'mute' });
   const stage = C.beacon.stages[v.beacon.stage];
   const pct = stage
-    ? Math.round(
-        (Object.entries(stage.needs).reduce((a, [k, n]) => a + Math.min(n, v.beacon.given[k] ?? 0) / n, 0) / Object.keys(stage.needs).length) * 100,
-      )
+    ? Math.round((Object.entries(stage.needs).reduce((a, [k, n]) => a + Math.min(n, v.beacon.given[k] ?? 0) / n, 0) / Object.keys(stage.needs).length) * 100)
     : 100;
+  rows.push({ icon: '🏮', label: 'Ngọn đèn', value: stage ? `${stage.name} ${pct}%` : 'đã sáng ✓', tone: stage ? undefined : 'good' });
+  const color = { good: '#7bd88f', warn: '#ffb347', info: '#9fd3f0', mute: '#8a8272' };
   return (
-    <div style={{ ...panel, position: 'absolute', right: 12, top, padding: '6px 10px', width: 260, pointerEvents: 'none' }} data-hud="status">
-      <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 2, display: 'flex', justifyContent: 'space-between' }}>
-        <span>Tình hình</span>
+    <div style={{ ...panel, position: 'absolute', right: 12, top, padding: '6px 10px', width: 250, pointerEvents: 'none' }} data-hud="status">
+      <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 3, display: 'flex', justifyContent: 'space-between' }}>
+        <span>📊 Tình hình</span>
         <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
           <KeyCap>I</KeyCap> ẩn
         </span>
       </div>
-      <div style={lineStyle}>
-        <span>Ruộng</span>
-        <span>
-          <span style={strong(ripe > 0)}>{ripe} chín</span> · {growing} đang lớn{growing ? ` · chín sau ${Math.max(1, Math.ceil(soonest))}'` : ''}
-        </span>
-      </div>
-      {(dry > 0 || empty > 0) && (
-        <div style={lineStyle}>
-          <span />
-          <span>
-            {dry > 0 && <span style={strong(true, '#ffb347')}>{dry} chưa tưới</span>}
-            {dry > 0 && empty > 0 && ' · '}
-            {empty > 0 && <span style={strong(true, '#e9c46a')}>{empty} ô trống</span>}
-          </span>
+      {rows.map((r, i) => (
+        <div key={i} style={{ display: 'grid', gridTemplateColumns: '18px 72px 1fr', gap: 4, alignItems: 'center', fontSize: 11.5, lineHeight: 1.6, whiteSpace: 'nowrap' }}>
+          <span>{r.icon}</span>
+          <span style={{ color: '#bfb6a3', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</span>
+          <span style={{ textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', color: r.tone ? color[r.tone] : '#e8e2d4', fontWeight: r.tone === 'good' || r.tone === 'warn' ? 600 : 400 }}>{r.value}</span>
         </div>
-      )}
-      {[...C.stations.values()].map((def) => {
-        const st = v.stations[def.id];
-        const out = st ? Object.keys(st.output).length > 0 : false;
-        const job = st?.queue[0];
-        return (
-          <div key={def.id} style={lineStyle}>
-            <span>{def.name}</span>
-            <span style={strong(out)}>{out ? 'có thành phẩm' : job ? `${st!.queue.length} việc · ${Math.max(1, Math.ceil(job.leftMs / 60_000))}'` : <span style={{ color: '#9a917f' }}>rảnh</span>}</span>
-          </div>
-        );
-      })}
-      {C.animals.pens.map((d) => {
-        const pen = v.pens?.[d.id];
-        if (!pen?.built || !pen.animals.length) return null;
-        const today = dayIndexOf(v.gameMs, C.rules);
-        const hungry = pen.animals.filter((a) => a.fedDay !== today).length;
-        const waiting = pen.animals.reduce((a, x) => a + x.waiting, 0);
-        return (
-          <div key={d.id} style={lineStyle}>
-            <span>{d.name}</span>
-            <span>
-              {hungry > 0 && <span style={strong(true, '#ffb347')}>{hungry} đói</span>}
-              {hungry > 0 && waiting > 0 && ' · '}
-              {waiting > 0 && <span style={strong(true)}>{waiting} sản phẩm</span>}
-              {!hungry && !waiting && <span style={{ color: '#9a917f' }}>no ✓</span>}
-            </span>
-          </div>
-        );
-      })}
-      {v.autoFish && (
-        <div style={lineStyle}>
-          <span>Cần câu</span>
-          <span style={strong(Object.values(v.autoFish.basket).reduce((a, n) => a + n, 0) >= C.fishing.auto.basket, '#9fd3f0')}>
-            giỏ {Object.values(v.autoFish.basket).reduce((a, n) => a + n, 0)}/{C.fishing.auto.basket}
-          </span>
-        </div>
-      )}
-      <div style={lineStyle}>
-        <span>Việc nhờ</span>
-        <span style={strong(requests > 0, '#e9c46a')}>{requests ? `${requests} chưa giao` : 'xong hết'}</span>
-      </div>
-      <div style={lineStyle}>
-        <span>Ngọn đèn</span>
-        <span>{stage ? `${stage.name} ${pct}%` : 'đã sáng trọn vẹn'}</span>
-      </div>
+      ))}
     </div>
   );
 }

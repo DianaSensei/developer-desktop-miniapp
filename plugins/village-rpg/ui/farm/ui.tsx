@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { panel } from '../ItemTooltip';
 import type { VillageState } from '../sim/village';
 import { itemInfo } from './itemInfo';
@@ -57,6 +57,13 @@ export function itemTipHandlers(key: string | undefined) {
 /** Renders the hovered item's card. Mount once, at the game root. */
 export function ItemCardLayer({ v }: { v: VillageState }) {
   const t = useSyncExternalStore(subscribeTip, () => tip, () => tip);
+  const ref = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(0);
+  // Measure the card, then place it fully on screen (above the item if it would run off the bottom).
+  useLayoutEffect(() => {
+    const h = ref.current?.offsetHeight ?? 0;
+    if (h !== height) setHeight(h);
+  });
   if (!t) return null;
   const info = itemInfo(v, t.key);
   const W = 280;
@@ -64,9 +71,9 @@ export function ItemCardLayer({ v }: { v: VillageState }) {
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
   const right = t.rect.right + 8 + W < vw;
   const left = right ? t.rect.right + 8 : Math.max(8, t.rect.left - 8 - W);
-  const top = Math.max(8, Math.min(t.rect.top, vh - 60 - info.lines.length * 34));
+  const top = Math.max(8, Math.min(t.rect.top, vh - height - 8));
   return (
-    <div style={{ ...panel, position: 'fixed', left, top, width: W, padding: '8px 10px', zIndex: 50, pointerEvents: 'none', fontSize: 12 }} data-hud="item-card">
+    <div ref={ref} style={{ ...panel, position: 'fixed', left, top, width: W, padding: '8px 10px', zIndex: 50, pointerEvents: 'none', fontSize: 12, visibility: height ? 'visible' : 'hidden' }} data-hud="item-card">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <ItemIcon k={t.key} size={22} />
         <div style={{ flex: 1, minWidth: 0 }}>

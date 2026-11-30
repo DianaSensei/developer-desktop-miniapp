@@ -53,6 +53,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [showStats, setShowStats] = useState(false);
   const [showTimers, setShowTimers] = useState(() => readPref('timers', true));
   const [showStatus, setShowStatus] = useState(() => readPref('status', true));
+  const [showGoals, setShowGoals] = useState(() => readPref('goals', true));
+  useEffect(() => writePref('goals', showGoals), [showGoals]);
   const [bagOpen, setBagOpen] = useState(() => readPref('bag', true));
   useEffect(() => writePref('bag', bagOpen), [bagOpen]);
   const [testOpen, setTestOpen] = useState(false);
@@ -493,6 +495,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       setShowTimers((x) => !x);
     } else if (k === 'i') {
       setShowStatus((x) => !x);
+    } else if (k === 'g') {
+      setShowGoals((x) => !x);
     } else if (k === 'p') {
       const open = testOpen;
       closeDialogs();
@@ -642,6 +646,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onCloseWorkshop={() => setWorkshop(null)}
         onEat={(key) => perform({ kind: 'eat', key })}
         showStatus={showStatus}
+        onToggleStatus={() => setShowStatus((x) => !x)}
+        showGoals={showGoals}
+        onToggleGoals={() => setShowGoals((x) => !x)}
         sheetOpen={sheetOpen}
         onToggleSheet={() => {
           const open = sheetOpen;
@@ -795,7 +802,7 @@ const KEYS: [string, string][] = [
   ['F', 'Ăn món hồi thể lực tốt nhất.'],
   ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],
   ['V', 'Hiện/ẩn thời gian còn lại trên ô ruộng, xưởng, cây đá đang mọc lại.'],
-  ['I', 'Hiện/ẩn bảng Tình hình (ruộng, xưởng, việc nhờ, ngọn đèn).'],
+  ['I · G', 'Hiện/ẩn bảng Tình hình (góc phải trên) · bảng mục tiêu (góc trái trên). Hoặc nút 📊 🎯 ở góc dưới trái.'],
   ['P', 'Thử nghiệm: tăng tốc thời gian, rút ngắn thời gian chờ, tua nhanh.'],
   ['U', 'Kiểm tra và cập nhật phiên bản game ngay khi đang chơi (game tự lưu trước).'],
   ['H / ?', 'Bảng này.'],

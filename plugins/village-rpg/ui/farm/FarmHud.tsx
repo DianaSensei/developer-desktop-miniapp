@@ -148,18 +148,19 @@ export function SeedBar({
         </span>
       </button>
       {!open && sel && (
-        <div style={{ ...panel, position: 'absolute', left: 120, bottom: 20, padding: '3px 8px', fontSize: 12, display: 'flex', gap: 6, alignItems: 'center', pointerEvents: 'none' }}>
+        <div style={{ ...panel, position: 'absolute', left: 232, bottom: 20, padding: '3px 8px', fontSize: 12, display: 'flex', gap: 6, alignItems: 'center', pointerEvents: 'none' }}>
           {sel.color ? <Dot c={sel.color} /> : '🌿'} {sel.color ? sel.color.name : 'Phân bón'} <span style={{ fontFamily: mono, color: '#bfb6a3' }}>×{sel.count}</span>
         </div>
       )}
       {open && (
-        <div style={{ ...panel, position: 'absolute', left: 12, bottom: 66, padding: '4px 8px 8px', width: 264, zIndex: 4, maxHeight: 'calc(100% - 150px)', overflowY: 'auto' }} data-hud="bag">
+        <div style={{ ...panel, position: 'absolute', left: 12, bottom: 66, padding: '2px 8px 8px', width: 272, zIndex: 4, maxHeight: 'min(430px, calc(100% - 190px))', overflowY: 'auto' }} data-hud="bag">
           <Section icon="🌱" title="Gieo trồng" right={<><KeyCap>1–9</KeyCap> chọn <KeyCap>Q</KeyCap> đổi</>}>
-            <div style={SLOT_GRID}>
+            <div style={BAG_GRID}>
               {plantables.map((p) => {
                 const usable = p.id === FERTILIZE || inSeason.some((c) => c.id === p.id);
                 return (
                   <ItemSlot
+ height={36}
                     key={p.id}
                     itemKey={p.key}
                     title={p.title}
@@ -190,12 +191,13 @@ export function SeedBar({
             if (!items.length) return null;
             return (
               <Section key={g.title} icon={g.icon} title={g.title} right={g.hint}>
-                <div style={SLOT_GRID}>
+                <div style={BAG_GRID}>
                   {items.map(([k, n]) => {
                     const food = C.goods.get(k)?.stamina;
                     const stars = k.startsWith('crop:') ? Number(k.split(':')[2]) : 0;
                     return (
                       <ItemSlot
+ height={36}
                         key={k}
                         itemKey={k}
                         title={`${itemName(k, C)}${stars ? ` ${'★'.repeat(stars)}` : ''}${food ? ` · bấm để ăn: +${food} thể lực` : ''}${sellable(k) ? ` · bán ~${itemValue(k, C)}` : ''}${C.shopRules.tools[k] ? ` · ${C.shopRules.tools[k].text}` : ''}`}
@@ -221,13 +223,11 @@ export function SeedBar({
 
 /** Bag groups, in order; the first whose `match` fits an item takes it. */
 const GROUPS: { icon: string; title: string; hint?: ReactNode; match(k: string): boolean }[] = [
-  { icon: '🥕', title: 'Nông sản', match: (k) => k.startsWith('crop:') },
+  { icon: '🧺', title: 'Sản vật', hint: 'nông sản · cá · trứng sữa', match: (k) => k.startsWith('crop:') || k.startsWith('fish:') || k.startsWith('animal:') },
   { icon: '🍲', title: 'Món ăn', hint: <>bấm để ăn · <KeyCap>F</KeyCap></>, match: (k) => k.startsWith('food:') },
-  { icon: '🐟', title: 'Cá', match: (k) => k.startsWith('fish:') },
-  { icon: '🐔', title: 'Chăn nuôi', match: (k) => k.startsWith('animal:') },
-  { icon: '🪵', title: 'Vật liệu', match: (k) => k.startsWith('res:') || k.startsWith('mat:') || k.startsWith('farm:') },
-  { icon: '🔧', title: 'Dụng cụ', match: (k) => k.startsWith('tool:') },
+  { icon: '🪵', title: 'Vật liệu & dụng cụ', match: (k) => k.startsWith('res:') || k.startsWith('mat:') || k.startsWith('farm:') || k.startsWith('tool:') },
 ];
+const BAG_GRID: CSSProperties = { ...SLOT_GRID, gridTemplateColumns: 'repeat(6, 1fr)', gap: 3 };
 
 function Dot({ c, size = 10 }: { c: CropDef; size?: number }) {
   return <span style={{ width: size, height: size, borderRadius: size / 2, background: c.color, boxShadow: `0 0 0 2px ${c.leaf}`, display: 'inline-block' }} />;
