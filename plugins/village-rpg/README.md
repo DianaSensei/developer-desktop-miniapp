@@ -104,8 +104,9 @@ makes one job cheaper in stamina), Sơ Ilva fertilizer (faster growth and
 better quality until harvest). Stock comes back every game morning, buying
 pushes a price up for a while, and each heart with the shopkeeper takes 1%
 off. Each resident also offers a few trades (some need hearts), a few times a
-day. `balance.test.ts` checks that nothing bought can be resold, crafted or
-traded back into a profit.
+day. Reselling at a profit is allowed for now and will be tuned by balancing:
+`npm run sim` lists every buy → craft / trade → sell loop with its best-case
+margin.
 
 **Player market (online, T or the notice board).** Post an offer ("5 turnip
 seeds for 20 gold"); what you offer leaves your bag while it is listed.

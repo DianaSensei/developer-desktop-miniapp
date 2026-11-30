@@ -68,7 +68,13 @@ describe('balance (GDD intent)', () => {
   });
 });
 
-describe('shops cannot be farmed for gold', () => {
+/**
+ * Buy-and-resell loops are ALLOWED for now (design decision 2026-11-30: they
+ * will be tuned by balancing, not blocked by rules). This only reports each
+ * loop's margin at the most favourable prices (best heart discount, best
+ * market day) so balancing can see them: `npm run sim` prints the table.
+ */
+describe('resale margins (report only)', () => {
   const C = CONTENT;
   const wobble = 1 + C.rules.market.dailyWobble;
   const maxOff = C.shopRules.heartDiscount * C.social.maxHearts;
@@ -78,24 +84,21 @@ describe('shops cannot be farmed for gold', () => {
   /** Most a good can be sold for: base value on the best market day. 0 if it cannot be sold. */
   const maxSell = (item: string) => (/^(crop|food|res|mat):/.test(item) ? itemValue(item, C) * wobble : 0);
 
-  it('buying never beats selling', () => {
-    for (const sh of C.shops) for (const st of sh.stock) expect(minBuy(st.item), st.item).toBeGreaterThan(maxSell(st.item));
-  });
-
-  it('buying inputs and selling what a workshop makes loses money', () => {
+  it('lists every buy → (craft / trade) → sell loop and its best-case margin', () => {
+    const rows: [string, number, number][] = [];
+    for (const sh of C.shops) for (const st of sh.stock) rows.push([`mua ${st.item} rồi bán`, minBuy(st.item), maxSell(st.item)]);
     for (const rc of C.recipes) {
       const cost = Object.entries(rc.inputs).reduce((a, [k, n]) => a + minBuy(k) * n, 0);
-      if (!Number.isFinite(cost)) continue;
-      expect(cost, rc.id).toBeGreaterThan(maxSell(rc.output) * (rc.outputQty ?? 1));
+      if (Number.isFinite(cost)) rows.push([`mua nguyên liệu → ${rc.id} → bán`, cost, maxSell(rc.output) * (rc.outputQty ?? 1)]);
     }
-  });
-
-  it('buying what a trade asks for and selling what it gives loses money', () => {
     for (const b of C.barters) {
       const cost = Object.entries(b.give).reduce((a, [k, n]) => a + minBuy(k) * n, 0);
-      if (!Number.isFinite(cost)) continue;
-      const gain = Object.entries(b.get).reduce((a, [k, n]) => a + maxSell(k) * n, 0);
-      expect(cost, b.id).toBeGreaterThan(gain);
+      if (Number.isFinite(cost)) rows.push([`mua → đổi ${b.id} → bán`, cost, Object.entries(b.get).reduce((a, [k, n]) => a + maxSell(k) * n, 0)]);
+    }
+    for (const [, cost, gain] of rows) expect(Number.isFinite(cost) && Number.isFinite(gain)).toBe(true);
+    if (process.env.SIM_REPORT) {
+      const lines = rows.map(([what, cost, gain]) => `${(gain - cost >= 0 ? '+' : '') + (gain - cost).toFixed(1).padStart(7)}  ${what} (chi ${cost.toFixed(1)}, thu ${gain.toFixed(1)})`);
+      console.log(`\nLãi/lỗ mua đi bán lại, giá có lợi nhất (dương = kiếm lời được)\n${lines.join('\n')}\n`);
     }
   });
 });

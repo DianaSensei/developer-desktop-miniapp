@@ -1,5 +1,5 @@
 {
-  "_comment": "Residents' shops and trades. stock: what each shop sells, its base price and how many a day (restocked every game morning). Buying pushes that item's price up (buyRisePerUnit, capped at buyMaxFactor); it eases back like market prices. Each heart with the shopkeeper takes heartDiscount off. tools: owned once, make a job cheaper in stamina. fertilizer: put on a tilled tile, lasts until harvest. barters: a resident's trade offers, minHearts to unlock, daily = times per game day. Prices are checked by balance.test.ts so nothing bought can be resold (or crafted and resold) at a profit.",
+  "_comment": "Residents' shops and trades. stock: what each shop sells, its base price and how many a day (restocked every game morning). Buying pushes that item's price up (buyRisePerUnit, capped at buyMaxFactor); it eases back like market prices. Each heart with the shopkeeper takes heartDiscount off. tools: owned once, make a job cheaper in stamina. fertilizer: put on a tilled tile, lasts until harvest. barters: a resident's trade offers, minHearts to unlock, daily = times per game day. Reselling (or crafting / trading and reselling) at a profit is allowed; `npm run sim` lists each loop's margin for balancing.",
   "buyRisePerUnit": 0.03,
   "buyMaxFactor": 1.6,
   "heartDiscount": 0.01,
