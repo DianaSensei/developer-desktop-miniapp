@@ -48,12 +48,16 @@ const PROBE_SECONDS = 2; // how long to watch a frame-drop downgrade before judg
  * lower resolution does not fix, which made the game blur at 0.2 ms/frame).
  * 'fast': 1x, for weak machines.
  */
-export type RenderQuality = 'sharp' | 'auto' | 'fast';
+export type RenderQuality = 'pixel' | 'sharp' | 'auto' | 'fast';
 export const RENDER_QUALITIES: { id: RenderQuality; name: string }[] = [
+  { id: 'pixel', name: 'Pixel' },
   { id: 'sharp', name: 'Sắc nét' },
   { id: 'auto', name: 'Tự động' },
   { id: 'fast', name: 'Nhẹ máy' },
 ];
+
+/** Internal render scale of the pixel style (each art pixel becomes 2 screen pixels). */
+export const PIXEL_SCALE = 0.5;
 
 /** The native scale (screen pixel ratio, 1–2). */
 export const nativeScale = (dpr: number) => Math.min(2, Math.max(1, dpr));

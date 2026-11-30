@@ -462,7 +462,7 @@ export function PlayerPanel({ v, name, compact }: { v: VillageState; name: strin
   const steps = C.tutorial;
   const done = v.tutorial >= steps.length;
   return (
-    <div style={{ ...panel, position: 'absolute', left: 12, top: 82, padding: compact ? '5px 9px' : '6px 10px', width: compact ? 176 : 214, pointerEvents: 'none' }}>
+    <div style={{ ...panel, position: 'absolute', left: 12, top: 92, padding: compact ? '5px 9px' : '6px 10px', width: compact ? 224 : 262, pointerEvents: 'none' }}>
       {!done && (
         <div style={{ marginTop: 6 }}>
           <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 2 }}>Ngày đầu tiên</div>

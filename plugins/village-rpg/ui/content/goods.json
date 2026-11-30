@@ -1,5 +1,5 @@
 {
-  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only). animal: goods come from the pens (animals.json); fish: goods are caught at the pond (fishing.json); tool:/farm: goods are bought from residents' shops (prices in shops.json) and cannot be sold. hp: health restored when eaten. gear: equipment (slot weapon/armor/charm; atk, def, hp bonuses), worn from the character sheet (C). gear.effects: crit (chance of a double hit), burn (damage per second for 4 s after a hit), dodge (chance to avoid a hit), thorns (damage back to an attacker), regen (hp per minute), killHeal (hp when you defeat a monster), loot (extra gold share from defeats). Enhancement (+1…+5) at the character sheet raises a worn piece's atk/def/hp.",
+  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only). animal: goods come from the pens (animals.json); fish: goods are caught at the pond (fishing.json); tool:/farm: goods are bought from residents' shops (prices in shops.json) and cannot be sold. hp: health restored when eaten. gear: equipment (slot weapon/armor/charm; atk, def, hp bonuses), worn from the character sheet (C). gear.effects: crit (chance of a double hit), burn (damage per second for 4 s after a hit), dodge (chance to avoid a hit), thorns (damage back to an attacker), regen (hp per minute), killHeal (hp when you defeat a monster), loot (extra gold share from defeats). Enhancement (+1…+5) at the character sheet raises a worn piece's atk/def/hp. rarity (optional): common (default), uncommon, rare, epic, legendary — colours the name and frame on item cards and slots.",
   "goods": [
     {
       "key": "res:log",
@@ -19,7 +19,8 @@
     {
       "key": "mat:fence",
       "name": "Hàng rào",
-      "sellPrice": 30
+      "sellPrice": 30,
+      "rarity": "common"
     },
     {
       "key": "food:turnip_stew",
@@ -43,7 +44,8 @@
       "key": "food:pumpkin_pie",
       "name": "Bánh bí",
       "sellPrice": 150,
-      "stamina": 70
+      "stamina": 70,
+      "rarity": "uncommon"
     },
     {
       "key": "tool:hoe",
@@ -83,17 +85,20 @@
     {
       "key": "fish:trout",
       "name": "Cá hồi suối",
-      "sellPrice": 26
+      "sellPrice": 26,
+      "rarity": "uncommon"
     },
     {
       "key": "fish:catfish",
       "name": "Cá trê",
-      "sellPrice": 32
+      "sellPrice": 32,
+      "rarity": "uncommon"
     },
     {
       "key": "fish:koi",
       "name": "Cá chép vàng",
-      "sellPrice": 120
+      "sellPrice": 120,
+      "rarity": "rare"
     },
     {
       "key": "food:grilled_fish",
@@ -105,7 +110,8 @@
       "key": "food:fish_soup",
       "name": "Súp cá",
       "sellPrice": 95,
-      "stamina": 50
+      "stamina": 50,
+      "rarity": "uncommon"
     },
     {
       "key": "animal:egg",
@@ -127,12 +133,14 @@
       "key": "food:milk_pudding",
       "name": "Bánh flan sữa",
       "sellPrice": 110,
-      "stamina": 55
+      "stamina": 55,
+      "rarity": "uncommon"
     },
     {
       "key": "res:iron_ore",
       "name": "Quặng sắt",
-      "sellPrice": 8
+      "sellPrice": 8,
+      "rarity": "uncommon"
     },
     {
       "key": "res:herb",
@@ -147,27 +155,32 @@
     {
       "key": "res:wolf_pelt",
       "name": "Da sói bóng",
-      "sellPrice": 18
+      "sellPrice": 18,
+      "rarity": "uncommon"
     },
     {
       "key": "res:wolf_fang",
       "name": "Nanh sói",
-      "sellPrice": 14
+      "sellPrice": 14,
+      "rarity": "uncommon"
     },
     {
       "key": "res:shadow_essence",
       "name": "Tinh chất bóng",
-      "sellPrice": 30
+      "sellPrice": 30,
+      "rarity": "rare"
     },
     {
       "key": "res:ember_core",
       "name": "Lõi than hồng",
-      "sellPrice": 150
+      "sellPrice": 150,
+      "rarity": "epic"
     },
     {
       "key": "mat:iron_bar",
       "name": "Thỏi sắt",
-      "sellPrice": 35
+      "sellPrice": 35,
+      "rarity": "uncommon"
     },
     {
       "key": "food:herb_tea",
@@ -181,7 +194,8 @@
       "name": "Thuốc hồi máu",
       "sellPrice": 25,
       "stamina": 5,
-      "hp": 45
+      "hp": 45,
+      "rarity": "uncommon"
     },
     {
       "key": "gear:wood_sword",
@@ -190,7 +204,8 @@
       "gear": {
         "slot": "weapon",
         "atk": 3
-      }
+      },
+      "rarity": "common"
     },
     {
       "key": "gear:hunter_spear",
@@ -202,7 +217,8 @@
         "effects": {
           "crit": 0.08
         }
-      }
+      },
+      "rarity": "uncommon"
     },
     {
       "key": "gear:iron_sword",
@@ -214,7 +230,8 @@
         "effects": {
           "crit": 0.1
         }
-      }
+      },
+      "rarity": "rare"
     },
     {
       "key": "gear:moon_blade",
@@ -228,7 +245,8 @@
           "crit": 0.18,
           "burn": 3
         }
-      }
+      },
+      "rarity": "legendary"
     },
     {
       "key": "gear:cloth_armor",
@@ -237,7 +255,8 @@
       "gear": {
         "slot": "armor",
         "def": 2
-      }
+      },
+      "rarity": "common"
     },
     {
       "key": "gear:wolf_coat",
@@ -250,7 +269,8 @@
         "effects": {
           "dodge": 0.08
         }
-      }
+      },
+      "rarity": "uncommon"
     },
     {
       "key": "gear:iron_armor",
@@ -262,7 +282,8 @@
         "effects": {
           "thorns": 4
         }
-      }
+      },
+      "rarity": "rare"
     },
     {
       "key": "gear:fang_charm",
@@ -274,7 +295,8 @@
         "effects": {
           "killHeal": 8
         }
-      }
+      },
+      "rarity": "uncommon"
     },
     {
       "key": "gear:lantern_charm",
@@ -287,7 +309,8 @@
         "effects": {
           "regen": 6
         }
-      }
+      },
+      "rarity": "uncommon"
     },
     {
       "key": "gear:ember_charm",
@@ -303,7 +326,8 @@
           "regen": 10,
           "loot": 0.25
         }
-      }
+      },
+      "rarity": "epic"
     },
     {
       "key": "gear:bone_dagger",
@@ -315,7 +339,8 @@
         "effects": {
           "crit": 0.15
         }
-      }
+      },
+      "rarity": "uncommon"
     },
     {
       "key": "gear:shadow_cloak",
@@ -328,7 +353,8 @@
         "effects": {
           "dodge": 0.14
         }
-      }
+      },
+      "rarity": "epic"
     },
     {
       "key": "gear:thorn_mail",
@@ -340,7 +366,8 @@
         "effects": {
           "thorns": 8
         }
-      }
+      },
+      "rarity": "epic"
     },
     {
       "key": "gear:herb_amulet",
@@ -352,7 +379,8 @@
         "effects": {
           "regen": 12
         }
-      }
+      },
+      "rarity": "uncommon"
     },
     {
       "key": "gear:hunter_ring",
@@ -365,7 +393,8 @@
           "killHeal": 12,
           "loot": 0.15
         }
-      }
+      },
+      "rarity": "rare"
     }
   ]
 }

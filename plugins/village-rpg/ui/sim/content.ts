@@ -44,8 +44,12 @@ export interface Rules {
 export type SkillId = 'farming' | 'cooking' | 'carpentry' | 'gathering' | 'fishing' | 'combat';
 export const SKILLS: SkillId[] = ['farming', 'cooking', 'carpentry', 'gathering', 'fishing', 'combat'];
 
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+
 export interface GoodDef {
   key: string;
+  rarity?: Rarity;
   name: string;
   sellPrice: number;
   stamina?: number;
@@ -480,6 +484,7 @@ export function buildContent(
     num(g.sellPrice, `good ${g.key}.sellPrice`);
     if (g.key.startsWith('food:')) num(g.stamina, `good ${g.key}.stamina`, 1);
     if (g.hp !== undefined) num(g.hp, `good ${g.key}.hp`, 1);
+    if (g.rarity !== undefined && !RARITIES.includes(g.rarity)) throw new ContentError(`good ${g.key}: unknown rarity ${String(g.rarity)}`);
     if (g.key.startsWith('gear:') !== !!g.gear) throw new ContentError(`good ${g.key}: gear: goods (and only they) need gear stats`);
     if (g.gear) {
       if (!GEAR_SLOTS.includes(g.gear.slot)) throw new ContentError(`good ${g.key}: unknown gear slot ${String(g.gear.slot)}`);

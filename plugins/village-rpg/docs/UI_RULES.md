@@ -60,3 +60,9 @@ Totals belong in the status panel, not in toasts.
 One dialog at a time; opened from the keyboard it takes focus, from the mouse
 it leaves keys on the game (Tab hands them over). Esc closes, then opens the
 menu. Text fields keep their own keys.
+
+## Look (0.7)
+
+- Panels share one frame (`panel` in `ItemTooltip.tsx`): dark gradient, thin gold line, gold corner brackets, no rounded corners. New panels use it; do not invent a new border.
+- Items carry a rarity (`goods.json`): the name, the card's frame glow and the slot edge take its colour (`farm/rarity.ts`). Item cards group lines under ĐẶC TÍNH / THÔNG TIN / NGUỒN GỐC / SỬ DỤNG; add new labels to the group map in `farm/ui.tsx`.
+- The game view defaults to the Pixel style (drawn at half size and enlarged without smoothing, every sprite outlined). In-canvas text is baked at a larger size so it stays readable; keep text out of sprites.

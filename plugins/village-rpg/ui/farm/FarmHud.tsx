@@ -1,4 +1,5 @@
 import { maxHp } from '../sim/combat';
+import { portraitUrl } from './portrait';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { GAME_MONO } from '../fonts';
 import { panel } from '../ItemTooltip';
@@ -68,15 +69,17 @@ export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: strin
   );
 }
 
-/** One thin bar with its numbers inside. */
+/** One chunky bar with its numbers inside: dark frame, a lit top edge and segment ticks. */
 function VitalBar({ icon, value, max, color, warn, title }: { icon: string; value: number; max: number; color: string; warn?: string; title: string }) {
   const frac = Math.max(0, Math.min(1, value / max));
+  const fill = frac < 0.3 && warn ? warn : color;
   return (
-    <div title={title} style={{ display: 'grid', gridTemplateColumns: '16px 1fr', gap: 5, alignItems: 'center' }}>
+    <div title={title} style={{ display: 'grid', gridTemplateColumns: '14px 1fr', gap: 5, alignItems: 'center' }}>
       <span style={{ fontSize: 11, textAlign: 'center' }}>{icon}</span>
-      <span style={{ position: 'relative', height: 13, background: '#1a1714', border: '1px solid #000', display: 'block' }}>
-        <span style={{ display: 'block', height: '100%', width: `${frac * 100}%`, background: frac < 0.3 && warn ? warn : color, transition: 'width 250ms ease-out' }} />
-        <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 10, color: '#fff', textShadow: '0 1px 2px #000, 0 0 3px #000' }}>
+      <span style={{ position: 'relative', height: 15, background: '#0d0b09', border: '2px solid #050403', boxShadow: '0 0 0 1px #5a4a2e', display: 'block' }}>
+        <span style={{ display: 'block', height: '100%', width: `${frac * 100}%`, background: `linear-gradient(180deg, ${fill} 0%, ${fill} 45%, rgba(0,0,0,0.28) 46%, rgba(0,0,0,0.28) 100%), ${fill}`, transition: 'width 250ms ease-out' }} />
+        <span style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(90deg, transparent 0 13px, rgba(0,0,0,0.3) 13px 14px)' }} />
+        <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 10, fontWeight: 700, color: '#fff', textShadow: '0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000' }}>
           {Math.floor(value)}/{max}
         </span>
       </span>
@@ -84,19 +87,25 @@ function VitalBar({ icon, value, max, color, warn, title }: { icon: string; valu
   );
 }
 
-/** Name, level, health, stamina and gold in one compact block, top left. */
+/** Portrait, name, level, health, stamina and gold in one compact block, top left. */
 export function VitalsPanel({ v, name, compact }: { v: VillageState; name: string; compact?: boolean }) {
   const hpMax = maxHp(v, C);
+  const face = portraitUrl();
   return (
-    <div style={{ ...panel, position: 'absolute', left: 12, top: 12, padding: '5px 9px 6px', width: compact ? 176 : 214, pointerEvents: 'none', display: 'grid', gap: 3 }} data-hud="vitals">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 12, whiteSpace: 'nowrap' }}>
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          <b style={{ color: '#ffd166' }}>{name}</b> <span style={{ color: '#bfb6a3' }}>Cấp {characterLevel(v, C)}</span>
-        </span>
-        <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
+    <div style={{ ...panel, position: 'absolute', left: 12, top: 12, padding: '7px 10px 7px 8px', width: compact ? 224 : 262, pointerEvents: 'none', display: 'grid', gridTemplateColumns: '56px 1fr', gap: 9, alignItems: 'center' }} data-hud="vitals">
+      <div style={{ width: 56, height: 56, border: '2px solid #080504', boxShadow: '0 0 0 1px #c9a227', background: '#27323f', overflow: 'hidden' }}>
+        {face && <img src={face} alt="" draggable={false} style={{ width: 52, height: 52, imageRendering: 'pixelated', display: 'block' }} />}
       </div>
-      <VitalBar icon="❤️" value={v.combat.hp} max={hpMax} color="#d9534f" warn="#ff3b3b" title="Máu: hồi dần; R uống thuốc" />
-      <VitalBar icon="⚡" value={v.stamina} max={C.rules.stamina.max} color="#4fb36a" title="Thể lực: hồi dần; ăn để hồi nhanh (F)" />
+      <div style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 12, whiteSpace: 'nowrap', gap: 6 }}>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <b style={{ color: '#ffd166' }}>{name}</b> <span style={{ color: '#bfb6a3', fontSize: 11 }}>Cấp {characterLevel(v, C)}</span>
+          </span>
+          <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
+        </div>
+        <VitalBar icon="❤️" value={v.combat.hp} max={hpMax} color="#d9453f" warn="#ff3b3b" title="Máu: hồi dần; R uống thuốc" />
+        <VitalBar icon="⚡" value={v.stamina} max={C.rules.stamina.max} color="#3fae5f" title="Thể lực: hồi dần; ăn để hồi nhanh (F)" />
+      </div>
     </div>
   );
 }
@@ -184,11 +193,10 @@ export function SeedBar({
           bottom: 12,
           width: 46,
           height: 46,
-          borderRadius: 23,
           fontSize: 22,
           cursor: 'pointer',
           padding: 0,
-          borderColor: open ? '#ffd166' : '#4a4237',
+          boxShadow: open ? 'inset 0 0 0 1px #ffd166, 0 0 0 1px #000' : 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000',
           zIndex: 4,
         }}
       >

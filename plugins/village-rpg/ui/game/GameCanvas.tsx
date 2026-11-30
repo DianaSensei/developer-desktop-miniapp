@@ -10,7 +10,7 @@ import { pickNodeSpot } from './nodeSpots';
 import { ChestField, type Chest } from './chests';
 import { CONTENT } from '../sim/content';
 import { bossAvailable, damageDealt, damageTaken, effectSum } from '../sim/combat';
-import { initialQuality, nativeScale, qualityScales, stepQuality, type RenderQuality } from './quality';
+import { PIXEL_SCALE, initialQuality, nativeScale, qualityScales, stepQuality, type RenderQuality } from './quality';
 import { Renderer, type FrameState, type PlayerView } from './renderer';
 import { plotAt } from '../sim/village';
 import { adjacentWalkable, findPath, walkable, type Npc, type World } from './world';
@@ -293,9 +293,15 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     const scales = qualityScales(window.devicePixelRatio || 1);
     let quality = initialQuality();
     let mode = live.current.qualityMode;
-    const fixedScale = (m: RenderQuality) => (m === 'sharp' ? nativeScale(window.devicePixelRatio || 1) : m === 'fast' ? 1 : 0);
+    const fixedScale = (m: RenderQuality) => (m === 'pixel' ? PIXEL_SCALE : m === 'sharp' ? nativeScale(window.devicePixelRatio || 1) : m === 'fast' ? 1 : 0);
+    /** Pixel style: drawn at half size and enlarged without smoothing, so every art pixel is a chunky square. */
+    const applyStyle = () => {
+      canvas.style.imageRendering = mode === 'pixel' ? 'pixelated' : 'auto';
+      canvas.style.filter = mode === 'pixel' ? 'saturate(1.14) contrast(1.05)' : '';
+    };
     const renderer = new Renderer(world);
     renderer.build(fixedScale(mode) || scales[0]);
+    applyStyle();
     // Real sprite sheets (if any are registered) replace placeholder art once decoded.
     let disposed = false;
     void loadSheetImages((id, e) => console.warn(`[village-rpg] could not load sprite sheet "${id}":`, e)).then((imgs) => {
@@ -817,6 +823,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         mode = live.current.qualityMode;
         quality = initialQuality();
         renderer.build(fixedScale(mode) || scales[0]);
+        applyStyle();
         resize();
         justRebuilt = true;
         return;

@@ -651,6 +651,11 @@ export class Renderer {
     this.pickups.push({ t: 0, duration: 0.6, data: { wx: s.x, wy: s.y, rarity, rarityIndex: rarityIndex(defId) } });
   }
 
+  /** Resolution text sprites are baked at: the render scale, but never so small the text turns to mush (pixel style). */
+  private get textScale(): number {
+    return this.scale < 1 ? 0.85 : this.scale;
+  }
+
   private slashes: { x: number; y: number; t: number }[] = [];
   /** A sword swing toward `at` (tile coords). */
   slash(at: Vec2): void {
@@ -666,7 +671,7 @@ export class Renderer {
   private floatCache = new Map<string, { canvas: HTMLCanvasElement; ax: number; ay: number }>();
 
   floatText(text: string, color: string, at: Vec2): void {
-    const S = this.scale;
+    const S = this.textScale;
     const ck = `${S}|${color}|${text}`;
     let sprite = this.floatCache.get(ck);
     if (!sprite) {
@@ -1105,7 +1110,7 @@ export class Renderer {
           }
           if (focused) this.strokeTile(ctx, X, Y, { x: Math.round(m.x), y: Math.round(m.y) }, 'rgba(255,110,90,0.9)');
           if (m.state === 'windup') {
-            ctx.font = `bold ${14 * S}px ${GAME_MONO}`;
+            ctx.font = `bold ${14 * this.textScale}px ${GAME_MONO}`;
             ctx.textAlign = 'center';
             ctx.fillStyle = '#ff5a4a';
             ctx.fillText('!', X(sp.x), Y(sp.y) - top - 6 * S);
@@ -1357,11 +1362,11 @@ export class Renderer {
 
   /** A small pill with text, drawn once per (text, colour) and cached. */
   private label(text: string, color: string): Sprite {
-    const key = `${text}|${color}|${this.scale}`;
+    const key = `${text}|${color}|${this.textScale}`;
     let sp = this.labels.get(key);
     if (sp) return sp;
     if (this.labels.size > 400) this.labels.clear();
-    const S = this.scale;
+    const S = this.textScale;
     const font = `bold 10px ${GAME_MONO}`;
     const probe = makeCanvas(1, 1).getContext('2d')!;
     probe.font = font;

@@ -3,10 +3,22 @@ import { GAME_MONO } from './fonts';
 import type { Item } from './data/model';
 import { dps, RARITY_COLOR, RARITY_LABEL } from './game/items';
 
+/** Gold corner brackets (one L at each corner) over a dark gradient: the frame every panel shares. */
+const BRACKET = (pos: string, w: string, h: string) => `linear-gradient(#c9a227,#c9a227) ${pos} / ${w} ${h} no-repeat`;
 export const panel: CSSProperties = {
-  background: 'linear-gradient(180deg, #1c1a17 0%, #121110 100%)',
-  border: '2px solid #4a4237',
-  boxShadow: '0 0 0 1px #000, 0 8px 24px rgba(0,0,0,0.6)',
+  background: [
+    BRACKET('0 0', '12px', '3px'),
+    BRACKET('0 0', '3px', '12px'),
+    BRACKET('100% 0', '12px', '3px'),
+    BRACKET('100% 0', '3px', '12px'),
+    BRACKET('0 100%', '12px', '3px'),
+    BRACKET('0 100%', '3px', '12px'),
+    BRACKET('100% 100%', '12px', '3px'),
+    BRACKET('100% 100%', '3px', '12px'),
+    'linear-gradient(180deg, #211c17 0%, #14110e 100%)',
+  ].join(','),
+  border: '2px solid #080504',
+  boxShadow: 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000, 0 8px 24px rgba(0,0,0,0.6)',
   color: '#e8e2d4',
   fontFamily: GAME_MONO,
 };

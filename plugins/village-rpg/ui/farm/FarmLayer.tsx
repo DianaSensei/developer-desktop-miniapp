@@ -214,7 +214,7 @@ function DockButton({ left, icon, k, on, onClick, title }: { left: number; icon:
       onClick={onClick}
       title={title}
       aria-pressed={on}
-      style={{ ...panel, position: 'absolute', left, bottom: 12, width: 46, height: 46, borderRadius: 23, fontSize: 22, cursor: 'pointer', padding: 0, borderColor: on ? '#ffd166' : '#4a4237', opacity: on ? 1 : 0.75, zIndex: 4 }}
+      style={{ ...panel, position: 'absolute', left, bottom: 12, width: 46, height: 46, fontSize: 22, cursor: 'pointer', padding: 0, opacity: on ? 1 : 0.8, zIndex: 4, boxShadow: on ? 'inset 0 0 0 1px #ffd166, 0 0 0 1px #000' : 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000' }}
     >
       {icon}
       <span style={{ position: 'absolute', right: -4, bottom: -4 }}>

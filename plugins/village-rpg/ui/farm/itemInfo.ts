@@ -1,5 +1,5 @@
 import { effectTexts, enhancedStat } from '../sim/combat';
-import { CONTENT } from '../sim/content';
+import { CONTENT, type Rarity } from '../sim/content';
 import { canPlantNow, itemName, itemValue, seedKey, skillLevel, type VillageState } from '../sim/village';
 
 const C = CONTENT;
@@ -12,6 +12,9 @@ export interface InfoLine {
 }
 
 export interface ItemInfo {
+  rarity: Rarity;
+  /** The one number worth seeing first (attack, stamina, price). */
+  headline: { label: string; value: string } | null;
   name: string;
   stars: number;
   kind: string;
@@ -158,5 +161,12 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
   if (loves.length || likes.length) lines.push({ label: 'Làm quà', text: join([loves.length ? `♥♥ ${loves.join(', ')}` : '', likes.length ? `♥ ${likes.join(', ')}` : '']) });
 
   const name = key.startsWith('seed:') ? `Hạt ${C.cropById.get(key.slice(5))?.name}` : itemName(key, C);
-  return { name, stars, kind, have: key.startsWith('seed:') ? (v.items[seedKey(key.slice(5))] ?? 0) : have, lines };
+  let headline: ItemInfo['headline'] = null;
+  if (good?.gear) {
+    const up = v.combat.upgrades[key] ?? 0;
+    const g = good.gear;
+    headline = g.atk ? { label: 'CÔNG', value: `+${enhancedStat(g.atk, up, C)}` } : g.def ? { label: 'THỦ', value: `+${enhancedStat(g.def, up, C)}` } : g.hp ? { label: 'MÁU', value: `+${enhancedStat(g.hp, up, C)}` } : null;
+  } else if (good?.stamina) headline = { label: 'THỂ LỰC', value: `+${good.stamina}` };
+  else if (/^(crop|food|res|mat|fish|animal):/.test(key)) headline = { label: 'GIÁ GỐC', value: `${itemValue(key, C)}` };
+  return { rarity: good?.rarity ?? 'common', headline, name, stars, kind, have: key.startsWith('seed:') ? (v.items[seedKey(key.slice(5))] ?? 0) : have, lines };
 }

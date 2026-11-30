@@ -46,6 +46,29 @@ export function makeSprite(
   return { canvas: c, ax: Math.round(ext.left * scale), ay: Math.round(ext.top * scale) };
 }
 
+/**
+ * A dark outline around everything a sprite draws (silhouette stamped in
+ * eight directions under the art): the thick-outlined pixel-art look, applied
+ * to props, characters, animals, monsters and crops so they read against any
+ * ground. `px` is in CSS pixels.
+ */
+export function outlined(sp: Sprite, scale: number, px = 1.1, color = '#1a110c'): Sprite {
+  const w = sp.canvas.width;
+  const h = sp.canvas.height;
+  const sil = makeCanvas(w, h);
+  const sc = sil.getContext('2d')!;
+  sc.drawImage(sp.canvas, 0, 0);
+  sc.globalCompositeOperation = 'source-in';
+  sc.fillStyle = color;
+  sc.fillRect(0, 0, w, h);
+  const out = makeCanvas(w, h);
+  const oc = out.getContext('2d')!;
+  const d = Math.max(1, Math.round(px * scale));
+  for (const [dx, dy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d, -d], [d, -d], [-d, d], [d, d]]) oc.drawImage(sil, dx, dy);
+  oc.drawImage(sp.canvas, 0, 0);
+  return { canvas: out, ax: sp.ax, ay: sp.ay };
+}
+
 // ── Small helpers ──────────────────────────────────────────────────────────
 
 /** Seeded PRNG (mulberry32) so baked art is identical on every run. */
@@ -1052,6 +1075,9 @@ function barnArt(scale: number): PropArt {
 
 /** Small animals, drawn once: facing right (left is mirrored). */
 export function chickenSprite(scale: number): Sprite {
+  return outlined(chickenRaw(scale), scale, 1);
+}
+function chickenRaw(scale: number): Sprite {
   return makeSprite(scale, { left: 12, right: 12, top: 22, bottom: 4 }, (ctx) => {
     ctx.fillStyle = 'rgba(0,0,0,0.22)';
     ctx.beginPath();
@@ -1109,6 +1135,9 @@ function path2(ctx: Ctx, pts: [number, number][]) {
 }
 
 export function cowSprite(scale: number): Sprite {
+  return outlined(cowRaw(scale), scale, 1);
+}
+function cowRaw(scale: number): Sprite {
   return makeSprite(scale, { left: 26, right: 26, top: 36, bottom: 5 }, (ctx) => {
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath();
@@ -1180,7 +1209,15 @@ export function cowSprite(scale: number): Sprite {
   });
 }
 
+/** Props that are flat on the ground or glow: no outline. */
+const NO_OUTLINE = new Set(['flowers']);
+
 export function propArt(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boolean }): PropArt {
+  const art = propArtRaw(scale, p, fenceDirs);
+  return NO_OUTLINE.has(p.kind) ? art : { ...art, sprite: outlined(art.sprite, scale) };
+}
+
+function propArtRaw(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boolean }): PropArt {
   switch (p.kind) {
     case 'house':
       return houseArt(scale, p);
@@ -1275,6 +1312,10 @@ export const WALK_FRAMES = 8;
 
 /** One animation frame of a character, facing right (mirror for left). */
 export function characterSprite(scale: number, pal: Palette, frame: number, walking: boolean): Sprite {
+  return outlined(characterSpriteRaw(scale, pal, frame, walking), scale, 1);
+}
+
+function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking: boolean): Sprite {
   return makeSprite(scale, { left: 26, right: 26, top: 70, bottom: 6 }, (ctx) => {
     const phase = walking ? (frame / WALK_FRAMES) * Math.PI * 2 : 0;
     const swing = Math.sin(phase) * 4;
@@ -1599,6 +1640,9 @@ export const CROP_STAGES = 4;
  * Ripe art is specific per crop id; unknown crops get a generic bush.
  */
 export function cropSprite(scale: number, crop: { id: string; color: string; leaf: string }, stage: number): Sprite {
+  return outlined(cropRaw(scale, crop, stage), scale, 0.9);
+}
+function cropRaw(scale: number, crop: { id: string; color: string; leaf: string }, stage: number): Sprite {
   return makeSprite(scale, { left: 28, right: 28, top: 52, bottom: 10 }, (ctx) => {
     const leaf = crop.leaf;
     const ol = 'rgba(25,30,15,0.75)';
@@ -1917,6 +1961,9 @@ function lairArt(scale: number): PropArt {
 
 /** Monster sprite, frame 0–3 (idle bounce / pulse), `flash` = winding up an attack. */
 export function monsterSprite(scale: number, kind: string, frame: number, flash: boolean): Sprite {
+  return outlined(monsterRaw(scale, kind, frame, flash), scale, 1.2);
+}
+function monsterRaw(scale: number, kind: string, frame: number, flash: boolean): Sprite {
   const t = (frame / 4) * Math.PI * 2;
   if (kind === 'slime') {
     const sq = Math.sin(t) * 0.12;
@@ -2091,6 +2138,9 @@ export function gateSprite(scale: number, kind: 'bridge' | 'thorns'): Sprite {
 
 /** A treasure chest by tier; `open` shows the lid up with a glow. */
 export function chestSprite(scale: number, tier: string): Sprite {
+  return outlined(chestRaw(scale, tier), scale, 1);
+}
+function chestRaw(scale: number, tier: string): Sprite {
   const pal: Record<string, { body: string; band: string; glow: string }> = {
     wood: { body: '#7a4e2b', band: '#3e2a18', glow: '#ffd27a' },
     silver: { body: '#8a95a5', band: '#4b5563', glow: '#cfe8ff' },

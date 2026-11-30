@@ -52,8 +52,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   useEffect(() => rootRef.current?.focus(), []);
   const [toast, setToast] = useState<string | null>(null);
   const [showStats, setShowStats] = useState(false);
-  const [renderQuality, setRenderQuality] = useState<RenderQuality>(() => readPref<RenderQuality>('quality', 'sharp'));
-  useEffect(() => writePref('quality', renderQuality), [renderQuality]);
+  const [renderQuality, setRenderQuality] = useState<RenderQuality>(() => readPref<RenderQuality>('quality', 'pixel'));
+  useEffect(() => writePref('style', renderQuality), [renderQuality]);
   const [showTimers, setShowTimers] = useState(() => readPref('timers', true));
   const [showStatus, setShowStatus] = useState(() => readPref('status', true));
   const [showGoals, setShowGoals] = useState(() => readPref('goals', true));
