@@ -1,3 +1,4 @@
+import { RENDER_QUALITIES, type RenderQuality } from './game/quality';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { SaveData, Vec2 } from './data/model';
 import type { SaveRepository } from './data/repository';
@@ -51,6 +52,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   useEffect(() => rootRef.current?.focus(), []);
   const [toast, setToast] = useState<string | null>(null);
   const [showStats, setShowStats] = useState(false);
+  const [renderQuality, setRenderQuality] = useState<RenderQuality>(() => readPref<RenderQuality>('quality', 'sharp'));
+  useEffect(() => writePref('quality', renderQuality), [renderQuality]);
   const [showTimers, setShowTimers] = useState(() => readPref('timers', true));
   const [showStatus, setShowStatus] = useState(() => readPref('status', true));
   const [showGoals, setShowGoals] = useState(() => readPref('goals', true));
@@ -565,6 +568,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         fxRef={fxRef}
         showStats={showStats}
         showTimers={showTimers}
+        quality={renderQuality}
         onMoved={onMoved}
         onTalk={onTalk}
         farmRef={village.farmRef}
@@ -734,6 +738,14 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
             <SmallButton onClick={() => (setMenuOpen(false), setTestOpen(true))}>Thử nghiệm: tăng tốc thời gian (P)</SmallButton>
             <SmallButton onClick={() => (setMenuOpen(false), setUpdateOpen(true), void updates.check())}>
               {updates.available ? `Cập nhật lên ${updates.latest} (U)` : 'Kiểm tra cập nhật (U)'}
+            </SmallButton>
+            <SmallButton
+              onClick={() => {
+                const i = RENDER_QUALITIES.findIndex((q) => q.id === renderQuality);
+                setRenderQuality(RENDER_QUALITIES[(i + 1) % RENDER_QUALITIES.length].id);
+              }}
+            >
+              Đồ hoạ: {RENDER_QUALITIES.find((q) => q.id === renderQuality)?.name} ↻
             </SmallButton>
             <SmallButton onClick={() => (setMenuOpen(false), setShowStats((v) => !v))}>Hiện/ẩn FPS (F3)</SmallButton>
             <SmallButton onClick={onExit}>Lưu và thoát</SmallButton>

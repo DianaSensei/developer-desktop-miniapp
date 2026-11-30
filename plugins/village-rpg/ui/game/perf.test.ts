@@ -15,18 +15,23 @@ describe('adaptive quality', () => {
     expect(qualityScales(1)).toEqual([1, 0.75]);
   });
 
+  it('by default ignores dropped frames when our own work is cheap (0.2 ms at 30-60 fps stays sharp)', () => {
+    expect(run(initialQuality(), 20, 0.2, 25).level).toBe(0);
+    expect(run(initialQuality(), 20, 0.2, 40).level).toBe(0);
+  });
+
   it('stays at full resolution when frames are cheap', () => {
-    expect(run(initialQuality(), 10, 1, 16.7).level).toBe(0);
+    expect(run(initialQuality(true), 10, 1, 16.7).level).toBe(0);
   });
 
   it('steps down when our own work is over budget, and keeps the step', () => {
-    const q = run(initialQuality(), 3, 14, 16.7);
+    const q = run(initialQuality(true), 3, 14, 16.7);
     expect(q.level).toBeGreaterThan(0);
     expect(q.probe).toBeNull(); // work-time downgrades are not second-guessed
   });
 
   it('steps down on dropped frames and keeps it if frames got faster', () => {
-    let q = run(initialQuality(), 1, 2, 25); // missing vsyncs
+    let q = run(initialQuality(true), 1, 2, 25); // missing vsyncs
     expect(q.level).toBe(1);
     q = run(q, 3, 2, 16.7); // lower resolution fixed it
     expect(q.level).toBe(1);
@@ -34,7 +39,7 @@ describe('adaptive quality', () => {
   });
 
   it('undoes a frame-drop downgrade that did not help, then ignores intervals', () => {
-    let q = run(initialQuality(), 1, 2, 25);
+    let q = run(initialQuality(true), 1, 2, 25);
     expect(q.level).toBe(1);
     q = run(q, 3, 2, 25); // still slow: the bottleneck is not our pixels
     expect(q.level).toBe(0);
@@ -44,7 +49,7 @@ describe('adaptive quality', () => {
   });
 
   it('reacts within about a second when frames are badly late (a slow machine at 10 fps)', () => {
-    let q = initialQuality();
+    let q = initialQuality(true);
     let t = 0;
     while (q.level === 0 && t < 5000) {
       q = stepQuality(q, 2, 100, LEVELS);
@@ -55,7 +60,7 @@ describe('adaptive quality', () => {
   });
 
   it('climbs back up after a sustained quiet period', () => {
-    let q = run(initialQuality(), 3, 14, 16.7);
+    let q = run(initialQuality(true), 3, 14, 16.7);
     const low = q.level;
     q = run(q, 40, 1, 16.7);
     expect(q.level).toBeLessThan(low);

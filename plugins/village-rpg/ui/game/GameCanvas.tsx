@@ -3,7 +3,7 @@ import { GAME_MONO } from '../fonts';
 import type { Vec2 } from '../data/model';
 import { ACCEL, advancePhase, approachSpeed, arrivalSpeed, DECEL, IDLE_SPEED, MAX_SPEED, settlePhase } from './anim/motion';
 import { loadSheetImages } from './characters';
-import { initialQuality, qualityScales, stepQuality } from './quality';
+import { initialQuality, nativeScale, qualityScales, stepQuality, type RenderQuality } from './quality';
 import { Renderer, type FrameState, type PlayerView } from './renderer';
 import { plotAt } from '../sim/village';
 import { adjacentWalkable, findPath, walkable, type Npc, type World } from './world';
@@ -29,6 +29,8 @@ interface Props {
   showStats?: boolean;
   /** Countdown labels over crops, workshops and bare nodes. */
   showTimers?: boolean;
+  /** Render resolution policy (see quality.ts). */
+  quality?: RenderQuality;
   /** Filled in by the canvas while mounted. */
   fxRef?: MutableRefObject<GameFx | null>;
   /** Farm + clock to draw; read every frame, so updates need no re-render. */
@@ -48,11 +50,11 @@ interface Props {
  * state is only touched on discrete events (stopped moving, picked up loot,
  * talked to someone) so a 60 fps loop never re-renders the React tree.
  */
-export function GameCanvas({ world, initialPos, keysRef, showStats = false, showTimers = true, fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk }: Props) {
+export function GameCanvas({ world, initialPos, keysRef, showStats = false, showTimers = true, quality: qualityMode = 'sharp', fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Latest props for the loop without restarting it.
-  const live = useRef({ onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive });
-  live.current = { onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive };
+  const live = useRef({ onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode });
+  live.current = { onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode };
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -109,8 +111,10 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     // Render resolution steps down on slow machines (see quality.ts).
     const scales = qualityScales(window.devicePixelRatio || 1);
     let quality = initialQuality();
+    let mode = live.current.qualityMode;
+    const fixedScale = (m: RenderQuality) => (m === 'sharp' ? nativeScale(window.devicePixelRatio || 1) : m === 'fast' ? 1 : 0);
     const renderer = new Renderer(world);
-    renderer.build(scales[0]);
+    renderer.build(fixedScale(mode) || scales[0]);
     // Real sprite sheets (if any are registered) replace placeholder art once decoded.
     let disposed = false;
     void loadSheetImages((id, e) => console.warn(`[village-rpg] could not load sprite sheet "${id}":`, e)).then((imgs) => {
@@ -504,7 +508,16 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       // `canvas.dataset.forceScale` (settable from DevTools) pins the render
       // scale for profiling; otherwise adapt. A long gap (tab switch,
       // breakpoint) says nothing about render cost, so it is ignored.
-      const forced = Number(canvas.dataset.forceScale);
+      if (live.current.qualityMode !== mode) {
+        // Setting changed: start the new policy from its best scale.
+        mode = live.current.qualityMode;
+        quality = initialQuality();
+        renderer.build(fixedScale(mode) || scales[0]);
+        resize();
+        justRebuilt = true;
+        return;
+      }
+      const forced = Number(canvas.dataset.forceScale) || fixedScale(mode);
       if (forced > 0) {
         if (renderer.scale !== forced) {
           renderer.build(forced);
@@ -549,7 +562,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         ctx.fillStyle = stats.fps >= 55 || stats.fps === 0 ? '#7bd88f' : stats.fps >= 40 ? '#e9c46a' : '#ff8a7a';
         ctx.fillText(`${stats.fps.toFixed(0)} fps  ${quality.avgMs.toFixed(1)} ms/frame`, size.w - 204, size.h - 40);
         ctx.fillStyle = '#d6d3cb';
-        ctx.fillText(`scale ${renderer.scale}x  particles ${renderer.particles.count}`, size.w - 204, size.h - 22);
+        ctx.fillText(`scale ${renderer.scale}x ${mode}  particles ${renderer.particles.count}`, size.w - 204, size.h - 22);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
       }
     };

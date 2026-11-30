@@ -41,14 +41,31 @@ const UP_AFTER = 6; // seconds well under budget before stepping up
 const RETRY_AFTER = 30; // seconds before retrying a level that was too slow
 const PROBE_SECONDS = 2; // how long to watch a frame-drop downgrade before judging it
 
+/**
+ * Player setting. 'sharp' (default): always the screen's own pixel ratio, never
+ * lowered. 'auto': steps down only when our own drawing work is too slow (frame
+ * intervals are not trusted: webviews and busy hosts drop vsyncs for reasons a
+ * lower resolution does not fix, which made the game blur at 0.2 ms/frame).
+ * 'fast': 1x, for weak machines.
+ */
+export type RenderQuality = 'sharp' | 'auto' | 'fast';
+export const RENDER_QUALITIES: { id: RenderQuality; name: string }[] = [
+  { id: 'sharp', name: 'Sắc nét' },
+  { id: 'auto', name: 'Tự động' },
+  { id: 'fast', name: 'Nhẹ máy' },
+];
+
+/** The native scale (screen pixel ratio, 1–2). */
+export const nativeScale = (dpr: number) => Math.min(2, Math.max(1, dpr));
+
 /** Render scales from best to cheapest, capped by the screen's pixel ratio. */
 export function qualityScales(dpr: number): number[] {
   const best = Math.min(2, Math.max(1, dpr));
   return [...new Set([best, Math.min(best, 1.5), 1, 0.75])];
 }
 
-export function initialQuality(): QualityState {
-  return { level: 0, avgMs: 0, avgInterval: 0, overFor: 0, underFor: 0, ceiling: -1, probe: null, intervalUseless: false };
+export function initialQuality(trustIntervals = false): QualityState {
+  return { level: 0, avgMs: 0, avgInterval: 0, overFor: 0, underFor: 0, ceiling: -1, probe: null, intervalUseless: !trustIntervals };
 }
 
 /** Pure: feeds one frame's work time, returns the next state. */
