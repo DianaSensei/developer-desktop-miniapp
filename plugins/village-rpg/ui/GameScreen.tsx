@@ -247,6 +247,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         flash(`${C.combat.chests.tiers[e.tier]?.name ?? 'Rương'}: ${e.gold} vàng${got.length ? ', ' + got.join(', ') : ''}`);
       } else if (e.type === 'enhanced') {
         fxRef.current?.floatText(`${itemName(e.item, C)} +${e.level}!`, '#ffd166');
+      } else if (e.type === 'dismantled') {
+        const got = Object.entries(e.back).map(([k, n]) => `+${n} ${itemName(k, C)}`).join(' ');
+        fxRef.current?.floatText(`Tách ${itemName(e.item, C)}: ${got}`, '#9fe0b0');
       } else if (e.type === 'equipped') {
         fxRef.current?.floatText(`Trang bị: ${itemName(e.item, C)}`, '#e8d3a8');
       } else if (e.type === 'storyStep') {
@@ -707,6 +710,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onUnequip={(slot) => perform({ kind: 'unequip', slot })}
         onStorySeen={() => perform({ kind: 'storySeen' })}
         onEnhance={(item) => perform({ kind: 'enhance', item })}
+        onDismantle={(item) => perform({ kind: 'dismantle', item })}
         onLearnSkill={(skill) => perform({ kind: 'learnSkill', skill })}
         onSetHotbar={(slot, skill) => perform({ kind: 'setHotbar', slot, skill })}
         skillsRef={fxRef}

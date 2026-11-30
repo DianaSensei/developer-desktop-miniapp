@@ -4,12 +4,12 @@ import { panel } from '../ItemTooltip';
 import { dayIndexOf } from '../sim/clock';
 import { CONTENT, GEAR_SLOTS, SKILLS, type GearSlot, type SkillId } from '../sim/content';
 import type { SkillStatus } from '../game/GameCanvas';
-import { attackPower, defense, effectTexts, enhanceCost, enhancedStat, maxHp, skillConditions } from '../sim/combat';
+import { attackPower, defense, dismantleYield, effectTexts, enhanceCost, enhancedStat, maxHp, skillConditions } from '../sim/combat';
 import { currentStep } from '../sim/story';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
 import type { Trading } from './useTrading';
-import { characterLevel, itemName, minutesLeft, nodeAt, skillLevel, type VillageState } from '../sim/village';
+import { characterLevel, itemName, itemValue, minutesLeft, nodeAt, skillLevel, type VillageState } from '../sim/village';
 import { autoInterval } from '../sim/fishing';
 import { timeOf } from '../sim/clock';
 import { KeyCap, sellable, SmallButton, STAR_COLOR } from './FarmHud';
@@ -913,10 +913,14 @@ export function CharacterSheet({
   onUnequip,
   onSetHotbar,
   onEnhance,
+  onDismantle,
+  onSell,
 }: {
   v: VillageState;
   name: string;
   onEnhance(item: string): void;
+  onDismantle(item: string): void;
+  onSell(key: string, qty: number): void;
   onClose(): void;
   onEquip(item: string): void;
   onUnequip(slot: GearSlot): void;
@@ -1092,7 +1096,16 @@ export function CharacterSheet({
           {gearOwned.map((k) => (
             <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, lineHeight: 1.8 }}>
               <ItemIcon k={k} size={14} tip /> {itemName(k, C)} ×{v.items[k]} <span style={muted}>· {SLOT_NAME[C.goods.get(k)!.gear!.slot].name} · {gearText(k, v.combat.upgrades[k] ?? 0)}{effectTexts(k, C).length ? ` · ✦ ${effectTexts(k, C).join(', ')}` : ''}</span>
-              <span style={{ marginLeft: 'auto' }}>
+              <span style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
+                <SmallButton
+                  onClick={() => onDismantle(k)}
+                  title={`Tách: ${Object.entries(dismantleYield(v, k, C)).map(([m, n]) => `${n} ${itemName(m, C)}`).join(', ') || 'không được gì'}`}
+                >
+                  Tách → {Object.entries(dismantleYield(v, k, C)).map(([m, n]) => `${n} ${itemName(m, C)}`).join(', ')}
+                </SmallButton>
+                <SmallButton onClick={() => onSell(k, 1)} title="Bán một món cho chợ (giá đổi theo cung cầu)">
+                  Bán {itemValue(k, C)}●
+                </SmallButton>
                 <SmallButton primary onClick={() => onEquip(k)}>
                   Mặc / cầm
                 </SmallButton>

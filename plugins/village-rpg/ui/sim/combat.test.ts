@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as C } from './content';
-import { attackPower, damageDealt, damageTaken, effectSum, enhanceCost, maxHp } from './combat';
+import { attackPower, damageDealt, dismantleYield, damageTaken, effectSum, enhanceCost, maxHp } from './combat';
 import { act, advance, exploredDims, newVillage, parseVillage, type VillageState } from './village';
 import { buildVillage, findPath, walkable as walkableAt } from '../game/world';
 import { applyNodeStates, pickNodeSpot } from '../game/nodeSpots';
@@ -319,6 +319,36 @@ describe('dodge and combos', () => {
       expect(C.combat.monsters[k].enrage).toBeTruthy();
       expect(C.combat.monsters[k].attacks.length).toBeGreaterThanOrEqual(4);
     }
+  });
+});
+
+describe('dismantling gear', () => {
+  it('returns a share of the recipe by rarity, and only a spare piece can go', () => {
+    let s = fresh();
+    s.items['gear:war_hammer'] = 2;
+    const back = dismantleYield(s, 'gear:war_hammer', C);
+    expect(back['mat:iron_bar']).toBe(Math.floor(5 * C.combat.dismantle.ratio.epic));
+    s = must(s, { kind: 'dismantle', item: 'gear:war_hammer' });
+    expect(s.items['gear:war_hammer']).toBe(1);
+    expect(s.items['mat:iron_bar']).toBe(back['mat:iron_bar']);
+    expect(act(fresh(), { kind: 'dismantle', item: 'gear:war_hammer' }, C).ok).toBe(false);
+    expect(act(fresh(), { kind: 'dismantle', item: 'res:bone' }, C).ok).toBe(false);
+  });
+  it('gear without a recipe returns the rarity fallback, and the last enhanced copy refunds bars', () => {
+    let s = fresh();
+    s.items['gear:thorn_mail'] = 1;
+    s.combat = { ...s.combat, upgrades: { 'gear:thorn_mail': 2 } };
+    const back = dismantleYield(s, 'gear:thorn_mail', C);
+    const bars = C.combat.enhance.bars[0] + C.combat.enhance.bars[1];
+    expect(back['mat:iron_bar'] ?? 0).toBeGreaterThanOrEqual(Math.floor(bars * C.combat.dismantle.enhanceRefund));
+    s = must(s, { kind: 'dismantle', item: 'gear:thorn_mail' });
+    expect(s.combat.upgrades['gear:thorn_mail']).toBeUndefined();
+    expect(s.items['gear:thorn_mail']).toBeUndefined();
+  });
+  it('new weapons carry their own stats', () => {
+    expect(effectSum({ ...fresh(), combat: { ...fresh().combat, equip: { weapon: 'gear:bone_dagger', armor: null, charm: null } } }, 'speed', C)).toBeGreaterThan(0);
+    expect(C.goods.get('gear:war_hammer')!.gear!.effects!.knock).toBeGreaterThan(0.5);
+    expect(C.goods.get('gear:hunter_spear')!.gear!.effects!.range).toBeGreaterThan(0);
   });
 });
 

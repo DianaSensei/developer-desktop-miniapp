@@ -432,13 +432,14 @@ export function ShopDialog({ v, onBuy, onClose }: { v: VillageState; onBuy(crop:
   );
 }
 
-export function SmallButton({ children, onClick, disabled, primary }: { children: ReactNode; onClick(): void; disabled?: boolean; primary?: boolean }) {
+export function SmallButton({ children, onClick, disabled, primary, title }: { children: ReactNode; onClick(): void; disabled?: boolean; primary?: boolean; title?: string }) {
   const [focused, setFocused] = useState(false);
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      title={title}
       data-primary={primary ? '' : undefined}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}

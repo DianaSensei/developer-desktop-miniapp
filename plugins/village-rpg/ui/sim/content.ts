@@ -219,6 +219,7 @@ export interface CombatRules {
   chests: ChestRules;
   enhance: { max: number; statPerLevel: number; bars: number[]; gold: number[] };
   teacher: string;
+  dismantle: { ratio: Record<string, number>; fallback: Record<string, Record<string, number>>; enhanceRefund: number };
   hotbarSize: number;
   skills: Record<string, CombatSkillDef>;
   baseHp: number;
@@ -825,6 +826,16 @@ export function buildContent(
   num(cj.combo?.window, 'combat.combo.window', 0.1);
   const combo = cj.combo!;
   if (!Array.isArray(combo.mult) || combo.mult.length !== combo.hits || combo.mult.some((n) => typeof n !== 'number' || n <= 0)) throw new ContentError('combat.combo.mult needs one multiplier per hit');
+  const dm = cj.dismantle;
+  if (!dm) throw new ContentError('combat.dismantle is missing');
+  for (const r of RARITIES) {
+    num(dm.ratio?.[r], `combat.dismantle.ratio.${r}`);
+    for (const [k, n] of Object.entries(dm.fallback?.[r] ?? {})) {
+      if (!knownItem(k)) throw new ContentError(`combat.dismantle.fallback.${r}: unknown item ${k}`);
+      num(n, `combat.dismantle.fallback.${r}.${k}`, 1);
+    }
+  }
+  num(dm.enhanceRefund, 'combat.dismantle.enhanceRefund');
   const attackOk = (a: MonsterAttackDef, where: string) => {
     if (!ATTACK_TYPES.includes(a.type)) throw new ContentError(`${where}: unknown attack type ${String(a.type)}`);
     num(a.windup, `${where}.windup`, 0.1);

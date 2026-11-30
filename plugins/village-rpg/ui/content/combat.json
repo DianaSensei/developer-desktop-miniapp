@@ -1,5 +1,5 @@
 {
-  "_comment": "Combat in the wilds. Player: hp = baseHp + hpPerLevel per combat level above 1 + gear; attack = baseAtk + atkPerLevel per level above 1 + gear; a hit deals max(1, attack - monster def). Monsters hit for max(1, atk - player def). hp regenerates regenPerMinute per REAL minute. Fainting sends you home with half hp and costs faintGoldShare of your gold (at most faintGoldMax). Monsters (client AI, rules here): hp, atk, def, speed tiles/s, aggro tiles, range tiles, windup s (the red flash: step away to dodge), cooldown s, xp, gold [min,max], drops [item, chance, qty], night = only after dark, boss = once per game day. skills: combat techniques taught by `teacher`; learn any number (each needs its conditions: level = combat level, gold, items consumed, kills of a monster, hearts with the teacher), put up to hotbarSize on the hotbar (keys 1–8 in the wilds). effect: strike (mult × damage to the target), sweep (mult × damage to every monster within radius), dash (tiles forward, brief invulnerability), guard (damage taken × (1 - reduce) for seconds), heal (hp), rally (attack × mult for seconds), stun (seconds, mult damage), wave (mult damage along a line of `radius` tiles). cooldown s, stamina cost. enhance: levels 1..max of a piece of gear; each level costs bars[l-1] iron bars and gold[l-1] and adds statPerLevel of its base atk/def/hp (at least +1 per level to any stat it has). drops: [item, chance 0–1, qty, optional max qty]. zones: where and how often monsters appear — monster, area [x0,y0,x1,y1] in tiles, max alive, every (seconds between spawns while below max), stage (beacon stage needed; the zone is empty before it). chests: random treasure chests in the wilds — areas (with tier weights), max alive, everySeconds between spawns, lifeSeconds before one vanishes; tiers: gold [min,max] and loot [item, chance, qty, optional max qty]. monsters: sprite (a base look: slime, wolf, wraith, ember_eater) and tint (a CSS filter) make variants cheap. Zones and chests only come alive when the player is within about 45 tiles. dodge: the roll (X): stamina, cooldown s, distance in tiles, invulnerable seconds. combo: successive swings within `window` s chain up to `hits`; the last deals mult[2]× and hits harder. Monster fields: speed is tiles/s (the player walks at 5.4), pounce = tiles it leaps just before the blow (wolves), ranged = {range, speed}: it fires a bolt instead of closing in (wraiths), aoe = radius of the blow, which then also telegraphs that radius (bosses). attacks (monsters): a list the monster picks from by distance and weight. types: swing (circle at the monster, `radius`), slam (bigger circle, with a ground crack), pounce (leaps `dist` tiles toward where you stood, then a circle), charge (a dash along a line: `len`, `width`, `speed`, hits whoever it passes), bolt (one projectile), volley (`count` projectiles in a fan of `spread` rad), summon (`minion`, `count`, up to `limit` alive). Common fields: windup (telegraph s), recover (s after), mult (damage ×), min/max (distance it is chosen at), cd (s before it can repeat), weight. enrage: below `at` of its health it speeds up, shortens windups and gains extra attacks. Other monster fields: weight (knockback resistance), evade (chance to dodge a hit), scale (size), kite (keeps this far from you), erratic (flits).",
+  "_comment": "Combat in the wilds. Player: hp = baseHp + hpPerLevel per combat level above 1 + gear; attack = baseAtk + atkPerLevel per level above 1 + gear; a hit deals max(1, attack - monster def). Monsters hit for max(1, atk - player def). hp regenerates regenPerMinute per REAL minute. Fainting sends you home with half hp and costs faintGoldShare of your gold (at most faintGoldMax). Monsters (client AI, rules here): hp, atk, def, speed tiles/s, aggro tiles, range tiles, windup s (the red flash: step away to dodge), cooldown s, xp, gold [min,max], drops [item, chance, qty], night = only after dark, boss = once per game day. skills: combat techniques taught by `teacher`; learn any number (each needs its conditions: level = combat level, gold, items consumed, kills of a monster, hearts with the teacher), put up to hotbarSize on the hotbar (keys 1–8 in the wilds). effect: strike (mult × damage to the target), sweep (mult × damage to every monster within radius), dash (tiles forward, brief invulnerability), guard (damage taken × (1 - reduce) for seconds), heal (hp), rally (attack × mult for seconds), stun (seconds, mult damage), wave (mult damage along a line of `radius` tiles). cooldown s, stamina cost. enhance: levels 1..max of a piece of gear; each level costs bars[l-1] iron bars and gold[l-1] and adds statPerLevel of its base atk/def/hp (at least +1 per level to any stat it has). drops: [item, chance 0–1, qty, optional max qty]. zones: where and how often monsters appear — monster, area [x0,y0,x1,y1] in tiles, max alive, every (seconds between spawns while below max), stage (beacon stage needed; the zone is empty before it). chests: random treasure chests in the wilds — areas (with tier weights), max alive, everySeconds between spawns, lifeSeconds before one vanishes; tiers: gold [min,max] and loot [item, chance, qty, optional max qty]. monsters: sprite (a base look: slime, wolf, wraith, ember_eater) and tint (a CSS filter) make variants cheap. Zones and chests only come alive when the player is within about 45 tiles. dodge: the roll (X): stamina, cooldown s, distance in tiles, invulnerable seconds. combo: successive swings within `window` s chain up to `hits`; the last deals mult[2]× and hits harder. Monster fields: speed is tiles/s (the player walks at 5.4), pounce = tiles it leaps just before the blow (wolves), ranged = {range, speed}: it fires a bolt instead of closing in (wraiths), aoe = radius of the blow, which then also telegraphs that radius (bosses). attacks (monsters): a list the monster picks from by distance and weight. types: swing (circle at the monster, `radius`), slam (bigger circle, with a ground crack), pounce (leaps `dist` tiles toward where you stood, then a circle), charge (a dash along a line: `len`, `width`, `speed`, hits whoever it passes), bolt (one projectile), volley (`count` projectiles in a fan of `spread` rad), summon (`minion`, `count`, up to `limit` alive). Common fields: windup (telegraph s), recover (s after), mult (damage ×), min/max (distance it is chosen at), cd (s before it can repeat), weight. enrage: below `at` of its health it speeds up, shortens windups and gains extra attacks. Other monster fields: weight (knockback resistance), evade (chance to dodge a hit), scale (size), kite (keeps this far from you), erratic (flits). dismantle: breaking gear down returns `ratio` (by rarity) of what its recipe needed (at least one of the main material); gear with no recipe returns `fallback` for its rarity; each enhancement level refunds `enhanceRefund` of the iron bars it cost, and the last copy loses its enhancement.",
   "baseHp": 100,
   "hpPerLevel": 10,
   "baseAtk": 2,
@@ -2065,5 +2065,37 @@
       1.15,
       1.7
     ]
+  },
+  "dismantle": {
+    "ratio": {
+      "common": 0.5,
+      "uncommon": 0.55,
+      "rare": 0.6,
+      "epic": 0.7,
+      "legendary": 0.8
+    },
+    "fallback": {
+      "common": {
+        "res:bone": 1,
+        "mat:plank": 1
+      },
+      "uncommon": {
+        "res:bone": 2,
+        "res:iron_ore": 1
+      },
+      "rare": {
+        "mat:iron_bar": 1,
+        "res:bone": 2
+      },
+      "epic": {
+        "mat:iron_bar": 2,
+        "res:ember_core": 1
+      },
+      "legendary": {
+        "mat:iron_bar": 3,
+        "res:ember_core": 2
+      }
+    },
+    "enhanceRefund": 0.5
   }
 }

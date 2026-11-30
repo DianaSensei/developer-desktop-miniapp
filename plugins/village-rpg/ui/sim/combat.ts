@@ -29,6 +29,8 @@ export interface CombatState {
 export type CombatAction =
   | { kind: 'equip'; item: string }
   | { kind: 'unequip'; slot: GearSlot }
+  /** Breaks one spare piece of gear down into materials. */
+  | { kind: 'dismantle'; item: string }
   | { kind: 'defeat'; monster: string }
   | { kind: 'hurt'; monster: string; guard?: number; mult?: number }
   /** Drink / eat the item that restores the most health (R). */
@@ -101,6 +103,36 @@ export function effectSum(s: VillageState, effect: GearEffect, content: Content)
   return n;
 }
 
+/** What breaking one `item` down would return (materials, not gold), by its recipe and rarity. */
+export function dismantleYield(s: VillageState, item: string, content: Content): Record<string, number> {
+  const g = content.goods.get(item);
+  if (!g?.gear) return {};
+  const rule = content.combat.dismantle;
+  const rarity = g.rarity ?? 'common';
+  const out: Record<string, number> = {};
+  const recipe = content.recipes.find((r) => r.output === item);
+  if (recipe) {
+    const ratio = rule.ratio[rarity] ?? 0.5;
+    const entries = Object.entries(recipe.inputs).filter(([k]) => !k.startsWith('crop:'));
+    entries.forEach(([k, n], i) => {
+      const got = Math.floor(n * ratio);
+      if (got > 0) out[k] = got;
+      else if (i === 0 && !Object.keys(out).length) out[k] = 1;
+    });
+    if (!Object.keys(out).length && entries[0]) out[entries[0][0]] = 1;
+  } else for (const [k, n] of Object.entries(rule.fallback[rarity] ?? {})) out[k] = n;
+  // The last copy takes its enhancement with it: part of the bars come back.
+  const lvl = s.combat.upgrades[item] ?? 0;
+  const spare = (s.items[item] ?? 0) <= 1 && s.combat.equip[g.gear.slot] !== item;
+  if (lvl > 0 && spare) {
+    let bars = 0;
+    for (let i = 0; i < lvl; i++) bars += content.combat.enhance.bars[i] ?? 0;
+    const back = Math.floor(bars * rule.enhanceRefund);
+    if (back > 0) out['mat:iron_bar'] = (out['mat:iron_bar'] ?? 0) + back;
+  }
+  return out;
+}
+
 /** What the next enhancement of `item` costs, or null at the maximum. */
 export function enhanceCost(s: VillageState, item: string, content: Content): { bars: number; gold: number; level: number } | null {
   const lvl = s.combat.upgrades[item] ?? 0;
@@ -156,6 +188,23 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
       s.combat = { ...s.combat, equip: { ...s.combat.equip, [slot]: action.item } };
       s.combat.hp = Math.min(s.combat.hp, maxHp(s, content));
       events.push({ type: 'equipped', item: action.item, slot });
+      return null;
+    }
+    case 'dismantle': {
+      const g = content.goods.get(action.item);
+      if (!g?.gear) return 'Món này không tách được.';
+      if ((s.items[action.item] ?? 0) < 1) return `Bạn không có ${g.name} để tách (đồ đang mặc phải tháo ra trước).`;
+      const back = dismantleYield(s, action.item, content);
+      s.items[action.item] -= 1;
+      if (s.items[action.item] === 0) {
+        delete s.items[action.item];
+        if (s.combat.equip[g.gear.slot] !== action.item && (s.combat.upgrades[action.item] ?? 0) > 0) {
+          const { [action.item]: _gone, ...rest } = s.combat.upgrades;
+          s.combat = { ...s.combat, upgrades: rest };
+        }
+      }
+      for (const [k, n] of Object.entries(back)) s.items[k] = (s.items[k] ?? 0) + n;
+      events.push({ type: 'dismantled', item: action.item, back });
       return null;
     }
     case 'unequip': {
