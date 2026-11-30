@@ -1,6 +1,6 @@
 import type { GearSlot } from '../sim/content';
 import { useEffect, useState } from 'react';
-import type { VillageState } from '../sim/village';
+import { nodeAt, type VillageState } from '../sim/village';
 import { gateAt } from '../game/world';
 import type { Vec2 } from '../data/model';
 import { panel } from '../ItemTooltip';
@@ -117,7 +117,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
   const npc = hint ? world.npcs.find((n) => Math.hypot(n.x - hint.tile.x, n.y - hint.tile.y) < 0.8) : undefined;
   const res = npc ? CONTENT.residentById.get(npc.id) : undefined;
   const pond = hint ? world.ponds.find((p) => hint.tile.x >= p.x0 && hint.tile.x < p.x0 + p.w && hint.tile.y >= p.y0 && hint.tile.y < p.y0 + p.h) : undefined;
-  const pondNode = pond ? v.nodes[pond.id] : undefined;
+  const pondNode = pond ? nodeAt(v.nodes, pond.id, CONTENT) : undefined;
   const pondHint = (): Hint => {
     if (fishPhase === 'bite') return { act: 'Kéo cần!', info: 'cá đang cắn câu' };
     if (fishPhase === 'wait') return { info: 'Đang chờ cá cắn câu… nhấn khi phao hiện "!" (đi chỗ khác để thu cần)' };

@@ -8,7 +8,7 @@ import { currentStep } from '../sim/story';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
 import type { Trading } from './useTrading';
-import { characterLevel, itemName, minutesLeft, skillLevel, type VillageState } from '../sim/village';
+import { characterLevel, itemName, minutesLeft, nodeAt, skillLevel, type VillageState } from '../sim/village';
 import { autoInterval } from '../sim/fishing';
 import { timeOf } from '../sim/clock';
 import { KeyCap, sellable, SmallButton, STAR_COLOR } from './FarmHud';
@@ -774,7 +774,7 @@ export function PondDialog({
   onAuto(kind: 'autoFishStart' | 'autoFishCollect' | 'autoFishStop'): void;
   onClose(): void;
 }) {
-  const n = v.nodes[pond];
+  const n = nodeAt(v.nodes, pond, C);
   const level = skillLevel(v.skills.fishing, C);
   const auto = v.autoFish;
   const here = auto?.pond === pond;

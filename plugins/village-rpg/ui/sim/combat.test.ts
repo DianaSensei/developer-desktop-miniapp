@@ -248,7 +248,7 @@ describe('vanishing nodes', () => {
     const w = buildVillage();
     let s = newVillage(C, w.parcels, 7, 1_000, w.nodes);
     const id = 'tree-1';
-    s.nodes[id].stock = 1;
+    s.nodes[id] = { type: 'wood', stock: 1, regenMs: 0, exhausted: false };
     s.stamina = 100;
     s = must(s, { kind: 'gather', node: id });
     expect(s.nodes[id].gone).toBe(true);
@@ -259,7 +259,8 @@ describe('vanishing nodes', () => {
     expect(s.nodes[id].place).toBe(true);
     const at = pickNodeSpot(w, s, id, { x: 12, y: 14 }, () => 0.5)!;
     expect(at).not.toBeNull();
-    expect(at.x).toBeLessThan(w.wildsX); // stays on its own side of the river
+    expect(at.x).toBeLessThan(26); // stays in the village, not out on the empty meadow to the south
+    expect(at.y).toBeLessThan(26);
     expect(w.blocked[at.y][at.x]).toBe(false);
     s = must(s, { kind: 'placeNode', node: id, x: at.x, y: at.y });
     expect(s.nodes[id].stock).toBe(C.nodeTypes.wood.stock);

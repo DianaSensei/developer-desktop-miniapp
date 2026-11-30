@@ -7,9 +7,11 @@
 import type { Content, CropDef } from './content';
 import { timeOf } from './clock';
 import { buildVillage } from '../game/world';
-import { act, advance, canPlantNow, countInput, cropKey, itemValue, newVillage, priceFactor, seedKey, usablePlots, type Action, type ParcelSpot, type VillageState } from './village';
+import { act, advance, canPlantNow, nodeAt, countInput, cropKey, itemValue, newVillage, priceFactor, seedKey, usablePlots, type Action, type ParcelSpot, type VillageState } from './village';
 
 /** Beacon stage 1 as agreed in the GDD. */
+const VILLAGE_NODES = buildVillage().nodes;
+
 export const BEACON_1 = { planks: 40, stone: 30, gold: 600 };
 
 export interface Schedule {
@@ -154,10 +156,11 @@ function play(s: VillageState, content: Content, stats: Stats, gather: boolean, 
       type === 'wood'
         ? (BEACON_1.planks - (s.items['mat:plank'] ?? 0) - Math.floor((s.items['res:log'] ?? 0) / 2)) / BEACON_1.planks
         : (BEACON_1.stone - (s.items['res:stone'] ?? 0)) / BEACON_1.stone;
-    const order = Object.entries(s.nodes).sort(([, a], [, b]) => need(b.type) - need(a.type));
-    for (const [id, n] of order) {
-      const def = content.nodeTypes[n.type];
-      while (s.nodes[id].stock > 0 && s.stamina - def.stamina >= 15) {
+    // The bot works the village's own trees and rocks (it does not model walking to the wilds).
+    const order = VILLAGE_NODES.filter((sp) => sp.type !== 'pond' && sp.x < 26 && sp.y < 26).sort((a, b) => need(b.type) - need(a.type));
+    for (const { id, type } of order) {
+      const def = content.nodeTypes[type];
+      while ((nodeAt(s.nodes, id, content)?.stock ?? 0) > 0 && s.stamina - def.stamina >= 15) {
         const before = s.actions;
         s = tryAct(s, { kind: 'gather', node: id }, content, stats);
         if (s.actions === before) break;

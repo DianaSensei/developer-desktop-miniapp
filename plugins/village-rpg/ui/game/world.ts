@@ -283,7 +283,7 @@ export function walkable(world: World, x: number, y: number): boolean {
  * A* over the tile grid with 8-way moves. Diagonals may not cut a blocked
  * corner. Returns the tiles to walk through, excluding `from`, or null.
  */
-export function findPath(world: World, from: Vec2, to: Vec2): Vec2[] | null {
+export function findPath(world: World, from: Vec2, to: Vec2, maxExpand = 20000): Vec2[] | null {
   const sx = Math.round(from.x);
   const sy = Math.round(from.y);
   if (!walkable(world, to.x, to.y)) return null;
@@ -329,6 +329,9 @@ export function findPath(world: World, from: Vec2, to: Vec2): Vec2[] | null {
     return top;
   };
   const closed = new Set<number>();
+  // On a huge map a far click must not stall the frame: past `maxExpand` tiles we walk to the closest point reached.
+  let bestKey = key(sx, sy);
+  let bestH = h(sx, sy);
 
   while (heap.length) {
     const cur = pop();
@@ -344,6 +347,17 @@ export function findPath(world: World, from: Vec2, to: Vec2): Vec2[] | null {
       return path.reverse();
     }
     closed.add(ck);
+    const ch = h(cur.x, cur.y);
+    if (ch < bestH) (bestH = ch), (bestKey = ck);
+    if (closed.size > maxExpand) {
+      const path: Vec2[] = [];
+      let k: number | undefined = bestKey;
+      while (k !== undefined && k !== key(sx, sy)) {
+        path.push({ x: k % world.width, y: Math.floor(k / world.width) });
+        k = came.get(k);
+      }
+      return path.length ? path.reverse() : null;
+    }
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;

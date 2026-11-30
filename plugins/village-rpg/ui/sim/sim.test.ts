@@ -4,7 +4,7 @@ import rulesJson from '../content/rules.json';
 import { dayMs, nightAt, timeOf } from './clock';
 import { buildContent, CONTENT, ContentError } from './content';
 import { weatherFor } from './weather';
-import { act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, staminaCost, suggestAction, tileAt, VILLAGE_VERSION, FERTILIZE, type VillageState } from './village';
+import { nodeAt, act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, staminaCost, suggestAction, tileAt, VILLAGE_VERSION, FERTILIZE, type VillageState } from './village';
 import { barterLeft, buyQuote, stockLeft } from './shops';
 
 const C = CONTENT;
@@ -16,6 +16,7 @@ const NODES = [
   { id: 'rock-1', type: 'stone', x: 2, y: 2 },
 ];
 const PARCELS = [{ id: 'home', ...PLOT, starter: true }];
+const node = (s: VillageState, id: string) => nodeAt(s.nodes, id, C);
 const fresh = (): VillageState => newVillage(C, PARCELS, SEED, 1_000, NODES);
 const MIN = 60_000;
 
@@ -249,7 +250,8 @@ describe('save migration', () => {
     expect(parsed.v).toBe(VILLAGE_VERSION);
     expect(parsed.plots[0]).toMatchObject({ id: 'home', tenure: 'rent', locked: false });
     expect(parsed.skills).toEqual({ farming: 42, cooking: 0, carpentry: 0, gathering: 0, fishing: 0, combat: 0 });
-    expect(Object.keys(parsed.nodes).sort()).toEqual(['rock-1', 'tree-1']);
+    expect(Object.keys(parsed.nodes)).toEqual([]); // untouched nodes are not kept in the save
+    expect(node(parsed, 'tree-1')?.stock).toBe(C.nodeTypes.wood.stock);
     expect(Object.keys(parsed.stations).sort()).toEqual([...C.stations.keys()].sort());
   });
 });
@@ -258,7 +260,7 @@ describe('gathering', () => {
   it('takes stamina and stock, gives logs and gathering XP', () => {
     const s = must(fresh(), { kind: 'gather', node: 'tree-1' });
     const def = C.nodeTypes.wood;
-    expect(s.nodes['tree-1'].stock).toBe(def.stock - 1);
+    expect(node(s, 'tree-1').stock).toBe(def.stock - 1);
     expect(s.stamina).toBe(C.rules.stamina.max - def.stamina);
     expect(s.items['res:log']).toBeGreaterThanOrEqual(1);
     expect(s.skills.gathering).toBe(def.xp);
@@ -270,16 +272,16 @@ describe('gathering', () => {
     def.vanishes = false;
     let s = { ...fresh(), stamina: 1e6 };
     for (let i = 0; i < def.stock; i++) s = must(s, { kind: 'gather', node: 'rock-1' });
-    expect(s.nodes['rock-1']).toMatchObject({ stock: 0, exhausted: true });
+    expect(node(s, 'rock-1')).toMatchObject({ stock: 0, exhausted: true });
     expect(act(s, { kind: 'gather', node: 'rock-1' }, C)).toMatchObject({ ok: false });
-    expect(nodeRegenLeftMs(s.nodes['rock-1'], C)).toBe(def.regenMinutes * 2 * MIN);
+    expect(nodeRegenLeftMs(node(s, 'rock-1')!, C)).toBe(def.regenMinutes * 2 * MIN);
     s = advance(s, def.regenMinutes * 2 * MIN, C).state;
-    expect(s.nodes['rock-1'].stock).toBe(1);
+    expect(node(s, 'rock-1')!.stock).toBe(1);
     // Back to half stock → normal speed again.
     s = advance(s, (def.stock / 2 - 1) * def.regenMinutes * 2 * MIN, C).state;
-    expect(s.nodes['rock-1']).toMatchObject({ stock: def.stock / 2, exhausted: false });
+    expect(node(s, 'rock-1')).toMatchObject({ stock: def.stock / 2, exhausted: false });
     s = advance(s, def.regenMinutes * MIN, C).state;
-    expect(s.nodes['rock-1'].stock).toBe(def.stock / 2 + 1);
+    expect(node(s, 'rock-1')!.stock).toBe(def.stock / 2 + 1);
     def.vanishes = vanishes;
   });
 });
@@ -608,22 +610,22 @@ describe('fishing', () => {
 
   it('catches a fish, uses stamina and pond stock, trains the fishing skill', () => {
     let s = withPond();
-    const stock = s.nodes['pond-1'].stock;
+    const stock = node(s, 'pond-1').stock;
     s = must(s, { kind: 'fish', pond: 'pond-1' });
     const fish = Object.keys(s.items).filter((k) => k.startsWith('fish:'));
     expect(fish).toHaveLength(1);
-    expect(s.nodes['pond-1'].stock).toBe(stock - 1);
+    expect(node(s, 'pond-1').stock).toBe(stock - 1);
     expect(s.stamina).toBe(C.rules.stamina.max - C.nodeTypes.pond.stamina);
     expect(s.skills.fishing).toBe(C.nodeTypes.pond.xp);
   });
 
   it('an empty pond refuses until fish come back; gather never works on a pond', () => {
     let s = withPond();
-    s = { ...s, nodes: { ...s.nodes, 'pond-1': { ...s.nodes['pond-1'], stock: 0, exhausted: true } } };
+    s = { ...s, nodes: { ...s.nodes, 'pond-1': { ...node(s, 'pond-1')!, stock: 0, exhausted: true } } };
     expect(act(s, { kind: 'fish', pond: 'pond-1' }, C).ok).toBe(false);
     expect(act(withPond(), { kind: 'gather', node: 'pond-1' }, C).ok).toBe(false);
     s = advance(s, 4 * C.nodeTypes.pond.regenMinutes * MIN, C).state;
-    expect(s.nodes['pond-1'].stock).toBeGreaterThan(0);
+    expect(node(s, 'pond-1').stock).toBeGreaterThan(0);
   });
 
   it('species follow season and hour; a perfect catch makes rare fish likelier', async () => {

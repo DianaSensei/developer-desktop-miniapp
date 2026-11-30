@@ -11,6 +11,7 @@ import type { StationSpot } from '../game/world';
 import {
   canPlantNow,
   characterLevel,
+  nodeAt,
   countInput,
   landPrice,
   plotAt,
@@ -296,7 +297,7 @@ export interface Hint {
 export function hoverHint(v: VillageState, x: number, y: number, selected: string | null, nodes: NodeSpot[] = [], stations: StationSpot[] = []): Hint | null {
   const spot = nodes.find((n) => n.x === x && n.y === y);
   if (spot) {
-    const n = v.nodes[spot.id];
+    const n = nodeAt(v.nodes, spot.id, C);
     const def = n && C.nodeTypes[n.type];
     if (!n || !def) return null;
     if (n.stock < 1) return { info: `${def.name} đã cạn · mọc lại sau ${Math.ceil(nodeRegenLeftMs(n, C) / 60_000)} phút` };

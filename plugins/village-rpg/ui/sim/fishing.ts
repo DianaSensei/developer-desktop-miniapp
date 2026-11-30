@@ -13,7 +13,7 @@
 import { timeOf } from './clock';
 import type { Content, FishDef } from './content';
 import { hash01 } from './weather';
-import type { VillageEvent, VillageState } from './village';
+import { nodeAt, type VillageEvent, type VillageState } from './village';
 
 export type FishMode = 'auto' | 'manual' | 'perfect';
 
@@ -79,8 +79,9 @@ export const basketCount = (a: AutoFishState) => Object.values(a.basket).reduce(
 export function advanceAutoFish(s: VillageState, ms: number, content: Content, level: number, events: VillageEvent[]): void {
   const a = s.autoFish;
   if (!a) return;
-  const pond = s.nodes[a.pond];
+  let pond = nodeAt(s.nodes, a.pond, content);
   if (!pond) return;
+  if (!s.nodes[a.pond]) pond = s.nodes[a.pond] = { ...pond }; // from here on it differs from the default
   const every = autoInterval(level, content);
   a.progressMs += ms;
   while (a.progressMs >= every) {

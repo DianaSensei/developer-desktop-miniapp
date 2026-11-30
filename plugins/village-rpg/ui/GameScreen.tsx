@@ -21,7 +21,7 @@ import { SmallButton } from './farm/FarmHud';
 import { needName } from './farm/SocialHud';
 import { useVillage } from './farm/useVillage';
 import { CONTENT } from './sim/content';
-import { canPlantNow, FERTILIZE, itemName, plotAt, rentOf, suggestAction, tileAt, type Action, type VillageEvent } from './sim/village';
+import { canPlantNow, FERTILIZE, itemName, nodeAt, plotAt, rentOf, suggestAction, tileAt, type Action, type VillageEvent } from './sim/village';
 
 const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 
@@ -315,7 +315,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   useEffect(() => () => stopFishing(), []); // eslint-disable-line react-hooks/exhaustive-deps
   const startFishing = (pond: string, tile: Vec2) => {
     const cur = village.get();
-    const n = cur?.nodes[pond];
+    const n = cur ? nodeAt(cur.nodes, pond, CONTENT) : undefined;
     if (!cur || !n) return;
     if (n.stock < 1) return flash('Ao đang vắng cá, chờ cá về lại (xem số phút trên ao).');
     if (cur.stamina < (CONTENT.nodeTypes.pond?.stamina ?? 0)) return flash('Hết thể lực. Ăn gì đó hoặc nghỉ một lát.');

@@ -302,16 +302,40 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
   return s;
 }
 
+/** Node type of a map id ('tree-12' → 'wood'), or undefined for an unknown id. */
+export const nodeTypeOfId = (id: string, content: Content): string | undefined => content.nodeTypeByPrefix[id.slice(0, id.indexOf('-'))];
+
+/** A node's state: what is saved, or the default (full stock, in place) for one nobody has touched. */
+export function nodeAt(nodes: Record<string, NodeState>, id: string, content: Content): NodeState | undefined {
+  const saved = nodes[id];
+  if (saved) return saved;
+  const type = nodeTypeOfId(id, content);
+  const def = type ? content.nodeTypes[type] : undefined;
+  return type && def ? { type, stock: def.stock, regenMs: 0, exhausted: false } : undefined;
+}
+
+/** The writable state of a node, created (and saved from now on) if it was untouched. */
+function touchNode(s: VillageState, id: string, content: Content): NodeState | undefined {
+  const n = nodeAt(s.nodes, id, content);
+  if (n && !s.nodes[id]) s.nodes[id] = n;
+  return n && s.nodes[id];
+}
+
+/** Back to default → no need to keep it in the save. */
+const isDefault = (n: NodeState, def: { stock: number }) => !n.gone && !n.place && !n.exhausted && n.x === undefined && n.stock >= def.stock;
+
 /**
  * Adds state for world nodes and content stations the save does not know yet
  * (new map features, new workshops), and drops ones that no longer exist.
  */
 export function ensureWorld(s: VillageState, spots: NodeSpot[], content: Content, parcels: ParcelSpot[] = []): VillageState {
+  // Only nodes that differ from the default are kept (spots are the map's, for the pond-only check below).
+  void spots;
   const nodes: Record<string, NodeState> = {};
-  for (const sp of spots) {
-    const def = content.nodeTypes[sp.type];
-    if (!def) continue;
-    nodes[sp.id] = s.nodes[sp.id]?.type === sp.type ? s.nodes[sp.id] : { type: sp.type, stock: def.stock, regenMs: 0, exhausted: false };
+  for (const [id, n] of Object.entries(s.nodes)) {
+    const def = content.nodeTypes[n.type];
+    if (!def || nodeTypeOfId(id, content) !== n.type || isDefault(n, def)) continue;
+    nodes[id] = n;
   }
   const stations: Record<string, StationState> = {};
   for (const id of content.stations.keys()) stations[id] = s.stations[id] ?? { queue: [], output: {} };
@@ -454,6 +478,11 @@ export function parseVillage(input: unknown, content: Content): VillageState {
     }
   }
   const out = raw as unknown as VillageState;
+  // Old saves list every node; keep only the ones that differ from the default.
+  out.nodes = Object.fromEntries(Object.entries(out.nodes).filter(([id, n]) => {
+    const def = content.nodeTypes[n.type];
+    return !!def && nodeTypeOfId(id, content) === n.type && !isDefault(n, def);
+  }));
   progressStory(out, [], content);
   markSeen(out);
   return out;
@@ -631,7 +660,7 @@ const cloneState = (s: VillageState): VillageState => ({
 
 /** Regrows nodes and runs workshop queues for `ms` of real time. */
 function advanceWork(s: VillageState, ms: number, content: Content, events: VillageEvent[]): void {
-  for (const n of Object.values(s.nodes)) {
+  for (const [nid, n] of Object.entries(s.nodes)) {
     const def = content.nodeTypes[n.type];
     if (!def) continue;
     if (n.gone) {
@@ -656,6 +685,7 @@ function advanceWork(s: VillageState, ms: number, content: Content, events: Vill
       }
     }
     if (n.stock >= def.stock) n.regenMs = 0;
+    if (isDefault(n, def)) delete s.nodes[nid]; // fully regrown: nothing to remember
   }
   for (const [id, st] of Object.entries(s.stations)) {
     // Cooking / carpentry level: the workshop works that much faster.
@@ -984,7 +1014,7 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
   const events: VillageEvent[] = [];
   switch (action.kind) {
     case 'fish': {
-      const n = s.nodes[action.pond];
+      const n = touchNode(s, action.pond, content);
       const def = n && content.nodeTypes[n.type];
       if (!n || !def || n.type !== 'pond') return { ok: false, reason: 'Không có ao ở đây.' };
       if (n.stock < 1) return { ok: false, reason: `Ao đã vắng cá, cá về lại sau khoảng ${Math.ceil(nodeRegenLeftMs(n, content) / 60_000)} phút.` };
@@ -1001,7 +1031,7 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       break;
     }
     case 'autoFishStart': {
-      const n = s.nodes[action.pond];
+      const n = nodeAt(s.nodes, action.pond, content);
       if (!n || n.type !== 'pond') return { ok: false, reason: 'Không có ao ở đây.' };
       if (s.autoFish && s.autoFish.pond !== action.pond) return { ok: false, reason: 'Bạn đang treo cần ở ao khác. Thu cần ở đó trước.' };
       if (s.autoFish) return { ok: false, reason: 'Cần đã treo ở ao này rồi.' };
@@ -1023,7 +1053,7 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       break;
     }
     case 'gather': {
-      const n = s.nodes[action.node];
+      const n = touchNode(s, action.node, content);
       const def = n && content.nodeTypes[n.type];
       if (!n || !def || n.type === 'pond') return { ok: false, reason: 'Không có gì để khai thác ở đây.' };
       if (n.gone) return { ok: false, reason: `${def.name} đã hết, sẽ mọc lại ở chỗ khác sau khoảng ${Math.ceil((n.respawnMs ?? 0) / 60_000)} phút.` };
@@ -1050,7 +1080,7 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       break;
     }
     case 'placeNode': {
-      const n = s.nodes[action.node];
+      const n = s.nodes[action.node]; // only a gone node is saved
       const def = n && content.nodeTypes[n.type];
       if (!n || !def || !n.place) return { ok: false, reason: 'Không có gì cần đặt lại.' };
       if (![action.x, action.y].every((v) => Number.isInteger(v) && v >= 0 && v < 200)) return { ok: false, reason: 'Vị trí không hợp lệ.' };

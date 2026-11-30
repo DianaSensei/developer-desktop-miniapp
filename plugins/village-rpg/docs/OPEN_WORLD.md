@@ -40,18 +40,33 @@ Written when the map grew from 48×26 to 96×72 tiles (0.7). Numbers are from
 - Gatherable nodes that would be walled in by generation are dropped by the generator itself,
   so every node can be reached (checked by a test).
 
+## Second pass (technical limits worked on)
+
+- **Saved nodes are sparse.** Only trees, rocks, ore, herbs and ponds that differ from the default
+  (used, regrowing, gone, moved) are in the save; an untouched node is read as "full, at home"
+  from its id (`<prefix>-<n>`, see `idPrefix` in `gathering.json`) and dropped from the save when it
+  has regrown. New game save: 28 KB → 3.8 KB, engine tick 0.18 → 0.03 ms, and neither grows with
+  the number of nodes on the map. Old saves are trimmed on load.
+- **Ground chunks only walk their own tiles** (the grid range under the chunk's screen rectangle),
+  so painting a chunk no longer costs the whole map.
+- **Pathfinding is bounded**: past 20 000 expanded tiles it returns the path to the closest point
+  reached instead of searching on (a far click walks a leg, then the player clicks again).
+- **Respawning nodes** stay in their own region (the village side is the village, x and y < 26)
+  and only appear near others of their kind.
+- Measured on a synthetic 300×300 map (the regions stay where they are, the rest is empty land):
+  world build 82 ms, a 311-step path 7 ms, save 5 KB, engine tick 0.03 ms.
+- Not changed, and not a measured problem: the per-frame loop over props (665 now; 20 000 would be
+  about 0.2 ms), so no spatial index was added.
+
 ## What is still not an open world
 
-1. **Everything is in memory and in the save.** All 374 nodes are in the village state, cloned on
-   every action and written on every save. Fine at 400; at 10 000 (a 512×512 map) it is ~1 MB and
-   the clone shows up. Next step: nodes keyed by chunk and created on first touch (full stock is
-   the default), saved only when changed.
-2. **Props and the blocked grid are whole-map arrays.** At 262 000 tiles they are still fine in
-   memory (a few MB) but the per-frame prop loop is a linear scan. Next step: a chunk index so
-   only props in view are visited.
-3. **A* is whole-map and unbounded.** 9 ms for 91 steps; a 500-step walk across a huge map would
-   be hundreds of ms. Next step: clicks beyond ~80 tiles walk a straight leg first, or
-   hierarchical A* over chunks.
+1. **Other state is still whole-world.** Plots, pens, structures and the explored string are
+   small, but a world with thousands of player-built structures or parcels would need chunking too.
+2. **Props and the blocked grid are whole-map arrays.** Fine in memory up to a few hundred
+   thousand tiles; generation runs once at load (about 1 s at 260 000 tiles would block the UI,
+   so a map that size should generate in chunks, off the main thread).
+3. **A* is flat.** Bounded now, but a hierarchical search over chunks would find long routes
+   around obstacles in one go.
 4. **Hand-placed content is coordinates in JSON** (NPC places, zones, parcels). It scales to a
    dozen regions, not to hundreds; later regions need an editor or generated points of interest.
 5. **The village sits in the north-west corner.** The map grows east and south only because all
@@ -66,6 +81,6 @@ Written when the map grew from 48×26 to 96×72 tiles (0.7). Numbers are from
 
 ## Verdict
 
-The engine handles a map of about 100×100 comfortably today and the rendering side is ready for
-several times that. Truly large open worlds (hundreds of tiles a side, or many players) need the
-chunked state in points 1–3 first; that is a few days of work, not a rewrite.
+The engine and renderer now handle a map of 300×300 structurally (state, ground, pathing cost no
+longer grow with the map); what limits a bigger world is content, whole-map generation at load and
+anything online. Many players in one world is still unbuilt.

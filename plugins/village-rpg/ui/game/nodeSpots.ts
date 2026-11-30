@@ -5,8 +5,8 @@
  * that is due back reappears: a free tile close to other nodes of its kind,
  * on its own side of the river.
  */
-import type { NodeState, VillageState } from '../sim/village';
-import { plotAt } from '../sim/village';
+import { CONTENT } from '../sim/content';
+import { nodeTypeOfId, plotAt, type NodeState, type VillageState } from '../sim/village';
 import type { World } from './world';
 
 const homes = new WeakMap<World, Map<string, { x: number; y: number }>>();
@@ -56,7 +56,7 @@ export function applyNodeStates(world: World, nodes: Record<string, NodeState>):
 }
 
 /** What kind of node this is (tree, rock…) by its id prefix in the map. */
-const kindOf = (world: World, id: string, nodes: Record<string, NodeState>) => nodes[id]?.type;
+const kindOf = (id: string) => nodeTypeOfId(id, CONTENT);
 
 /**
  * A spot for node `id`: free, not on land plots, paths or water, not beside
@@ -64,18 +64,20 @@ const kindOf = (world: World, id: string, nodes: Record<string, NodeState>) => n
  * kind (groves and quarries refill rather than sprinkle).
  */
 export function pickNodeSpot(world: World, village: VillageState, id: string, player: { x: number; y: number }, rand: () => number = Math.random): { x: number; y: number } | null {
-  const type = kindOf(world, id, village.nodes);
+  const type = kindOf(id);
   const home = homeOf(world, id);
   if (!type || !home) return null;
-  const wilds = home.x >= world.wildsX;
-  const peers = world.nodes.filter((n) => n.id !== id && village.nodes[n.id]?.type === type && !village.nodes[n.id].gone);
+  const homeRegion = world.regionAt[home.y * world.width + home.x] ?? '';
+  const peers = world.nodes.filter((n) => n.id !== id && kindOf(n.id) === type && !village.nodes[n.id]?.gone);
   const occupied = new Set(world.props.filter((p) => !p.hidden).map((p) => `${p.x},${p.y}`));
   const npcSpots = new Set(world.npcs.flatMap((n) => [`${Math.round(n.x)},${Math.round(n.y)}`]));
   const candidates: { x: number; y: number; w: number }[] = [];
+  const relaxed: { x: number; y: number; w: number }[] = [];
   for (let y = 1; y < world.height - 1; y++) {
     for (let x = 1; x < world.width - 1; x++) {
-      if ((x >= world.wildsX) !== wilds) continue;
-      if (x >= world.wildsX && x < world.wildsX + 1) continue; // river bank
+      // Stay in the region it grew in (the village side counts as one, x and y < 26).
+      const reg = world.regionAt[y * world.width + x] ?? '';
+      if (reg !== homeRegion || (reg === '' && (x >= 26 || y >= 26))) continue;
       if (world.blocked[y][x] || occupied.has(`${x},${y}`) || npcSpots.has(`${x},${y}`)) continue;
       const g = world.ground[y][x];
       if (g !== 'grass' && g !== 'wild') continue;
@@ -87,16 +89,23 @@ export function pickNodeSpot(world: World, village: VillageState, id: string, pl
         const d = Math.max(Math.abs(p.x - x), Math.abs(p.y - y));
         if (d >= 1 && d <= 3) near += 4 - d;
       }
+      // Close to others of its kind or nowhere: a grove refills, it does not appear in an empty field.
+      if (peers.length > 4 && near === 0) {
+        relaxed.push({ x, y, w: 1 });
+        continue;
+      }
       candidates.push({ x, y, w: 1 + near * 3 });
     }
   }
-  if (!candidates.length) return null;
-  const total = candidates.reduce((a, c) => a + c.w, 0);
+  // If every grove of its kind is gone, anywhere free in its region will do.
+  const pool = candidates.some((c) => c.w > 1) || peers.length <= 4 ? candidates : relaxed;
+  if (!pool.length) return null;
+  const total = pool.reduce((a, c) => a + c.w, 0);
   let r = rand() * total;
-  for (const c of candidates) {
+  for (const c of pool) {
     r -= c.w;
     if (r < 0) return { x: c.x, y: c.y };
   }
-  const last = candidates[candidates.length - 1];
+  const last = pool[pool.length - 1];
   return { x: last.x, y: last.y };
 }

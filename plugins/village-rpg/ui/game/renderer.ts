@@ -8,7 +8,7 @@ import { IDLE_SPEED } from './anim/motion';
 import { CHARACTER_SHEETS, proceduralAnim, sheetAnim, type CharacterAnim } from './characters';
 import { dayIndexOf, timeOf } from '../sim/clock';
 import { CONTENT, type Content } from '../sim/content';
-import { minutesLeft, nodeRegenLeftMs, weatherToday, type VillageState } from '../sim/village';
+import { minutesLeft, nodeAt, nodeRegenLeftMs, weatherToday, type VillageState } from '../sim/village';
 import { parcelUnlockStage } from '../sim/social';
 import { TILE_H, TILE_W, screenToTile, tileToScreen } from './iso';
 import { ITEM_DEFS, RARITY_COLOR } from './items';
@@ -344,14 +344,20 @@ export class Renderer {
       const s = tileToScreen(x, y);
       return s.x + TILE_W > r.x0 && s.x - TILE_W < r.x1 && s.y + TILE_H > r.y0 && s.y - TILE_H < r.y1;
     };
+    // The tiles this chunk can touch (its four corners mapped back to the grid), so a big map costs the chunk, not the world.
+    const corners = [screenToTile(r.x0 - TILE_W, r.y0 - TILE_H), screenToTile(r.x1 + TILE_W, r.y0 - TILE_H), screenToTile(r.x0 - TILE_W, r.y1 + TILE_H), screenToTile(r.x1 + TILE_W, r.y1 + TILE_H)];
+    const tx0 = Math.floor(Math.min(...corners.map((c) => c.x))) - 1;
+    const tx1 = Math.ceil(Math.max(...corners.map((c) => c.x))) + 1;
+    const ty0 = Math.floor(Math.min(...corners.map((c) => c.y))) - 1;
+    const ty1 = Math.ceil(Math.max(...corners.map((c) => c.y))) + 1;
     const stamp = (g: Ground, x: number, y: number, v: number) => {
       if (!visible(x, y)) return;
       const s = tileToScreen(x, y);
       ctx.drawImage(tileCanvas(g, v), s.x - TILE_W / 2 - 2, s.y - TILE_H / 2 - 2, TILE_W + 4, TILE_H + 4);
     };
     // A ring of grass around the playable area.
-    for (let y = -4; y < world.height + 4; y++) {
-      for (let x = -4; x < world.width + 4; x++) {
+    for (let y = Math.max(-4, ty0); y < Math.min(world.height + 4, ty1 + 1); y++) {
+      for (let x = Math.max(-4, tx0); x < Math.min(world.width + 4, tx1 + 1); x++) {
         const inside = x >= 0 && y >= 0 && x < world.width && y < world.height;
         stamp(inside ? world.ground[y][x] : 'grass', x, y, Math.floor(hash2(x, y) * VARIANTS));
       }
@@ -360,8 +366,8 @@ export class Renderer {
     ctx.save();
     ctx.globalAlpha = 0.35;
     ctx.fillStyle = '#0d150b';
-    for (let y = -4; y < world.height + 4; y++) {
-      for (let x = -4; x < world.width + 4; x++) {
+    for (let y = Math.max(-4, ty0); y < Math.min(world.height + 4, ty1 + 1); y++) {
+      for (let x = Math.max(-4, tx0); x < Math.min(world.width + 4, tx1 + 1); x++) {
         if ((x >= 0 && y >= 0 && x < world.width && y < world.height) || !visible(x, y)) continue;
         const s = tileToScreen(x, y);
         ctx.beginPath();
@@ -375,8 +381,8 @@ export class Renderer {
     ctx.restore();
 
     // Grass spilling over the edges of paths.
-    for (let y = 0; y < world.height; y++) {
-      for (let x = 0; x < world.width; x++) {
+    for (let y = Math.max(0, ty0); y < Math.min(world.height, ty1 + 1); y++) {
+      for (let x = Math.max(0, tx0); x < Math.min(world.width, tx1 + 1); x++) {
         const g = world.ground[y][x];
         if (g === 'grass' || !visible(x, y)) continue;
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
@@ -410,6 +416,7 @@ export class Renderer {
     };
     ctx.fillStyle = 'rgba(8,12,6,0.09)';
     for (const p of world.props) {
+      if (p.x < tx0 - 4 || p.x > tx1 + 4 || p.y < ty0 - 4 || p.y > ty1 + 4) continue; // not near this chunk
       if (shadowOf(p)) continue; // live shadow
       const x0 = p.x - 0.5;
       const y0 = p.y - 0.5;
@@ -1464,7 +1471,7 @@ export class Renderer {
       this.blit(ctx, this.label(text, hungry ? '#ffb347' : waiting ? '#7bd88f' : '#bfb6a3'), X(c.x), Y(c.y - (p.kind === 'barn' ? 96 : 70)));
     }
     for (const p of st.world.ponds) {
-      const node = v.nodes[p.id];
+      const node = nodeAt(v.nodes, p.id, content);
       if (!node) continue;
       const c = tileToScreen(p.x0 + (p.w - 1) / 2, p.y0 + (p.h - 1) / 2);
       const basket = v.autoFish?.pond === p.id ? Object.values(v.autoFish.basket).reduce((a, n) => a + n, 0) : -1;

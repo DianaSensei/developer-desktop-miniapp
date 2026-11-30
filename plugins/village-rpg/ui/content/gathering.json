@@ -1,5 +1,5 @@
 {
-  "_comment": "Shared resource nodes (trees, rocks). stock = how many times it can be gathered before it is bare; it regrows one unit every regenMinutes REAL minutes, at half speed once fully depleted (overuse) until it is back to half stock. bonusChance = chance of a second unit, + bonusPerLevel per gathering level. The pond is a node too: its stock is the fish left, caught with the fishing action (fishing.json picks the species). vanishes: when its stock hits 0 the node disappears and, after respawnMinutes (real minutes of play), comes back at a new spot the game picks — a free tile near other nodes of its kind, on its own side of the river.",
+  "_comment": "Shared resource nodes (trees, rocks). stock = how many times it can be gathered before it is bare; it regrows one unit every regenMinutes REAL minutes, at half speed once fully depleted (overuse) until it is back to half stock. bonusChance = chance of a second unit, + bonusPerLevel per gathering level. The pond is a node too: its stock is the fish left, caught with the fishing action (fishing.json picks the species). vanishes: when its stock hits 0 the node disappears and, after respawnMinutes (real minutes of play), comes back at a new spot the game picks — a free tile near other nodes of its kind, on its own side of the river. idPrefix: node ids on the map are '<idPrefix>-<n>' (tree-3, rock-12…); the save only keeps nodes that are not in their default state (full stock, at home), so a big map costs nothing until it is touched.",
   "nodes": {
     "wood": {
       "name": "Cây",
@@ -11,7 +11,8 @@
       "bonusChance": 0.5,
       "bonusPerLevel": 0.05,
       "vanishes": true,
-      "respawnMinutes": 14
+      "respawnMinutes": 14,
+      "idPrefix": "tree"
     },
     "stone": {
       "name": "Mỏ đá",
@@ -23,7 +24,8 @@
       "bonusChance": 0.5,
       "bonusPerLevel": 0.05,
       "vanishes": true,
-      "respawnMinutes": 16
+      "respawnMinutes": 16,
+      "idPrefix": "rock"
     },
     "pond": {
       "name": "Ao cá",
@@ -33,7 +35,8 @@
       "stamina": 2,
       "xp": 3,
       "bonusChance": 0,
-      "bonusPerLevel": 0
+      "bonusPerLevel": 0,
+      "idPrefix": "pond"
     },
     "ore": {
       "name": "Mỏ quặng sắt",
@@ -45,7 +48,8 @@
       "bonusChance": 0.3,
       "bonusPerLevel": 0.05,
       "vanishes": true,
-      "respawnMinutes": 12
+      "respawnMinutes": 12,
+      "idPrefix": "ore"
     },
     "herb": {
       "name": "Bụi thảo dược",
@@ -57,7 +61,8 @@
       "bonusChance": 0.4,
       "bonusPerLevel": 0.05,
       "vanishes": true,
-      "respawnMinutes": 8
+      "respawnMinutes": 8,
+      "idPrefix": "herb"
     }
   },
   "skills": {

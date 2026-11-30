@@ -336,6 +336,8 @@ export interface NodeTypeDef {
   /** Disappears when used up and comes back elsewhere after `respawnMinutes`. */
   vanishes?: boolean;
   respawnMinutes?: number;
+  /** Map ids are '<idPrefix>-<n>' (tree-3). */
+  idPrefix: string;
 }
 
 export type PlaceName = 'home' | 'work' | 'market';
@@ -394,6 +396,8 @@ export interface Content {
   recipes: RecipeDef[];
   recipeById: Map<string, RecipeDef>;
   nodeTypes: Record<string, NodeTypeDef>;
+  /** Node type by id prefix ('tree' → 'wood'). */
+  nodeTypeByPrefix: Record<string, string>;
   skills: { names: Record<SkillId, string>; base: number; characterBase: number; perks: { farmingQualityPerLevel: number; workshopSpeedPerLevel: number } };
   residents: ResidentDef[];
   residentById: Map<string, ResidentDef>;
@@ -559,6 +563,7 @@ export function buildContent(
   for (const [id, n] of Object.entries(gj.nodes)) {
     if (!goodMap.has(n.item)) throw new ContentError(`node ${id}: item ${n.item} is not in goods.json`);
     for (const k of ['stock', 'regenMinutes', 'stamina', 'xp', 'bonusChance', 'bonusPerLevel'] as const) num(n[k], `node ${id}.${k}`);
+    if (typeof n.idPrefix !== 'string' || !/^[a-z]+$/.test(n.idPrefix)) throw new ContentError(`node ${id}: needs an idPrefix (letters)`);
     if (n.vanishes) num(n.respawnMinutes, `node ${id}.respawnMinutes`, 0.1);
   }
   if (!gj.skills || SKILLS.some((k) => typeof gj.skills!.names?.[k] !== 'string')) throw new ContentError('gathering.json skills.names must name every skill');
@@ -861,6 +866,7 @@ export function buildContent(
     recipes: rj.recipes,
     recipeById: recipeMap,
     nodeTypes: gj.nodes,
+    nodeTypeByPrefix: Object.fromEntries(Object.entries(gj.nodes).map(([k, n]) => [n.idPrefix, k])),
     skills: gj.skills,
   };
 }
