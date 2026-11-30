@@ -635,7 +635,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onFarmTile={onFarmTile}
         isInteractive={interactive}
         onHoverTile={(tile, at, keyboard, monster) => setHint(tile && at ? { tile, ...at, keyboard, monster } : null)}
-        onHurt={(monster, guard) => perform({ kind: 'hurt', monster, guard })}
+        onHurt={(monster, guard, mult) => perform({ kind: 'hurt', monster, guard, mult })}
         onSkill={(skill) => perform({ kind: 'useSkill', skill }).ok}
         onChest={(tier) => perform({ kind: 'openChest', tier })}
         onDodge={() => perform({ kind: 'dodge' }).ok}

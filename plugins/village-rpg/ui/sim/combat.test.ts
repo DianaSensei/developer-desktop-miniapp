@@ -310,9 +310,15 @@ describe('dodge and combos', () => {
     expect(m[m.length - 1]).toBe(Math.max(...m));
   });
   it('wolves leap, wraiths shoot and bosses have an area blow (content)', () => {
-    expect(C.combat.monsters.wolf.pounce).toBeGreaterThan(0);
-    expect(C.combat.monsters.wraith.ranged?.range).toBeGreaterThan(C.combat.monsters.wraith.range);
-    expect(C.combat.monsters.ember_eater.aoe).toBeGreaterThan(C.combat.monsters.ember_eater.range);
+    const types = (k: string) => new Set(C.combat.monsters[k].attacks.map((x) => x.type));
+    expect(types('wolf').has('pounce')).toBe(true);
+    expect(types('wraith').has('bolt')).toBe(true);
+    expect(types('ember_eater').has('slam')).toBe(true);
+    for (const k of ['alpha_wolf', 'crag_titan', 'cinder_lord']) {
+      expect(C.combat.monsters[k].boss).toBe(true);
+      expect(C.combat.monsters[k].enrage).toBeTruthy();
+      expect(C.combat.monsters[k].attacks.length).toBeGreaterThanOrEqual(4);
+    }
   });
 });
 

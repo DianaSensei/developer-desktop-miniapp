@@ -2113,6 +2113,128 @@ function monsterRaw(scale: number, kind: string, frame: number, flash: boolean):
       ctx.fill();
     });
   }
+  if (kind === 'bat') {
+    const flap = Math.sin(t * 2);
+    return makeSprite(scale, { left: 22, right: 22, top: 32, bottom: 4 }, (ctx) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 7, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const body = flash ? '#7a2b2b' : '#3b3050';
+      const wing = flash ? '#a04040' : '#554575';
+      for (const sd of [-1, 1]) {
+        ctx.fillStyle = wing;
+        ctx.beginPath();
+        ctx.moveTo(sd * 3, -18);
+        ctx.quadraticCurveTo(sd * 12, -30 - flap * 7, sd * 20, -20 - flap * 9);
+        ctx.quadraticCurveTo(sd * 15, -18 - flap * 4, sd * 13, -14);
+        ctx.quadraticCurveTo(sd * 9, -17, sd * 6, -12);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.ellipse(0, -16, 5, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      poly(ctx, [{ x: -4, y: -20 }, { x: -5, y: -27 }, { x: -1, y: -22 }], body);
+      poly(ctx, [{ x: 4, y: -20 }, { x: 5, y: -27 }, { x: 1, y: -22 }], body);
+      ctx.fillStyle = flash ? '#ffef6a' : '#ff6a6a';
+      ctx.fillRect(-3, -18, 2, 2);
+      ctx.fillRect(1, -18, 2, 2);
+    });
+  }
+  if (kind === 'skeleton') {
+    const leg = Math.sin(t) * 2;
+    return makeSprite(scale, { left: 18, right: 22, top: 44, bottom: 4 }, (ctx) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 9, 2.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const bone = flash ? '#ffb0a0' : '#e8e2cc';
+      ctx.strokeStyle = bone;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-2, -14);
+      ctx.lineTo(-2 + leg, 0);
+      ctx.moveTo(2, -14);
+      ctx.lineTo(2 - leg, 0);
+      // Spine and ribs.
+      ctx.moveTo(0, -14);
+      ctx.lineTo(0, -29);
+      ctx.stroke();
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-6, -17 - i * 4);
+        ctx.lineTo(6, -17 - i * 4);
+        ctx.stroke();
+      }
+      // Arms, the bow or blade in one hand.
+      ctx.beginPath();
+      ctx.moveTo(-5, -27);
+      ctx.lineTo(-9, -16);
+      ctx.moveTo(5, -27);
+      ctx.lineTo(10, -20);
+      ctx.stroke();
+      ctx.strokeStyle = '#8a6a3a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(14, -22, 8, -1.2, 1.2);
+      ctx.stroke();
+      ctx.fillStyle = bone;
+      ctx.beginPath();
+      ctx.arc(0, -35, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = flash ? '#ffef6a' : '#181018';
+      ctx.fillRect(-3.5, -37, 2.6, 3);
+      ctx.fillRect(1, -37, 2.6, 3);
+      ctx.fillRect(-2, -31, 4, 1.4);
+    });
+  }
+  if (kind === 'golem') {
+    const sway = Math.sin(t) * 1.2;
+    return makeSprite(scale, { left: 30, right: 30, top: 56, bottom: 6 }, (ctx) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 18, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const rock = flash ? '#8a4a40' : '#7d7f86';
+      const dark = flash ? '#5a2a24' : '#55575e';
+      const lite = flash ? '#c88a7a' : '#a7a9b2';
+      ctx.fillStyle = dark;
+      ctx.fillRect(-11, -14, 8, 14);
+      ctx.fillRect(3, -14, 8, 14);
+      ctx.fillStyle = rock;
+      ctx.beginPath();
+      ctx.moveTo(-15, -14);
+      ctx.lineTo(-17, -36 + sway);
+      ctx.lineTo(-8, -44 + sway);
+      ctx.lineTo(8, -44 + sway);
+      ctx.lineTo(17, -36 + sway);
+      ctx.lineTo(15, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = lite;
+      ctx.fillRect(-12, -40 + sway, 10, 4);
+      // Fists.
+      ctx.fillStyle = dark;
+      ctx.fillRect(-26, -34 + sway, 10, 22);
+      ctx.fillRect(16, -34 + sway, 10, 22);
+      ctx.fillStyle = rock;
+      ctx.fillRect(-27, -14, 12, 9);
+      ctx.fillRect(15, -14, 12, 9);
+      // Head and glowing eyes.
+      ctx.fillStyle = rock;
+      ctx.fillRect(-7, -54 + sway, 14, 11);
+      ctx.fillStyle = flash ? '#fff1a0' : '#ffb347';
+      ctx.fillRect(-5, -50 + sway, 3, 3);
+      ctx.fillRect(2, -50 + sway, 3, 3);
+      ctx.fillStyle = dark;
+      ctx.fillRect(-3, -28 + sway, 6, 2);
+      ctx.fillRect(-9, -22 + sway, 4, 2);
+    });
+  }
   // The ember eater: a hulking shadow with a furnace for a chest.
   const pulse = 0.5 + Math.sin(t) * 0.5;
   return makeSprite(scale, { left: 46, right: 46, top: 96, bottom: 8 }, (ctx) => {

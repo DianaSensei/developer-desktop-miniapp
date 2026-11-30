@@ -53,6 +53,8 @@ function allEntries(): Entry[] {
 const nameOf = (e: Entry) => (e.monster ? C.combat.monsters[e.monster].name : e.key.startsWith('seed:') ? `Hạt ${C.cropById.get(e.key.slice(5))?.name}` : itemName(e.card, C));
 
 /** Codex (N): every item and monster with how it works; entries unlock the first time you own the item / defeat the monster. */
+const ATTACK_NAMES: Record<string, string> = { swing: 'vồ', slam: 'đập đất', pounce: 'nhảy chồm', charge: 'lao tới', bolt: 'bắn', volley: 'bắn loạt', summon: 'triệu hồi' };
+
 export function CodexDialog({ v, onClose }: { v: VillageState; onClose(): void }) {
   const entries = useMemo(allEntries, []);
   const [group, setGroup] = useState('all');
@@ -172,8 +174,11 @@ function MonsterDetail({ v, id }: { v: VillageState; id: string }) {
         ❤️ {m.hp} · ⚔️ {m.atk} · 🛡️ {m.def} · tốc độ {m.speed}
       </Row>
       <Row label="Đòn đánh">
-        báo trước {m.windup}s (loé đỏ) · hồi {m.cooldown}s · tầm {m.range} ô
+        {[...m.attacks, ...(m.enrage?.attacks ?? [])].map((a) => `${ATTACK_NAMES[a.type]} (báo trước ${a.windup}s)`).join(' · ')}
+        {m.enrage ? ` · dưới ${Math.round(m.enrage.at * 100)}% máu nó nổi điên: nhanh hơn, báo trước ngắn hơn` : ''}
       </Row>
+      {(m.weight ?? 1) > 1.5 && <Row label="Nặng">khó đẩy lùi, hiếm khi choáng</Row>}
+      {!!m.evade && <Row label="Né">{Math.round(m.evade * 100)}% né đòn (cần chính xác)</Row>}
       <Row label="Thưởng">
         {m.xp} kinh nghiệm chiến đấu · {m.gold[0]}–{m.gold[1]} vàng
       </Row>

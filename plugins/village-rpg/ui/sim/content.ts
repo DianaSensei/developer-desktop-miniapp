@@ -70,10 +70,19 @@ export interface GearEffects {
   regen?: number;
   killHeal?: number;
   loot?: number;
+  /** Attack speed ±, tiles of reach ±, extra crit multiplier, offsets monsters' evade, bleed chance, extra knockback. */
+  speed?: number;
+  range?: number;
+  critDmg?: number;
+  accuracy?: number;
+  bleed?: number;
+  knock?: number;
 }
 export type GearEffect = keyof GearEffects;
 export interface GearStats {
   slot: GearSlot;
+  /** Weapon look and swing: sword, dagger, spear, hammer, blade. */
+  type?: string;
   atk?: number;
   def?: number;
   hp?: number;
@@ -99,12 +108,49 @@ export interface MonsterDef {
   drops: [string, number, number, number?][];
   night?: boolean;
   boss?: boolean;
-  /** Tiles it leaps just before the blow. */
-  pounce?: number;
-  /** Fires a bolt from this far instead of closing in. */
-  ranged?: { range: number; speed: number };
-  /** Radius of the blow (also its telegraph); default: `range`. */
-  aoe?: number;
+  /** Knockback resistance (bosses and big monsters are heavy). */
+  weight?: number;
+  /** Chance to dodge a hit (a player's accuracy offsets it). */
+  evade?: number;
+  /** Drawn size multiplier. */
+  scale?: number;
+  /** Keeps this far from the player while shooting. */
+  kite?: number;
+  /** Flits about instead of walking straight. */
+  erratic?: boolean;
+  attacks: MonsterAttackDef[];
+  enrage?: { at: number; speed: number; windup: number; attacks: MonsterAttackDef[] };
+}
+
+export type MonsterAttackType = 'swing' | 'slam' | 'pounce' | 'charge' | 'bolt' | 'volley' | 'summon';
+export const ATTACK_TYPES: MonsterAttackType[] = ['swing', 'slam', 'pounce', 'charge', 'bolt', 'volley', 'summon'];
+export interface MonsterAttackDef {
+  id: string;
+  type: MonsterAttackType;
+  windup: number;
+  recover: number;
+  /** Damage multiplier (default 1). */
+  mult?: number;
+  /** Distances at which it is chosen. */
+  min?: number;
+  max?: number;
+  /** Seconds before it can be used again. */
+  cd?: number;
+  weight?: number;
+  /** swing/slam: radius of the circle. */
+  radius?: number;
+  /** pounce: leap distance. */
+  dist?: number;
+  /** charge: length, width and speed of the dash. */
+  len?: number;
+  width?: number;
+  speed?: number;
+  /** volley: projectiles and the fan's spread (rad). */
+  count?: number;
+  spread?: number;
+  /** summon: monster id and the most that may be alive. */
+  minion?: string;
+  limit?: number;
 }
 
 export type SkillEffect = 'strike' | 'sweep' | 'dash' | 'guard' | 'heal' | 'rally' | 'stun' | 'wave';
@@ -527,8 +573,8 @@ export function buildContent(
       if (!GEAR_SLOTS.includes(g.gear.slot)) throw new ContentError(`good ${g.key}: unknown gear slot ${String(g.gear.slot)}`);
       for (const k of ['atk', 'def', 'hp'] as const) if (g.gear[k] !== undefined) num(g.gear[k], `good ${g.key}.gear.${k}`);
       for (const [k, x] of Object.entries(g.gear.effects ?? {})) {
-        if (!['crit', 'burn', 'dodge', 'thorns', 'regen', 'killHeal', 'loot'].includes(k)) throw new ContentError(`good ${g.key}: unknown effect ${k}`);
-        num(x, `good ${g.key}.effects.${k}`);
+        if (!['crit', 'burn', 'dodge', 'thorns', 'regen', 'killHeal', 'loot', 'speed', 'range', 'critDmg', 'accuracy', 'bleed', 'knock'].includes(k)) throw new ContentError(`good ${g.key}: unknown effect ${k}`);
+        num(x, `good ${g.key}.effects.${k}`, ['speed', 'range'].includes(k) ? -1 : 0);
       }
     }
     goodMap.set(g.key, g);
@@ -718,7 +764,7 @@ export function buildContent(
   for (const k of ['baseHp', 'hpPerLevel', 'baseAtk', 'atkPerLevel', 'attackCooldown', 'regenPerMinute', 'faintGoldShare', 'faintGoldMax'] as const) num(cj[k], `combat.${k}`);
   if (!cj.monsters || !Object.keys(cj.monsters).length) throw new ContentError('combat.json has no monsters');
   for (const [id, m] of Object.entries(cj.monsters)) {
-    for (const k of ['hp', 'atk', 'def', 'speed', 'aggro', 'range', 'windup', 'cooldown', 'xp'] as const) num(m[k], `monster ${id}.${k}`);
+    for (const k of ['hp', 'atk', 'def', 'speed', 'aggro', 'range', 'xp'] as const) num(m[k], `monster ${id}.${k}`);
     if (!Array.isArray(m.gold) || m.gold.length !== 2 || m.gold[0] > m.gold[1]) throw new ContentError(`monster ${id}: gold must be [min, max]`);
     for (const [k, ch, q, q2] of m.drops) {
       if (!goodMap.has(k)) throw new ContentError(`monster ${id}: drop ${k} is not in goods.json`);
@@ -779,13 +825,18 @@ export function buildContent(
   num(cj.combo?.window, 'combat.combo.window', 0.1);
   const combo = cj.combo!;
   if (!Array.isArray(combo.mult) || combo.mult.length !== combo.hits || combo.mult.some((n) => typeof n !== 'number' || n <= 0)) throw new ContentError('combat.combo.mult needs one multiplier per hit');
+  const attackOk = (a: MonsterAttackDef, where: string) => {
+    if (!ATTACK_TYPES.includes(a.type)) throw new ContentError(`${where}: unknown attack type ${String(a.type)}`);
+    num(a.windup, `${where}.windup`, 0.1);
+    num(a.recover, `${where}.recover`);
+    for (const k of ['mult', 'min', 'max', 'cd', 'weight', 'radius', 'dist', 'len', 'width', 'speed', 'count', 'spread', 'limit'] as const) if (a[k] !== undefined) num(a[k], `${where}.${k}`);
+    if (a.type === 'summon' && !cj.monsters![a.minion ?? '']) throw new ContentError(`${where}: unknown minion ${String(a.minion)}`);
+  };
   for (const [id, m] of Object.entries(cj.monsters)) {
-    if (m.pounce !== undefined) num(m.pounce, `monster ${id}.pounce`);
-    if (m.aoe !== undefined) num(m.aoe, `monster ${id}.aoe`);
-    if (m.ranged) {
-      num(m.ranged.range, `monster ${id}.ranged.range`, 1);
-      num(m.ranged.speed, `monster ${id}.ranged.speed`, 1);
-    }
+    if (!Array.isArray(m.attacks) || !m.attacks.length) throw new ContentError(`monster ${id}: needs at least one attack`);
+    m.attacks.forEach((a) => attackOk(a, `monster ${id} attack ${a.id}`));
+    (m.enrage?.attacks ?? []).forEach((a) => attackOk(a, `monster ${id} enrage ${a.id}`));
+    for (const k of ['weight', 'evade', 'scale', 'kite'] as const) if (m[k] !== undefined) num(m[k], `monster ${id}.${k}`);
   }
   const en = cj.enhance!;
   num(en?.max, 'combat.enhance.max', 1);

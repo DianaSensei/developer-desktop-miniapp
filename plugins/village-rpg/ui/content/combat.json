@@ -1,5 +1,5 @@
 {
-  "_comment": "Combat in the wilds. Player: hp = baseHp + hpPerLevel per combat level above 1 + gear; attack = baseAtk + atkPerLevel per level above 1 + gear; a hit deals max(1, attack - monster def). Monsters hit for max(1, atk - player def). hp regenerates regenPerMinute per REAL minute. Fainting sends you home with half hp and costs faintGoldShare of your gold (at most faintGoldMax). Monsters (client AI, rules here): hp, atk, def, speed tiles/s, aggro tiles, range tiles, windup s (the red flash: step away to dodge), cooldown s, xp, gold [min,max], drops [item, chance, qty], night = only after dark, boss = once per game day. skills: combat techniques taught by `teacher`; learn any number (each needs its conditions: level = combat level, gold, items consumed, kills of a monster, hearts with the teacher), put up to hotbarSize on the hotbar (keys 1–8 in the wilds). effect: strike (mult × damage to the target), sweep (mult × damage to every monster within radius), dash (tiles forward, brief invulnerability), guard (damage taken × (1 - reduce) for seconds), heal (hp), rally (attack × mult for seconds), stun (seconds, mult damage), wave (mult damage along a line of `radius` tiles). cooldown s, stamina cost. enhance: levels 1..max of a piece of gear; each level costs bars[l-1] iron bars and gold[l-1] and adds statPerLevel of its base atk/def/hp (at least +1 per level to any stat it has). drops: [item, chance 0–1, qty, optional max qty]. zones: where and how often monsters appear — monster, area [x0,y0,x1,y1] in tiles, max alive, every (seconds between spawns while below max), stage (beacon stage needed; the zone is empty before it). chests: random treasure chests in the wilds — areas (with tier weights), max alive, everySeconds between spawns, lifeSeconds before one vanishes; tiers: gold [min,max] and loot [item, chance, qty, optional max qty]. monsters: sprite (a base look: slime, wolf, wraith, ember_eater) and tint (a CSS filter) make variants cheap. Zones and chests only come alive when the player is within about 45 tiles. dodge: the roll (X): stamina, cooldown s, distance in tiles, invulnerable seconds. combo: successive swings within `window` s chain up to `hits`; the last deals mult[2]× and hits harder. Monster fields: speed is tiles/s (the player walks at 5.4), pounce = tiles it leaps just before the blow (wolves), ranged = {range, speed}: it fires a bolt instead of closing in (wraiths), aoe = radius of the blow, which then also telegraphs that radius (bosses).",
+  "_comment": "Combat in the wilds. Player: hp = baseHp + hpPerLevel per combat level above 1 + gear; attack = baseAtk + atkPerLevel per level above 1 + gear; a hit deals max(1, attack - monster def). Monsters hit for max(1, atk - player def). hp regenerates regenPerMinute per REAL minute. Fainting sends you home with half hp and costs faintGoldShare of your gold (at most faintGoldMax). Monsters (client AI, rules here): hp, atk, def, speed tiles/s, aggro tiles, range tiles, windup s (the red flash: step away to dodge), cooldown s, xp, gold [min,max], drops [item, chance, qty], night = only after dark, boss = once per game day. skills: combat techniques taught by `teacher`; learn any number (each needs its conditions: level = combat level, gold, items consumed, kills of a monster, hearts with the teacher), put up to hotbarSize on the hotbar (keys 1–8 in the wilds). effect: strike (mult × damage to the target), sweep (mult × damage to every monster within radius), dash (tiles forward, brief invulnerability), guard (damage taken × (1 - reduce) for seconds), heal (hp), rally (attack × mult for seconds), stun (seconds, mult damage), wave (mult damage along a line of `radius` tiles). cooldown s, stamina cost. enhance: levels 1..max of a piece of gear; each level costs bars[l-1] iron bars and gold[l-1] and adds statPerLevel of its base atk/def/hp (at least +1 per level to any stat it has). drops: [item, chance 0–1, qty, optional max qty]. zones: where and how often monsters appear — monster, area [x0,y0,x1,y1] in tiles, max alive, every (seconds between spawns while below max), stage (beacon stage needed; the zone is empty before it). chests: random treasure chests in the wilds — areas (with tier weights), max alive, everySeconds between spawns, lifeSeconds before one vanishes; tiers: gold [min,max] and loot [item, chance, qty, optional max qty]. monsters: sprite (a base look: slime, wolf, wraith, ember_eater) and tint (a CSS filter) make variants cheap. Zones and chests only come alive when the player is within about 45 tiles. dodge: the roll (X): stamina, cooldown s, distance in tiles, invulnerable seconds. combo: successive swings within `window` s chain up to `hits`; the last deals mult[2]× and hits harder. Monster fields: speed is tiles/s (the player walks at 5.4), pounce = tiles it leaps just before the blow (wolves), ranged = {range, speed}: it fires a bolt instead of closing in (wraiths), aoe = radius of the blow, which then also telegraphs that radius (bosses). attacks (monsters): a list the monster picks from by distance and weight. types: swing (circle at the monster, `radius`), slam (bigger circle, with a ground crack), pounce (leaps `dist` tiles toward where you stood, then a circle), charge (a dash along a line: `len`, `width`, `speed`, hits whoever it passes), bolt (one projectile), volley (`count` projectiles in a fan of `spread` rad), summon (`minion`, `count`, up to `limit` alive). Common fields: windup (telegraph s), recover (s after), mult (damage ×), min/max (distance it is chosen at), cd (s before it can repeat), weight. enrage: below `at` of its health it speeds up, shortens windups and gains extra attacks. Other monster fields: weight (knockback resistance), evade (chance to dodge a hit), scale (size), kite (keeps this far from you), erratic (flits).",
   "baseHp": 100,
   "hpPerLevel": 10,
   "baseAtk": 2,
@@ -17,8 +17,6 @@
       "speed": 1.59,
       "aggro": 4,
       "range": 1.0,
-      "windup": 0.75,
-      "cooldown": 1.4,
       "xp": 5,
       "gold": [
         2,
@@ -41,7 +39,32 @@
           0.04,
           1
         ]
-      ]
+      ],
+      "attacks": [
+        {
+          "id": "hit",
+          "type": "swing",
+          "windup": 0.75,
+          "recover": 1.2,
+          "radius": 1.0,
+          "max": 1.3,
+          "weight": 3
+        },
+        {
+          "id": "hop",
+          "type": "pounce",
+          "windup": 0.5,
+          "recover": 1.4,
+          "dist": 1.6,
+          "mult": 0.8,
+          "min": 1.4,
+          "max": 3.2,
+          "cd": 4,
+          "weight": 2
+        }
+      ],
+      "weight": 1,
+      "evade": 0
     },
     "wolf": {
       "name": "Sói bóng",
@@ -51,8 +74,6 @@
       "speed": 3.33,
       "aggro": 5,
       "range": 1.1,
-      "windup": 0.5,
-      "cooldown": 1.6,
       "xp": 12,
       "gold": [
         5,
@@ -80,7 +101,31 @@
           1
         ]
       ],
-      "pounce": 2.6
+      "attacks": [
+        {
+          "id": "bite",
+          "type": "swing",
+          "windup": 0.45,
+          "recover": 1.1,
+          "radius": 1.1,
+          "max": 1.4,
+          "weight": 3
+        },
+        {
+          "id": "leap",
+          "type": "pounce",
+          "windup": 0.55,
+          "recover": 1.4,
+          "dist": 2.6,
+          "mult": 1.15,
+          "min": 1.8,
+          "max": 4.6,
+          "cd": 3.5,
+          "weight": 3
+        }
+      ],
+      "weight": 1,
+      "evade": 0
     },
     "wraith": {
       "name": "Bóng ma đèn tắt",
@@ -90,8 +135,6 @@
       "speed": 2.17,
       "aggro": 6,
       "range": 1.2,
-      "windup": 0.8,
-      "cooldown": 1.8,
       "xp": 18,
       "gold": [
         8,
@@ -115,10 +158,44 @@
           1
         ]
       ],
-      "ranged": {
-        "range": 5.5,
-        "speed": 6.5
-      }
+      "attacks": [
+        {
+          "id": "claw",
+          "type": "swing",
+          "windup": 0.6,
+          "recover": 1.3,
+          "radius": 1.2,
+          "max": 1.6,
+          "weight": 2
+        },
+        {
+          "id": "bolt",
+          "type": "bolt",
+          "windup": 0.8,
+          "recover": 1.8,
+          "speed": 6.5,
+          "min": 3,
+          "max": 6,
+          "cd": 2.5,
+          "weight": 3
+        },
+        {
+          "id": "volley",
+          "type": "volley",
+          "windup": 0.9,
+          "recover": 2.0,
+          "count": 3,
+          "spread": 0.45,
+          "speed": 6,
+          "mult": 0.8,
+          "min": 3.5,
+          "max": 6,
+          "cd": 6,
+          "weight": 2
+        }
+      ],
+      "evade": 0.15,
+      "weight": 1
     },
     "ember_eater": {
       "name": "Kẻ Nuốt Lửa",
@@ -128,8 +205,6 @@
       "speed": 1.89,
       "aggro": 6,
       "range": 1.6,
-      "windup": 1.0,
-      "cooldown": 2.0,
       "xp": 150,
       "gold": [
         200,
@@ -164,7 +239,76 @@
           2
         ]
       ],
-      "aoe": 2.6
+      "attacks": [
+        {
+          "id": "smash",
+          "type": "swing",
+          "windup": 0.9,
+          "recover": 1.6,
+          "radius": 1.8,
+          "max": 2.1,
+          "weight": 3
+        },
+        {
+          "id": "quake",
+          "type": "slam",
+          "windup": 1.0,
+          "recover": 2.0,
+          "radius": 2.6,
+          "mult": 1.3,
+          "max": 3,
+          "cd": 6,
+          "weight": 2
+        },
+        {
+          "id": "embers",
+          "type": "volley",
+          "windup": 1.1,
+          "recover": 2.0,
+          "count": 5,
+          "spread": 0.9,
+          "speed": 5,
+          "mult": 0.8,
+          "min": 2.5,
+          "max": 7,
+          "cd": 7,
+          "weight": 2
+        },
+        {
+          "id": "lunge",
+          "type": "charge",
+          "windup": 0.9,
+          "recover": 2.0,
+          "len": 5,
+          "width": 1.4,
+          "speed": 10,
+          "mult": 1.2,
+          "min": 3.5,
+          "max": 8,
+          "cd": 9,
+          "weight": 1
+        }
+      ],
+      "enrage": {
+        "at": 0.4,
+        "speed": 1.3,
+        "windup": 0.8,
+        "attacks": [
+          {
+            "id": "inferno",
+            "type": "slam",
+            "windup": 1.4,
+            "recover": 2.2,
+            "radius": 4.2,
+            "mult": 1.6,
+            "max": 5,
+            "cd": 9,
+            "weight": 3
+          }
+        ]
+      },
+      "weight": 5,
+      "evade": 0
     },
     "bog_slime": {
       "name": "Chất nhờn đầm",
@@ -176,8 +320,6 @@
       "speed": 1.74,
       "aggro": 4.5,
       "range": 1.0,
-      "windup": 0.7,
-      "cooldown": 1.3,
       "xp": 9,
       "gold": [
         4,
@@ -201,7 +343,32 @@
           0.05,
           1
         ]
-      ]
+      ],
+      "attacks": [
+        {
+          "id": "hit",
+          "type": "swing",
+          "windup": 0.75,
+          "recover": 1.2,
+          "radius": 1.0,
+          "max": 1.3,
+          "weight": 3
+        },
+        {
+          "id": "spit",
+          "type": "bolt",
+          "windup": 0.8,
+          "recover": 1.6,
+          "speed": 5.5,
+          "mult": 0.7,
+          "min": 2.5,
+          "max": 5.5,
+          "cd": 3,
+          "weight": 2
+        }
+      ],
+      "weight": 1,
+      "evade": 0
     },
     "rock_slime": {
       "name": "Chất nhờn đá",
@@ -213,8 +380,6 @@
       "speed": 1.3,
       "aggro": 4,
       "range": 1.0,
-      "windup": 0.9,
-      "cooldown": 1.6,
       "xp": 14,
       "gold": [
         6,
@@ -238,7 +403,31 @@
           0.3,
           1
         ]
-      ]
+      ],
+      "attacks": [
+        {
+          "id": "hit",
+          "type": "swing",
+          "windup": 0.75,
+          "recover": 1.2,
+          "radius": 1.0,
+          "max": 1.3,
+          "weight": 3
+        },
+        {
+          "id": "quake",
+          "type": "slam",
+          "windup": 1.0,
+          "recover": 1.8,
+          "radius": 1.7,
+          "mult": 1.3,
+          "max": 1.9,
+          "cd": 5,
+          "weight": 2
+        }
+      ],
+      "weight": 1,
+      "evade": 0
     },
     "frost_wolf": {
       "name": "Sói tuyết",
@@ -250,8 +439,6 @@
       "speed": 3.48,
       "aggro": 6,
       "range": 1.1,
-      "windup": 0.5,
-      "cooldown": 1.5,
       "xp": 20,
       "gold": [
         8,
@@ -279,7 +466,45 @@
           1
         ]
       ],
-      "pounce": 2.6
+      "attacks": [
+        {
+          "id": "bite",
+          "type": "swing",
+          "windup": 0.45,
+          "recover": 1.1,
+          "radius": 1.1,
+          "max": 1.4,
+          "weight": 3
+        },
+        {
+          "id": "leap",
+          "type": "pounce",
+          "windup": 0.55,
+          "recover": 1.4,
+          "dist": 2.6,
+          "mult": 1.15,
+          "min": 1.8,
+          "max": 4.6,
+          "cd": 3.5,
+          "weight": 3
+        },
+        {
+          "id": "lunge",
+          "type": "charge",
+          "windup": 0.6,
+          "recover": 1.6,
+          "len": 4.5,
+          "width": 1.0,
+          "speed": 12,
+          "mult": 1.25,
+          "min": 3,
+          "max": 6.5,
+          "cd": 5,
+          "weight": 2
+        }
+      ],
+      "weight": 1,
+      "evade": 0
     },
     "ember_wolf": {
       "name": "Sói than hồng",
@@ -291,8 +516,6 @@
       "speed": 3.62,
       "aggro": 6.5,
       "range": 1.1,
-      "windup": 0.5,
-      "cooldown": 1.4,
       "xp": 28,
       "gold": [
         12,
@@ -327,7 +550,45 @@
           1
         ]
       ],
-      "pounce": 2.6
+      "attacks": [
+        {
+          "id": "bite",
+          "type": "swing",
+          "windup": 0.45,
+          "recover": 1.1,
+          "radius": 1.1,
+          "max": 1.4,
+          "weight": 3
+        },
+        {
+          "id": "leap",
+          "type": "pounce",
+          "windup": 0.55,
+          "recover": 1.4,
+          "dist": 2.6,
+          "mult": 1.15,
+          "min": 1.8,
+          "max": 4.6,
+          "cd": 3.5,
+          "weight": 3
+        },
+        {
+          "id": "lunge",
+          "type": "charge",
+          "windup": 0.6,
+          "recover": 1.6,
+          "len": 4.5,
+          "width": 1.0,
+          "speed": 12,
+          "mult": 1.25,
+          "min": 3,
+          "max": 6.5,
+          "cd": 5,
+          "weight": 2
+        }
+      ],
+      "weight": 1,
+      "evade": 0
     },
     "bog_matron": {
       "name": "Mẹ Đầm",
@@ -339,8 +600,6 @@
       "speed": 1.74,
       "aggro": 6,
       "range": 1.6,
-      "windup": 1.0,
-      "cooldown": 2.0,
       "xp": 200,
       "gold": [
         250,
@@ -376,7 +635,724 @@
           1
         ]
       ],
-      "aoe": 2.6
+      "attacks": [
+        {
+          "id": "smash",
+          "type": "swing",
+          "windup": 0.9,
+          "recover": 1.6,
+          "radius": 1.8,
+          "max": 2.1,
+          "weight": 3
+        },
+        {
+          "id": "quake",
+          "type": "slam",
+          "windup": 1.0,
+          "recover": 2.0,
+          "radius": 2.8,
+          "mult": 1.3,
+          "max": 3.1,
+          "cd": 6,
+          "weight": 2
+        },
+        {
+          "id": "spit",
+          "type": "volley",
+          "windup": 1.0,
+          "recover": 2.0,
+          "count": 5,
+          "spread": 1.1,
+          "speed": 5.5,
+          "mult": 0.7,
+          "min": 2.5,
+          "max": 7,
+          "cd": 6,
+          "weight": 2
+        },
+        {
+          "id": "summon",
+          "type": "summon",
+          "windup": 1.2,
+          "recover": 1.5,
+          "minion": "bog_slime",
+          "count": 2,
+          "limit": 5,
+          "cd": 14,
+          "weight": 1,
+          "min": 0,
+          "max": 9
+        }
+      ],
+      "enrage": {
+        "at": 0.4,
+        "speed": 1.25,
+        "windup": 0.8,
+        "attacks": []
+      },
+      "weight": 5,
+      "evade": 0
+    },
+    "bat": {
+      "name": "Dơi đêm",
+      "sprite": "bat",
+      "hp": 14,
+      "atk": 6,
+      "def": 0,
+      "speed": 6.2,
+      "aggro": 6,
+      "range": 0.9,
+      "evade": 0.25,
+      "erratic": true,
+      "xp": 8,
+      "gold": [
+        2,
+        8
+      ],
+      "drops": [
+        [
+          "res:slime_gel",
+          0.3,
+          1
+        ],
+        [
+          "res:shadow_essence",
+          0.04,
+          1
+        ],
+        [
+          "res:herb",
+          0.15,
+          1
+        ]
+      ],
+      "attacks": [
+        {
+          "id": "nip",
+          "type": "swing",
+          "windup": 0.3,
+          "recover": 0.8,
+          "radius": 0.9,
+          "max": 1.2,
+          "weight": 3
+        },
+        {
+          "id": "dive",
+          "type": "charge",
+          "windup": 0.35,
+          "recover": 1.0,
+          "len": 3.2,
+          "width": 0.8,
+          "speed": 13,
+          "mult": 1.0,
+          "min": 1.8,
+          "max": 4.2,
+          "cd": 3,
+          "weight": 2
+        }
+      ],
+      "weight": 1
+    },
+    "bone_archer": {
+      "name": "Xương cung thủ",
+      "sprite": "skeleton",
+      "hp": 34,
+      "atk": 10,
+      "def": 1,
+      "speed": 3.2,
+      "aggro": 7,
+      "range": 1.0,
+      "kite": 4.2,
+      "xp": 16,
+      "gold": [
+        6,
+        14
+      ],
+      "drops": [
+        [
+          "res:bone",
+          0.8,
+          1,
+          2
+        ],
+        [
+          "res:iron_ore",
+          0.3,
+          1
+        ],
+        [
+          "mat:plank",
+          0.25,
+          1
+        ]
+      ],
+      "attacks": [
+        {
+          "id": "stab",
+          "type": "swing",
+          "windup": 0.45,
+          "recover": 1.0,
+          "radius": 1.1,
+          "max": 1.4,
+          "weight": 1
+        },
+        {
+          "id": "arrow",
+          "type": "bolt",
+          "windup": 0.6,
+          "recover": 1.3,
+          "speed": 9,
+          "mult": 1,
+          "min": 2,
+          "max": 7.5,
+          "cd": 1.8,
+          "weight": 3
+        },
+        {
+          "id": "volley",
+          "type": "volley",
+          "windup": 0.9,
+          "recover": 2.0,
+          "count": 3,
+          "spread": 0.5,
+          "speed": 9,
+          "mult": 0.8,
+          "min": 3,
+          "max": 7.5,
+          "cd": 6,
+          "weight": 1
+        }
+      ],
+      "weight": 1,
+      "evade": 0
+    },
+    "bone_knight": {
+      "name": "Hiệp sĩ xương",
+      "sprite": "skeleton",
+      "tint": "hue-rotate(200deg) saturate(.7) brightness(.8)",
+      "scale": 1.2,
+      "hp": 80,
+      "atk": 13,
+      "def": 6,
+      "speed": 2.7,
+      "aggro": 6,
+      "range": 1.4,
+      "weight": 2,
+      "xp": 28,
+      "gold": [
+        10,
+        22
+      ],
+      "drops": [
+        [
+          "res:bone",
+          1,
+          1,
+          3
+        ],
+        [
+          "mat:iron_bar",
+          0.2,
+          1
+        ],
+        [
+          "gear:iron_sword",
+          0.015,
+          1
+        ],
+        [
+          "gear:iron_armor",
+          0.01,
+          1
+        ]
+      ],
+      "attacks": [
+        {
+          "id": "slash",
+          "type": "swing",
+          "windup": 0.7,
+          "recover": 1.5,
+          "radius": 1.4,
+          "max": 1.7,
+          "weight": 3
+        },
+        {
+          "id": "spin",
+          "type": "slam",
+          "windup": 0.8,
+          "recover": 1.7,
+          "radius": 2.0,
+          "mult": 1.1,
+          "max": 2.2,
+          "cd": 5,
+          "weight": 2
+        },
+        {
+          "id": "rush",
+          "type": "charge",
+          "windup": 0.7,
+          "recover": 1.8,
+          "len": 3.5,
+          "width": 1.1,
+          "speed": 9,
+          "mult": 1.1,
+          "min": 3,
+          "max": 5.5,
+          "cd": 7,
+          "weight": 1
+        }
+      ],
+      "evade": 0
+    },
+    "golem": {
+      "name": "Tượng đá",
+      "sprite": "golem",
+      "scale": 1.3,
+      "hp": 140,
+      "atk": 16,
+      "def": 8,
+      "speed": 1.6,
+      "aggro": 5,
+      "range": 1.8,
+      "weight": 3,
+      "xp": 36,
+      "gold": [
+        12,
+        26
+      ],
+      "drops": [
+        [
+          "res:stone",
+          1,
+          2,
+          4
+        ],
+        [
+          "res:iron_ore",
+          0.6,
+          1,
+          3
+        ],
+        [
+          "res:ember_core",
+          0.01,
+          1
+        ],
+        [
+          "gear:thorn_mail",
+          0.01,
+          1
+        ]
+      ],
+      "attacks": [
+        {
+          "id": "punch",
+          "type": "swing",
+          "windup": 1.0,
+          "recover": 1.8,
+          "radius": 1.9,
+          "max": 2.2,
+          "weight": 3
+        },
+        {
+          "id": "stomp",
+          "type": "slam",
+          "windup": 1.1,
+          "recover": 2.2,
+          "radius": 2.4,
+          "mult": 1.3,
+          "max": 2.6,
+          "cd": 5,
+          "weight": 2
+        },
+        {
+          "id": "hurl",
+          "type": "bolt",
+          "windup": 1.0,
+          "recover": 2.0,
+          "speed": 5,
+          "mult": 1.0,
+          "min": 3,
+          "max": 6.5,
+          "cd": 6,
+          "weight": 1
+        }
+      ],
+      "evade": 0
+    },
+    "alpha_wolf": {
+      "name": "Sói đầu đàn",
+      "sprite": "wolf",
+      "tint": "brightness(.62) saturate(1.5)",
+      "scale": 1.7,
+      "hp": 420,
+      "atk": 17,
+      "def": 4,
+      "speed": 5.2,
+      "aggro": 7,
+      "range": 1.6,
+      "weight": 4,
+      "boss": true,
+      "xp": 170,
+      "gold": [
+        200,
+        320
+      ],
+      "drops": [
+        [
+          "res:wolf_pelt",
+          1,
+          3,
+          5
+        ],
+        [
+          "res:wolf_fang",
+          1,
+          3,
+          5
+        ],
+        [
+          "gear:bone_dagger",
+          0.3,
+          1
+        ],
+        [
+          "gear:wolf_coat",
+          0.25,
+          1
+        ],
+        [
+          "gear:serrated_blade",
+          0.12,
+          1
+        ],
+        [
+          "food:heal_potion",
+          1,
+          2,
+          3
+        ]
+      ],
+      "attacks": [
+        {
+          "id": "maul",
+          "type": "swing",
+          "windup": 0.5,
+          "recover": 1.2,
+          "radius": 1.8,
+          "max": 2.0,
+          "weight": 3
+        },
+        {
+          "id": "leap",
+          "type": "pounce",
+          "windup": 0.5,
+          "recover": 1.4,
+          "dist": 3.4,
+          "radius": 1.9,
+          "mult": 1.2,
+          "min": 2,
+          "max": 5.5,
+          "cd": 3,
+          "weight": 3
+        },
+        {
+          "id": "rush",
+          "type": "charge",
+          "windup": 0.6,
+          "recover": 1.6,
+          "len": 6,
+          "width": 1.4,
+          "speed": 14,
+          "mult": 1.3,
+          "min": 4,
+          "max": 9,
+          "cd": 7,
+          "weight": 2
+        },
+        {
+          "id": "howl",
+          "type": "summon",
+          "windup": 1.1,
+          "recover": 1.4,
+          "minion": "wolf",
+          "count": 2,
+          "limit": 4,
+          "cd": 14,
+          "weight": 1,
+          "min": 0,
+          "max": 10
+        }
+      ],
+      "enrage": {
+        "at": 0.5,
+        "speed": 1.3,
+        "windup": 0.75,
+        "attacks": []
+      },
+      "evade": 0
+    },
+    "crag_titan": {
+      "name": "Cự thạch",
+      "sprite": "golem",
+      "tint": "hue-rotate(170deg) saturate(.7) brightness(.95)",
+      "scale": 2.1,
+      "hp": 700,
+      "atk": 20,
+      "def": 7,
+      "speed": 1.9,
+      "aggro": 6,
+      "range": 2.4,
+      "weight": 6,
+      "boss": true,
+      "xp": 260,
+      "gold": [
+        320,
+        480
+      ],
+      "drops": [
+        [
+          "res:iron_ore",
+          1,
+          4,
+          7
+        ],
+        [
+          "mat:iron_bar",
+          1,
+          3,
+          5
+        ],
+        [
+          "res:ember_core",
+          0.3,
+          1
+        ],
+        [
+          "gear:war_hammer",
+          0.2,
+          1
+        ],
+        [
+          "gear:thorn_mail",
+          0.15,
+          1
+        ],
+        [
+          "gear:iron_armor",
+          0.2,
+          1
+        ],
+        [
+          "food:heal_potion",
+          1,
+          3,
+          4
+        ]
+      ],
+      "attacks": [
+        {
+          "id": "crush",
+          "type": "swing",
+          "windup": 1.0,
+          "recover": 1.8,
+          "radius": 2.5,
+          "max": 2.8,
+          "weight": 3
+        },
+        {
+          "id": "quake",
+          "type": "slam",
+          "windup": 1.1,
+          "recover": 2.2,
+          "radius": 3.2,
+          "mult": 1.4,
+          "max": 3.6,
+          "cd": 6,
+          "weight": 2
+        },
+        {
+          "id": "roll",
+          "type": "charge",
+          "windup": 1.0,
+          "recover": 2.2,
+          "len": 6.5,
+          "width": 1.8,
+          "speed": 9,
+          "mult": 1.3,
+          "min": 4,
+          "max": 9,
+          "cd": 8,
+          "weight": 2
+        },
+        {
+          "id": "shards",
+          "type": "volley",
+          "windup": 1.0,
+          "recover": 2.0,
+          "count": 7,
+          "spread": 1.6,
+          "speed": 5.5,
+          "mult": 0.7,
+          "min": 3,
+          "max": 8,
+          "cd": 8,
+          "weight": 1
+        },
+        {
+          "id": "call",
+          "type": "summon",
+          "windup": 1.2,
+          "recover": 1.5,
+          "minion": "rock_slime",
+          "count": 2,
+          "limit": 4,
+          "cd": 13,
+          "weight": 1,
+          "min": 0,
+          "max": 10
+        }
+      ],
+      "enrage": {
+        "at": 0.45,
+        "speed": 1.3,
+        "windup": 0.8,
+        "attacks": [
+          {
+            "id": "avalanche",
+            "type": "slam",
+            "windup": 1.5,
+            "recover": 2.4,
+            "radius": 4.6,
+            "mult": 1.7,
+            "max": 5.2,
+            "cd": 10,
+            "weight": 3
+          }
+        ]
+      },
+      "evade": 0
+    },
+    "cinder_lord": {
+      "name": "Chúa Tàn Tro",
+      "sprite": "ember_eater",
+      "tint": "hue-rotate(-28deg) saturate(1.7) brightness(1.2)",
+      "scale": 1.35,
+      "hp": 780,
+      "atk": 22,
+      "def": 6,
+      "speed": 2.4,
+      "aggro": 7,
+      "range": 1.9,
+      "weight": 6,
+      "boss": true,
+      "xp": 320,
+      "gold": [
+        380,
+        560
+      ],
+      "drops": [
+        [
+          "res:ember_core",
+          1,
+          2,
+          3
+        ],
+        [
+          "res:shadow_essence",
+          1,
+          4,
+          6
+        ],
+        [
+          "gear:moon_blade",
+          0.25,
+          1
+        ],
+        [
+          "gear:ember_charm",
+          0.3,
+          1
+        ],
+        [
+          "gear:war_hammer",
+          0.1,
+          1
+        ],
+        [
+          "food:heal_potion",
+          1,
+          3,
+          4
+        ]
+      ],
+      "attacks": [
+        {
+          "id": "smash",
+          "type": "swing",
+          "windup": 0.9,
+          "recover": 1.6,
+          "radius": 2.0,
+          "max": 2.3,
+          "weight": 3
+        },
+        {
+          "id": "quake",
+          "type": "slam",
+          "windup": 1.0,
+          "recover": 2.0,
+          "radius": 3.0,
+          "mult": 1.4,
+          "max": 3.4,
+          "cd": 6,
+          "weight": 2
+        },
+        {
+          "id": "embers",
+          "type": "volley",
+          "windup": 1.1,
+          "recover": 2.0,
+          "count": 7,
+          "spread": 1.4,
+          "speed": 5.5,
+          "mult": 0.8,
+          "min": 3,
+          "max": 8,
+          "cd": 7,
+          "weight": 2
+        },
+        {
+          "id": "inferno",
+          "type": "slam",
+          "windup": 1.6,
+          "recover": 2.4,
+          "radius": 4.6,
+          "mult": 1.8,
+          "max": 5.4,
+          "cd": 10,
+          "weight": 1
+        },
+        {
+          "id": "call",
+          "type": "summon",
+          "windup": 1.2,
+          "recover": 1.5,
+          "minion": "ember_wolf",
+          "count": 2,
+          "limit": 4,
+          "cd": 15,
+          "weight": 1,
+          "min": 0,
+          "max": 10
+        }
+      ],
+      "enrage": {
+        "at": 0.5,
+        "speed": 1.3,
+        "windup": 0.75,
+        "attacks": []
+      },
+      "evade": 0
     }
   },
   "teacher": "guard",
@@ -738,6 +1714,123 @@
       "max": 1,
       "every": 2,
       "stage": 1
+    },
+    {
+      "id": "swamp-bats",
+      "monster": "bat",
+      "area": [
+        29,
+        41,
+        69,
+        70
+      ],
+      "max": 5,
+      "every": 6,
+      "stage": 1
+    },
+    {
+      "id": "deep-bats",
+      "monster": "bat",
+      "area": [
+        48,
+        1,
+        60,
+        39
+      ],
+      "max": 3,
+      "every": 8,
+      "stage": 2
+    },
+    {
+      "id": "crag-archers",
+      "monster": "bone_archer",
+      "area": [
+        62,
+        1,
+        94,
+        38
+      ],
+      "max": 3,
+      "every": 12,
+      "stage": 2
+    },
+    {
+      "id": "ash-archers",
+      "monster": "bone_archer",
+      "area": [
+        72,
+        41,
+        94,
+        70
+      ],
+      "max": 4,
+      "every": 10,
+      "stage": 2
+    },
+    {
+      "id": "ash-knights",
+      "monster": "bone_knight",
+      "area": [
+        72,
+        41,
+        94,
+        70
+      ],
+      "max": 2,
+      "every": 16,
+      "stage": 2
+    },
+    {
+      "id": "crag-golems",
+      "monster": "golem",
+      "area": [
+        62,
+        1,
+        94,
+        38
+      ],
+      "max": 2,
+      "every": 18,
+      "stage": 2
+    },
+    {
+      "id": "boss-alpha",
+      "monster": "alpha_wolf",
+      "area": [
+        50,
+        20,
+        56,
+        26
+      ],
+      "max": 1,
+      "every": 2,
+      "stage": 2
+    },
+    {
+      "id": "boss-titan",
+      "monster": "crag_titan",
+      "area": [
+        84,
+        6,
+        90,
+        12
+      ],
+      "max": 1,
+      "every": 2,
+      "stage": 2
+    },
+    {
+      "id": "boss-cinder",
+      "monster": "cinder_lord",
+      "area": [
+        86,
+        60,
+        90,
+        64
+      ],
+      "max": 1,
+      "every": 2,
+      "stage": 2
     }
   ],
   "chests": {

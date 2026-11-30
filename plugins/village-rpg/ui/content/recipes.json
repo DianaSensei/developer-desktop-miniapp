@@ -283,6 +283,29 @@
       "output": "gear:hunter_ring",
       "minutes": 3,
       "xp": 14
+    },
+    {
+      "id": "war_hammer",
+      "station": "forge",
+      "inputs": {
+        "mat:iron_bar": 5,
+        "res:bone": 4,
+        "mat:plank": 2
+      },
+      "output": "gear:war_hammer",
+      "minutes": 4,
+      "xp": 20
+    },
+    {
+      "id": "serrated_blade",
+      "station": "forge",
+      "inputs": {
+        "mat:iron_bar": 3,
+        "res:wolf_fang": 4
+      },
+      "output": "gear:serrated_blade",
+      "minutes": 3,
+      "xp": 14
     }
   ]
 }

@@ -645,10 +645,10 @@ export class Renderer {
         Object.entries(CONTENT.combat.monsters).map(([k, def]) => {
           const base = def.sprite ?? k;
           const frames = [0, 1, 2, 3].map((f) => {
-            const a = monsterSprite(s, base, f, false, def.tint);
+            const a = monsterSprite(s * (def.scale ?? 1), base, f, false, def.tint);
             return [a, mirror(a)] as [Sprite, Sprite];
           });
-          const flash = monsterSprite(s, base, 0, true, def.tint);
+          const flash = monsterSprite(s * (def.scale ?? 1), base, 0, true, def.tint);
           return [k, { frames, flash: [flash, mirror(flash)] as [Sprite, Sprite] }];
         }),
       ),
@@ -1124,32 +1124,13 @@ export class Renderer {
           if (!art) break;
           const sp = tileToScreen(m.x, m.y);
           const side = m.facing === 1 ? 0 : 1;
-          const fr = m.state === 'windup' && Math.floor(st.time * 10) % 2 === 0 ? art.flash[side] : art.frames[Math.floor(m.phase) % 4][side];
+          const fr = (m.state === 'windup' || (m.state === 'act' && m.atk?.type === 'charge')) && Math.floor(st.time * 10) % 2 === 0 ? art.flash[side] : art.frames[Math.floor(m.phase) % 4][side];
           ctx.globalAlpha = m.state === 'dead' ? Math.max(0, m.t / 0.6) : 1;
-          if (m.state === 'windup') {
-            // Ground telegraph: the danger area fills as the swing nears.
-            const mdef = st.farm?.content.combat.monsters[m.kind];
-            if (mdef) {
-              const k = 1 - Math.max(0, m.t) / mdef.windup;
-              const rad = (mdef.aoe ?? mdef.range) + 0.35;
-              const rx = rad * (TILE_W / 2) * 1.414 * S;
-              const ry = rad * (TILE_H / 2) * 1.414 * S;
-              ctx.fillStyle = `rgba(255,60,40,${0.12 + 0.25 * k})`;
-              ctx.strokeStyle = 'rgba(255,90,70,0.8)';
-              ctx.lineWidth = 1.5 * S;
-              ctx.beginPath();
-              ctx.ellipse(X(sp.x), Y(sp.y), rx, ry, 0, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.stroke();
-              ctx.beginPath();
-              ctx.ellipse(X(sp.x), Y(sp.y), rx * k, ry * k, 0, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
+          if (m.state === 'windup' && m.atk) this.drawTelegraph(ctx, m, X, Y, st.time);
           this.blit(ctx, this.fx.shadowSmall, X(sp.x), Y(sp.y));
           // Squash on a hit and a hop while moving, so they feel alive; a stunned one sags.
-          const jig = m.hitT > 0 ? Math.round(Math.sin(m.hitT * 90) * 2 * S) : 0;
-          const bob = m.state === 'chase' ? Math.round(Math.abs(Math.sin(st.time * 11 + m.id)) * -2 * S) : 0;
+          const jig = m.hitT > 0 ? Math.round(Math.sin(m.hitT * 90) * (m.state === 'stagger' ? 3 : 2) * S) : m.state === 'windup' ? Math.round(Math.sin(st.time * 60) * 0.8 * S) : 0;
+          const bob = m.state === 'chase' || m.state === 'act' ? Math.round(Math.abs(Math.sin(st.time * 11 + m.id)) * -2 * S) : 0;
           this.blit(ctx, fr, X(sp.x) + jig, Y(sp.y) + bob);
           if (m.hitT > 0) {
             // White flash on the frame it is hit.
@@ -1166,13 +1147,13 @@ export class Renderer {
             for (let i = 0; i < 3; i++) {
               const a = st.time * 5 + (i * Math.PI * 2) / 3;
               const sx = X(sp.x) + Math.cos(a) * 12 * S;
-              const sy = Y(sp.y) - ((m.kind === 'wraith' ? 50 : 38) + Math.sin(a) * 3) * S;
+              const sy = Y(sp.y) - ((m.kind === 'wraith' ? 50 : 38) * (st.farm?.content.combat.monsters[m.kind].scale ?? 1) + Math.sin(a) * 3) * S;
               ctx.fillRect(sx - 2 * S, sy - 2 * S, 4 * S, 4 * S);
             }
           }
           if (m.burnT > 0 && Math.random() < 0.35) this.cfx.burst({ x: m.x, y: m.y }, '#ff9a3c', 1, 25, 70, 0.4, 2);
           const def = st.farm?.content.combat.monsters[m.kind];
-          const top = (def?.boss ? 104 : m.kind === 'wraith' ? 52 : 36) * S;
+          const top = (def?.boss ? 104 : m.kind === 'wraith' ? 52 : 36) * (def?.scale && !def.boss ? def.scale : def?.boss ? Math.max(1, (def.scale ?? 1) * 0.75) : 1) * S;
           const focused = st.focusMonster === m;
           if (m.hp < m.maxHp || focused || def?.boss) {
             const w = (def?.boss ? 60 : 28) * S;
@@ -1180,10 +1161,20 @@ export class Renderer {
             const by = Y(sp.y) - top;
             ctx.fillStyle = 'rgba(10,6,6,0.85)';
             ctx.fillRect(bx - S, by - S, w + 2 * S, 5 * S);
-            ctx.fillStyle = '#e04848';
+            ctx.fillStyle = m.enraged ? '#ff7a2a' : '#e04848';
             ctx.fillRect(bx, by, w * Math.max(0, m.hp / m.maxHp), 3 * S);
+            if (m.bleedT > 0) {
+              ctx.fillStyle = '#ff2d2d';
+              ctx.fillRect(bx, by + 4 * S, w * Math.min(1, m.bleedT / 4), S);
+            }
           }
           if (focused) this.strokeTile(ctx, X, Y, { x: Math.round(m.x), y: Math.round(m.y) }, 'rgba(255,110,90,0.9)');
+          if (m.state === 'stagger') {
+            ctx.font = `bold ${12 * this.textScale}px ${GAME_MONO}`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffe9a3';
+            ctx.fillText('✦', X(sp.x), Y(sp.y) - top - 6 * S);
+          }
           if (m.state === 'windup') {
             ctx.font = `bold ${14 * this.textScale}px ${GAME_MONO}`;
             ctx.textAlign = 'center';
@@ -1419,6 +1410,114 @@ export class Renderer {
   }
 
   /** Over a workshop: a progress ring while working, a bobbing bubble when goods are ready. */
+  /** The danger area of the attack a monster is winding up; it fills as the blow nears. */
+  private drawTelegraph(ctx: CanvasRenderingContext2D, m: Monster, X: (n: number) => number, Y: (n: number) => number, time: number): void {
+    const a = m.atk!;
+    const S = this.scale;
+    const k = 1 - Math.max(0, m.t) / (m.wt || 1);
+    const at = (x: number, y: number) => {
+      const p = tileToScreen(x, y);
+      return [X(p.x), Y(p.y)] as const;
+    };
+    const fill = `rgba(255,60,40,${0.12 + 0.25 * k})`;
+    const edge = 'rgba(255,90,70,0.85)';
+    ctx.lineWidth = 1.5 * S;
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = edge;
+    const circle = (cx: number, cy: number, rad: number) => {
+      const rx = rad * (TILE_W / 2) * 1.414 * S;
+      const ry = rad * (TILE_H / 2) * 1.414 * S;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * k, ry * k, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const def = CONTENT.combat.monsters[m.kind];
+    const range = def?.range ?? 1;
+    switch (a.type) {
+      case 'swing':
+      case 'slam': {
+        const [cx, cy] = at(m.x, m.y);
+        circle(cx, cy, (a.radius ?? range) + 0.35);
+        break;
+      }
+      case 'pounce': {
+        const [x0, y0] = at(m.x, m.y);
+        const dx = m.ax - m.x;
+        const dy = m.ay - m.y;
+        const l = Math.hypot(dx, dy) || 1;
+        const go = Math.min(a.dist ?? 2, l);
+        const lx = m.x + (dx / l) * go;
+        const ly = m.y + (dy / l) * go;
+        const [x1, y1] = at(lx, ly);
+        ctx.setLineDash([5 * S, 4 * S]);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        circle(x1, y1, (a.radius ?? range + 0.45) + 0.2);
+        break;
+      }
+      case 'charge': {
+        const dx = m.ax - m.x;
+        const dy = m.ay - m.y;
+        const l = Math.hypot(dx, dy) || 1;
+        const ux = dx / l;
+        const uy = dy / l;
+        const len = a.len ?? 4;
+        const hw = (a.width ?? 1) / 2;
+        const px = -uy * hw;
+        const py = ux * hw;
+        const pts = [at(m.x + px, m.y + py), at(m.x + ux * len + px, m.y + uy * len + py), at(m.x + ux * len - px, m.y + uy * len - py), at(m.x - px, m.y - py)];
+        const tracePoly = (f: number) => {
+          ctx.beginPath();
+          const ex = [at(m.x + ux * len * f + px, m.y + uy * len * f + py), at(m.x + ux * len * f - px, m.y + uy * len * f - py)];
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          ctx.lineTo(ex[0][0], ex[0][1]);
+          ctx.lineTo(ex[1][0], ex[1][1]);
+          ctx.lineTo(pts[3][0], pts[3][1]);
+          ctx.closePath();
+        };
+        tracePoly(1);
+        ctx.fill();
+        ctx.stroke();
+        tracePoly(k);
+        ctx.fill();
+        break;
+      }
+      case 'bolt':
+      case 'volley': {
+        const [x0, y0] = at(m.x, m.y);
+        const base = Math.atan2(m.ay - m.y, m.ax - m.x);
+        const n = a.type === 'volley' ? Math.max(2, a.count ?? 3) : 1;
+        const spread = a.spread ?? 0.5;
+        ctx.strokeStyle = `rgba(190,150,255,${0.35 + 0.5 * k})`;
+        ctx.setLineDash([4 * S, 4 * S]);
+        for (let i = 0; i < n; i++) {
+          const ang = n === 1 ? base : base - spread / 2 + (spread * i) / (n - 1);
+          const [x1, y1] = at(m.x + Math.cos(ang) * 5, m.y + Math.sin(ang) * 5);
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        break;
+      }
+      case 'summon': {
+        const [cx, cy] = at(m.x, m.y);
+        ctx.fillStyle = `rgba(160,110,255,${0.1 + 0.2 * k})`;
+        ctx.strokeStyle = 'rgba(190,150,255,0.85)';
+        circle(cx, cy, 1.2 + k * 1.2 + Math.sin(time * 8) * 0.05);
+        break;
+      }
+    }
+  }
+
   private drawStationBadge(ctx: CanvasRenderingContext2D, station: VillageState['stations'][string], x: number, y: number, st: FrameState): void {
     const S = this.scale;
     const by = y - Math.round(64 * S);

@@ -1,5 +1,5 @@
 {
-  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only). animal: goods come from the pens (animals.json); fish: goods are caught at the pond (fishing.json); tool:/farm: goods are bought from residents' shops (prices in shops.json) and cannot be sold. hp: health restored when eaten. gear: equipment (slot weapon/armor/charm; atk, def, hp bonuses), worn from the character sheet (C). gear.effects: crit (chance of a double hit), burn (damage per second for 4 s after a hit), dodge (chance to avoid a hit), thorns (damage back to an attacker), regen (hp per minute), killHeal (hp when you defeat a monster), loot (extra gold share from defeats). Enhancement (+1…+5) at the character sheet raises a worn piece's atk/def/hp. rarity (optional): common (default), uncommon, rare, epic, legendary — colours the name and frame on item cards and slots.",
+  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only). animal: goods come from the pens (animals.json); fish: goods are caught at the pond (fishing.json); tool:/farm: goods are bought from residents' shops (prices in shops.json) and cannot be sold. hp: health restored when eaten. gear: equipment (slot weapon/armor/charm; atk, def, hp bonuses), worn from the character sheet (C). gear.effects: crit (chance of a double hit), burn (damage per second for 4 s after a hit), dodge (chance to avoid a hit), thorns (damage back to an attacker), regen (hp per minute), killHeal (hp when you defeat a monster), loot (extra gold share from defeats). Enhancement (+1…+5) at the character sheet raises a worn piece's atk/def/hp. rarity (optional): common (default), uncommon, rare, epic, legendary — colours the name and frame on item cards and slots. gear.type (weapon look and swing): sword, dagger, spear, hammer, blade. More effects: speed (attack speed ±), range (tiles of reach ±), critDmg (extra crit multiplier), accuracy (offsets monsters' evade), bleed (chance to open a wound), knock (extra knockback).",
   "goods": [
     {
       "key": "res:log",
@@ -203,7 +203,8 @@
       "sellPrice": 8,
       "gear": {
         "slot": "weapon",
-        "atk": 3
+        "atk": 3,
+        "type": "sword"
       },
       "rarity": "common"
     },
@@ -215,8 +216,12 @@
         "slot": "weapon",
         "atk": 6,
         "effects": {
-          "crit": 0.08
-        }
+          "crit": 0.08,
+          "range": 0.8,
+          "accuracy": 0.1,
+          "speed": -0.1
+        },
+        "type": "spear"
       },
       "rarity": "uncommon"
     },
@@ -228,8 +233,10 @@
         "slot": "weapon",
         "atk": 10,
         "effects": {
-          "crit": 0.1
-        }
+          "crit": 0.1,
+          "accuracy": 0.05
+        },
+        "type": "sword"
       },
       "rarity": "rare"
     },
@@ -243,8 +250,10 @@
         "hp": 10,
         "effects": {
           "crit": 0.18,
-          "burn": 3
-        }
+          "burn": 3,
+          "critDmg": 0.5
+        },
+        "type": "blade"
       },
       "rarity": "legendary"
     },
@@ -337,8 +346,12 @@
         "slot": "weapon",
         "atk": 7,
         "effects": {
-          "crit": 0.15
-        }
+          "crit": 0.15,
+          "speed": 0.35,
+          "bleed": 0.25,
+          "range": -0.3
+        },
+        "type": "dagger"
       },
       "rarity": "uncommon"
     },
@@ -391,10 +404,49 @@
         "atk": 2,
         "effects": {
           "killHeal": 12,
-          "loot": 0.15
+          "loot": 0.15,
+          "accuracy": 0.08
         }
       },
       "rarity": "rare"
+    },
+    {
+      "key": "res:bone",
+      "name": "Xương",
+      "sellPrice": 6
+    },
+    {
+      "key": "gear:war_hammer",
+      "name": "Búa chiến",
+      "sellPrice": 260,
+      "rarity": "epic",
+      "gear": {
+        "slot": "weapon",
+        "type": "hammer",
+        "atk": 14,
+        "effects": {
+          "knock": 0.9,
+          "speed": -0.25,
+          "crit": 0.05,
+          "critDmg": 0.3
+        }
+      }
+    },
+    {
+      "key": "gear:serrated_blade",
+      "name": "Kiếm răng cưa",
+      "sellPrice": 190,
+      "rarity": "rare",
+      "gear": {
+        "slot": "weapon",
+        "type": "sword",
+        "atk": 9,
+        "effects": {
+          "bleed": 0.4,
+          "accuracy": 0.1,
+          "crit": 0.06
+        }
+      }
     }
   ]
 }

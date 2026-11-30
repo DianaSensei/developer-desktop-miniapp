@@ -30,7 +30,7 @@ export type CombatAction =
   | { kind: 'equip'; item: string }
   | { kind: 'unequip'; slot: GearSlot }
   | { kind: 'defeat'; monster: string }
-  | { kind: 'hurt'; monster: string; guard?: number }
+  | { kind: 'hurt'; monster: string; guard?: number; mult?: number }
   /** Drink / eat the item that restores the most health (R). */
   | { kind: 'heal' }
   | { kind: 'learnSkill'; skill: string }
@@ -195,7 +195,7 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
     case 'hurt': {
       const full = damageTaken(s, action.monster, content);
       if (!full) return 'Không có quái này.';
-      const dmg = Math.max(1, Math.round(full * (1 - Math.min(0.9, Math.max(0, action.guard ?? 0)))));
+      const dmg = Math.max(1, Math.round(full * Math.min(3, Math.max(0.1, action.mult ?? 1)) * (1 - Math.min(0.9, Math.max(0, action.guard ?? 0)))));
       const hp = s.combat.hp - dmg;
       if (hp > 0) {
         s.combat = { ...s.combat, hp };
@@ -310,6 +310,12 @@ export function effectTexts(key: string, content: Content): string[] {
   if (!e) return [];
   const out: string[] = [];
   if (e.crit) out.push(`${pct(e.crit)} chí mạng (×2)`);
+  if (e.critDmg) out.push(`chí mạng gây thêm ${pct(e.critDmg)} sát thương`);
+  if (e.speed) out.push(`${e.speed > 0 ? '+' : '−'}${pct(Math.abs(e.speed))} tốc độ đánh`);
+  if (e.range) out.push(`${e.range > 0 ? '+' : '−'}${Math.abs(e.range)} ô tầm đánh`);
+  if (e.accuracy) out.push(`+${pct(e.accuracy)} chính xác`);
+  if (e.bleed) out.push(`${pct(e.bleed)} gây chảy máu`);
+  if (e.knock) out.push(`+${pct(e.knock)} đẩy lùi`);
   if (e.burn) out.push(`thiêu ${e.burn}/giây trong 4 giây`);
   if (e.dodge) out.push(`${pct(e.dodge)} né đòn`);
   if (e.thorns) out.push(`phản ${e.thorns} sát thương`);

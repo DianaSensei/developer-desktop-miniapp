@@ -3,7 +3,7 @@ import { GAME_MONO } from '../fonts';
 import type { Vec2 } from '../data/model';
 import { ACCEL, advancePhase, approachSpeed, arrivalSpeed, DECEL, IDLE_SPEED, MAX_SPEED, settlePhase } from './anim/motion';
 import { loadSheetImages } from './characters';
-import { MonsterField, type Monster } from './monsters';
+import { MonsterField, type Monster, type MonsterEnv } from './monsters';
 import { screenAngle } from './combatFx';
 import { applyWorldState, canBuildAt } from './building';
 import { footprint as footprintOf } from '../sim/building';
@@ -84,7 +84,7 @@ interface Props {
   /** The tile under the mouse changed (null = left the canvas). */
   onHoverTile?(tile: Vec2 | null, screen: { x: number; y: number } | null, keyboard?: boolean, monster?: MonsterHint): void;
   /** A monster's swing landed. */
-  onHurt?(monster: string, guard: number): void;
+  onHurt?(monster: string, guard: number, mult?: number): void;
   /** A combat skill was triggered: pay for it in the engine; false = refused. */
   onSkill?(skill: string): boolean;
   /** Building: what is being placed (a pen id or buildable id), or null. */
@@ -149,7 +149,8 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     let attackTarget: Monster | null = null;
     const visited = new Set<string>();
     /** Close enough to hit a monster. */
-    const HIT_RANGE = 2.1;
+    const BASE_RANGE = 2.1;
+    let HIT_RANGE = BASE_RANGE;
     /** A monster this close is chased down when you press attack with nothing in reach. */
     const SEEK_RANGE = 4.6;
     // Combat state: skill cooldowns, buffs, the combo chain, the roll, hit-stop (a freeze of a few frames on impact).
@@ -187,13 +188,91 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       return { x: dir.x || 1, y: dir.y || 1 };
     };
     const COLORS = { gold: '#ffe9a3', orange: '#ffb347', blue: '#8fd3ff', white: '#ffffff', red: '#ff6b5b', green: '#7bd88f' };
+    /** A monster died: only zone monsters give rewards (summoned ones are just gone). */
+    const defeated = (m: Monster) => {
+      if (!m.owner) live.current.onDefeat?.(m.kind);
+    };
+    /** What the monsters ask of the game: damage to the player, effects, deaths. */
+    const monsterEnv: MonsterEnv = {
+      get night() {
+        return renderer.night > 0.5;
+      },
+      bossAvailable: (k) => {
+        const v = farmRef?.current?.village;
+        return !!v && bossAvailable(v, k, CONTENT);
+      },
+      onBurnKill: (m) => defeated(m),
+      onEvent: (kind, m, atk) => {
+        const fx = renderer.cfx;
+        const big = !!CONTENT.combat.monsters[m.kind].boss;
+        if (kind === 'fire') fx.pop(m, '#c9a8ff', 0.8);
+        else if (kind === 'slam') {
+          const r = (atk?.radius ?? 1.5) + 0.2;
+          fx.ring(m, r, '#ff8a5b', 0.45);
+          fx.burst(m, '#c9b18a', big ? 14 : 8, 110, 40, 0.5, 2.4);
+          fx.kick(big ? 6 : 3);
+        } else if (kind === 'swing') fx.pop(m, '#ffd0c0', 0.7);
+        else if (kind === 'leap' || kind === 'dash') fx.burst(m, '#d8d2c0', 6, 60, 30, 0.35, 2);
+        else if (kind === 'summon') {
+          fx.ring(m, 2.2, '#b48cff', 0.6);
+          renderer.floatText('Triệu hồi!', '#c9a8ff', m, true);
+        } else if (kind === 'enrage') {
+          fx.ring(m, 3, '#ff3b3b', 0.7);
+          fx.kick(8);
+          fx.white = 0.6;
+          renderer.floatText('Nổi điên!', '#ff5a4a', m, true);
+        } else if (kind === 'stagger') {
+          fx.pop(m, '#ffe9a3', 1.1);
+          renderer.floatText('Choáng!', '#ffe9a3', m);
+        }
+      },
+      onHit: (m, mult) => {
+        const v = farmRef?.current?.village;
+        if (!v) return;
+        const fx = renderer.cfx;
+        // Rolling through a blow: no damage, and a short reward for the timing.
+        if (buff.invuln > 0) {
+          renderer.floatText('Né hoàn hảo!', '#9fd3f0', player, true);
+          fx.pop(player, '#9fd3f0', 1.1);
+          if (buff.rally < 2.5) (buff.rally = 2.5), (buff.rallyMult = Math.max(buff.rallyMult, 1.3));
+          hitStop = Math.max(hitStop, 0.05);
+          return;
+        }
+        if (Math.random() < effectSum(v, 'dodge', CONTENT)) return renderer.floatText('Né!', '#9fd3f0', player);
+        const thorns = effectSum(v, 'thorns', CONTENT);
+        if (thorns && m.state !== 'dead' && field.hit(m, thorns, player, 3, { env: monsterEnv })) defeated(m);
+        else if (thorns) renderer.floatText(`Phản ${thorns}`, '#ffb347', m);
+        const g = buff.guard > 0 ? buff.guardReduce : 0;
+        const dmg = Math.max(1, Math.round(damageTaken(v, m.kind, CONTENT) * mult * (1 - g)));
+        // Feedback: a heavier flash, shake and a shove for a harder blow; the shield shows what it absorbed.
+        const boss = CONTENT.combat.monsters[m.kind].boss;
+        renderer.floatText(g > 0 ? `Chặn −${dmg}` : `-${dmg}`, g > 0 ? '#9fd3f0' : '#ff6b5b', player, true);
+        fx.hurt = Math.max(fx.hurt, g > 0 ? 0.35 : 1);
+        fx.kick((g > 0 ? 3 : boss ? 9 : 6) * Math.min(1.6, mult));
+        fx.burst(player, g > 0 ? '#bfe6ff' : '#ff6b5b', 10, 90, 50);
+        hitStop = Math.max(hitStop, boss ? 0.09 : 0.06);
+        impulse(player.x - m.x, player.y - m.y, (boss ? 2.6 : 1.4) * Math.min(1.5, mult));
+        live.current.onHurt?.(m.kind, g, mult);
+      },
+    };
     /** One blow lands: damage, impact effects, shake and a hit-stop scaled to how hard it was. */
     const strike = (m: Monster, mult: number, color = COLORS.white, opts: { force?: number; heavy?: boolean } = {}) => {
       const v = farmRef?.current?.village;
       if (!v || m.state === 'dead') return;
+      const mdef = CONTENT.combat.monsters[m.kind];
+      // Accuracy offsets the monster's evade; a miss still gives a little shove.
+      if (Math.random() < Math.max(0, (mdef.evade ?? 0) - effectSum(v, 'accuracy', CONTENT))) {
+        renderer.floatText('Trượt!', '#c9d3dd', m);
+        renderer.cfx.pop(m, '#c9d3dd', 0.6);
+        return;
+      }
       const crit = Math.random() < effectSum(v, 'crit', CONTENT);
-      const dmg = Math.max(1, Math.round(damageDealt(v, m.kind, CONTENT) * mult * (buff.rally > 0 ? buff.rallyMult : 1) * (crit ? 2 : 1)));
-      const killed = field.hit(m, dmg, player, opts.force ?? 4.5 + mult * 1.5);
+      const critMult = 2 + effectSum(v, 'critDmg', CONTENT);
+      const dmg = Math.max(1, Math.round(damageDealt(v, m.kind, CONTENT) * mult * (buff.rally > 0 ? buff.rallyMult : 1) * (crit ? critMult : 1)));
+      const bleedChance = effectSum(v, 'bleed', CONTENT);
+      const bleeding = !!bleedChance && Math.random() < bleedChance;
+      const killed = field.hit(m, dmg, player, (opts.force ?? 4.5 + mult * 1.5) * (1 + effectSum(v, 'knock', CONTENT)), { bleed: bleeding ? Math.max(1, Math.round(dmg * 0.25)) : 0, env: monsterEnv });
+      if (bleeding && !killed) renderer.floatText('Chảy máu', '#ff4d4d', m);
       const big = crit || opts.heavy || dmg >= 20;
       renderer.floatText(crit ? `Chí mạng! ${dmg}` : String(dmg), killed ? '#ffd166' : crit ? '#ff9f43' : color, m, big);
       const fx = renderer.cfx;
@@ -207,7 +286,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if (killed) {
         fx.ring(m, 1.6, COLORS.gold, 0.45);
         fx.burst(m, COLORS.gold, 16, 140, 90, 0.7, 2.6);
-        live.current.onDefeat?.(m.kind);
+        defeated(m);
       }
     };
     /** An attack pressed during the cooldown fires the moment it ends (input buffer). */
@@ -218,7 +297,10 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         if (attackCd < 0.2) buffered = 0.25; // pressed just before ready: keep it
         return;
       }
-      attackCd = CONTENT.combat.attackCooldown;
+      {
+        const v0 = farmRef?.current?.village;
+        attackCd = CONTENT.combat.attackCooldown / Math.max(0.4, 1 + (v0 ? effectSum(v0, 'speed', CONTENT) : 0));
+      }
       // Combo: swings in quick succession chain; the last one hits harder and shakes the screen.
       const cfg = CONTENT.combat.combo;
       combo.n = combo.t > 0 ? Math.min(cfg.hits, combo.n + 1) : 1;
@@ -700,6 +782,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       const fv = farmRef?.current?.village;
       world.openStage = fv?.beacon.stage ?? 0;
       attackCd = Math.max(0, attackCd - dt);
+      HIT_RANGE = BASE_RANGE + (fv ? effectSum(fv, 'range', CONTENT) : 0);
       if (buffered > 0) {
         buffered -= dt;
         if (attackCd === 0) {
@@ -890,38 +973,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if (farm) {
         const v = farm.village;
         chests.update(dt, player);
-        field.update(dt, player, {
-          night: renderer.night > 0.5,
-          bossAvailable: (k) => bossAvailable(v, k, CONTENT),
-          onBurnKill: (m) => live.current.onDefeat?.(m.kind),
-          onFire: (m) => renderer.cfx.pop(m, '#c9a8ff', 0.8),
-          onHit: (m) => {
-            const fx = renderer.cfx;
-            // Rolling through a blow: no damage, and a short reward for the timing.
-            if (buff.invuln > 0) {
-              renderer.floatText('Né hoàn hảo!', '#9fd3f0', player, true);
-              fx.pop(player, '#9fd3f0', 1.1);
-              if (buff.rally < 2.5) (buff.rally = 2.5), (buff.rallyMult = Math.max(buff.rallyMult, 1.3));
-              hitStop = Math.max(hitStop, 0.05);
-              return;
-            }
-            if (Math.random() < effectSum(v, 'dodge', CONTENT)) return renderer.floatText('Né!', '#9fd3f0', player);
-            const thorns = effectSum(v, 'thorns', CONTENT);
-            if (thorns && m.state !== 'dead' && field.hit(m, thorns, player)) live.current.onDefeat?.(m.kind);
-            else if (thorns) renderer.floatText(`Phản ${thorns}`, '#ffb347', m);
-            const g = buff.guard > 0 ? buff.guardReduce : 0;
-            const dmg = Math.max(1, Math.round(damageTaken(v, m.kind, CONTENT) * (1 - g)));
-            // Feedback: a heavier flash, shake and a shove for a harder blow; the shield shows what it absorbed.
-            const boss = CONTENT.combat.monsters[m.kind].boss;
-            renderer.floatText(g > 0 ? `Chặn −${dmg}` : `-${dmg}`, g > 0 ? '#9fd3f0' : '#ff6b5b', player, true);
-            fx.hurt = Math.max(fx.hurt, g > 0 ? 0.35 : 1);
-            fx.kick(g > 0 ? 3 : boss ? 9 : 6);
-            fx.burst(player, g > 0 ? '#bfe6ff' : '#ff6b5b', 10, 90, 50);
-            hitStop = Math.max(hitStop, boss ? 0.09 : 0.06);
-            impulse(player.x - m.x, player.y - m.y, boss ? 2.6 : 1.4);
-            live.current.onHurt?.(m.kind, g);
-          },
-        });
+        field.update(dt, player, monsterEnv);
         for (const pl of world.places) {
           const near = Math.hypot(pl.x - player.x, pl.y - player.y) <= pl.r;
           if (near && !visited.has(pl.id)) {
