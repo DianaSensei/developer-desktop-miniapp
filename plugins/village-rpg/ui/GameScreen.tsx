@@ -6,10 +6,13 @@ import { GameCanvas, type GameFx } from './game/GameCanvas';
 import type { Npc, World } from './game/world';
 import { panel } from './ItemTooltip';
 import { useEnter, type EnterKind } from './useEnter';
-import { STAR_COLOR } from './farm/FarmHud';
+import { KeyCap, STAR_COLOR } from './farm/FarmHud';
 import { FarmLayer } from './farm/FarmLayer';
 import { DialogShell, focusFirst, isFormField, useInputModeTracking } from './farm/DialogShell';
 import { useTrading } from './farm/useTrading';
+import { useUpdates, type UpdateState } from './farm/useUpdates';
+import type { PluginSdk } from '@/platform';
+import manifest from '../manifest.plugin.json';
 import { applyWaitScales, DEFAULT_TUNING, isTuned, parseTuning, TIME_SCALES, WAIT_SCALES, type Tuning } from './sim/tuning';
 import { dayMs } from './sim/clock';
 import { goodsLabel } from './farm/SocialHud';
@@ -37,9 +40,10 @@ interface Props {
   repo: SaveRepository;
   initial: SaveData;
   onExit(): void;
+  sdk: PluginSdk;
 }
 
-export function GameScreen({ world, repo, initial, onExit }: Props) {
+export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const sync = useSaveSync(repo, initial);
   const { save, update } = sync;
   const keysRef = useRef(new Set<string>());
@@ -50,6 +54,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   const [showTimers, setShowTimers] = useState(() => readPref('timers', true));
   const [showStatus, setShowStatus] = useState(() => readPref('status', true));
   const [testOpen, setTestOpen] = useState(false);
+  const [updateOpen, setUpdateOpen] = useState(false);
   const [tuning, setTuning] = useState<Tuning>(() => parseTuning(readPref('tuning', DEFAULT_TUNING)));
   // First visit: one hint at where the instructions are, then never again.
   useEffect(() => {
@@ -82,7 +87,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -105,6 +110,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     setBuyShop(null);
     setTradeOpen(false);
     setTestOpen(false);
+    setUpdateOpen(false);
   };
   const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number; keyboard?: boolean } | null>(null);
 
@@ -191,6 +197,24 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const village = useVillage(save, update, sync.generation, onVillageEvents, world, tuning.timeScale);
+  const updates = useUpdates(sdk, async () => {
+    // The app restarts after an update: make sure the latest state is stored.
+    const v = village.get();
+    if (v) update((s) => (s.village === v ? s : { ...s, village: v }));
+    await new Promise((r) => setTimeout(r, 0));
+    await sync.flush();
+  });
+  // A new version: say so once per version, then it stays as a button in the top bar.
+  const announced = useRef<string | null>(null);
+  useEffect(() => {
+    if (!updates.available || !updates.latest || announced.current === updates.latest) return;
+    announced.current = updates.latest;
+    const latest = updates.latest;
+    // After the first-visit tip has had its turn (one toast at a time).
+    const id = setTimeout(() => flash(`Có bản mới ${latest} (bạn đang chạy ${manifest.version}). Nhấn U để cập nhật ngay trong game.`), 5000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [updates.available, updates.latest]);
   const trading = useTrading(repo, village, (goods) => {
     fxRef.current?.floatText('Hàng từ chợ đã về', '#e8d3a8');
     flash(`Nhận từ chợ người chơi: ${Object.entries(goods).map(([k, n]) => `${n} ${goodsLabel(k)}`).join(', ')}`);
@@ -363,6 +387,11 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       const open = tradeOpen;
       closeDialogs();
       setTradeOpen(!open);
+    } else if (k === 'u') {
+      const open = updateOpen;
+      closeDialogs();
+      setUpdateOpen(!open);
+      if (!open && !updates.checking) void updates.check();
     } else if (k === 'v') {
       setShowTimers((x) => !x);
     } else if (k === 'i') {
@@ -471,6 +500,18 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         <HudButton onClick={() => (closeDialogs(), setMenuOpen(true))} title="Esc">Menu</HudButton>
       </div>
 
+      {updates.available && updates.latest && (
+        // Its own pill under the top-right bar, so the bar never grows into the clock.
+        <button
+          type="button"
+          onClick={() => (closeDialogs(), setUpdateOpen(true))}
+          title="Cập nhật (U)"
+          style={{ ...panel, position: 'absolute', right: 12, top: 52, padding: '3px 8px', fontSize: 12, color: '#7bd88f', cursor: 'pointer', display: 'flex', gap: 6, alignItems: 'center' }}
+        >
+          Có bản mới {updates.latest} <KeyCap>U</KeyCap>
+        </button>
+      )}
+
       {toast && (
         <Enter kind="rise" animKey={toast} base="translateX(-50%)" style={{ ...panel, position: 'absolute', left: '50%', bottom: 110, transform: 'translateX(-50%)', padding: '6px 12px', fontSize: 13, maxWidth: 'calc(100% - 32px)' }}>
           {toast}
@@ -502,6 +543,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         onCloseWorkshop={() => setWorkshop(null)}
         onEat={(key) => perform({ kind: 'eat', key })}
         showStatus={showStatus}
+        statusTop={updates.available ? 86 : 56}
         tuned={isTuned(tuning) ? (tuning.timeScale > 1 ? `x${tuning.timeScale}` : 'chờ ngắn') : undefined}
         social={{
           playerName: save.player.name,
@@ -561,13 +603,19 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
             <SmallButton onClick={() => (setMenuOpen(false), setJournalOpen(true))}>Nhật ký (J)</SmallButton>
             <SmallButton onClick={() => (setMenuOpen(false), setTradeOpen(true))}>Chợ người chơi (T)</SmallButton>
             <SmallButton onClick={() => (setMenuOpen(false), setTestOpen(true))}>Thử nghiệm: tăng tốc thời gian (P)</SmallButton>
+            <SmallButton onClick={() => (setMenuOpen(false), setUpdateOpen(true), void updates.check())}>
+              {updates.available ? `Cập nhật lên ${updates.latest} (U)` : 'Kiểm tra cập nhật (U)'}
+            </SmallButton>
             <SmallButton onClick={() => (setMenuOpen(false), setShowStats((v) => !v))}>Hiện/ẩn FPS (F3)</SmallButton>
             <SmallButton onClick={onExit}>Lưu và thoát</SmallButton>
           </div>
-          <div style={{ fontSize: 11, color: '#9a917f', marginTop: 10 }}>{repo.label} · {statusText}</div>
+          <div style={{ fontSize: 11, color: '#9a917f', marginTop: 10 }}>
+            Village RPG {manifest.version} · {repo.label} · {statusText}
+          </div>
         </DialogShell>
       )}
       {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
+      {updateOpen && <UpdateDialog updates={updates} onClose={() => setUpdateOpen(false)} />}
       {testOpen && (
         <TestDialog
           tuning={tuning}
@@ -623,6 +671,7 @@ const KEYS: [string, string][] = [
   ['V', 'Hiện/ẩn thời gian còn lại trên ô ruộng, xưởng, cây đá đang mọc lại.'],
   ['I', 'Hiện/ẩn bảng Tình hình (ruộng, xưởng, việc nhờ, ngọn đèn).'],
   ['P', 'Thử nghiệm: tăng tốc thời gian, rút ngắn thời gian chờ, tua nhanh.'],
+  ['U', 'Kiểm tra và cập nhật phiên bản game ngay khi đang chơi (game tự lưu trước).'],
   ['H / ?', 'Bảng này.'],
   ['Esc', 'Bỏ con trỏ / đóng hộp thoại / mở menu.'],
   ['Ctrl+S · F3', 'Lưu ngay · FPS.'],
@@ -645,6 +694,48 @@ function writePref(key: string, value: unknown): void {
   } catch {
     // Storage blocked: the preference lasts for this session only.
   }
+}
+
+/** In-game update: current vs newest version, save and open DevTool's update dialog. */
+function UpdateDialog({ updates, onClose }: { updates: UpdateState; onClose(): void }) {
+  const muted = { fontSize: 12, color: '#9a917f', lineHeight: 1.6 } as const;
+  return (
+    <DialogShell width={420} onClose={onClose} label="Cập nhật">
+      <div style={{ color: '#ffd166', fontSize: 14, marginBottom: 8 }}>Phiên bản</div>
+      <div style={{ fontSize: 13, marginBottom: 8 }}>
+        Đang chạy <b>{manifest.version}</b>
+        {updates.latest && (
+          <>
+            {' · '}mới nhất <b style={{ color: updates.available ? '#7bd88f' : undefined }}>{updates.latest}</b>
+          </>
+        )}
+      </div>
+      {!updates.supported ? (
+        <div style={muted}>Bản DevTool này chưa cho game tự cập nhật. Cập nhật ở Settings → Extensions → Village RPG, rồi khởi động lại.</div>
+      ) : updates.checking ? (
+        <div style={muted}>Đang kiểm tra…</div>
+      ) : updates.error ? (
+        <div style={{ ...muted, color: '#ff8a7a' }}>{updates.error}</div>
+      ) : updates.available ? (
+        <div style={muted}>Game sẽ lưu, rồi DevTool mở hộp thoại cập nhật (xem bản mới, quyền, rồi cài). Cài xong bấm “Khởi động lại” để chơi bản mới.</div>
+      ) : (
+        <div style={muted}>Bạn đang dùng bản mới nhất.</div>
+      )}
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
+        {updates.supported && !updates.available && (
+          <SmallButton onClick={() => void updates.check()} disabled={updates.checking}>
+            Kiểm tra lại
+          </SmallButton>
+        )}
+        {updates.available && (
+          <SmallButton primary onClick={() => void updates.install().then(onClose)}>
+            Lưu và cập nhật
+          </SmallButton>
+        )}
+        <SmallButton onClick={onClose}>{updates.available ? 'Để sau' : 'Đóng'}</SmallButton>
+      </div>
+    </DialogShell>
+  );
 }
 
 /** Testing: speed up the world, shorten specific waits, jump ahead. */

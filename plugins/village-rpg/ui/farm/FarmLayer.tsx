@@ -56,6 +56,8 @@ interface Props {
   onEat(key: string): void;
   social: SocialProps;
   showStatus: boolean;
+  /** Status panel offset (moves down when the update pill is shown). */
+  statusTop?: number;
   /** Test speed-up label for the clock bar, or undefined. */
   tuned?: string;
 }
@@ -65,7 +67,7 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, showStatus, tuned }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, showStatus, statusTop, tuned }: Props) {
   const v = useVillageState(api);
   if (!v) return null;
   const at = (p: { x: number; y: number }) => !!hint && hint.tile.x === p.x && hint.tile.y === p.y;
@@ -85,7 +87,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
   return (
     <>
       <ClockBar v={v} tuned={tuned} />
-      {showStatus && <StatusPanel v={v} />}
+      {showStatus && <StatusPanel v={v} top={statusTop} />}
       <PlayerPanel v={v} name={social.playerName} />
       <SeedBar v={v} selected={selectedSeed} onSelect={onSelectSeed} onEat={onEat} />
       {hint && text && <HoverHint hint={text} x={hint.x} y={hint.y} keyboard={!!hint.keyboard} />}

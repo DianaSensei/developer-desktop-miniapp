@@ -132,6 +132,7 @@ export function VillageRpg() {
         repo={screen.repo}
         initial={screen.save}
         onExit={() => setScreen({ kind: 'menu' })}
+        sdk={sdk}
       />
     );
   }

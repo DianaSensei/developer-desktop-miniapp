@@ -49,6 +49,15 @@ export interface PluginSdk {
     stream<T>(method: string, onMessage: (event: T) => void, params?: unknown): Promise<{ stop(): Promise<void> }>;
   };
   log(message: string, detail?: string): void;
+  /**
+   * Updates of this plugin itself — host SDK 1.3+. Optional because older
+   * DevTool builds do not have it: feature-detect with `sdk.updates?`.
+   */
+  updates?: {
+    check(): Promise<{ installed: string | null; latest: string | null; available: boolean }>;
+    /** Opens the host's install dialog for the newest build; false if there is no install source. */
+    install(): Promise<boolean>;
+  };
 }
 
 declare global {

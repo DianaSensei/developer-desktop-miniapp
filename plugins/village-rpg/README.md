@@ -101,6 +101,7 @@ Everything can be done from the keyboard; the mouse is optional.
 | Shift + direction | point anywhere | free cursor: E walks there and acts |
 | V · I | | timers on tiles · status panel |
 | P | | testing: speed up time, shorten waits, skip ahead |
+| U | update pill | check for / install a new version of the game |
 | Esc | Menu button | close dialog / open menu |
 | Ctrl+S | Save button | save now |
 
@@ -129,6 +130,15 @@ cycles, Alt + arrows move the dialog (the mouse drags it), Esc closes. A dialog
 opened from the keyboard takes focus; one opened with a click leaves the keys
 on the game (Tab hands them to the dialog). The title menu is keyboard-driven
 too (arrows, Enter).
+
+## Updating while playing
+
+The game checks for a newer release when it opens and every 30 minutes
+(`sdk.updates`, DevTool SDK 1.3+). A new version shows a toast once and a
+"Có bản mới … U" pill; **U** (or the menu) opens the version dialog: "Lưu và
+cập nhật" saves, then DevTool's own install dialog shows the new version and
+its permissions, and offers the restart. The game never installs anything
+itself. On older DevTool builds the dialog points to Settings → Extensions.
 
 ## Running the server
 

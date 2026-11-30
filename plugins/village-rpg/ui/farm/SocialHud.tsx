@@ -486,7 +486,7 @@ export function TradeDialog({ v, trading, onClose }: { v: VillageState; trading:
 }
 
 /** Compact "what needs me" summary: field, workshops, requests, beacon. Toggled with I. */
-export function StatusPanel({ v }: { v: VillageState }) {
+export function StatusPanel({ v, top = 56 }: { v: VillageState; top?: number }) {
   const fz = C.shopRules.fertilizer.speedBonus;
   let ripe = 0;
   let growing = 0;
@@ -518,7 +518,7 @@ export function StatusPanel({ v }: { v: VillageState }) {
       )
     : 100;
   return (
-    <div style={{ ...panel, position: 'absolute', right: 12, top: 56, padding: '6px 10px', width: 260, pointerEvents: 'none' }} data-hud="status">
+    <div style={{ ...panel, position: 'absolute', right: 12, top, padding: '6px 10px', width: 260, pointerEvents: 'none' }} data-hud="status">
       <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 2, display: 'flex', justifyContent: 'space-between' }}>
         <span>Tình hình</span>
         <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>

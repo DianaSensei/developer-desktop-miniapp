@@ -15,6 +15,8 @@ export interface SaveSync {
   /** Bumped when the save is replaced from outside (conflict → remote); remount the world on it. */
   generation: number;
   saveNow(): void;
+  /** Saves now and resolves once the write finished (or failed). */
+  flush(): Promise<void>;
 }
 
 /**
@@ -127,5 +129,5 @@ export function useSaveSync(repo: SaveRepository, initial: SaveData): SaveSync {
     [conflict],
   );
 
-  return { save, update, status, error, conflict, resolveConflict, generation, saveNow: () => void push() };
+  return { save, update, status, error, conflict, resolveConflict, generation, saveNow: () => void push(), flush: () => push() };
 }
