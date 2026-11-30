@@ -17,6 +17,7 @@ import animalsJson from '../content/animals.json';
 import combatJson from '../content/combat.json';
 import questsJson from '../content/quests.json';
 import buildingsJson from '../content/buildings.json';
+import worldJson from '../content/world.json';
 
 export interface CropDef {
   id: string;
@@ -81,6 +82,9 @@ export interface GearStats {
 
 export interface MonsterDef {
   name: string;
+  /** Which base look to draw (default: the monster's own id), and a CSS filter to tint it. */
+  sprite?: string;
+  tint?: string;
   hp: number;
   atk: number;
   def: number;
@@ -135,6 +139,24 @@ export interface ChestRules {
   lifeSeconds: number;
   areas: { area: [number, number, number, number]; weights: Record<string, number> }[];
   tiers: Record<string, ChestTierDef>;
+}
+
+export interface RegionDef {
+  id: string;
+  name: string;
+  area: [number, number, number, number];
+  ground: string;
+  stage: number;
+  skip?: [number, number, number, number];
+  density: { tree: number; rock: number; ore: number; herb: number; dead: number; decor: number };
+}
+export interface WorldRules {
+  width: number;
+  height: number;
+  regions: RegionDef[];
+  trails: [number, number, number, number][];
+  ponds: [number, number, number, number][];
+  gates: { x0: number; y0: number; x1: number; y1: number; stage: number; label: string }[];
 }
 
 export interface CombatRules {
@@ -390,6 +412,7 @@ export interface Content {
   combat: CombatRules;
   chapters: Chapter[];
   building: BuildingRules;
+  world: WorldRules;
 }
 
 export class ContentError extends Error {
@@ -424,6 +447,7 @@ export function buildContent(
   combat: unknown = combatJson,
   quests: unknown = questsJson,
   buildings: unknown = buildingsJson,
+  worldRules: unknown = worldJson,
 ): Content {
   const list = (crops as { crops?: unknown })?.crops;
   if (!Array.isArray(list) || list.length === 0) throw new ContentError('crops.json has no crops');
@@ -786,7 +810,29 @@ export function buildContent(
   }
   if (!Object.keys(bdj.buildables ?? {}).length) throw new ContentError('buildings.json has no buildables');
 
+  // The map
+  const wj = worldRules as Partial<WorldRules>;
+  num(wj?.width, 'world.width', 40);
+  num(wj?.height, 'world.height', 40);
+  const inMap = (a: number[], where: string) => {
+    if (!Array.isArray(a) || a.length !== 4 || a.some((n) => typeof n !== 'number' || n < 0) || a[0] > a[2] || a[1] > a[3] || a[2] >= wj.width! || a[3] >= wj.height!) throw new ContentError(`${where}: must be [x0, y0, x1, y1] inside the map`);
+  };
+  const regionIds = new Set<string>();
+  for (const r of wj.regions ?? []) {
+    if (regionIds.has(r.id)) throw new ContentError(`region ${r.id}: duplicate id`);
+    regionIds.add(r.id);
+    inMap(r.area, `region ${r.id}`);
+    if (r.skip) inMap(r.skip, `region ${r.id}.skip`);
+    num(r.stage, `region ${r.id}.stage`);
+    for (const k of ['tree', 'rock', 'ore', 'herb', 'dead', 'decor'] as const) num(r.density?.[k], `region ${r.id}.density.${k}`);
+  }
+  if (!regionIds.size) throw new ContentError('world.json has no regions');
+  (wj.trails ?? []).forEach((t, i) => inMap(t, `trail ${i}`));
+  (wj.ponds ?? []).forEach((t, i) => inMap([t[0], t[1], t[0] + t[2] - 1, t[1] + t[3] - 1], `pond ${i}`));
+  (wj.gates ?? []).forEach((g, i) => inMap([g.x0, g.y0, g.x1, g.y1], `gate ${i}`));
+
   return {
+    world: wj as WorldRules,
     building: bdj as BuildingRules,
     combat: cj as CombatRules,
     chapters: qj.chapters,

@@ -28,7 +28,7 @@ export interface GameFx {
   /** Uses a combat skill (hotbar key). */
   useSkill(id: string): void;
   /** For the hotbar: where the player is, cooldowns and buffs left (seconds). */
-  skillStatus(): { inWilds: boolean; cd: Record<string, number>; guard: number; rally: number };
+  skillStatus(): { inWilds: boolean; cd: Record<string, number>; guard: number; rally: number; x: number; y: number };
   /** Puts the player at a tile (fainting carries you home); monsters calm down. */
   teleport(x: number, y: number): void;
 }
@@ -72,6 +72,8 @@ interface Props {
   placing?: string | null;
   /** E / click while placing: put it with its top-left corner at (x, y). */
   onPlace?(what: string, x: number, y: number): void;
+  /** The player saw new map cells (fog of war). */
+  onExplore?(cells: number[]): void;
   /** A node that is due back has a new spot. */
   onPlaceNode?(node: string, x: number, y: number): void;
   /** A chest was opened (tier). */
@@ -89,11 +91,11 @@ interface Props {
  * state is only touched on discrete events (stopped moving, picked up loot,
  * talked to someone) so a 60 fps loop never re-renders the React tree.
  */
-export function GameCanvas({ world, initialPos, keysRef, showStats = false, showTimers = true, quality: qualityMode = 'sharp', fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode, placing, onPlace }: Props) {
+export function GameCanvas({ world, initialPos, keysRef, showStats = false, showTimers = true, quality: qualityMode = 'sharp', fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode, placing, onPlace, onExplore }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Latest props for the loop without restarting it.
-  const live = useRef({ onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode, placing, onPlace });
-  live.current = { onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode, placing, onPlace };
+  const live = useRef({ onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode, placing, onPlace, onExplore });
+  live.current = { onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode, placing, onPlace, onExplore };
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -101,6 +103,9 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     if (!ctx) return;
 
     const field = new MonsterField(world, CONTENT.combat.monsters, CONTENT.combat.zones);
+    let lastCell = { c: -1, r: -1 };
+    let lastExploreAt = 0;
+    const asked = new Set<number>();
     const chests = new ChestField(world, CONTENT.combat.chests);
     let focusMonster: Monster | null = null;
     let focusChest: Chest | null = null;
@@ -320,7 +325,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           bobber = b;
         },
         useSkill,
-        skillStatus: () => ({ inWilds: player.x >= world.wildsX - 1, cd: { ...cd }, guard: buff.guard, rally: buff.rally }),
+        skillStatus: () => ({ inWilds: player.x >= world.wildsX - 1, cd: { ...cd }, guard: buff.guard, rally: buff.rally, x: player.x, y: player.y }),
         teleport: (x, y) => {
           player.x = x;
           player.y = y;
@@ -734,6 +739,30 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           if (!n.place) continue;
           const at = pickNodeSpot(world, farm.village, id, player);
           if (at) live.current.onPlaceNode?.(id, at.x, at.y);
+        }
+      }
+      if (farm) {
+        // Fog of war: the cells around the player become known (reported at most once a second).
+        const cell = 8;
+        const cols = Math.ceil(world.width / cell);
+        const rows = Math.ceil(world.height / cell);
+        const pc = Math.floor(player.x / cell);
+        const pr = Math.floor(player.y / cell);
+        if (pc !== lastCell.c || pr !== lastCell.r || performance.now() - lastExploreAt > 1500) {
+          const fresh: number[] = [];
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            const c = pc + dc;
+            const r = pr + dr;
+            if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
+            const i = r * cols + c;
+            if (farm.village.explored[i] !== '1' && !asked.has(i)) fresh.push(i);
+          }
+          lastCell = { c: pc, r: pr };
+          lastExploreAt = performance.now();
+          if (fresh.length) {
+            for (const i of fresh) asked.add(i);
+            live.current.onExplore?.(fresh);
+          }
         }
       }
       if (farm) stepNpcs(world, farm.content, farm.village.gameMs, player, dt);

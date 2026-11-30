@@ -12,6 +12,7 @@ import { useVillageState, type VillageApi } from './useVillage';
 import { BeaconDialog, BoardDialog, BuyDialog, BuildDialog, ChapterDialog, CharacterSheet, SkillBar, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
 import { CodexDialog } from './Codex';
+import { MiniMap } from './MiniMap';
 import { ItemCardLayer, useViewportWidth } from './ui';
 
 /** Village life dialogs (residents, notice board, beacon, journal). */
@@ -82,6 +83,7 @@ interface Props {
   showStatus: boolean;
   onToggleStatus(): void;
   showGoals: boolean;
+  showMap: boolean;
   onToggleGoals(): void;
   bagOpen: boolean;
   onToggleBag(): void;
@@ -107,7 +109,7 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onEnhance, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, codexOpen, onToggleCodex, buildOpen, placing, onToggleBuild, onStartPlacing, onDemolish, fishPhase, statusTop, tuned }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onEnhance, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, showMap, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, codexOpen, onToggleCodex, buildOpen, placing, onToggleBuild, onStartPlacing, onDemolish, fishPhase, statusTop, tuned }: Props) {
   const v = useVillageState(api);
   const compact = useViewportWidth() < 1240;
   if (!v) return null;
@@ -195,6 +197,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       <DockButton left={282} icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
       {buildOpen && <BuildDialog v={v} onPlace={onStartPlacing} onDemolish={onDemolish} onClose={onToggleBuild} />}
       {placing && <PlacingBanner what={placing} />}
+      {showMap && <MiniMap v={v} world={world} poll={skillsRef as never} />}
       {codexOpen && <CodexDialog v={v} onClose={onToggleCodex} />}
       {sheetOpen && <CharacterSheet v={v} name={social.playerName} onClose={onToggleSheet} onEquip={onEquip} onUnequip={onUnequip} onSetHotbar={onSetHotbar} onEnhance={onEnhance} />}
       {v.story.unseen && <ChapterDialog v={v} onClose={onStorySeen} />}

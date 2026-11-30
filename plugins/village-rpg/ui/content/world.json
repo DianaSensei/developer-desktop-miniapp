@@ -1,0 +1,181 @@
+{
+  "_comment": "The map. width × height tiles; the village (x 0–25, y 0–25) and the river (x 26–27) are hand-placed in game/world.ts, everything east and south is generated from this. regions: area [x0,y0,x1,y1] painted with `ground` and filled with trees / rocks / ore / herbs / dead trees at `density` (share of tiles, scaled by smooth noise so they form groves); `stage` = beacon stage that lights the region (monster zones and chests in combat.json follow it); `skip` = a hand-placed rectangle left alone. trails: dirt paths [x0,y0,x1,y1] (axis-aligned). ponds: [x,y,w,h] of water you can fish from (each is a resource node). color: minimap.",
+  "width": 96,
+  "height": 72,
+  "regions": [
+    {
+      "id": "wilds",
+      "name": "Rừng hoang",
+      "area": [
+        28,
+        0,
+        38,
+        39
+      ],
+      "ground": "wild",
+      "stage": 1,
+      "skip": [
+        28,
+        0,
+        47,
+        25
+      ],
+      "density": {
+        "tree": 0.07,
+        "rock": 0.012,
+        "ore": 0.008,
+        "herb": 0.014,
+        "dead": 0.012,
+        "decor": 0.05
+      }
+    },
+    {
+      "id": "deep",
+      "name": "Rừng sâu",
+      "area": [
+        40,
+        0,
+        60,
+        39
+      ],
+      "ground": "wild",
+      "stage": 2,
+      "skip": [
+        28,
+        0,
+        47,
+        25
+      ],
+      "density": {
+        "tree": 0.09,
+        "rock": 0.01,
+        "ore": 0.012,
+        "herb": 0.012,
+        "dead": 0.03,
+        "decor": 0.07
+      }
+    },
+    {
+      "id": "crag",
+      "name": "Núi Đá Xám",
+      "area": [
+        61,
+        0,
+        95,
+        39
+      ],
+      "ground": "crag",
+      "stage": 2,
+      "density": {
+        "tree": 0.015,
+        "rock": 0.042,
+        "ore": 0.022,
+        "herb": 0.006,
+        "dead": 0.012,
+        "decor": 0.015
+      }
+    },
+    {
+      "id": "swamp",
+      "name": "Đầm lầy Sương",
+      "area": [
+        28,
+        40,
+        70,
+        71
+      ],
+      "ground": "mud",
+      "stage": 1,
+      "density": {
+        "tree": 0.02,
+        "rock": 0.006,
+        "ore": 0.004,
+        "herb": 0.04,
+        "dead": 0.05,
+        "decor": 0.03
+      }
+    },
+    {
+      "id": "ash",
+      "name": "Đồng Tro",
+      "area": [
+        71,
+        40,
+        95,
+        71
+      ],
+      "ground": "ash",
+      "stage": 2,
+      "density": {
+        "tree": 0.0,
+        "rock": 0.03,
+        "ore": 0.03,
+        "herb": 0.0,
+        "dead": 0.045,
+        "decor": 0.0
+      }
+    }
+  ],
+  "trails": [
+    [
+      47,
+      12,
+      94,
+      12
+    ],
+    [
+      33,
+      13,
+      33,
+      45
+    ],
+    [
+      33,
+      45,
+      94,
+      45
+    ],
+    [
+      62,
+      13,
+      62,
+      30
+    ],
+    [
+      75,
+      45,
+      75,
+      60
+    ]
+  ],
+  "ponds": [
+    [
+      40,
+      52,
+      5,
+      4
+    ],
+    [
+      56,
+      58,
+      4,
+      3
+    ],
+    [
+      34,
+      64,
+      6,
+      3
+    ]
+  ],
+  "gates": [
+    {
+      "x0": 70,
+      "y0": 44,
+      "x1": 70,
+      "y1": 46,
+      "stage": 2,
+      "label": "Vùng tro nóng · mở khi Gương phản chiếu sáng"
+    }
+  ]
+}

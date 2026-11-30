@@ -43,6 +43,17 @@ export function markSeen(s: VillageState): VillageState {
   return s;
 }
 
+/** Size of one cell of the explored grid, in tiles. */
+export const CELL = 8;
+export const exploredDims = (content: Content) => ({ cols: Math.ceil(content.world.width / CELL), rows: Math.ceil(content.world.height / CELL) });
+/** A new game starts with the village (x, y < 26) already known. */
+export function startExplored(content: Content): string {
+  const { cols, rows } = exploredDims(content);
+  let out = '';
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out += c * CELL < 26 && r * CELL < 26 ? '1' : '0';
+  return out;
+}
+
 export type Tenure = 'none' | 'rent' | 'own';
 
 /** A land parcel as placed in the world. */
@@ -167,6 +178,8 @@ export interface VillageState extends SocialState {
   pens: Record<string, PenState>;
   combat: CombatState;
   story: StoryState;
+  /** Map cells (8×8 tiles) the player has seen, row-major, '1' = seen: the minimap's fog of war. */
+  explored: string;
   /** Things the player built (fences, lamps…); pens are in `pens`. */
   structures: Structure[];
   /** Items ever owned (by codex key: crops without their stars), for the codex. */
@@ -241,7 +254,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction;
+export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'explore'; cells: number[] };
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -281,6 +294,7 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
     story: emptyStory(),
     seen: {},
     structures: [],
+    explored: startExplored(content),
     ...emptySocial(content),
   }, nodes, content, parcels);
   assignRequests(s, 0, content);
@@ -381,6 +395,12 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   if (isObj(raw.combat) && !Array.isArray(raw.combat.learned)) raw = { ...raw, combat: { ...raw.combat, learned: [], hotbar: emptyCombat(content).hotbar } };
   if (isObj(raw.combat) && !isObj(raw.combat.upgrades)) raw = { ...raw, combat: { ...raw.combat, upgrades: {} } };
   if (isObj(raw.combat) && !isObj(raw.combat.chests)) raw = { ...raw, combat: { ...raw.combat, chests: {} } };
+  if (typeof raw.explored !== 'string' || raw.explored.length !== exploredDims(content).cols * exploredDims(content).rows) {
+    // Older saves, or a map that grew: keep what is known, the village is known.
+    const start = startExplored(content);
+    const old = typeof raw.explored === 'string' ? raw.explored : '';
+    raw = { ...raw, explored: start.split('').map((c, i) => (c === '1' || old[i] === '1' ? '1' : '0')).join('') };
+  }
   if (!Array.isArray(raw.structures)) raw = { ...raw, structures: [] };
   if (!isObj(raw.seen)) {
     // Older saves: everything held now counts as seen.
@@ -798,6 +818,13 @@ export function act(state: VillageState, action: Action, content: Content): ActR
 }
 
 function actInner(state: VillageState, action: Action, content: Content): ActResult {
+  if (action.kind === 'explore') {
+    const { cols, rows } = exploredDims(content);
+    const bits = state.explored.split('');
+    let changed = false;
+    for (const c of action.cells.slice(0, 40)) if (Number.isInteger(c) && c >= 0 && c < cols * rows && bits[c] !== '1') (bits[c] = '1'), (changed = true);
+    return { ok: true, state: changed ? { ...state, explored: bits.join('') } : state, events: [] };
+  }
   if (action.kind === 'build' || action.kind === 'demolish') {
     const s = cloneState(state);
     const events: VillageEvent[] = [];

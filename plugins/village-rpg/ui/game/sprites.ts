@@ -154,6 +154,8 @@ const GROUND_BASE: Record<Ground, string> = {
   wild: '#2f4a2c',
   bridge: '#7a6248',
   ash: '#3a3330',
+  mud: '#4a4a2c',
+  crag: '#6f6c6a',
 };
 
 /** One textured ground tile (variant picks a different random layout). */
@@ -219,6 +221,51 @@ export function drawGroundTile(ctx: Ctx, kind: Ground, variant: number) {
       ctx.moveTo(a.x - 1, a.y - 1.5);
       ctx.lineTo(b.x - 1, b.y - 1.5);
       ctx.stroke();
+    }
+  } else if (kind === 'mud') {
+    // Boggy ground: murky green-brown with puddles and reeds.
+    speck(80, 0.7, 1.25);
+    for (let i = 0; i < 2; i++) {
+      const x = (r() - 0.5) * 34;
+      const y = (r() - 0.5) * 12;
+      ctx.fillStyle = 'rgba(40,70,70,0.55)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 5 + r() * 4, 2 + r() * 1.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(160,200,210,0.35)';
+      ctx.fillRect(x - 2, y - 1, 3, 1);
+    }
+    ctx.strokeStyle = shade('#5d7a3a', 0.9 + r() * 0.3);
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 5; i++) {
+      const x = (r() - 0.5) * TILE_W * 0.8;
+      const y = (r() - 0.5) * TILE_H * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (r() - 0.5) * 2, y - 4 - r() * 4);
+      ctx.stroke();
+    }
+  } else if (kind === 'crag') {
+    // Bare grey rock: layered slabs, cracks and the odd patch of snow.
+    speck(70, 0.78, 1.2);
+    ctx.strokeStyle = shade(base, 0.55);
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 3; i++) {
+      const x = (r() - 0.5) * 36;
+      const y = (r() - 0.5) * 12;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (r() - 0.5) * 10, y + (r() - 0.5) * 5);
+      ctx.lineTo(x + (r() - 0.5) * 14, y + (r() - 0.5) * 7);
+      ctx.stroke();
+    }
+    ctx.fillStyle = shade(base, 1.22);
+    for (let i = 0; i < 4; i++) ctx.fillRect((r() - 0.5) * 38, (r() - 0.5) * 14, 5 + r() * 4, 2);
+    if (r() > 0.82) {
+      ctx.fillStyle = 'rgba(240,246,255,0.8)';
+      ctx.beginPath();
+      ctx.ellipse((r() - 0.5) * 20, (r() - 0.5) * 8, 5, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
   } else if (kind === 'ash') {
     speck(110, 0.6, 1.4);
@@ -1960,8 +2007,17 @@ function lairArt(scale: number): PropArt {
 }
 
 /** Monster sprite, frame 0–3 (idle bounce / pulse), `flash` = winding up an attack. */
-export function monsterSprite(scale: number, kind: string, frame: number, flash: boolean): Sprite {
-  return outlined(monsterRaw(scale, kind, frame, flash), scale, 1.2);
+export function monsterSprite(scale: number, kind: string, frame: number, flash: boolean, tint?: string): Sprite {
+  let raw = monsterRaw(scale, kind, frame, flash);
+  if (tint) {
+    // A variant of a base look: the same drawing through a CSS colour filter.
+    const c = makeCanvas(raw.canvas.width, raw.canvas.height);
+    const g = c.getContext('2d')!;
+    g.filter = tint;
+    g.drawImage(raw.canvas, 0, 0);
+    raw = { canvas: c, ax: raw.ax, ay: raw.ay };
+  }
+  return outlined(raw, scale, 1.2);
 }
 function monsterRaw(scale: number, kind: string, frame: number, flash: boolean): Sprite {
   const t = (frame / 4) * Math.PI * 2;

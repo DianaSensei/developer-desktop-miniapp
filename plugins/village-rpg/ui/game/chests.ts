@@ -45,7 +45,10 @@ export class ChestField {
   }
 
   private spawn(player: Vec2): void {
-    const area = this.rules.areas[Math.floor(this.seed() * this.rules.areas.length)];
+    // Only areas within reach of the player (a big map is not worth filling when nobody is there).
+    const close = this.rules.areas.filter((a) => Math.max(a.area[0] - player.x, 0, player.x - a.area[2]) ** 2 + Math.max(a.area[1] - player.y, 0, player.y - a.area[3]) ** 2 < 50 * 50);
+    if (!close.length) return;
+    const area = close[Math.floor(this.seed() * close.length)];
     const [x0, y0, x1, y1] = area.area;
     const tier = this.pickTier(area.weights, this.world.openStage);
     if (!tier) return;
@@ -64,7 +67,7 @@ export class ChestField {
       c.life -= dt;
       c.age += dt;
     }
-    this.list = this.list.filter((c) => c.life > 0);
+    this.list = this.list.filter((c) => c.life > 0 && Math.abs(c.x - player.x) < 90 && Math.abs(c.y - player.y) < 90);
     if (this.world.openStage < 1) return;
     this.timer -= dt;
     if (this.timer <= 0) {

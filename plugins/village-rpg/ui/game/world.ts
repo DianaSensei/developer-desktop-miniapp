@@ -1,5 +1,7 @@
 import type { Vec2 } from '../data/model';
 import type { NodeSpot, ParcelSpot } from '../sim/village';
+import { CONTENT } from '../sim/content';
+import { generateRegions } from './worldgen';
 
 /**
  * The village map: a fixed grid of ground tiles plus props that stand on it.
@@ -7,7 +9,7 @@ import type { NodeSpot, ParcelSpot } from '../sim/village';
  * canvas.
  */
 
-export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water' | 'wild' | 'bridge' | 'ash';
+export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water' | 'wild' | 'bridge' | 'ash' | 'mud' | 'crag';
 
 export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers';
 
@@ -91,6 +93,9 @@ export interface World {
   structures: Prop[];
   /** Signature of the structures last applied; changes when they do. */
   structSig: string;
+  /** Region id per tile (index y * width + x); '' = the village side. */
+  regionAt: string[];
+  regions: { id: string; name: string; area: [number, number, number, number]; stage: number }[];
 }
 
 export interface Gate {
@@ -128,8 +133,8 @@ export const PARCELS: ParcelSpot[] = [
 export function buildVillage(): World {
   // The village is x 0–25; a river (26–27) with the stone bridge on the east
   // road; the wilds beyond (28–), with the deep woods behind black thorns.
-  const width = 48;
-  const height = 26;
+  const width = CONTENT.world.width;
+  const height = CONTENT.world.height;
   const ground: Ground[][] = Array.from({ length: height }, () => Array.from({ length: width }, () => 'grass' as Ground));
 
   const paint = (x0: number, y0: number, x1: number, y1: number, g: Ground) => {
@@ -139,12 +144,12 @@ export function buildVillage(): World {
   paint(11, 0, 13, height - 1, 'stone');
   paint(0, 11, 25, 13, 'stone');
   // River and bridge; the wilds and their trail; the ember eater's ashen lair.
-  paint(28, 0, width - 1, height - 1, 'wild');
-  paint(26, 0, 27, height - 1, 'water');
+  paint(28, 0, width - 1, height - 1, 'wild'); // regions below repaint most of it
+  paint(26, 0, 27, height - 1, 'water'); // the river runs the whole height
   paint(26, 11, 27, 13, 'bridge');
-  paint(28, 12, 46, 12, 'dirt');
   paint(31, 4, 36, 4, 'dirt');
   paint(31, 5, 31, 11, 'dirt');
+  paint(28, 12, 46, 12, 'dirt');
   paint(42, 9, 46, 15, 'ash');
   paint(5, 6, 10, 10, 'dirt');
   // The pond on the meadow, south-east of the crossroads.
@@ -223,7 +228,10 @@ export function buildVillage(): World {
     { kind: 'deadtree', x: 46, y: 17, w: 1, h: 1 },
   ];
   // Black thorns wall off the deep woods (x 39), except the trail's gate.
-  for (let y = 0; y < height; y++) if (y < 11 || y > 13) props.push({ kind: 'deadtree', x: 39, y, w: 1, h: 1 });
+  for (let y = 0; y < 40; y++) if (y < 11 || y > 13) props.push({ kind: 'deadtree', x: 39, y, w: 1, h: 1 });
+  // The regions east and south (ground, trails, ponds, groves) come from content/world.json.
+  const gen = generateRegions(ground, props, CONTENT.world);
+  ponds.push(...gen.ponds);
   // Start positions; the schedule moves them from the first frame on.
   const npcs: Npc[] = [
     { id: 'smith', name: 'Borra', x: 7, y: 7, body: '#7b4a2a', hair: '#c4532b' },
@@ -255,9 +263,10 @@ export function buildVillage(): World {
   const gates: Gate[] = [
     { x0: 26, y0: 11, x1: 27, y1: 13, stage: 1, label: 'Cầu đá · mở khi thắp lửa ngọn đèn' },
     { x0: 39, y0: 11, x1: 39, y1: 13, stage: 2, label: 'Bụi gai đen · tan khi Gương phản chiếu sáng' },
+    ...CONTENT.world.gates,
   ];
 
-  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 }, ponds, gates, openStage: 0, places: [{ id: 'camp', x: 35.5, y: 6, r: 2.2 }], wildsX: 28, structures: [], structSig: '' };
+  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 }, ponds, gates, openStage: 0, places: [{ id: 'camp', x: 35.5, y: 6, r: 2.2 }], wildsX: 28, structures: [], structSig: '', regionAt: gen.regionAt, regions: CONTENT.world.regions.map((r) => ({ id: r.id, name: r.name, area: r.area, stage: r.stage })) };
 }
 
 export function walkable(world: World, x: number, y: number): boolean {
@@ -284,13 +293,41 @@ export function findPath(world: World, from: Vec2, to: Vec2): Vec2[] | null {
   };
   const g = new Map<number, number>([[key(sx, sy), 0]]);
   const came = new Map<number, number>();
-  const open: { x: number; y: number; f: number }[] = [{ x: sx, y: sy, f: h(sx, sy) }];
+  // Binary min-heap on f: a big map would make a linear scan of the open list the whole cost.
+  const heap: { x: number; y: number; f: number }[] = [{ x: sx, y: sy, f: h(sx, sy) }];
+  const push = (n: { x: number; y: number; f: number }) => {
+    heap.push(n);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const par = (i - 1) >> 1;
+      if (heap[par].f <= heap[i].f) break;
+      [heap[par], heap[i]] = [heap[i], heap[par]];
+      i = par;
+    }
+  };
+  const pop = () => {
+    const top = heap[0];
+    const last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1;
+        const r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l].f < heap[m].f) m = l;
+        if (r < heap.length && heap[r].f < heap[m].f) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]];
+        i = m;
+      }
+    }
+    return top;
+  };
   const closed = new Set<number>();
 
-  while (open.length) {
-    let best = 0;
-    for (let i = 1; i < open.length; i++) if (open[i].f < open[best].f) best = i;
-    const cur = open.splice(best, 1)[0];
+  while (heap.length) {
+    const cur = pop();
     const ck = key(cur.x, cur.y);
     if (closed.has(ck)) continue;
     if (cur.x === to.x && cur.y === to.y) {
@@ -315,7 +352,7 @@ export function findPath(world: World, from: Vec2, to: Vec2): Vec2[] | null {
         if (ng < (g.get(nk) ?? Infinity)) {
           g.set(nk, ng);
           came.set(nk, ck);
-          open.push({ x: nx, y: ny, f: ng + h(nx, ny) });
+          push({ x: nx, y: ny, f: ng + h(nx, ny) });
         }
       }
     }

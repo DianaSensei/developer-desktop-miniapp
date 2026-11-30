@@ -52,10 +52,12 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   useEffect(() => rootRef.current?.focus(), []);
   const [toast, setToast] = useState<string | null>(null);
   const [showStats, setShowStats] = useState(false);
-  const [renderQuality, setRenderQuality] = useState<RenderQuality>(() => readPref<RenderQuality>('quality', 'pixel'));
+  const [renderQuality, setRenderQuality] = useState<RenderQuality>(() => readPref<RenderQuality>('style', 'pixel'));
   useEffect(() => writePref('style', renderQuality), [renderQuality]);
   const [showTimers, setShowTimers] = useState(() => readPref('timers', true));
   const [showStatus, setShowStatus] = useState(() => readPref('status', true));
+  const [showMap, setShowMap] = useState(() => readPref('minimap', true));
+  useEffect(() => writePref('minimap', showMap), [showMap]);
   const [showGoals, setShowGoals] = useState(() => readPref('goals', true));
   useEffect(() => writePref('goals', showGoals), [showGoals]);
   const [bagOpen, setBagOpen] = useState(() => readPref('bag', true));
@@ -548,6 +550,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       setShowStatus((x) => !x);
     } else if (k === 'g') {
       setShowGoals((x) => !x);
+    } else if (k === 'm') {
+      setShowMap((x) => !x);
     } else if (k === 'p') {
       const open = testOpen;
       closeDialogs();
@@ -637,6 +641,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           if (r.ok && CONTENT.penById.has(what)) setPlacing(null);
         }}
         onPlaceNode={(node, x, y) => village.perform({ kind: 'placeNode', node, x, y })}
+        onExplore={(cells) => village.perform({ kind: 'explore', cells })}
         onDefeat={(monster) => perform({ kind: 'defeat', monster })}
         onVisit={(place) => perform({ kind: 'visit', place })}
       />
@@ -723,6 +728,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         showStatus={showStatus}
         onToggleStatus={() => setShowStatus((x) => !x)}
         showGoals={showGoals}
+        showMap={showMap}
         onToggleGoals={() => setShowGoals((x) => !x)}
         sheetOpen={sheetOpen}
         buildOpen={buildOpen}
@@ -909,6 +915,7 @@ const KEYS: [string, string][] = [
   ['F', 'Ăn món hồi thể lực tốt nhất.'],
   ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],
   ['V', 'Hiện/ẩn thời gian còn lại trên ô ruộng, xưởng, cây đá đang mọc lại.'],
+  ['M', 'Bản đồ nhỏ góc dưới phải: vùng quanh bạn, vùng chưa đi qua tối đen, tên nơi bạn đang đứng.'],
   ['I · G', 'Hiện/ẩn bảng Tình hình (góc phải trên) · bảng mục tiêu (góc trái trên). Hoặc nút 📊 🎯 ở góc dưới trái.'],
   ['P', 'Thử nghiệm: tăng tốc thời gian, rút ngắn thời gian chờ, tua nhanh.'],
   ['U', 'Kiểm tra và cập nhật phiên bản game ngay khi đang chơi (game tự lưu trước).'],

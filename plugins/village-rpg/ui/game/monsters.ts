@@ -43,6 +43,9 @@ export interface MonsterEnv {
   onBurnKill(m: Monster): void;
 }
 
+const ACTIVE_RANGE = 45;
+const FORGET_RANGE = 70;
+
 export class MonsterField {
   list: Monster[] = [];
   private nextId = 1;
@@ -99,6 +102,8 @@ export class MonsterField {
 
   update(dt: number, player: Vec2, env: MonsterEnv): void {
     // Spawning: each zone keeps up to `max` alive (night monsters only at night, bosses once a day).
+    /** Zones only run when the player is near; far monsters are forgotten. */
+    const near = (a: [number, number, number, number], r: number) => Math.max(a[0] - player.x, 0, player.x - a[2]) ** 2 + Math.max(a[1] - player.y, 0, player.y - a[3]) ** 2 < r * r;
     const aliveBy = this.alive;
     aliveBy.fill(0);
     for (const m of this.list) if (m.state !== 'dead') aliveBy[m.zone]++;
@@ -108,7 +113,7 @@ export class MonsterField {
       this.cooldown[i] = Math.max(0, this.cooldown[i] - dt);
       const alive = aliveBy[i];
       const allowed = (!def.night || env.night) && (!def.boss || env.bossAvailable(z.monster)) && this.world.openStage >= z.stage;
-      if (allowed && alive < z.max && this.cooldown[i] === 0) {
+      if (allowed && alive < z.max && this.cooldown[i] === 0 && near(z.area, ACTIVE_RANGE)) {
         this.spawn(i, player);
         this.cooldown[i] = z.every;
       }
@@ -216,7 +221,7 @@ export class MonsterField {
         }
       }
     }
-    this.list = this.list.filter((m) => m.state !== 'dead' || m.t > 0);
+    this.list = this.list.filter((m) => (m.state !== 'dead' || m.t > 0) && (Math.abs(m.x - player.x) < FORGET_RANGE && Math.abs(m.y - player.y) < FORGET_RANGE));
   }
 
   /** The closest living monster within `range` of `p`, or null. */

@@ -141,6 +141,12 @@ Spawn zones, drop tables and chest loot are data in `content/combat.json`.
 Monsters, skills, gear and rewards are data in `content/combat.json`,
 `goods.json`, `recipes.json` (Lò rèn).
 
+**The map (M for the minimap).** 96×72 tiles: the village, a river with the
+stone bridge, and five regions east and south (Rừng hoang, Rừng sâu, Núi Đá
+Xám, Đầm lầy Sương, Đồng Tro) generated from `content/world.json` with their
+own monsters and chests; the minimap shows what you have explored. See
+`docs/OPEN_WORLD.md` for the assessment of what it takes to go bigger.
+
 **Building (K).** Pens are no longer fixed on the map: pick the coop or barn
 (or a fence, lamp, bench, flower bed) in the build menu, move the green/red
 preview with the keyboard cursor or the mouse over free grass or dirt in the

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as C } from './content';
 import { attackPower, damageDealt, damageTaken, effectSum, enhanceCost, maxHp } from './combat';
-import { act, advance, newVillage, parseVillage, type VillageState } from './village';
-import { buildVillage } from '../game/world';
+import { act, advance, exploredDims, newVillage, parseVillage, type VillageState } from './village';
+import { buildVillage, findPath, walkable as walkableAt } from '../game/world';
 import { applyNodeStates, pickNodeSpot } from '../game/nodeSpots';
 import { applyWorldState, canBuildAt } from '../game/building';
 
@@ -134,6 +134,43 @@ describe('drops, zones and chests', () => {
     expect(s.items['mat:iron_bar']).toBeGreaterThanOrEqual(2); // a sure drop of 2–4
     expect(s.combat.chests.gold).toBe(1);
     expect(act(s, { kind: 'openChest', tier: 'nope' }, C)).toMatchObject({ ok: false });
+  });
+});
+
+describe('the big map', () => {
+  it('is generated the same way every time, with every region inside the map and reachable once the gates are open', () => {
+    const a = buildVillage();
+    const b = buildVillage();
+    expect(a.props.length).toBe(b.props.length);
+    expect(a.nodes.map((n) => n.id)).toEqual(b.nodes.map((n) => n.id));
+    const open = { ...a, openStage: 9 };
+    for (const r of C.world.regions) {
+      const cx = Math.round((r.area[0] + r.area[2]) / 2);
+      const cy = Math.round((r.area[1] + r.area[3]) / 2);
+      // Some walkable tile in the middle of each region can be reached from the village.
+      let found = false;
+      for (let d = 0; d < 6 && !found; d++) for (let dy = -d; dy <= d && !found; dy++) for (let dx = -d; dx <= d && !found; dx++) {
+        if (!walkableAt(open, cx + dx, cy + dy)) continue;
+        found = findPath(open, a.spawn, { x: cx + dx, y: cy + dy }) !== null;
+      }
+      expect(found, r.id).toBe(true);
+    }
+  });
+
+  it('exploring marks map cells once, ignores bad ones, and old saves keep the village known', () => {
+    const w = buildVillage();
+    let s = newVillage(C, w.parcels, 7, 1_000, w.nodes);
+    const { cols } = exploredDims(C);
+    const far = 5 * cols + 9;
+    expect(s.explored[far]).toBe('0');
+    s = must(s, { kind: 'explore', cells: [far, -3, 99999, 1.5] });
+    expect(s.explored[far]).toBe('1');
+    expect(s.explored.length).toBe(exploredDims(C).cols * exploredDims(C).rows);
+    const old = JSON.parse(JSON.stringify(s));
+    delete old.explored;
+    const back = parseVillage(old, C);
+    expect(back.explored[0]).toBe('1'); // the village
+    expect(back.explored[far]).toBe('0');
   });
 });
 

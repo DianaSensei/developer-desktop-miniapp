@@ -7,7 +7,7 @@ import { cycleDuration, frameAt } from './anim/clip';
 import { IDLE_SPEED } from './anim/motion';
 import { CHARACTER_SHEETS, proceduralAnim, sheetAnim, type CharacterAnim } from './characters';
 import { dayIndexOf, timeOf } from '../sim/clock';
-import type { Content } from '../sim/content';
+import { CONTENT, type Content } from '../sim/content';
 import { minutesLeft, nodeRegenLeftMs, weatherToday, type VillageState } from '../sim/village';
 import { parcelUnlockStage } from '../sim/social';
 import { TILE_H, TILE_W, screenToTile, tileToScreen } from './iso';
@@ -109,7 +109,6 @@ interface Env {
   fog: boolean;
 }
 
-const MONSTER_KINDS = ['slime', 'wolf', 'wraith', 'ember_eater'];
 
 const NIGHT_TINT = [58, 66, 120]; // multiply colour at full night
 const RAIN_TINT = 0.82;
@@ -214,7 +213,14 @@ export class Renderer {
   cam = { x: 0, y: 0 };
   private camReady = false;
 
-  private groundChunks: { canvas: HTMLCanvasElement; dx: number; dy: number }[] = [];
+  private groundChunks = new Map<string, { canvas: HTMLCanvasElement; dx: number; dy: number; used: number }>();
+  private groundGrid = { cols: 0, rows: 0, totalW: 0, totalH: 0 };
+  private groundPaint: (ix: number, iy: number) => { canvas: HTMLCanvasElement; dx: number; dy: number; used: number } = () => {
+    throw new Error('ground not built');
+  };
+  private frameNo = 0;
+  /** The first frame after a build paints everything in view at once (no half-drawn ground). */
+  private groundFirst = true;
   private groundOrigin = { x: 0, y: 0 }; // world px of the ground layer's top-left
   private props: StaticProp[] = [];
   private structProps: (StaticProp & { lampAt?: Vec2 })[] = [];
@@ -271,6 +277,7 @@ export class Renderer {
   /** (Re)builds every cache at `scale` device px per CSS px. */
   build(scale: number): void {
     this.scale = scale;
+    this.groundFirst = true;
     this.buildGround();
     this.buildProps();
     this.buildCharacters();
@@ -304,24 +311,26 @@ export class Renderer {
       }
       return t;
     };
-    // The layer is split into chunks no larger than GROUND_CHUNK device px.
-    // One big canvas would exceed the GPU's max texture size (often 4096) at
-    // 2x, and the browser then falls back to a slow per-frame copy: measured
-    // 8.9 ms/frame vs 0.5 ms. Each chunk only paints the tiles that touch it.
+    // The layer is split into chunks no larger than GROUND_CHUNK device px
+    // (one big canvas would exceed the GPU's max texture size and fall back to
+    // a slow per-frame copy). Chunks are painted the first time they come into
+    // view and the least recently seen are dropped, so a large map costs only
+    // what is on screen, not the whole world.
     const totalW = Math.ceil((maxX - minX) * scale);
     const totalH = Math.ceil((maxY - minY) * scale);
-    this.groundChunks = [];
-    for (let cy = 0; cy < totalH; cy += GROUND_CHUNK) {
-      for (let cx = 0; cx < totalW; cx += GROUND_CHUNK) {
-        const c = makeCanvas(Math.min(GROUND_CHUNK, totalW - cx), Math.min(GROUND_CHUNK, totalH - cy));
-        const ctx = c.getContext('2d')!;
-        const r = { x0: minX + cx / scale, y0: minY + cy / scale, x1: minX + (cx + c.width) / scale, y1: minY + (cy + c.height) / scale };
-        ctx.scale(scale, scale);
-        ctx.translate(-r.x0, -r.y0);
-        this.paintGround(ctx, r, tileCanvas);
-        this.groundChunks.push({ canvas: c, dx: cx, dy: cy });
-      }
-    }
+    this.groundChunks = new Map();
+    this.groundGrid = { cols: Math.ceil(totalW / GROUND_CHUNK), rows: Math.ceil(totalH / GROUND_CHUNK), totalW, totalH };
+    this.groundPaint = (ix: number, iy: number) => {
+      const cx = ix * GROUND_CHUNK;
+      const cy = iy * GROUND_CHUNK;
+      const c = makeCanvas(Math.min(GROUND_CHUNK, totalW - cx), Math.min(GROUND_CHUNK, totalH - cy));
+      const ctx = c.getContext('2d')!;
+      const r = { x0: minX + cx / scale, y0: minY + cy / scale, x1: minX + (cx + c.width) / scale, y1: minY + (cy + c.height) / scale };
+      ctx.scale(scale, scale);
+      ctx.translate(-r.x0, -r.y0);
+      this.paintGround(ctx, r, tileCanvas);
+      return { canvas: c, dx: cx, dy: cy, used: 0 };
+    };
   }
 
   private paintGround(ctx: CanvasRenderingContext2D, r: { x0: number; y0: number; x1: number; y1: number }, tileCanvas: (g: Ground, v: number) => HTMLCanvasElement): void {
@@ -474,6 +483,7 @@ export class Renderer {
     const { world, scale } = this;
     const fenceAt = new Set(world.props.filter((p) => p.kind === 'fence').map((p) => `${p.x},${p.y}`));
     const cache = new Map<string, ReturnType<typeof propArt>>();
+    const frameCache = new Map<string, Sprite[]>();
     this.props = [];
     this.chimneys = [];
     this.forges = [];
@@ -488,8 +498,11 @@ export class Renderer {
           y: fenceAt.has(`${p.x},${p.y - 1}`) || fenceAt.has(`${p.x},${p.y + 1}`),
         };
         key = `fence${dirs.x}${dirs.y}`;
-      } else if (p.kind === 'house' || p.kind === 'tree') {
+      } else if (p.kind === 'house') {
         key = `${p.kind}${p.x},${p.y}`; // unique art per instance
+      } else if (p.kind === 'tree' || p.kind === 'rock' || p.kind === 'ore' || p.kind === 'bush' || p.kind === 'deadtree') {
+        // Hundreds of these on a big map: a handful of variants, drawn once each.
+        key = `${p.kind}#${Math.floor(hash2(p.x * 3 + 1, p.y * 7 + 2) * 6)}`;
       } else {
         key = p.kind;
       }
@@ -500,7 +513,11 @@ export class Renderer {
       }
       const base = tileToScreen(p.x + (p.w - 1) / 2, p.y + (p.h - 1) / 2);
       const s = art.sprite;
-      const frames = p.kind === 'tree' ? swayFrames(s, 0.03, SWAY_FRAMES) : undefined;
+      let frames: Sprite[] | undefined;
+      if (p.kind === 'tree') {
+        frames = frameCache.get(key);
+        if (!frames) frameCache.set(key, (frames = swayFrames(s, 0.03, SWAY_FRAMES)));
+      }
       this.props.push({
         sprite: s,
         id: p.id,
@@ -612,12 +629,13 @@ export class Renderer {
       rain: rainSprite(s),
       beacon: glowSprite(s, 150, '#ffcf7a'),
       monsters: Object.fromEntries(
-        MONSTER_KINDS.map((k) => {
+        Object.entries(CONTENT.combat.monsters).map(([k, def]) => {
+          const base = def.sprite ?? k;
           const frames = [0, 1, 2, 3].map((f) => {
-            const a = monsterSprite(s, k, f, false);
+            const a = monsterSprite(s, base, f, false, def.tint);
             return [a, mirror(a)] as [Sprite, Sprite];
           });
-          const flash = monsterSprite(s, k, 0, true);
+          const flash = monsterSprite(s, base, 0, true, def.tint);
           return [k, { frames, flash: [flash, mirror(flash)] as [Sprite, Sprite] }];
         }),
       ),
@@ -853,16 +871,37 @@ export class Renderer {
     // 1. Ground: blit the baked chunks that intersect the view (usually 4–9).
     const gx = X(this.groundOrigin.x);
     const gy = Y(this.groundOrigin.y);
-    const last = this.groundChunks[this.groundChunks.length - 1];
-    if (gx > 0 || gy > 0 || gx + last.dx + last.canvas.width < devW || gy + last.dy + last.canvas.height < devH) {
+    const { cols, rows, totalW, totalH } = this.groundGrid;
+    if (gx > 0 || gy > 0 || gx + totalW < devW || gy + totalH < devH) {
       ctx.fillStyle = '#1a2716';
       ctx.fillRect(0, 0, devW, devH);
     }
-    for (const ch of this.groundChunks) {
-      const x = gx + ch.dx;
-      const y = gy + ch.dy;
-      if (x >= devW || y >= devH || x + ch.canvas.width <= 0 || y + ch.canvas.height <= 0) continue;
-      ctx.drawImage(ch.canvas, x, y);
+    this.frameNo++;
+    // The chunk columns / rows that touch the screen (a margin of one ahead of the camera is prepared as well).
+    const ix0 = Math.max(0, Math.floor((-gx) / GROUND_CHUNK));
+    const ix1 = Math.min(cols - 1, Math.floor((devW - gx) / GROUND_CHUNK));
+    const iy0 = Math.max(0, Math.floor((-gy) / GROUND_CHUNK));
+    const iy1 = Math.min(rows - 1, Math.floor((devH - gy) / GROUND_CHUNK));
+    let painted = 0;
+    for (let iy = iy0; iy <= iy1; iy++) {
+      for (let ix = ix0; ix <= ix1; ix++) {
+        const key = `${ix},${iy}`;
+        let ch = this.groundChunks.get(key);
+        if (!ch) {
+          // Painting takes a few ms: at most two per frame, the rest appear a frame later (the fill above shows meanwhile).
+          if (painted >= 2 && !this.groundFirst) continue;
+          ch = this.groundPaint(ix, iy);
+          this.groundChunks.set(key, ch);
+          painted++;
+        }
+        ch.used = this.frameNo;
+        ctx.drawImage(ch.canvas, gx + ch.dx, gy + ch.dy);
+      }
+    }
+    this.groundFirst = false;
+    // Keep memory bounded: drop the chunks not seen for a while once there are many.
+    if (this.groundChunks.size > 30) {
+      for (const [k, ch] of this.groundChunks) if (this.frameNo - ch.used > 600) this.groundChunks.delete(k);
     }
 
     // 2a. The player's plot: boundary, tilled soil (dry or wet).

@@ -10,6 +10,16 @@ import { plotAt } from '../sim/village';
 import type { World } from './world';
 
 const homes = new WeakMap<World, Map<string, { x: number; y: number }>>();
+const propsById = new WeakMap<World, Map<string, import('./world').Prop>>();
+
+function propOf(world: World, id: string) {
+  let m = propsById.get(world);
+  if (!m) {
+    m = new Map(world.props.filter((p) => p.id).map((p) => [p.id!, p]));
+    propsById.set(world, m);
+  }
+  return m.get(id);
+}
 
 function homeOf(world: World, id: string): { x: number; y: number } | undefined {
   let m = homes.get(world);
@@ -27,7 +37,7 @@ export function applyNodeStates(world: World, nodes: Record<string, NodeState>):
     const st = nodes[spot.id];
     const home = homeOf(world, spot.id);
     if (!st || !home) continue;
-    const prop = world.props.find((p) => p.id === spot.id);
+    const prop = propOf(world, spot.id);
     if (!prop) continue; // the pond has no prop
     const hidden = !!st.gone;
     const x = hidden ? -10 : (st.x ?? home.x);
