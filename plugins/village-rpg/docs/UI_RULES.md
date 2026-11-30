@@ -65,4 +65,4 @@ menu. Text fields keep their own keys.
 
 - Panels share one frame (`panel` in `ItemTooltip.tsx`): dark gradient, thin gold line, gold corner brackets, no rounded corners. New panels use it; do not invent a new border.
 - Items carry a rarity (`goods.json`): the name, the card's frame glow and the slot edge take its colour (`farm/rarity.ts`). Item cards group lines under ĐẶC TÍNH / THÔNG TIN / NGUỒN GỐC / SỬ DỤNG; add new labels to the group map in `farm/ui.tsx`.
-- The game view defaults to the Pixel style (drawn at half size and enlarged without smoothing, every sprite outlined). In-canvas text is baked at a larger size so it stays readable; keep text out of sprites.
+- The game view defaults to the Pixel style (drawn at one pixel per CSS pixel and enlarged without smoothing, every sprite outlined). In-canvas text is baked at a larger size so it stays readable; keep text out of sprites.

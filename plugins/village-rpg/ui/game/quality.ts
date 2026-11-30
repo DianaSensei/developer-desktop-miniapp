@@ -56,8 +56,8 @@ export const RENDER_QUALITIES: { id: RenderQuality; name: string }[] = [
   { id: 'fast', name: 'Nhẹ máy' },
 ];
 
-/** Internal render scale of the pixel style (each art pixel becomes 2 screen pixels). */
-export const PIXEL_SCALE = 0.5;
+/** Internal render scale of the pixel style: one drawn pixel per CSS pixel, enlarged without smoothing on high-density screens (a quarter of the pixels of the 'sharp' style at 2x, but a clear, steady grid). Was 0.5, which was blurry. */
+export const PIXEL_SCALE = 1;
 
 /** The native scale (screen pixel ratio, 1–2). */
 export const nativeScale = (dpr: number) => Math.min(2, Math.max(1, dpr));
