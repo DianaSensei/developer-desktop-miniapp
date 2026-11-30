@@ -54,7 +54,7 @@ describe('village', () => {
   });
 
   it('paths never step on blocked tiles or cut blocked corners', () => {
-    const target = { x: 21, y: 20 }; // inside the fenced field
+    const target = { x: 4, y: 21 }; // behind the green house: the path must go around it
     const path = findPath(world, world.spawn, target)!;
     let prev = world.spawn;
     for (const step of path) {

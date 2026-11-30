@@ -97,7 +97,6 @@ export function buildVillage(): World {
   paint(11, 0, 13, height - 1, 'stone');
   paint(0, 11, width - 1, 13, 'stone');
   paint(5, 6, 10, 10, 'dirt');
-  paint(16, 16, 23, 23, 'field');
 
   const props: Prop[] = [
     { kind: 'house', x: 3, y: 2, w: 4, h: 3, tint: '#3e5c8a' },
@@ -128,16 +127,6 @@ export function buildVillage(): World {
     { kind: 'beacon', x: 12, y: 9, w: 1, h: 1, id: 'beacon' },
     { kind: 'board', x: 10, y: 15, w: 1, h: 1, id: 'board' },
   ];
-  // Fence around the field, with a gap facing the road.
-  for (let x = 15; x <= 24; x++) {
-    if (x !== 15) props.push({ kind: 'fence', x, y: 15, w: 1, h: 1 });
-    props.push({ kind: 'fence', x, y: 24, w: 1, h: 1 });
-  }
-  for (let y = 16; y <= 23; y++) {
-    if (y !== 19 && y !== 20) props.push({ kind: 'fence', x: 15, y, w: 1, h: 1 });
-    props.push({ kind: 'fence', x: 24, y, w: 1, h: 1 });
-  }
-
   // Start positions; the schedule moves them from the first frame on.
   const npcs: Npc[] = [
     { id: 'smith', name: 'Borra', x: 7, y: 7, body: '#7b4a2a', hair: '#c4532b' },
