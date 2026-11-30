@@ -4,32 +4,52 @@
     "wood": {
       "name": "Cây",
       "item": "res:log",
-      "stock": 8,
-      "regenMinutes": 10,
-      "stamina": 4,
+      "stock": 12,
+      "regenMinutes": 6,
+      "stamina": 2,
       "xp": 2,
-      "bonusChance": 0.15,
-      "bonusPerLevel": 0.03
+      "bonusChance": 0.5,
+      "bonusPerLevel": 0.05
     },
     "stone": {
       "name": "Mỏ đá",
       "item": "res:stone",
-      "stock": 8,
-      "regenMinutes": 10,
-      "stamina": 4,
+      "stock": 12,
+      "regenMinutes": 6,
+      "stamina": 2,
       "xp": 2,
-      "bonusChance": 0.15,
-      "bonusPerLevel": 0.03
+      "bonusChance": 0.5,
+      "bonusPerLevel": 0.05
     },
     "pond": {
       "name": "Ao cá",
       "item": "fish:carp",
-      "stock": 10,
-      "regenMinutes": 6,
-      "stamina": 3,
+      "stock": 14,
+      "regenMinutes": 4,
+      "stamina": 2,
       "xp": 3,
       "bonusChance": 0,
       "bonusPerLevel": 0
+    },
+    "ore": {
+      "name": "Mỏ quặng sắt",
+      "item": "res:iron_ore",
+      "stock": 6,
+      "regenMinutes": 8,
+      "stamina": 3,
+      "xp": 4,
+      "bonusChance": 0.3,
+      "bonusPerLevel": 0.05
+    },
+    "herb": {
+      "name": "Bụi thảo dược",
+      "item": "res:herb",
+      "stock": 5,
+      "regenMinutes": 5,
+      "stamina": 1,
+      "xp": 2,
+      "bonusChance": 0.4,
+      "bonusPerLevel": 0.05
     }
   },
   "skills": {
@@ -39,7 +59,8 @@
       "cooking": "Nấu ăn",
       "carpentry": "Mộc",
       "gathering": "Khai thác",
-      "fishing": "Câu cá"
+      "fishing": "Câu cá",
+      "combat": "Chiến đấu"
     },
     "base": 30,
     "characterBase": 120,

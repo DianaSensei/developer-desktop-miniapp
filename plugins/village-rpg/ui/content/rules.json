@@ -15,11 +15,11 @@
   },
   "stamina": {
     "max": 100,
-    "till": 2,
+    "till": 1,
     "plant": 1,
     "water": 1,
     "harvest": 1,
-    "regenPerGameHour": 5
+    "regenPerGameHour": 10
   },
   "farming": {
     "waterSpeedBonus": 0.25,

@@ -1,0 +1,109 @@
+{
+  "_comment": "Story chapters. Each step is done when its check holds: tutorialDone, beacon (stage reached), talk (resident id), equip (a slot worn), defeat (monster id, n times during the step), visit (a place id in world.ts), have (item, n). reward: gold, items, page (journal). A finished chapter shows its outro once.",
+  "chapters": [
+    {
+      "id": "ch1",
+      "title": "Chương 1 · Ngọn lửa của làng",
+      "intro": "Bạn được gọi tới một ngôi làng có ngọn đèn canh sắp tắt. Dân làng sống nhờ ánh sáng ấy.",
+      "outro": "Ngọn lửa đã cháy lại. Ánh sáng chạm tới cây cầu đá phía đông, và lần đầu sau nhiều tháng, lính gác Kael mở rào chắn. Bên kia sông là rừng hoang: đất đang ngủ, và những thứ sống trong bóng tối.",
+      "reward": {
+        "gold": 150,
+        "items": {
+          "food:heal_potion": 3
+        }
+      },
+      "steps": [
+        {
+          "id": "firstday",
+          "text": "Hoàn thành ngày đầu tiên",
+          "check": {
+            "tutorialDone": true
+          }
+        },
+        {
+          "id": "light",
+          "text": "Thắp lửa ngọn đèn canh (góp ván, đá, vàng ở ngọn đèn)",
+          "check": {
+            "beacon": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "ch2",
+      "title": "Chương 2 · Bên kia cây cầu đá",
+      "intro": "Cây cầu đá đã mở. Kael đang chờ ở đầu cầu.",
+      "outro": "Kẻ Nuốt Lửa đã ngã xuống và rừng sâu thở ra một làn sương ấm. Trang nhật ký cuối cùng nói về những ngọn đồi phủ sương, nơi người đã gọi các bạn tới đang chờ. Chương 3 sẽ mở trong bản cập nhật sau.",
+      "reward": {
+        "gold": 300,
+        "items": {
+          "gear:lantern_charm": 1
+        }
+      },
+      "steps": [
+        {
+          "id": "kael",
+          "text": "Nói chuyện với Kael ở đầu cầu đá (phía đông làng)",
+          "check": {
+            "talk": "guard"
+          },
+          "reward": {
+            "items": {
+              "gear:wood_sword": 1,
+              "food:heal_potion": 2
+            }
+          }
+        },
+        {
+          "id": "arm",
+          "text": "Cầm vũ khí lên (C → Trang bị)",
+          "check": {
+            "equip": "weapon"
+          }
+        },
+        {
+          "id": "slimes",
+          "text": "Đánh bại 3 Chất nhờn bóng bên kia cầu",
+          "check": {
+            "defeat": "slime",
+            "n": 3
+          },
+          "reward": {
+            "gold": 60
+          }
+        },
+        {
+          "id": "camp",
+          "text": "Tìm trại cũ của người đến trước trong rừng hoang",
+          "check": {
+            "visit": "camp"
+          },
+          "reward": {
+            "page": "journal-4",
+            "items": {
+              "res:ember_core": 1
+            }
+          }
+        },
+        {
+          "id": "mirror",
+          "text": "Thắp Gương phản chiếu trên ngọn đèn để soi sáng rừng sâu",
+          "check": {
+            "beacon": 2
+          }
+        },
+        {
+          "id": "boss",
+          "text": "Hạ Kẻ Nuốt Lửa trong rừng sâu",
+          "check": {
+            "defeat": "ember_eater",
+            "n": 1
+          },
+          "reward": {
+            "page": "journal-5"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { maxHp } from '../sim/combat';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { GAME_MONO } from '../fonts';
 import { panel } from '../ItemTooltip';
@@ -44,6 +45,7 @@ export function ClockBar({ v, tuned }: { v: VillageState; tuned?: string }) {
   const w = weatherToday(v, C);
   const [icon, label] = SKY[w.sky];
   const max = C.rules.stamina.max;
+  const hpMax = maxHp(v, C);
   return (
     <div
       style={{ ...panel, position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', padding: '6px 12px', display: 'flex', gap: 14, alignItems: 'center', fontSize: 12, whiteSpace: 'nowrap' }}
@@ -64,6 +66,13 @@ export function ClockBar({ v, tuned }: { v: VillageState; tuned?: string }) {
           <span style={{ display: 'block', height: '100%', width: `${(v.stamina / max) * 100}%`, background: '#7bd88f', transition: 'width 300ms ease-out' }} />
         </span>
         <span style={{ fontFamily: mono }}>{Math.floor(v.stamina)}</span>
+      </span>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }} title="Máu: hồi dần; R uống thuốc">
+        ❤️
+        <span style={{ width: 56, height: 8, background: '#1a1714', border: '1px solid #000', display: 'inline-block' }}>
+          <span style={{ display: 'block', height: '100%', width: `${(v.combat.hp / hpMax) * 100}%`, background: v.combat.hp / hpMax < 0.3 ? '#ff4a4a' : '#e05d5d', transition: 'width 200ms ease-out' }} />
+        </span>
+        <span style={{ fontFamily: mono }}>{Math.ceil(v.combat.hp)}</span>
       </span>
       <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
       {tuned && (

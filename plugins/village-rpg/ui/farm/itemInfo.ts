@@ -57,7 +57,7 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
     lines.push({ label: 'Lớn', text: `${Math.round(crop.growMinutes)} phút` });
     lines.push(
       crop.regrowMinutes
-        ? { label: 'Thu hoạch', text: `nhiều lần: ra quả lại mỗi ${Math.round(crop.regrowMinutes)} phút, tới hết mùa` }
+        ? { label: 'Thu hoạch', text: `nhiều lần: ra quả lại mỗi ${Math.round(crop.regrowMinutes)} phút, tới khi hết mùa của nó` }
         : { label: 'Thu hoạch', text: 'một lần, rồi gieo lại' },
     );
     lines.push({ label: 'Cho ra', text: `${crop.name} · giá gốc ${crop.sellPrice}` });

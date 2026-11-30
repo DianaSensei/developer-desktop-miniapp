@@ -1,3 +1,4 @@
+import type { Monster } from './monsters';
 import type { Vec2 } from '../data/model';
 import { GAME_MONO } from '../fonts';
 import { advanceTweens, easeInQuad, easeOutBack, easeOutCubic, lerp, progress, type Tween } from './anim/easing';
@@ -28,6 +29,8 @@ import {
   talkSprite,
   signSprite,
   chickenSprite,
+  monsterSprite,
+  gateSprite,
   cowSprite,
   mirror,
   readySprite,
@@ -85,6 +88,10 @@ export interface FrameState {
   queue?: readonly Vec2[];
   /** The player's farm and the world clock (absent before the village loads). */
   farm?: { village: VillageState; content: Content };
+  /** Monsters in the wilds (game/monsters.ts). */
+  monsters?: readonly Monster[];
+  /** The monster the keyboard target points at. */
+  focusMonster?: Monster | null;
 }
 
 /** Sky state derived from the world clock and weather each frame. */
@@ -94,6 +101,8 @@ interface Env {
   cloudy: boolean;
   fog: boolean;
 }
+
+const MONSTER_KINDS = ['slime', 'wolf', 'wraith', 'ember_eater'];
 
 const NIGHT_TINT = [58, 66, 120]; // multiply colour at full night
 const RAIN_TINT = 0.82;
@@ -142,7 +151,7 @@ const NOTICE_RANGE = 3.5;
 
 interface Drawable {
   depth: number;
-  kind: 0 | 1 | 2 | 3 | 4 | 5 | 6; // prop, wheat, npc, loot, player, crop, animal
+  kind: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; // prop, wheat, npc, loot, player, crop, animal, monster, gate
   index: number;
 }
 
@@ -226,6 +235,8 @@ export class Renderer {
     rain: Sprite;
     beacon: Sprite;
     animals: Record<string, [Sprite, Sprite]>;
+    monsters: Record<string, { frames: [Sprite, Sprite][]; flash: [Sprite, Sprite] }>;
+    gates: { bridge: Sprite; thorns: Sprite };
   };
   private drawables: Drawable[] = [];
   private emit = { smoke: 0, spark: 0, dust: 0, sparkle: 0, beacon: 0 };
@@ -525,6 +536,17 @@ export class Renderer {
       ready: readySprite(s),
       rain: rainSprite(s),
       beacon: glowSprite(s, 150, '#ffcf7a'),
+      monsters: Object.fromEntries(
+        MONSTER_KINDS.map((k) => {
+          const frames = [0, 1, 2, 3].map((f) => {
+            const a = monsterSprite(s, k, f, false);
+            return [a, mirror(a)] as [Sprite, Sprite];
+          });
+          const flash = monsterSprite(s, k, 0, true);
+          return [k, { frames, flash: [flash, mirror(flash)] as [Sprite, Sprite] }];
+        }),
+      ),
+      gates: { bridge: gateSprite(s, 'bridge'), thorns: gateSprite(s, 'thorns') },
       animals: (() => {
         const c = chickenSprite(s);
         const w = cowSprite(s);
@@ -551,6 +573,16 @@ export class Renderer {
     const s = tileToScreen(tile.x, tile.y);
     const rarity = ITEM_DEFS[defId]?.rarity ?? 'common';
     this.pickups.push({ t: 0, duration: 0.6, data: { wx: s.x, wy: s.y, rarity, rarityIndex: rarityIndex(defId) } });
+  }
+
+  private slashes: { x: number; y: number; t: number }[] = [];
+  /** A sword swing toward `at` (tile coords). */
+  slash(at: Vec2): void {
+    this.slashes.push({ x: at.x, y: at.y, t: 0 });
+  }
+  /** 0 by day, 1 at full night (from the last frame). */
+  get night(): number {
+    return this.env.night;
   }
 
   /** Floating text over the player. Pre-rendered once, then just blitted. */
@@ -818,6 +850,10 @@ export class Renderer {
         pen.animals.forEach((_, ai) => list.push({ depth: prop.x + (ai % prop.w) + prop.y + prop.h + 0.05, kind: 6, index: pi * 100 + ai }));
       });
     }
+    st.monsters?.forEach((m, i) => list.push({ depth: m.x + m.y + 0.03, kind: 7, index: i }));
+    st.world.gates.forEach((g, i) => {
+      if (st.world.openStage < g.stage) for (let y = g.y0; y <= g.y1; y++) list.push({ depth: g.x0 + y + 0.5, kind: 8, index: i * 100 + (y - g.y0) });
+    });
     list.push({ depth: st.player.x + st.player.y + 0.02, kind: 4, index: 0 });
     list.sort((a, b) => a.depth - b.depth);
 
@@ -926,6 +962,49 @@ export class Renderer {
           this.blit(ctx, frames[facing], X(s.x), Y(s.y) + hop);
           break;
         }
+        case 7: {
+          const m = st.monsters![d.index];
+          const art = this.fx.monsters[m.kind];
+          if (!art) break;
+          const sp = tileToScreen(m.x, m.y);
+          const side = m.facing === 1 ? 0 : 1;
+          const fr = m.state === 'windup' && Math.floor(st.time * 10) % 2 === 0 ? art.flash[side] : art.frames[Math.floor(m.phase) % 4][side];
+          ctx.globalAlpha = m.state === 'dead' ? Math.max(0, m.t / 0.6) : m.hitT > 0 ? 0.55 : 1;
+          this.blit(ctx, this.fx.shadowSmall, X(sp.x), Y(sp.y));
+          this.blit(ctx, fr, X(sp.x), Y(sp.y));
+          ctx.globalAlpha = 1;
+          if (m.state === 'dead') break;
+          const def = st.farm?.content.combat.monsters[m.kind];
+          const top = (def?.boss ? 104 : m.kind === 'wraith' ? 52 : 36) * S;
+          const focused = st.focusMonster === m;
+          if (m.hp < m.maxHp || focused || def?.boss) {
+            const w = (def?.boss ? 60 : 28) * S;
+            const bx = X(sp.x) - w / 2;
+            const by = Y(sp.y) - top;
+            ctx.fillStyle = 'rgba(10,6,6,0.85)';
+            ctx.fillRect(bx - S, by - S, w + 2 * S, 5 * S);
+            ctx.fillStyle = '#e04848';
+            ctx.fillRect(bx, by, w * Math.max(0, m.hp / m.maxHp), 3 * S);
+          }
+          if (focused) this.strokeTile(ctx, X, Y, { x: Math.round(m.x), y: Math.round(m.y) }, 'rgba(255,110,90,0.9)');
+          if (m.state === 'windup') {
+            ctx.font = `bold ${14 * S}px ${GAME_MONO}`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ff5a4a';
+            ctx.fillText('!', X(sp.x), Y(sp.y) - top - 6 * S);
+          }
+          break;
+        }
+        case 8: {
+          const g = st.world.gates[Math.floor(d.index / 100)];
+          const y = g.y0 + (d.index % 100);
+          const art = g.stage === 1 ? this.fx.gates.bridge : this.fx.gates.thorns;
+          for (let x = g.x0; x <= g.x1; x++) {
+            const sp = tileToScreen(x, y);
+            this.blit(ctx, art, X(sp.x), Y(sp.y));
+          }
+          break;
+        }
         case 4: {
           const pl = st.player;
           const s = tileToScreen(pl.x, pl.y);
@@ -988,6 +1067,19 @@ export class Renderer {
     if (rodPond) this.drawBobber(ctx, X, Y, st, { x: rodPond.x0, y: rodPond.y0 + rodPond.h - 1, bite: false });
     if (st.bobber) this.drawBobber(ctx, X, Y, st, st.bobber);
     if (st.timers && st.farm) this.drawTimers(ctx, X, Y, st);
+    // Sword swings: a short bright arc in front of the player.
+    for (const sl of this.slashes) {
+      sl.t += st.dt;
+      const sp = tileToScreen(sl.x, sl.y);
+      const k = sl.t / 0.18;
+      if (k >= 1) continue;
+      ctx.strokeStyle = `rgba(255,245,210,${1 - k})`;
+      ctx.lineWidth = 3 * S;
+      ctx.beginPath();
+      ctx.arc(X(sp.x), Y(sp.y) - 14 * S, 18 * S, -Math.PI * 0.9 + k * 1.4, -Math.PI * 0.2 + k * 1.4);
+      ctx.stroke();
+    }
+    this.slashes = this.slashes.filter((sl) => sl.t < 0.18);
     this.drawPickups(ctx, X, Y, st);
     this.drawFloats(ctx, X, Y, st);
 

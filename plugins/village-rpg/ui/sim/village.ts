@@ -12,6 +12,8 @@ import { hash01, weatherFor, type Weather } from './weather';
 import { animalAct, dailyAnimals, emptyPens, type AnimalAction, type PenState } from './animals';
 import { advanceAutoFish, basketCount, rollFish, type AutoFishState, type FishAction } from './fishing';
 import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
+import { combatAct, emptyCombat, maxHp, regenHp, type CombatAction, type CombatState } from './combat';
+import { emptyStory, progressStory, type StoryAction, type StoryState } from './story';
 import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
 
 /**
@@ -21,9 +23,10 @@ import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTu
  * 5: residents' shops, trade offers, tools, fertilizer.
  * 6: fishing skill (the pond is a node, added by ensureWorld).
  * 7: animal pens.
+ * 8: combat (health, gear, kills), story chapters, combat skill.
  * Older data is migrated on load.
  */
-export const VILLAGE_VERSION = 7;
+export const VILLAGE_VERSION = 8;
 
 export type Tenure = 'none' | 'rent' | 'own';
 
@@ -138,6 +141,8 @@ export interface VillageState extends SocialState {
   autoFish: AutoFishState | null;
   /** Coop / barn by pen id (animals.json). */
   pens: Record<string, PenState>;
+  combat: CombatState;
+  story: StoryState;
 }
 
 export type VillageEvent =
@@ -166,7 +171,15 @@ export type VillageEvent =
   | { type: 'animalBought'; pen: string; name: string }
   | { type: 'animalsFed'; pen: string; count: number }
   | { type: 'animalPetted'; pen: string; name: string }
-  | { type: 'collected'; pen: string; item: string; qty: number };
+  | { type: 'collected'; pen: string; item: string; qty: number }
+  | { type: 'equipped'; item: string; slot: string }
+  | { type: 'defeated'; monster: string; gold: number; drops: Record<string, number> }
+  | { type: 'hurt'; monster: string; dmg: number }
+  | { type: 'fainted'; monster: string; goldLost: number }
+  | { type: 'healed'; key: string; hp: number }
+  | { type: 'visited'; place: string }
+  | { type: 'storyStep'; chapter: string; step: string }
+  | { type: 'chapterDone'; chapter: string };
 
 export type ActionKind = 'till' | 'plant' | 'water' | 'harvest' | 'fertilize';
 
@@ -191,7 +204,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction;
+export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction;
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -216,7 +229,7 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
     stamina: content.rules.stamina.max,
     gold: content.rules.starter.gold,
     items: { ...content.rules.starter.items },
-    skills: { farming: 0, cooking: 0, carpentry: 0, gathering: 0, fishing: 0 },
+    skills: { farming: 0, cooking: 0, carpentry: 0, gathering: 0, fishing: 0, combat: 0 },
     nodes: {},
     stations: {},
     plots: parcels.map(plotFrom),
@@ -227,6 +240,8 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
     barter: emptyBarter(),
     autoFish: null,
     pens: emptyPens(content),
+    combat: emptyCombat(content),
+    story: emptyStory(),
     ...emptySocial(content),
   }, nodes, content, parcels);
   assignRequests(s, 0, content);
@@ -299,6 +314,10 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   if (raw.v === 4) raw = { ...raw, v: 5, shops: emptyShops(), barter: emptyBarter() };
   if (raw.v === 5) raw = { ...raw, v: 6, skills: { ...(isObj(raw.skills) ? raw.skills : {}), fishing: 0 }, autoFish: null };
   if (raw.v === 6) raw = { ...raw, v: 7, pens: emptyPens(content) };
+  if (raw.v === 7) {
+    // v7 → v8: combat and story start fresh; steps already met (first day, beacon) complete on load.
+    raw = { ...raw, v: 8, skills: { ...(isObj(raw.skills) ? raw.skills : {}), combat: 0 }, combat: emptyCombat(content), story: emptyStory() };
+  }
   if (raw.v !== VILLAGE_VERSION) throw new InvalidVillageError(`unsupported version ${String(raw.v)}`);
   if (!isObj(raw.npcs) || !Object.values(raw.npcs).every((n) => isObj(n) && isNum(n.points) && isNum(n.talkedDay) && isNum(n.giftedDay))) {
     throw new InvalidVillageError('bad npcs');
@@ -318,6 +337,11 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   ) {
     throw new InvalidVillageError('bad pens');
   }
+  const cb = raw.combat;
+  if (!isObj(cb) || !isNum(cb.hp) || !isObj(cb.equip) || !isObj(cb.kills) || !isObj(cb.bossDay)) throw new InvalidVillageError('bad combat');
+  for (const k of Object.values(cb.equip)) if (k !== null && !content.goods.get(k as string)?.gear) throw new InvalidVillageError('bad gear');
+  const sto = raw.story;
+  if (!isObj(sto) || !isNum(sto.chapter) || !isNum(sto.step) || !isNum(sto.count) || (sto.unseen !== null && typeof sto.unseen !== 'string')) throw new InvalidVillageError('bad story');
   const af = raw.autoFish;
   if (af !== null && (!isObj(af) || typeof af.pond !== 'string' || !isObj(af.basket) || !isNum(af.progressMs) || !isNum(af.catches))) throw new InvalidVillageError('bad autoFish');
   const bt = raw.barter;
@@ -356,7 +380,9 @@ export function parseVillage(input: unknown, content: Content): VillageState {
       }
     }
   }
-  return raw as unknown as VillageState;
+  const out = raw as unknown as VillageState;
+  progressStory(out, [], content);
+  return out;
 }
 
 // ── Queries ───────────────────────────────────────────────────────────────
@@ -610,6 +636,7 @@ export function advance(state: VillageState, realMs: number, content: Content): 
     s.stamina = Math.min(rules.stamina.max, s.stamina + rules.stamina.regenPerGameHour * ((step * perMs) / 60));
     advanceWork(s, step, content, events);
     advanceAutoFish(s, step, content, skillLevel(s.skills.fishing, content), events);
+    regenHp(s, step, content);
 
     const before = dayIndexOf(s.gameMs, rules);
     s.gameMs += step;
@@ -645,6 +672,7 @@ export function advance(state: VillageState, realMs: number, content: Content): 
       }
     }
   }
+  progressStory(s, events, content);
   return { state: s, events };
 }
 
@@ -688,8 +716,11 @@ export function suggestAction(s: VillageState, x: number, y: number, selectedSee
 
 /** Applies one player action. Rejections carry a reason fit to show the player. */
 export function act(state: VillageState, action: Action, content: Content): ActResult {
-  const r = actInner(state, action, content);
-  if (!r.ok) return r;
+  const r0 = actInner(state, action, content);
+  if (!r0.ok) return r0;
+  // The story listens to every action's events (and to state such as the beacon).
+  const r = { ...r0, state: { ...r0.state }, events: [...r0.events] };
+  progressStory(r.state, r.events, content);
   // The first-day script listens to what the player just did.
   const key =
     action.kind === 'plant' ? 'plant' : action.kind === 'queue' ? `queue:${action.station}` : action.kind === 'talk' ? `talk:${action.npc}` : action.kind === 'contribute' ? `contribute:${action.key}` : null;
@@ -703,6 +734,23 @@ export function act(state: VillageState, action: Action, content: Content): ActR
 }
 
 function actInner(state: VillageState, action: Action, content: Content): ActResult {
+  if (action.kind === 'equip' || action.kind === 'unequip' || action.kind === 'defeat' || action.kind === 'hurt' || action.kind === 'heal') {
+    const s = cloneState(state);
+    const events: VillageEvent[] = [];
+    const reason = combatAct(s, action, content, events, (xp) => gainSkill(s, 'combat', xp, content, events));
+    if (reason) return { ok: false, reason };
+    s.actions += 1;
+    return { ok: true, state: s, events };
+  }
+  if (action.kind === 'visit') {
+    const s = cloneState(state);
+    return { ok: true, state: s, events: [{ type: 'visited', place: action.place }] };
+  }
+  if (action.kind === 'storySeen') {
+    const s = cloneState(state);
+    s.story = { ...s.story, unseen: null };
+    return { ok: true, state: s, events: [] };
+  }
   if (action.kind === 'talk' || action.kind === 'gift' || action.kind === 'deliver' || action.kind === 'contribute') {
     const s = cloneState(state);
     const events: VillageEvent[] = [];
@@ -796,7 +844,9 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
       s.items[key] = (s.items[key] ?? 0) + 1;
       events.push({ type: 'harvest', x: action.x, y: action.y, crop: def.id, stars, xp: def.xp });
       gainSkill(s, 'farming', def.xp, content, events);
-      tile.crop = def.regrowMinutes ? { id: def.id, growth: 0, regrowing: true } : null;
+      // A regrowing crop gives again only while it is in season; out of season it is done.
+      const inSeason = def.seasons.includes(timeOf(s.gameMs, content.rules).season);
+      tile.crop = def.regrowMinutes && inSeason ? { id: def.id, growth: 0, regrowing: true } : null;
       tile.fert = false;
       break;
     }
@@ -919,11 +969,13 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       if (!g?.stamina) return { ok: false, reason: 'Món này không ăn được.' };
       if ((s.items[action.key] ?? 0) < 1) return { ok: false, reason: `Hết ${g.name}.` };
       const max = content.rules.stamina.max;
-      if (s.stamina >= max) return { ok: false, reason: 'Thể lực đang đầy.' };
+      const hpMax = maxHp(s, content);
+      if (s.stamina >= max && (!g.hp || s.combat.hp >= hpMax)) return { ok: false, reason: g.hp ? 'Thể lực và máu đang đầy.' : 'Thể lực đang đầy.' };
       s.items[action.key] -= 1;
       if (s.items[action.key] === 0) delete s.items[action.key];
       const gained = Math.min(g.stamina, max - s.stamina);
       s.stamina += gained;
+      if (g.hp) s.combat = { ...s.combat, hp: Math.min(hpMax, s.combat.hp + g.hp) };
       events.push({ type: 'ate', key: action.key, stamina: gained });
       break;
     }

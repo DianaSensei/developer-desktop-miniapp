@@ -7,9 +7,9 @@ import type { NodeSpot, ParcelSpot } from '../sim/village';
  * canvas.
  */
 
-export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water';
+export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water' | 'wild' | 'bridge' | 'ash';
 
-export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn';
+export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair';
 
 export interface Prop {
   kind: PropKind;
@@ -75,7 +75,40 @@ export interface World {
   board: Vec2;
   /** Ponds: water you cannot walk on; fish from any edge. `id` is the pond's node. */
   ponds: { id: string; x0: number; y0: number; w: number; h: number }[];
+  /**
+   * Passages closed until the beacon reaches `stage` (the bridge, the deep
+   * woods). `openStage` is set from the village state each frame.
+   */
+  gates: Gate[];
+  openStage: number;
+  /** Where monsters roam (game/monsters.ts). */
+  spawns: SpawnZone[];
+  /** Named places the story asks you to reach (the old camp). */
+  places: { id: string; x: number; y: number; r: number }[];
+  /** Tiles x ≥ wildsX are the wilds (darker, monsters). */
+  wildsX: number;
 }
+
+export interface Gate {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  stage: number;
+  label: string;
+}
+
+export interface SpawnZone {
+  monster: string;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  max: number;
+}
+
+export const gateAt = (world: World, x: number, y: number): Gate | undefined =>
+  world.gates.find((g) => x >= g.x0 && x <= g.x1 && y >= g.y0 && y <= g.y1);
 
 /** The animal pen (coop / barn prop) covering (x, y), if any. */
 export function penAt(world: World, x: number, y: number): Prop | undefined {
@@ -98,7 +131,9 @@ export const PARCELS: ParcelSpot[] = [
 ];
 
 export function buildVillage(): World {
-  const width = 26;
+  // The village is x 0–25; a river (26–27) with the stone bridge on the east
+  // road; the wilds beyond (28–), with the deep woods behind black thorns.
+  const width = 48;
   const height = 26;
   const ground: Ground[][] = Array.from({ length: height }, () => Array.from({ length: width }, () => 'grass' as Ground));
 
@@ -107,7 +142,15 @@ export function buildVillage(): World {
   };
   // Main crossroads and the square in front of the forge.
   paint(11, 0, 13, height - 1, 'stone');
-  paint(0, 11, width - 1, 13, 'stone');
+  paint(0, 11, 25, 13, 'stone');
+  // River and bridge; the wilds and their trail; the ember eater's ashen lair.
+  paint(28, 0, width - 1, height - 1, 'wild');
+  paint(26, 0, 27, height - 1, 'water');
+  paint(26, 11, 27, 13, 'bridge');
+  paint(28, 12, 46, 12, 'dirt');
+  paint(31, 4, 36, 4, 'dirt');
+  paint(31, 5, 31, 11, 'dirt');
+  paint(42, 9, 46, 15, 'ash');
   paint(5, 6, 10, 10, 'dirt');
   // The pond on the meadow, south-east of the crossroads.
   const ponds = [{ id: 'pond-1', x0: 17, y0: 15, w: 4, h: 3 }];
@@ -159,19 +202,49 @@ export function buildVillage(): World {
     // Animal pens on the meadow by the road (shown faint until built).
     { kind: 'coop', x: 14, y: 20, w: 2, h: 2, id: 'coop' },
     { kind: 'barn', x: 14, y: 23, w: 2, h: 2, id: 'barn' },
+    // Herb bushes at the village edge (Thảo's patch).
+    { kind: 'bush', x: 1, y: 14, w: 1, h: 1, id: 'herb-1' },
+    { kind: 'bush', x: 3, y: 10, w: 1, h: 1, id: 'herb-2' },
+    // ── The wilds ──
+    { kind: 'camp', x: 35, y: 5, w: 2, h: 1, id: 'camp' },
+    { kind: 'lair', x: 45, y: 12, w: 1, h: 1 },
+    { kind: 'tree', x: 30, y: 3, w: 1, h: 1, id: 'tree-15' },
+    { kind: 'tree', x: 33, y: 8, w: 1, h: 1, id: 'tree-16' },
+    { kind: 'tree', x: 29, y: 17, w: 1, h: 1, id: 'tree-17' },
+    { kind: 'tree', x: 34, y: 21, w: 1, h: 1, id: 'tree-18' },
+    { kind: 'tree', x: 36, y: 15, w: 1, h: 1, id: 'tree-19' },
+    { kind: 'ore', x: 32, y: 18, w: 1, h: 1, id: 'ore-1' },
+    { kind: 'ore', x: 37, y: 9, w: 1, h: 1, id: 'ore-2' },
+    { kind: 'ore', x: 30, y: 23, w: 1, h: 1, id: 'ore-3' },
+    { kind: 'ore', x: 43, y: 4, w: 1, h: 1, id: 'ore-4' },
+    { kind: 'ore', x: 44, y: 20, w: 1, h: 1, id: 'ore-5' },
+    { kind: 'bush', x: 29, y: 7, w: 1, h: 1, id: 'herb-3' },
+    { kind: 'bush', x: 35, y: 18, w: 1, h: 1, id: 'herb-4' },
+    { kind: 'bush', x: 33, y: 14, w: 1, h: 1, id: 'herb-5' },
+    { kind: 'bush', x: 41, y: 17, w: 1, h: 1, id: 'herb-6' },
+    { kind: 'deadtree', x: 31, y: 1, w: 1, h: 1 },
+    { kind: 'deadtree', x: 37, y: 23, w: 1, h: 1 },
+    { kind: 'deadtree', x: 44, y: 8, w: 1, h: 1 },
+    { kind: 'deadtree', x: 46, y: 17, w: 1, h: 1 },
   ];
+  // Black thorns wall off the deep woods (x 39), except the trail's gate.
+  for (let y = 0; y < height; y++) if (y < 11 || y > 13) props.push({ kind: 'deadtree', x: 39, y, w: 1, h: 1 });
   // Start positions; the schedule moves them from the first frame on.
   const npcs: Npc[] = [
     { id: 'smith', name: 'Borra', x: 7, y: 7, body: '#7b4a2a', hair: '#c4532b' },
     { id: 'healer', name: 'Sơ Ilva', x: 13, y: 10, body: '#e8e4da', hair: '#e9c46a' },
     { id: 'merchant', name: 'Mira', x: 14, y: 13, body: '#7a3e6a', hair: '#2b1d14' },
     { id: 'farmer', name: 'Già Pell', x: 20, y: 21, body: '#b39b72', hair: '#d9c28a' },
+    { id: 'guard', name: 'Kael', x: 24, y: 12, body: '#5a6b7d', hair: '#3b2a1e' },
+    { id: 'herbalist', name: 'Thảo', x: 2, y: 11, body: '#5f8a4a', hair: '#1f1a17' },
   ];
 
   const loot: LootSpot[] = [];
 
   const nodes: NodeSpot[] = [
-    ...props.filter((p) => p.id && (p.kind === 'tree' || p.kind === 'rock')).map((p) => ({ id: p.id!, type: p.kind === 'tree' ? 'wood' : 'stone', x: p.x, y: p.y })),
+    ...props
+      .filter((p) => p.id && (p.kind === 'tree' || p.kind === 'rock' || p.kind === 'ore' || p.kind === 'bush'))
+      .map((p) => ({ id: p.id!, type: ({ tree: 'wood', rock: 'stone', ore: 'ore', bush: 'herb' } as Record<string, string>)[p.kind], x: p.x, y: p.y })),
     // A pond's stock is its fish; its spot is the first water tile.
     ...ponds.map((p) => ({ id: p.id, type: 'pond', x: p.x0, y: p.y0 })),
   ];
@@ -182,12 +255,27 @@ export function buildVillage(): World {
     for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) blocked[y][x] = true;
   }
   for (const p of ponds) for (let y = p.y0; y < p.y0 + p.h; y++) for (let x = p.x0; x < p.x0 + p.w; x++) blocked[y][x] = true;
+  // The river is not a pond: no fishing, no walking (except on the bridge).
+  for (let y = 0; y < height; y++) for (const x of [26, 27]) if (ground[y][x] === 'water') blocked[y][x] = true;
+  const gates: Gate[] = [
+    { x0: 26, y0: 11, x1: 27, y1: 13, stage: 1, label: 'Cầu đá · mở khi thắp lửa ngọn đèn' },
+    { x0: 39, y0: 11, x1: 39, y1: 13, stage: 2, label: 'Bụi gai đen · tan khi Gương phản chiếu sáng' },
+  ];
+  const spawns: SpawnZone[] = [
+    { monster: 'slime', x0: 29, y0: 1, x1: 38, y1: 24, max: 6 },
+    { monster: 'wolf', x0: 32, y0: 14, x1: 38, y1: 24, max: 2 },
+    { monster: 'wolf', x0: 40, y0: 1, x1: 46, y1: 24, max: 3 },
+    { monster: 'wraith', x0: 29, y0: 1, x1: 46, y1: 24, max: 4 },
+    { monster: 'ember_eater', x0: 43, y0: 11, x1: 44, y1: 13, max: 1 },
+  ];
 
-  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 }, ponds };
+  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 }, ponds, gates, openStage: 0, spawns, places: [{ id: 'camp', x: 35.5, y: 6, r: 2.2 }], wildsX: 28 };
 }
 
 export function walkable(world: World, x: number, y: number): boolean {
-  return x >= 0 && y >= 0 && x < world.width && y < world.height && !world.blocked[y][x];
+  if (!(x >= 0 && y >= 0 && x < world.width && y < world.height) || world.blocked[y][x]) return false;
+  const g = gateAt(world, x, y);
+  return !g || world.openStage >= g.stage;
 }
 
 /**

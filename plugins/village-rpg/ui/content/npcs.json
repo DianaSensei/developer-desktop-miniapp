@@ -354,6 +354,178 @@
           "Tôi đi buôn qua nhiều làng, chưa thấy làng nào giữ lửa giỏi như ở đây."
         ]
       }
+    },
+    {
+      "id": "guard",
+      "name": "Kael",
+      "job": "Lính gác cầu",
+      "places": {
+        "home": [
+          23,
+          10
+        ],
+        "work": [
+          24,
+          12
+        ],
+        "market": [
+          16,
+          11
+        ]
+      },
+      "schedule": [
+        [
+          6,
+          12,
+          "work"
+        ],
+        [
+          12,
+          13,
+          "market"
+        ],
+        [
+          13,
+          22,
+          "work"
+        ],
+        [
+          22,
+          6,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:fish_soup",
+        "food:pumpkin_pie",
+        "gear:fang_charm"
+      ],
+      "likes": [
+        "food:bread",
+        "food:grilled_fish",
+        "mat:iron_bar"
+      ],
+      "stamina": 10,
+      "requests": [
+        {
+          "item": "res:slime_gel",
+          "qty": 3,
+          "gold": 60
+        },
+        {
+          "item": "food:bread",
+          "qty": 1,
+          "gold": 70
+        },
+        {
+          "item": "res:wolf_pelt",
+          "qty": 1,
+          "gold": 80
+        }
+      ],
+      "dailySales": {},
+      "contribution": {
+        "res:stone": 1
+      },
+      "lines": {
+        "0": [
+          "Cây cầu đá này dẫn sang rừng hoang. Từ khi đèn tắt, không ai dám qua sau giờ chạng vạng.",
+          "Thấy chất nhờn thì đừng đứng yên. Chúng nảy lên trước khi đánh: lúc đó lùi lại là kịp."
+        ],
+        "3": [
+          "Ban đêm có những cái bóng đi lang thang ngoài kia. Mang theo thuốc, và đừng đi một mình quá sâu.",
+          "Ngày xưa có một người được gọi tới đã dựng trại bên kia sông. Tôi chưa từng thấy người đó quay về."
+        ],
+        "6": [
+          "Cậu đánh như lính gác thật rồi đấy. Có lẽ một ngày ta sẽ dời hàng rào ra tận rìa rừng sâu."
+        ]
+      }
+    },
+    {
+      "id": "herbalist",
+      "name": "Thảo",
+      "job": "Người hái thuốc",
+      "places": {
+        "home": [
+          2,
+          13
+        ],
+        "work": [
+          2,
+          11
+        ],
+        "market": [
+          15,
+          12
+        ]
+      },
+      "schedule": [
+        [
+          6,
+          10,
+          "work"
+        ],
+        [
+          10,
+          14,
+          "market"
+        ],
+        [
+          14,
+          19,
+          "work"
+        ],
+        [
+          19,
+          6,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:milk_pudding",
+        "food:omelette",
+        "res:shadow_essence"
+      ],
+      "likes": [
+        "crop:tomato",
+        "res:herb",
+        "fish:trout"
+      ],
+      "stamina": 10,
+      "requests": [
+        {
+          "item": "res:herb",
+          "qty": 4,
+          "gold": 50
+        },
+        {
+          "item": "crop:tomato",
+          "qty": 2,
+          "gold": 60
+        },
+        {
+          "item": "animal:egg",
+          "qty": 2,
+          "gold": 60
+        }
+      ],
+      "dailySales": {},
+      "contribution": {
+        "gold": 5
+      },
+      "lines": {
+        "0": [
+          "Thảo dược mọc quanh bìa làng, và nhiều hơn ở rừng hoang. Hai nhánh là đủ pha một ấm trà.",
+          "Nhựa chất nhờn trộn với thảo dược thành thuốc hồi máu. Nghe kinh, nhưng hiệu nghiệm lắm."
+        ],
+        "3": [
+          "Người cắm trại bên kia sông từng mua thuốc của mẹ tôi. Ông ấy nói đang đi tìm \"người gọi\".",
+          "Bóng ma chỉ ra khi trời tối. Tinh chất của chúng lạnh như sương sớm."
+        ],
+        "6": [
+          "Bạn cứ như người trong làng rồi. Tôi để dành cho bạn mấy nhánh thảo dược tốt nhất."
+        ]
+      }
     }
   ]
 }

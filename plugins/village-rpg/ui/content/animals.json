@@ -52,7 +52,7 @@
       "name": "Bò",
       "price": 700,
       "feed": {
-        "crop:wheat": 3
+        "crop:wheat": 2
       },
       "product": "animal:milk",
       "names": [

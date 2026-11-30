@@ -85,7 +85,7 @@ describe('farming', () => {
     s = must(s, { kind: 'till', x: 6, y: 14 });
     s = must(s, { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
     expect(s.items['seed:turnip']).toBe(11);
-    expect(s.stamina).toBe(C.rules.stamina.max - 3);
+    expect(s.stamina).toBe(C.rules.stamina.max - C.rules.stamina.till - C.rules.stamina.plant);
     expect(act(s, { kind: 'harvest', x: 6, y: 14 }, C)).toMatchObject({ ok: false });
     s = advance(s, C.cropById.get('turnip')!.growMinutes * MIN, C).state;
     s = must(s, { kind: 'harvest', x: 6, y: 14 });
@@ -248,7 +248,7 @@ describe('save migration', () => {
     const parsed = ensureWorld(parseVillage(JSON.parse(JSON.stringify(v1)), C), NODES, C);
     expect(parsed.v).toBe(VILLAGE_VERSION);
     expect(parsed.plots[0]).toMatchObject({ id: 'home', tenure: 'rent', locked: false });
-    expect(parsed.skills).toEqual({ farming: 42, cooking: 0, carpentry: 0, gathering: 0, fishing: 0 });
+    expect(parsed.skills).toEqual({ farming: 42, cooking: 0, carpentry: 0, gathering: 0, fishing: 0, combat: 0 });
     expect(Object.keys(parsed.nodes).sort()).toEqual(['rock-1', 'tree-1']);
     expect(Object.keys(parsed.stations).sort()).toEqual([...C.stations.keys()].sort());
   });

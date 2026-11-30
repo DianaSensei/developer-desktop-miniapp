@@ -1,5 +1,5 @@
 {
-  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only). animal: goods come from the pens (animals.json); fish: goods are caught at the pond (fishing.json); tool:/farm: goods are bought from residents' shops (prices in shops.json) and cannot be sold.",
+  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only). animal: goods come from the pens (animals.json); fish: goods are caught at the pond (fishing.json); tool:/farm: goods are bought from residents' shops (prices in shops.json) and cannot be sold. hp: health restored when eaten. gear: equipment (slot weapon/armor/charm; atk, def, hp bonuses), worn from the character sheet (C).",
   "goods": [
     {
       "key": "res:log",
@@ -128,6 +128,155 @@
       "name": "Bánh flan sữa",
       "sellPrice": 110,
       "stamina": 55
+    },
+    {
+      "key": "res:iron_ore",
+      "name": "Quặng sắt",
+      "sellPrice": 8
+    },
+    {
+      "key": "res:herb",
+      "name": "Thảo dược",
+      "sellPrice": 5
+    },
+    {
+      "key": "res:slime_gel",
+      "name": "Nhựa chất nhờn",
+      "sellPrice": 6
+    },
+    {
+      "key": "res:wolf_pelt",
+      "name": "Da sói bóng",
+      "sellPrice": 18
+    },
+    {
+      "key": "res:wolf_fang",
+      "name": "Nanh sói",
+      "sellPrice": 14
+    },
+    {
+      "key": "res:shadow_essence",
+      "name": "Tinh chất bóng",
+      "sellPrice": 30
+    },
+    {
+      "key": "res:ember_core",
+      "name": "Lõi than hồng",
+      "sellPrice": 150
+    },
+    {
+      "key": "mat:iron_bar",
+      "name": "Thỏi sắt",
+      "sellPrice": 35
+    },
+    {
+      "key": "food:herb_tea",
+      "name": "Trà thảo dược",
+      "sellPrice": 14,
+      "stamina": 15,
+      "hp": 15
+    },
+    {
+      "key": "food:heal_potion",
+      "name": "Thuốc hồi máu",
+      "sellPrice": 25,
+      "stamina": 5,
+      "hp": 45
+    },
+    {
+      "key": "gear:wood_sword",
+      "name": "Kiếm gỗ",
+      "sellPrice": 8,
+      "gear": {
+        "slot": "weapon",
+        "atk": 3
+      }
+    },
+    {
+      "key": "gear:hunter_spear",
+      "name": "Giáo săn",
+      "sellPrice": 60,
+      "gear": {
+        "slot": "weapon",
+        "atk": 6
+      }
+    },
+    {
+      "key": "gear:iron_sword",
+      "name": "Kiếm sắt",
+      "sellPrice": 140,
+      "gear": {
+        "slot": "weapon",
+        "atk": 10
+      }
+    },
+    {
+      "key": "gear:moon_blade",
+      "name": "Kiếm Ánh Trăng",
+      "sellPrice": 500,
+      "gear": {
+        "slot": "weapon",
+        "atk": 17,
+        "hp": 10
+      }
+    },
+    {
+      "key": "gear:cloth_armor",
+      "name": "Áo vải dày",
+      "sellPrice": 40,
+      "gear": {
+        "slot": "armor",
+        "def": 2
+      }
+    },
+    {
+      "key": "gear:wolf_coat",
+      "name": "Áo da sói",
+      "sellPrice": 90,
+      "gear": {
+        "slot": "armor",
+        "def": 4,
+        "hp": 10
+      }
+    },
+    {
+      "key": "gear:iron_armor",
+      "name": "Giáp sắt",
+      "sellPrice": 220,
+      "gear": {
+        "slot": "armor",
+        "def": 7
+      }
+    },
+    {
+      "key": "gear:fang_charm",
+      "name": "Bùa nanh sói",
+      "sellPrice": 70,
+      "gear": {
+        "slot": "charm",
+        "hp": 25
+      }
+    },
+    {
+      "key": "gear:lantern_charm",
+      "name": "Bùa đèn nhỏ",
+      "sellPrice": 50,
+      "gear": {
+        "slot": "charm",
+        "atk": 1,
+        "hp": 15
+      }
+    },
+    {
+      "key": "gear:ember_charm",
+      "name": "Bùa than hồng",
+      "sellPrice": 400,
+      "gear": {
+        "slot": "charm",
+        "atk": 3,
+        "def": 2,
+        "hp": 30
+      }
     }
   ]
 }

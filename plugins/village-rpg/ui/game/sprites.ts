@@ -128,6 +128,9 @@ const GROUND_BASE: Record<Ground, string> = {
   dirt: '#7b5d40',
   field: '#6e5232',
   water: '#3d7591',
+  wild: '#2f4a2c',
+  bridge: '#7a6248',
+  ash: '#3a3330',
 };
 
 /** One textured ground tile (variant picks a different random layout). */
@@ -151,7 +154,56 @@ export function drawGroundTile(ctx: Ctx, kind: Ground, variant: number) {
     }
   };
 
-  if (kind === 'grass') {
+  if (kind === 'wild') {
+    // The wilds: darker, bluer grass with dead stalks and the odd pale mushroom.
+    speck(70, 0.75, 1.2);
+    ctx.strokeStyle = shade(base, 1.45);
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 9; i++) {
+      const x = (r() - 0.5) * TILE_W * 0.8;
+      const y = (r() - 0.5) * TILE_H * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (r() - 0.5) * 4, y - 3 - r() * 4);
+      ctx.stroke();
+    }
+    if (r() > 0.8) {
+      const x = (r() - 0.5) * 24;
+      const y = (r() - 0.5) * 8;
+      ctx.fillStyle = '#d9d2c0';
+      ctx.fillRect(x - 0.5, y - 2, 1, 2);
+      ctx.fillStyle = '#9fc3c9';
+      ctx.beginPath();
+      ctx.ellipse(x, y - 2.5, 2, 1.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 'bridge') {
+    // Stone slabs across the river, with a lit edge.
+    ctx.fillStyle = shade('#8e8b83', 0.6);
+    ctx.fillRect(-TILE_W / 2, -TILE_H / 2, TILE_W, TILE_H);
+    for (let i = -3; i <= 3; i++) {
+      const a = iso(i / 7, -0.5);
+      const b = iso(i / 7, 0.5);
+      ctx.strokeStyle = shade('#a29e94', 0.9 + r() * 0.2);
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(a.x - 1, a.y - 1.5);
+      ctx.lineTo(b.x - 1, b.y - 1.5);
+      ctx.stroke();
+    }
+  } else if (kind === 'ash') {
+    speck(110, 0.6, 1.4);
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = `rgba(255,${90 + Math.floor(r() * 60)},40,${0.35 + r() * 0.3})`;
+      ctx.fillRect((r() - 0.5) * 36, (r() - 0.5) * 14, 2, 1.5);
+    }
+  } else if (kind === 'grass') {
     speck(70, 0.8, 1.2);
     ctx.strokeStyle = shade(base, 1.3);
     ctx.lineWidth = 1;
@@ -284,6 +336,7 @@ export interface PropArt {
 }
 
 const OUTLINE = 'rgba(24,16,10,0.6)';
+export const OUTLINE_C = OUTLINE;
 
 function houseArt(scale: number, p: Prop): PropArt {
   const w = p.w;
@@ -1074,6 +1127,16 @@ export function propArt(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boo
       return coopArt(scale);
     case 'barn':
       return barnArt(scale);
+    case 'deadtree':
+      return deadTreeArt(scale, Math.floor(hash2(p.x, p.y) * 1e6));
+    case 'camp':
+      return campArt(scale);
+    case 'bush':
+      return bushArt(scale, Math.floor(hash2(p.x, p.y) * 1e6));
+    case 'ore':
+      return oreArt(scale, Math.floor(hash2(p.x, p.y) * 1e6));
+    case 'lair':
+      return lairArt(scale);
   }
 }
 
@@ -1606,5 +1669,331 @@ export function signSprite(scale: number): Sprite {
     ctx.fillStyle = '#5a3a22';
     ctx.fillRect(-8, -28, 16, 1.5);
     ctx.fillRect(-8, -24.5, 11, 1.5);
+  });
+}
+
+// ── The wilds ──────────────────────────────────────────────────────────────
+
+function deadTreeArt(scale: number, seed: number): PropArt {
+  const r = rng(seed);
+  const sprite = makeSprite(scale, { left: 34, right: 34, top: 92, bottom: 10 }, (ctx) => {
+    // A black, thorny dead tree: bent trunk and clawing branches.
+    ctx.strokeStyle = '#1b1614';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-4 + r() * 8, -30, (r() - 0.5) * 10, -58);
+    ctx.stroke();
+    const branch = (x: number, y: number, len: number, a: number, w: number, depth: number) => {
+      const x2 = x + Math.cos(a) * len;
+      const y2 = y + Math.sin(a) * len;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      if (depth > 0) {
+        branch(x2, y2, len * 0.65, a - 0.5 - r() * 0.3, w * 0.6, depth - 1);
+        branch(x2, y2, len * 0.6, a + 0.4 + r() * 0.3, w * 0.6, depth - 1);
+      }
+    };
+    branch(0, -48, 20, -2.4, 4, 2);
+    branch(0, -54, 22, -0.8, 4, 2);
+    branch(0, -60, 18, -1.6, 3.5, 2);
+    // Thorns.
+    ctx.fillStyle = '#2b201c';
+    for (let i = 0; i < 14; i++) ctx.fillRect((r() - 0.5) * 50, -40 - r() * 46, 2, 2);
+  });
+  return { sprite };
+}
+
+function campArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 50, right: 50, top: 52, bottom: 16 }, (ctx) => {
+    // A torn tent and a cold fire ring: the camp of someone summoned before.
+    poly(ctx, [{ x: -40, y: 6 }, { x: -6, y: -40 }, { x: 22, y: 4 }], '#6e6150', OUTLINE, 1.5);
+    poly(ctx, [{ x: -6, y: -40 }, { x: 22, y: 4 }, { x: 34, y: -6 }, { x: 6, y: -46 }], '#57493b', OUTLINE, 1.5);
+    poly(ctx, [{ x: -18, y: 2 }, { x: -6, y: -22 }, { x: 4, y: 3 }], '#241c16');
+    ctx.strokeStyle = '#3a2d22';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-6, -40);
+    ctx.lineTo(-8, -48);
+    ctx.stroke();
+    // Fire ring with a few embers.
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.fillStyle = '#7d7a73';
+      ctx.beginPath();
+      ctx.ellipse(36 + Math.cos(a) * 9, 8 + Math.sin(a) * 4.5, 3, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#2a2420';
+    ctx.beginPath();
+    ctx.ellipse(36, 8, 6, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ff8a3c';
+    ctx.fillRect(34, 7, 2, 1.5);
+    ctx.fillRect(38, 8, 1.5, 1.5);
+    // A broken sword stuck in the ground.
+    ctx.strokeStyle = '#b8bcc4';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-34, 10);
+    ctx.lineTo(-30, -6);
+    ctx.stroke();
+    ctx.strokeStyle = '#5a3f28';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-36, -2);
+    ctx.lineTo(-26, 0);
+    ctx.stroke();
+  });
+  return { sprite };
+}
+
+function bushArt(scale: number, seed: number): PropArt {
+  const r = rng(seed);
+  const sprite = makeSprite(scale, { left: 22, right: 22, top: 30, bottom: 8 }, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 16, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 9; i++) {
+      const x = (r() - 0.5) * 22;
+      const y = -6 - r() * 12;
+      ctx.fillStyle = r() > 0.5 ? '#3f8a4a' : '#2f6e3a';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 7, 5, (r() - 0.5) * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Pale herb flowers: what you pick.
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = i % 2 ? '#e9f5c9' : '#b5e0ff';
+      ctx.beginPath();
+      ctx.arc((r() - 0.5) * 22, -8 - r() * 12, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  return { sprite };
+}
+
+function oreArt(scale: number, seed: number): PropArt {
+  const r = rng(seed);
+  const sprite = makeSprite(scale, { left: 32, right: 32, top: 44, bottom: 14 }, (ctx) => {
+    const stones: [number, number, number, number][] = [
+      [-8, -4, 14, 12],
+      [9, -2, 12, 10],
+    ];
+    for (const [x, y, rx, ry] of stones) {
+      ctx.fillStyle = '#4c4a4f';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(x, y - ry * 0.6, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#625f66';
+      ctx.beginPath();
+      ctx.ellipse(x - rx * 0.15, y - ry * 0.85, rx * 0.8, ry * 0.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Rusty iron veins.
+    for (let i = 0; i < 9; i++) {
+      ctx.fillStyle = r() > 0.4 ? '#c0703a' : '#e3a06a';
+      ctx.fillRect(-18 + r() * 34, -20 + r() * 16, 3, 2);
+    }
+  });
+  return { sprite };
+}
+
+function lairArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 40, right: 40, top: 60, bottom: 16 }, (ctx) => {
+    // A ring of charred stakes around a hollow of embers.
+    ctx.fillStyle = 'rgba(255,90,30,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 30, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      const x = Math.cos(a) * 28;
+      const y = Math.sin(a) * 11;
+      poly(ctx, [{ x: x - 3, y }, { x: x + 3, y }, { x: x + 1, y: y - 26 - (i % 3) * 6 }], '#17110f', OUTLINE);
+    }
+  });
+  return { sprite };
+}
+
+/** Monster sprite, frame 0–3 (idle bounce / pulse), `flash` = winding up an attack. */
+export function monsterSprite(scale: number, kind: string, frame: number, flash: boolean): Sprite {
+  const t = (frame / 4) * Math.PI * 2;
+  if (kind === 'slime') {
+    const sq = Math.sin(t) * 0.12;
+    return makeSprite(scale, { left: 18, right: 18, top: 28, bottom: 4 }, (ctx) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 12, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const w = 12 * (1 + sq);
+      const h = 11 * (1 - sq);
+      const g = ctx.createRadialGradient(-3, -h - 2, 1, 0, -h * 0.6, w + 4);
+      g.addColorStop(0, flash ? '#ffb3a8' : '#9be0b4');
+      g.addColorStop(1, flash ? '#c2362b' : '#2f7a5a');
+      ctx.fillStyle = g;
+      ctx.strokeStyle = '#123326';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-w, 0);
+      ctx.quadraticCurveTo(-w, -h * 1.7, 0, -h * 1.8);
+      ctx.quadraticCurveTo(w, -h * 1.7, w, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0d1f17';
+      ctx.fillRect(-5, -h * 1.1, 2.5, 3);
+      ctx.fillRect(3, -h * 1.1, 2.5, 3);
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.fillRect(-6, -h * 1.5, 3, 2);
+    });
+  }
+  if (kind === 'wolf') {
+    const leg = Math.sin(t) * 2.5;
+    return makeSprite(scale, { left: 24, right: 24, top: 30, bottom: 4 }, (ctx) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 16, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const fur = flash ? '#7a2b2b' : '#3a3f4f';
+      ctx.strokeStyle = '#11131a';
+      ctx.lineWidth = 2.5;
+      for (const [x, d] of [[-9, leg], [-4, -leg], [6, -leg], [11, leg]] as const) {
+        ctx.beginPath();
+        ctx.moveTo(x, -10);
+        ctx.lineTo(x + d, 0);
+        ctx.stroke();
+      }
+      ctx.fillStyle = fur;
+      ctx.beginPath();
+      ctx.ellipse(0, -14, 15, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Head, ears, glowing eyes.
+      ctx.beginPath();
+      ctx.ellipse(15, -19, 7, 5.5, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      poly(ctx, [{ x: 12, y: -23 }, { x: 14, y: -30 }, { x: 16, y: -23 }], fur);
+      poly(ctx, [{ x: 16, y: -23 }, { x: 19, y: -29 }, { x: 20, y: -22 }], fur);
+      poly(ctx, [{ x: 20, y: -19 }, { x: 26, y: -17 }, { x: 20, y: -15 }], fur);
+      ctx.fillStyle = flash ? '#ffef6a' : '#9fe8ff';
+      ctx.fillRect(16, -21, 2.5, 2);
+      // Tail.
+      ctx.strokeStyle = fur;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-14, -15);
+      ctx.quadraticCurveTo(-22, -20 + leg, -24, -12);
+      ctx.stroke();
+    });
+  }
+  if (kind === 'wraith') {
+    const bob = Math.sin(t) * 2.5;
+    return makeSprite(scale, { left: 18, right: 18, top: 46, bottom: 4 }, (ctx) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 9, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const g = ctx.createLinearGradient(0, -42, 0, -6);
+      g.addColorStop(0, flash ? 'rgba(255,170,170,0.95)' : 'rgba(200,220,255,0.9)');
+      g.addColorStop(1, 'rgba(90,110,160,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(-11, -8 + bob);
+      ctx.quadraticCurveTo(-13, -40 + bob, 0, -42 + bob);
+      ctx.quadraticCurveTo(13, -40 + bob, 11, -8 + bob);
+      for (let i = 0; i < 4; i++) ctx.lineTo(8 - i * 6, -4 + (i % 2) * -5 + bob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#10142a';
+      ctx.beginPath();
+      ctx.ellipse(-4, -31 + bob, 2.2, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(4, -31 + bob, 2.2, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+  // The ember eater: a hulking shadow with a furnace for a chest.
+  const pulse = 0.5 + Math.sin(t) * 0.5;
+  return makeSprite(scale, { left: 46, right: 46, top: 96, bottom: 8 }, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 30, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = flash ? '#3a0f0a' : '#141012';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-26, 0);
+    ctx.quadraticCurveTo(-40, -50, -22, -80);
+    ctx.quadraticCurveTo(0, -96, 22, -80);
+    ctx.quadraticCurveTo(40, -50, 26, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Arms.
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = flash ? '#3a0f0a' : '#141012';
+    ctx.beginPath();
+    ctx.moveTo(-26, -58);
+    ctx.quadraticCurveTo(-44, -36, -38, -10);
+    ctx.moveTo(26, -58);
+    ctx.quadraticCurveTo(44, -36, 38, -10);
+    ctx.stroke();
+    const core = ctx.createRadialGradient(0, -48, 2, 0, -48, 20);
+    core.addColorStop(0, `rgba(255,240,180,${0.8 + pulse * 0.2})`);
+    core.addColorStop(0.4, `rgba(255,120,40,${0.7 + pulse * 0.3})`);
+    core.addColorStop(1, 'rgba(255,60,20,0)');
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(0, -48, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = flash ? '#fff1a0' : '#ff9b4a';
+    ctx.fillRect(-9, -74, 5, 3);
+    ctx.fillRect(4, -74, 5, 3);
+  });
+}
+
+/** A closed gate: brambles or a bar of shadow across the tile. */
+export function gateSprite(scale: number, kind: 'bridge' | 'thorns'): Sprite {
+  return makeSprite(scale, { left: 34, right: 34, top: 40, bottom: 18 }, (ctx) => {
+    if (kind === 'bridge') {
+      // A wooden barrier with a lantern hook.
+      ctx.fillStyle = '#5a3f28';
+      ctx.fillRect(-26, -24, 4, 26);
+      ctx.fillRect(22, -24, 4, 26);
+      ctx.fillStyle = '#c8a24a';
+      ctx.strokeStyle = OUTLINE;
+      ctx.beginPath();
+      ctx.moveTo(-26, -20);
+      ctx.lineTo(26, -8);
+      ctx.lineTo(26, -2);
+      ctx.lineTo(-26, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#b8312b';
+      for (let i = 0; i < 4; i++) ctx.fillRect(-20 + i * 12, -17 + i * 2.8, 5, 5);
+      return;
+    }
+    ctx.strokeStyle = '#1b1416';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 18; i++) {
+      const x = -26 + (i * 52) / 18;
+      ctx.beginPath();
+      ctx.moveTo(x, 4);
+      ctx.quadraticCurveTo(x + 10 * Math.sin(i), -18, x + 6 * Math.cos(i * 1.7), -34);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(30,10,40,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(0, -12, 30, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
   });
 }

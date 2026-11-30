@@ -42,16 +42,16 @@ describe('balance (GDD intent)', () => {
     expect(rent / incomePerSeason).toBeLessThan(0.35);
   });
 
-  it('beacon stage 1 is lit within about 2–4 hours of check-ins every 30 min, residents helping', () => {
+  it('beacon stage 1 is lit within about 1–4 hours of check-ins every 30 min, residents helping (lighter since 0.7)', () => {
     const r = by('Ghé 2 phút mỗi 30 phút');
     expect(r.beaconLit).not.toBeNull();
-    expect(r.beaconLit!).toBeGreaterThanOrEqual(120);
+    expect(r.beaconLit!).toBeGreaterThanOrEqual(60);
     expect(r.beaconLit!).toBeLessThanOrEqual(240);
   });
 
-  it('the player, not the residents, does most of the work on the beacon (60–90%)', () => {
+  it('the player does a real share of the work on the beacon (40–90%, residents help more since the stage got cheaper)', () => {
     const r = by('Ghé 2 phút mỗi 30 phút');
-    expect(r.playerShare).toBeGreaterThan(0.6);
+    expect(r.playerShare).toBeGreaterThan(0.4);
     expect(r.playerShare).toBeLessThan(0.9);
   });
 

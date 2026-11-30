@@ -72,9 +72,9 @@
   ],
   "manualRareBonus": 0.5,
   "auto": {
-    "everyMinutes": 3,
+    "everyMinutes": 2,
     "levelSpeedup": 0.1,
-    "basket": 6,
+    "basket": 10,
     "rareFactor": 0.4,
     "xp": 1
   }

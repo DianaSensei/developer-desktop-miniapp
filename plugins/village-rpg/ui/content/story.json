@@ -15,14 +15,47 @@
       "id": "journal-3",
       "title": "Trang nhật ký, mực đã nhoè",
       "text": "Tấm gương bắt được ánh trăng và hắt nó ra tận đồng cỏ. Tôi đã thấy vùng hoang dưới ánh sáng ấy: không phải đất chết, mà là đất đang ngủ. Tôi sẽ đi tìm người đã gọi chúng tôi tới đây. Nếu tôi không về, hãy giữ lửa thay tôi. Ngọn lửa xanh là cánh cửa — tôi tin vậy."
+    },
+    {
+      "id": "journal-4",
+      "title": "Trang nhật ký, kẹp dưới hòn đá ở trại cũ",
+      "text": "Tôi dựng trại ở đây để canh khu rừng sâu. Có một thứ sống trong bóng tối ấy: nó ăn ánh lửa, như người đói ăn bánh. Mỗi lần đèn làng yếu đi, nó lại tiến thêm một bước. Tôi để lại thanh kiếm gãy và ít than hồng. Muốn đi qua bụi gai đen, phải có ánh sáng đủ mạnh — tấm gương trên ngọn đèn."
+    },
+    {
+      "id": "journal-5",
+      "title": "Trang nhật ký, viết vội bằng than",
+      "text": "Nếu bạn đọc được trang này thì Kẻ Nuốt Lửa đã ngã xuống, ít nhất là cho tới khi bóng tối lại tụ về. Nó không phải chủ nhân của khu rừng. Nó chỉ là con chó canh cửa. Người đã gọi chúng ta tới đây ở xa hơn, phía bên kia những ngọn đồi phủ sương. Tôi sẽ đi trước. Hãy theo dấu những ngọn đèn cũ."
     }
   ],
   "tutorial": [
-    { "id": "meet", "text": "Nói chuyện với Sơ Ilva cạnh ngọn đèn", "event": "talk:healer" },
-    { "id": "plant", "text": "Cuốc đất và gieo hạt ở ruộng nhà", "event": "plant" },
-    { "id": "plank", "text": "Chặt 4 gỗ rồi làm ván ở bàn mộc", "event": "queue:carpenter" },
-    { "id": "cook", "text": "Nấu một món ở bếp (thu hoạch củ cải hoặc lúa trước)", "event": "queue:kitchen" },
-    { "id": "beacon", "text": "Góp một tấm ván vào ngọn đèn", "event": "contribute:mat:plank" }
+    {
+      "id": "meet",
+      "text": "Nói chuyện với Sơ Ilva cạnh ngọn đèn",
+      "event": "talk:healer"
+    },
+    {
+      "id": "plant",
+      "text": "Cuốc đất và gieo hạt ở ruộng nhà",
+      "event": "plant"
+    },
+    {
+      "id": "plank",
+      "text": "Chặt 4 gỗ rồi làm ván ở bàn mộc",
+      "event": "queue:carpenter"
+    },
+    {
+      "id": "cook",
+      "text": "Nấu một món ở bếp (thu hoạch củ cải hoặc lúa trước)",
+      "event": "queue:kitchen"
+    },
+    {
+      "id": "beacon",
+      "text": "Góp một tấm ván vào ngọn đèn",
+      "event": "contribute:mat:plank"
+    }
   ],
-  "tutorialReward": { "gold": 100, "page": "journal-1" }
+  "tutorialReward": {
+    "gold": 100,
+    "page": "journal-1"
+  }
 }

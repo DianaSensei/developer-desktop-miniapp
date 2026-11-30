@@ -60,6 +60,16 @@
           "item": "tool:pick",
           "price": 350,
           "daily": 1
+        },
+        {
+          "item": "gear:hunter_spear",
+          "price": 240,
+          "daily": 1
+        },
+        {
+          "item": "gear:cloth_armor",
+          "price": 160,
+          "daily": 1
         }
       ]
     },
@@ -72,6 +82,23 @@
           "item": "farm:fertilizer",
           "price": 15,
           "daily": 8
+        }
+      ]
+    },
+    {
+      "id": "thao",
+      "npc": "herbalist",
+      "name": "Gùi thuốc của Thảo",
+      "stock": [
+        {
+          "item": "food:heal_potion",
+          "price": 40,
+          "daily": 6
+        },
+        {
+          "item": "food:herb_tea",
+          "price": 22,
+          "daily": 6
         }
       ]
     }
@@ -253,6 +280,54 @@
       },
       "minHearts": 2,
       "daily": 1
+    },
+    {
+      "id": "guard-pelt",
+      "npc": "guard",
+      "give": {
+        "res:wolf_pelt": 2
+      },
+      "get": {
+        "mat:iron_bar": 1
+      },
+      "minHearts": 0,
+      "daily": 2
+    },
+    {
+      "id": "guard-essence",
+      "npc": "guard",
+      "give": {
+        "res:shadow_essence": 3
+      },
+      "get": {
+        "gear:lantern_charm": 1
+      },
+      "minHearts": 2,
+      "daily": 1
+    },
+    {
+      "id": "herbalist-gel",
+      "npc": "herbalist",
+      "give": {
+        "res:slime_gel": 3
+      },
+      "get": {
+        "food:heal_potion": 1
+      },
+      "minHearts": 0,
+      "daily": 3
+    },
+    {
+      "id": "herbalist-fish",
+      "npc": "herbalist",
+      "give": {
+        "fish:*": 2
+      },
+      "get": {
+        "res:herb": 4
+      },
+      "minHearts": 1,
+      "daily": 2
     }
   ]
 }

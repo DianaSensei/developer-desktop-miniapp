@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Keyb
 import type { SaveData, Vec2 } from './data/model';
 import type { SaveRepository } from './data/repository';
 import { useSaveSync, type SyncStatus } from './data/useSaveSync';
-import { GameCanvas, type GameFx } from './game/GameCanvas';
+import { GameCanvas, type GameFx, type MonsterHint } from './game/GameCanvas';
 import { penAt, pondAt, type Npc, type World } from './game/world';
 import { panel } from './ItemTooltip';
 import { useEnter, type EnterKind } from './useEnter';
@@ -125,7 +125,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     setSheetOpen(false);
     setPenDialog(null);
   };
-  const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number; keyboard?: boolean } | null>(null);
+  const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number; keyboard?: boolean; monster?: MonsterHint } | null>(null);
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -219,6 +219,23 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       } else if (e.type === 'bartered') {
         const b = C.barterById.get(e.offer);
         if (b) fxRef.current?.floatText(Object.entries(b.get).map(([k, n]) => `+${n} ${itemName(k, C)}`).join(' '), '#e8d3a8');
+      } else if (e.type === 'defeated') {
+        const m = C.combat.monsters[e.monster];
+        const got = Object.entries(e.drops).map(([k, n]) => `+${n} ${itemName(k, C)}`);
+        fxRef.current?.floatText([`+${e.gold} vàng`, ...got].join(' '), '#ffd166');
+        if (m?.boss) flash(`Bạn đã hạ ${m.name}!`);
+      } else if (e.type === 'fainted') {
+        fxRef.current?.teleport(world.spawn.x, world.spawn.y);
+        flash(`Bạn ngất đi và được Kael cõng về làng.${e.goldLost ? ` Rơi mất ${e.goldLost} vàng.` : ''} Uống thuốc (R) trước khi máu cạn.`);
+      } else if (e.type === 'healed') {
+        fxRef.current?.floatText(`+${Math.round(e.hp)} máu`, '#ff8a8a');
+      } else if (e.type === 'equipped') {
+        fxRef.current?.floatText(`Trang bị: ${itemName(e.item, C)}`, '#e8d3a8');
+      } else if (e.type === 'storyStep') {
+        const ch = C.chapters.find((c) => c.id === e.chapter);
+        const i = ch ? ch.steps.findIndex((x) => x.id === e.step) : -1;
+        const next = ch?.steps[i + 1];
+        if (next) flash(`✓ Tiếp theo: ${next.text}`);
       } else if (e.type === 'tutorialStep') {
         const next = C.tutorial[e.step];
         if (next) flash(`✓ Tiếp theo: ${next.text}`);
@@ -472,6 +489,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       cycleSeed();
     } else if (k === 'f') {
       eatBest();
+    } else if (k === 'r') {
+      perform({ kind: 'heal' });
     } else if (k === 'l') {
       closeDialogs();
       setLandPlot('home');
@@ -574,7 +593,10 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         farmRef={village.farmRef}
         onFarmTile={onFarmTile}
         isInteractive={interactive}
-        onHoverTile={(tile, at, keyboard) => setHint(tile && at ? { tile, ...at, keyboard } : null)}
+        onHoverTile={(tile, at, keyboard, monster) => setHint(tile && at ? { tile, ...at, keyboard, monster } : null)}
+        onHurt={(monster) => perform({ kind: 'hurt', monster })}
+        onDefeat={(monster) => perform({ kind: 'defeat', monster })}
+        onVisit={(place) => perform({ kind: 'visit', place })}
       />
 
       {/* Vignette + warm grade. A CSS layer is composited by the GPU, so it
@@ -630,6 +652,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         selectedSeed={selectedSeed}
         onSelectSeed={setSelectedSeed}
         hint={hint}
+        onEquip={(item) => perform({ kind: 'equip', item })}
+        onUnequip={(slot) => perform({ kind: 'unequip', slot })}
+        onStorySeen={() => perform({ kind: 'storySeen' })}
         shopOpen={shopOpen}
         onBuy={(crop, qty) => {
           if (perform({ kind: 'buy', crop, qty }).ok) setSelectedSeed(crop);

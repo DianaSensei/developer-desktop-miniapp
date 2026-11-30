@@ -4,14 +4,20 @@
     {
       "id": "kitchen",
       "name": "Bếp",
-      "queue": 3,
+      "queue": 6,
       "skill": "cooking"
     },
     {
       "id": "carpenter",
       "name": "Bàn mộc",
-      "queue": 4,
+      "queue": 6,
       "skill": "carpentry"
+    },
+    {
+      "id": "forge",
+      "name": "Lò rèn",
+      "queue": 4,
+      "skill": "combat"
     }
   ],
   "recipes": [
@@ -22,7 +28,7 @@
         "crop:turnip": 2
       },
       "output": "food:turnip_stew",
-      "minutes": 2,
+      "minutes": 1.2,
       "xp": 3
     },
     {
@@ -32,7 +38,7 @@
         "crop:wheat": 2
       },
       "output": "food:bread",
-      "minutes": 3,
+      "minutes": 1.8,
       "xp": 4
     },
     {
@@ -42,7 +48,7 @@
         "crop:tomato": 2
       },
       "output": "food:tomato_soup",
-      "minutes": 4,
+      "minutes": 2.4,
       "xp": 6
     },
     {
@@ -53,17 +59,17 @@
         "crop:wheat": 1
       },
       "output": "food:pumpkin_pie",
-      "minutes": 6,
+      "minutes": 3.6,
       "xp": 10
     },
     {
       "id": "plank",
       "station": "carpenter",
       "inputs": {
-        "res:log": 4
+        "res:log": 2
       },
       "output": "mat:plank",
-      "minutes": 4,
+      "minutes": 2.4,
       "xp": 3,
       "outputQty": 2
     },
@@ -74,7 +80,7 @@
         "mat:plank": 2
       },
       "output": "mat:fence",
-      "minutes": 3,
+      "minutes": 1.8,
       "xp": 5
     },
     {
@@ -84,7 +90,7 @@
         "fish:*": 1
       },
       "output": "food:grilled_fish",
-      "minutes": 3,
+      "minutes": 1.8,
       "xp": 3
     },
     {
@@ -95,7 +101,7 @@
         "crop:tomato": 1
       },
       "output": "food:fish_soup",
-      "minutes": 5,
+      "minutes": 3.0,
       "xp": 5
     },
     {
@@ -105,7 +111,7 @@
         "animal:egg": 2
       },
       "output": "food:omelette",
-      "minutes": 2,
+      "minutes": 1.2,
       "xp": 3
     },
     {
@@ -116,8 +122,107 @@
         "animal:egg": 1
       },
       "output": "food:milk_pudding",
-      "minutes": 4,
+      "minutes": 2.4,
       "xp": 5
+    },
+    {
+      "id": "herb_tea",
+      "station": "kitchen",
+      "inputs": {
+        "res:herb": 2
+      },
+      "output": "food:herb_tea",
+      "minutes": 1,
+      "xp": 2
+    },
+    {
+      "id": "heal_potion",
+      "station": "kitchen",
+      "inputs": {
+        "res:herb": 2,
+        "res:slime_gel": 1
+      },
+      "output": "food:heal_potion",
+      "minutes": 1.5,
+      "xp": 4
+    },
+    {
+      "id": "iron_bar",
+      "station": "forge",
+      "inputs": {
+        "res:iron_ore": 3,
+        "res:log": 1
+      },
+      "output": "mat:iron_bar",
+      "minutes": 1.5,
+      "xp": 3
+    },
+    {
+      "id": "iron_sword",
+      "station": "forge",
+      "inputs": {
+        "mat:iron_bar": 3,
+        "mat:plank": 1
+      },
+      "output": "gear:iron_sword",
+      "minutes": 3,
+      "xp": 12
+    },
+    {
+      "id": "wolf_coat",
+      "station": "forge",
+      "inputs": {
+        "res:wolf_pelt": 4
+      },
+      "output": "gear:wolf_coat",
+      "minutes": 2.5,
+      "xp": 10
+    },
+    {
+      "id": "iron_armor",
+      "station": "forge",
+      "inputs": {
+        "mat:iron_bar": 5,
+        "res:wolf_pelt": 2
+      },
+      "output": "gear:iron_armor",
+      "minutes": 4,
+      "xp": 16
+    },
+    {
+      "id": "fang_charm",
+      "station": "forge",
+      "inputs": {
+        "res:wolf_fang": 3,
+        "res:slime_gel": 2
+      },
+      "output": "gear:fang_charm",
+      "minutes": 2,
+      "xp": 8
+    },
+    {
+      "id": "moon_blade",
+      "station": "forge",
+      "inputs": {
+        "mat:iron_bar": 3,
+        "res:shadow_essence": 4,
+        "res:ember_core": 1
+      },
+      "output": "gear:moon_blade",
+      "minutes": 5,
+      "xp": 30
+    },
+    {
+      "id": "ember_charm",
+      "station": "forge",
+      "inputs": {
+        "res:ember_core": 1,
+        "res:shadow_essence": 2,
+        "res:wolf_fang": 2
+      },
+      "output": "gear:ember_charm",
+      "minutes": 4,
+      "xp": 20
     }
   ]
 }

@@ -3,6 +3,9 @@ import { GAME_MONO } from '../fonts';
 import type { Vec2 } from '../data/model';
 import { ACCEL, advancePhase, approachSpeed, arrivalSpeed, DECEL, IDLE_SPEED, MAX_SPEED, settlePhase } from './anim/motion';
 import { loadSheetImages } from './characters';
+import { MonsterField, type Monster } from './monsters';
+import { CONTENT } from '../sim/content';
+import { bossAvailable, damageDealt, damageTaken } from '../sim/combat';
 import { initialQuality, nativeScale, qualityScales, stepQuality, type RenderQuality } from './quality';
 import { Renderer, type FrameState, type PlayerView } from './renderer';
 import { plotAt } from '../sim/village';
@@ -18,6 +21,15 @@ export interface GameFx {
   clearCursor(): boolean;
   /** Fishing float on a water tile (null hides it); `bite` shows that a fish is on. */
   setBobber(b: { x: number; y: number; bite: boolean } | null): void;
+  /** Puts the player at a tile (fainting carries you home); monsters calm down. */
+  teleport(x: number, y: number): void;
+}
+
+/** What the keyboard target is when it is a monster (for the prompt). */
+export interface MonsterHint {
+  name: string;
+  hp: number;
+  maxHp: number;
 }
 
 interface Props {
@@ -40,7 +52,13 @@ interface Props {
   /** Whether a tile holds something to interact with besides plot tiles (nodes, workshops). */
   isInteractive?(tile: Vec2): boolean;
   /** The tile under the mouse changed (null = left the canvas). */
-  onHoverTile?(tile: Vec2 | null, screen: { x: number; y: number } | null, keyboard?: boolean): void;
+  onHoverTile?(tile: Vec2 | null, screen: { x: number; y: number } | null, keyboard?: boolean, monster?: MonsterHint): void;
+  /** A monster's swing landed. */
+  onHurt?(monster: string): void;
+  /** A monster was defeated by the player. */
+  onDefeat?(monster: string): void;
+  /** The player reached a named story place. */
+  onVisit?(place: string): void;
   onMoved(pos: Vec2): void;
   onTalk(npc: Npc): void;
 }
@@ -50,17 +68,36 @@ interface Props {
  * state is only touched on discrete events (stopped moving, picked up loot,
  * talked to someone) so a 60 fps loop never re-renders the React tree.
  */
-export function GameCanvas({ world, initialPos, keysRef, showStats = false, showTimers = true, quality: qualityMode = 'sharp', fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk }: Props) {
+export function GameCanvas({ world, initialPos, keysRef, showStats = false, showTimers = true, quality: qualityMode = 'sharp', fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk, onHurt, onDefeat, onVisit }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Latest props for the loop without restarting it.
-  const live = useRef({ onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode });
-  live.current = { onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode };
+  const live = useRef({ onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit });
+  live.current = { onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit };
 
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const field = new MonsterField(world, CONTENT.combat.monsters);
+    let focusMonster: Monster | null = null;
+    let attackCd = 0;
+    let attackTarget: Monster | null = null;
+    const visited = new Set<string>();
+    /** Close enough to hit a monster. */
+    const HIT_RANGE = 1.7;
+    const attack = (m: Monster) => {
+      if (attackCd > 0 || m.state === 'dead') return;
+      const v = farmRef?.current?.village;
+      if (!v) return;
+      attackCd = CONTENT.combat.attackCooldown;
+      face(m.x - player.x, m.y - player.y);
+      renderer.slash({ x: (m.x + player.x) / 2, y: (m.y + player.y) / 2 });
+      const dmg = damageDealt(v, m.kind, CONTENT);
+      const killed = field.hit(m, dmg, player);
+      renderer.floatText(String(dmg), killed ? '#ffd166' : '#ffffff', m);
+      if (killed) live.current.onDefeat?.(m.kind);
+    };
     const player: PlayerView & { path: Vec2[]; talkTo: Npc | null; farmTarget: Vec2 | null } = {
       x: initialPos.x,
       y: initialPos.y,
@@ -131,6 +168,16 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         },
         setBobber: (b) => {
           bobber = b;
+        },
+        teleport: (x, y) => {
+          player.x = x;
+          player.y = y;
+          player.path = [];
+          player.farmTarget = null;
+          player.talkTo = null;
+          attackTarget = null;
+          vel.x = vel.y = 0;
+          field.calm();
         },
         clearCursor: () => {
           const had = cursor !== null;
@@ -232,6 +279,21 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       queue = [];
       kbMode = false;
       const t = tileAt(e);
+      // A monster under the click: hit it if close, else walk up to it.
+      const mon = field.at(t);
+      if (mon) {
+        player.farmTarget = null;
+        player.talkTo = null;
+        if (Math.hypot(mon.x - player.x, mon.y - player.y) <= HIT_RANGE) {
+          player.path = [];
+          attack(mon);
+          return;
+        }
+        const dest = adjacentWalkable(world, { x: Math.round(mon.x), y: Math.round(mon.y) }, player);
+        const path = dest && findPath(world, player, dest);
+        if (path) (player.path = path), (attackTarget = mon), (target = dest);
+        return;
+      }
       // Residents walk around: a click near one talks to them, before anything else.
       const npc = npcAtTile(world, t);
       if (npc) {
@@ -284,7 +346,11 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       aim = { x: px + dir.x, y: py + dir.y };
       let npc: Npc | null = null;
       let tile: Vec2 | null = null;
-      if (cursor) {
+      // A monster within reach comes first: it is the one thing that will not wait.
+      focusMonster = cursor ? field.at(cursor) : field.nearest(player, HIT_RANGE + 0.3);
+      if (focusMonster) {
+        tile = { x: Math.round(focusMonster.x), y: Math.round(focusMonster.y) };
+      } else if (cursor) {
         npc = npcAtTile(world, cursor);
         tile = cursor;
       } else {
@@ -299,7 +365,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       }
       focusNpc = npc;
       focus = tile;
-      const key = (cursor ? 'cur:' : '') + (npc ? `npc:${npc.id}` : tile ? `${tile.x},${tile.y}` : '');
+      const key = (cursor ? 'cur:' : '') + (focusMonster ? `mon:${focusMonster.id}:${Math.ceil(focusMonster.hp)}` : npc ? `npc:${npc.id}` : tile ? `${tile.x},${tile.y}` : '');
       if (key !== focusKey) {
         focusKey = key;
         if (kbMode) reportFocus();
@@ -310,7 +376,9 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if (!focus) return live.current.onHoverTile?.(null, null);
       const p = renderer.tileToView(focus.x, focus.y);
       reported = { x: p.x, y: p.y, at: performance.now() };
-      live.current.onHoverTile?.(focus, { x: p.x, y: p.y - 34 }, true);
+      const m = focusMonster;
+      const mh = m ? { name: CONTENT.combat.monsters[m.kind].name, hp: Math.ceil(m.hp), maxHp: m.maxHp } : undefined;
+      live.current.onHoverTile?.(focus, { x: p.x, y: p.y - (m && CONTENT.combat.monsters[m.kind].boss ? 120 : 50) }, true, mh);
     };
     const interact = () => {
       lastActedKey = focusKey;
@@ -319,7 +387,9 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       player.farmTarget = null;
       player.talkTo = null;
       target = null;
-      if (cursor) {
+      if (focusMonster) {
+        attack(focusMonster);
+      } else if (cursor) {
         // Like a click on the cursor's tile: walk there if needed, then act.
         const t = cursor;
         const npc = focusNpc;
@@ -348,6 +418,9 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
 
     const step = (dt: number) => {
       const wasMoving = player.moving;
+      const fv = farmRef?.current?.village;
+      world.openStage = fv?.beacon.stage ?? 0;
+      attackCd = Math.max(0, attackCd - dt);
       const startX = player.x;
       const startY = player.y;
       const keys = keysRef.current;
@@ -471,6 +544,34 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
 
       const farm = farmRef?.current;
       if (farm) stepNpcs(world, farm.content, farm.village.gameMs, player, dt);
+      if (farm) {
+        const v = farm.village;
+        field.update(dt, player, {
+          night: renderer.night > 0.5,
+          bossAvailable: (k) => bossAvailable(v, k, CONTENT),
+          onHit: (m) => {
+            renderer.floatText(`-${damageTaken(v, m.kind, CONTENT)}`, '#ff6b5b', player);
+            live.current.onHurt?.(m.kind);
+          },
+        });
+        for (const pl of world.places) {
+          const near = Math.hypot(pl.x - player.x, pl.y - player.y) <= pl.r;
+          if (near && !visited.has(pl.id)) {
+            visited.add(pl.id);
+            live.current.onVisit?.(pl.id);
+          } else if (!near) visited.delete(pl.id);
+        }
+      }
+      if (attackTarget) {
+        const m = attackTarget;
+        if (m.state === 'dead') attackTarget = null;
+        else if (Math.hypot(m.x - player.x, m.y - player.y) <= HIT_RANGE) {
+          player.path = [];
+          target = null;
+          attackTarget = null;
+          attack(m);
+        } else if (!player.path.length) attackTarget = null;
+      }
       updateFocus();
       // E / Space / Enter: act on the target. Held while walking along a row,
       // it works each new plot tile stepped in front of (like a mouse sweep).
@@ -479,6 +580,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if (down) kbMode = true;
       if (down && (focus || focusNpc)) {
         if (!interactHeld || tap) interact();
+        else if (focusMonster) attack(focusMonster); // held: keep swinging
         else if (!cursor && !focusNpc && focus && focusKey !== lastActedKey && isPlot(focus)) interact();
       }
       interactHeld = down;
@@ -502,7 +604,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         const p = renderer.tileToView(focus.x, focus.y);
         if (Math.hypot(p.x - reported.x, p.y - reported.y) > 3 && now - reported.at > 80) reportFocus();
       }
-      renderer.render(ctx, { world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, cursor: kbMode ? cursor : null, aim: kbMode && !cursor ? aim : null, timers: live.current.showTimers, bobber, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
+      renderer.render(ctx, { monsters: field.list, focusMonster: kbMode ? focusMonster : null, world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, cursor: kbMode ? cursor : null, aim: kbMode && !cursor ? aim : null, timers: live.current.showTimers, bobber, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
       const work = performance.now() - t0;
 
       // `canvas.dataset.forceScale` (settable from DevTools) pins the render

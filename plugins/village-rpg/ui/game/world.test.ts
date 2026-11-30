@@ -18,12 +18,22 @@ describe('isometric projection', () => {
 describe('village', () => {
   const world = buildVillage();
 
-  it('has a walkable spawn and reachable residents, workshops, beacon and board', () => {
+  it('has a walkable spawn and reachable residents, workshops, beacon and board (wilds: once every gate is open)', () => {
     expect(walkable(world, world.spawn.x, world.spawn.y)).toBe(true);
-    for (const t of [world.beacon, world.board, ...world.stations, ...world.nodes]) {
+    const village = [world.beacon, world.board, ...world.stations, ...world.nodes.filter((n) => n.x < world.wildsX)];
+    for (const t of village) {
       const stand = adjacentWalkable(world, t, world.spawn);
       expect(stand, JSON.stringify(t)).not.toBeNull();
       expect(findPath(world, world.spawn, stand!)).not.toBeNull();
+    }
+    // Closed gates keep the wilds out of reach; open, everything there is reachable.
+    const camp = { x: 34, y: 6 };
+    expect(findPath(world, world.spawn, camp)).toBeNull();
+    const open = { ...world, openStage: 2 };
+    for (const t of [...world.nodes.filter((n) => n.x >= world.wildsX), camp, { x: 44, y: 12 }]) {
+      const stand = walkable(open, t.x, t.y) ? t : adjacentWalkable(open, t, world.spawn);
+      expect(stand, JSON.stringify(t)).not.toBeNull();
+      expect(findPath(open, world.spawn, stand!), JSON.stringify(t)).not.toBeNull();
     }
     expect(world.beacon).toEqual({ x: CONTENT.beacon.spot[0], y: CONTENT.beacon.spot[1] });
   });

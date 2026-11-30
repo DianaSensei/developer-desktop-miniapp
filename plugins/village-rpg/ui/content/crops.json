@@ -7,7 +7,7 @@
       "seasons": [
         0
       ],
-      "growMinutes": 10,
+      "growMinutes": 6,
       "sellPrice": 14,
       "seedPrice": 6,
       "xp": 4,
@@ -22,7 +22,7 @@
         1,
         2
       ],
-      "growMinutes": 18,
+      "growMinutes": 10,
       "sellPrice": 22,
       "seedPrice": 9,
       "xp": 6,
@@ -36,8 +36,8 @@
         0,
         1
       ],
-      "growMinutes": 30,
-      "regrowMinutes": 15,
+      "growMinutes": 18,
+      "regrowMinutes": 9,
       "sellPrice": 30,
       "seedPrice": 24,
       "xp": 8,
@@ -51,7 +51,7 @@
         1,
         2
       ],
-      "growMinutes": 50,
+      "growMinutes": 30,
       "sellPrice": 100,
       "seedPrice": 40,
       "xp": 16,

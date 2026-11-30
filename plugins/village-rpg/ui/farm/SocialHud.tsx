@@ -2,7 +2,9 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { GAME_MONO } from '../fonts';
 import { panel } from '../ItemTooltip';
 import { dayIndexOf } from '../sim/clock';
-import { CONTENT, SKILLS, type SkillId } from '../sim/content';
+import { CONTENT, GEAR_SLOTS, SKILLS, type GearSlot, type SkillId } from '../sim/content';
+import { attackPower, defense, maxHp } from '../sim/combat';
+import { currentStep } from '../sim/story';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
 import type { Trading } from './useTrading';
@@ -376,11 +378,73 @@ export function PlayerPanel({ v, name }: { v: VillageState; name: string }) {
           <div style={{ ...muted, marginTop: 4 }}>Xong cả: +{C.tutorialReward.gold} vàng và một trang nhật ký</div>
         </div>
       )}
+      {done && <StoryGoal v={v} />}
       {/* Instructions live in the H panel and in prompts by the target; only the way in stays on screen (see docs/UI_RULES.md). */}
       <div style={{ fontSize: 11, color: '#8a8272', marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' }}>
         <KeyCap>H</KeyCap> phím tắt và cách chơi
       </div>
     </div>
+  );
+}
+
+/** The current story chapter and step (after the first day). */
+function StoryGoal({ v }: { v: VillageState }) {
+  const ch = C.chapters[v.story.chapter];
+  const step = currentStep(v, C);
+  if (!ch || !step) return <div style={{ ...muted, marginTop: 6 }}>Đã xong mọi chương hiện có. Chương mới sẽ đến trong bản cập nhật sau.</div>;
+  const n = step.check.n ?? 1;
+  return (
+    <div style={{ marginTop: 6 }}>
+      <div style={{ fontSize: 11, color: '#e9c46a' }}>{ch.title}</div>
+      {ch.steps.map((st, i) =>
+        i < v.story.step - 1 || i > v.story.step ? null : (
+          <div key={st.id} style={{ fontSize: 12, lineHeight: 1.45, color: i < v.story.step ? '#7c8a6f' : '#fff3c4' }}>
+            {i < v.story.step ? '✓' : '▸'} {st.text}
+            {i === v.story.step && n > 1 && <span style={{ fontFamily: mono, color: '#bfb6a3' }}> ({v.story.count}/{n})</span>}
+          </div>
+        ),
+      )}
+      <div style={{ ...muted, fontSize: 10.5 }}>
+        Bước {v.story.step + 1}/{ch.steps.length}
+      </div>
+    </div>
+  );
+}
+
+/** Shown once when a chapter ends: its ending, rewards, and what comes next. */
+export function ChapterDialog({ v, onClose }: { v: VillageState; onClose(): void }) {
+  const idx = C.chapters.findIndex((c) => c.id === v.story.unseen);
+  const ch = C.chapters[idx];
+  if (!ch) return null;
+  const next = C.chapters[idx + 1];
+  const r = ch.reward;
+  return (
+    <Dialog title={`✦ Hoàn thành · ${ch.title}`} width={480} onClose={onClose}>
+      <div style={{ fontSize: 13, lineHeight: 1.65, color: '#e8e2d4', fontStyle: 'italic' }}>{ch.outro}</div>
+      {r && (
+        <Section icon="🎁" title="Phần thưởng">
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 12 }}>
+            {r.gold ? <span>● {r.gold} vàng</span> : null}
+            {Object.entries(r.items ?? {}).map(([k, n]) => (
+              <span key={k}>
+                <ItemIcon k={k} size={14} tip /> {n} {itemName(k, C)}
+              </span>
+            ))}
+          </div>
+        </Section>
+      )}
+      {next && (
+        <Section icon="📜" title={next.title}>
+          <div style={{ fontSize: 12, lineHeight: 1.55 }}>{next.intro}</div>
+          <div style={{ fontSize: 12, marginTop: 4, color: '#fff3c4' }}>▸ {next.steps[0].text}</div>
+        </Section>
+      )}
+      <div style={{ textAlign: 'right', marginTop: 10 }}>
+        <SmallButton primary onClick={onClose}>
+          Tiếp tục
+        </SmallButton>
+      </div>
+    </Dialog>
   );
 }
 
@@ -698,7 +762,21 @@ const SKILL_INFO: Record<SkillId, { icon: string; how: string }> = {
   carpentry: { icon: '🪚', how: 'làm đồ ở bàn mộc' },
   gathering: { icon: '⛏️', how: 'chặt cây, đập đá' },
   fishing: { icon: '🎣', how: 'câu cá (kéo hoàn hảo được thêm)' },
+  combat: { icon: '⚔️', how: 'hạ quái ở rừng hoang, rèn đồ ở lò rèn' },
 };
+
+export const SLOT_NAME: Record<GearSlot, { icon: string; name: string }> = {
+  weapon: { icon: '🗡️', name: 'Vũ khí' },
+  armor: { icon: '🛡️', name: 'Áo giáp' },
+  charm: { icon: '📿', name: 'Bùa' },
+};
+
+/** "+3 công · +10 máu" for a gear item. */
+export function gearText(key: string): string {
+  const g = C.goods.get(key)?.gear;
+  if (!g) return '';
+  return [g.atk ? `+${g.atk} công` : '', g.def ? `+${g.def} thủ` : '', g.hp ? `+${g.hp} máu` : ''].filter(Boolean).join(' · ');
+}
 
 /** What a skill gives at `level` (and the next one), from the content's perks. */
 function skillEffect(skill: SkillId, level: number): string {
@@ -715,6 +793,8 @@ function skillEffect(skill: SkillId, level: number): string {
       const w = C.nodeTypes.wood;
       return `${pct(w.bonusChance + w.bonusPerLevel * (level - 1))} cơ hội được thêm gỗ/đá`;
     }
+    case 'combat':
+      return `+${C.combat.atkPerLevel * (level - 1)} công · +${C.combat.hpPerLevel * (level - 1)} máu tối đa`;
     case 'fishing': {
       const open = C.fishing.species.filter((f) => f.minLevel <= level).length;
       const next = C.fishing.species.filter((f) => f.minLevel > level).sort((a, b) => a.minLevel - b.minLevel)[0];
@@ -732,7 +812,21 @@ function Bar({ value, color = '#ffd166' }: { value: number; color?: string }) {
 }
 
 /** Character sheet (C): level, status, skills with what they do, tools, friendships. */
-export function CharacterSheet({ v, name, onClose }: { v: VillageState; name: string; onClose(): void }) {
+export function CharacterSheet({
+  v,
+  name,
+  onClose,
+  onEquip,
+  onUnequip,
+}: {
+  v: VillageState;
+  name: string;
+  onClose(): void;
+  onEquip(item: string): void;
+  onUnequip(slot: GearSlot): void;
+}) {
+  const hpMax = maxHp(v, C);
+  const gearOwned = Object.keys(v.items).filter((k) => C.goods.get(k)?.gear && v.items[k] > 0);
   const lvl = characterLevel(v, C);
   const total = SKILLS.reduce((a, k) => a + v.skills[k], 0);
   const from = C.skills.characterBase * (lvl - 1) ** 2;
@@ -771,6 +865,14 @@ export function CharacterSheet({ v, name, onClose }: { v: VillageState; name: st
         </span>
         <span style={{ color: '#9a917f', fontSize: 11 }}>hồi {C.rules.stamina.regenPerGameHour}/giờ trong game · ăn để hồi nhanh (F)</span>
         <span>
+          ❤️ Máu{' '}
+          <b style={{ fontFamily: mono }}>
+            {Math.floor(v.combat.hp)}/{hpMax}
+          </b>
+          <Bar value={v.combat.hp / hpMax} color="#e85d5d" />
+        </span>
+        <span style={{ color: '#9a917f', fontSize: 11 }}>hồi {C.combat.regenPerMinute}/phút · thuốc, món ăn (R: uống thuốc tốt nhất)</span>
+        <span>
           ● Vàng <b style={{ fontFamily: mono, color: '#ffd166' }}>{v.gold}</b>
         </span>
         <span>
@@ -800,6 +902,50 @@ export function CharacterSheet({ v, name, onClose }: { v: VillageState; name: st
           </div>
         );
       })}
+
+      <div style={section}>
+        Trang bị <span style={muted}>· ⚔️ công {attackPower(v, C)} · 🛡️ thủ {defense(v, C)}</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+        {GEAR_SLOTS.map((slot) => {
+          const k = v.combat.equip[slot];
+          return (
+            <div key={slot} style={{ border: '1px solid #3a342c', borderRadius: 4, padding: '4px 6px', fontSize: 12, minHeight: 52 }}>
+              <div style={{ color: '#8a8272', fontSize: 10.5 }}>
+                {SLOT_NAME[slot].icon} {SLOT_NAME[slot].name}
+              </div>
+              {k ? (
+                <>
+                  <div>
+                    <ItemIcon k={k} size={14} tip /> {itemName(k, C)}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ ...muted, fontSize: 10.5 }}>{gearText(k)}</span>
+                    <SmallButton onClick={() => onUnequip(slot)}>Tháo</SmallButton>
+                  </div>
+                </>
+              ) : (
+                <div style={muted}>trống</div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {gearOwned.length > 0 && (
+        <div style={{ marginTop: 6 }}>
+          {gearOwned.map((k) => (
+            <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, lineHeight: 1.8 }}>
+              <ItemIcon k={k} size={14} tip /> {itemName(k, C)} ×{v.items[k]} <span style={muted}>· {SLOT_NAME[C.goods.get(k)!.gear!.slot].name} · {gearText(k)}</span>
+              <span style={{ marginLeft: 'auto' }}>
+                <SmallButton primary onClick={() => onEquip(k)}>
+                  Mặc / cầm
+                </SmallButton>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      {gearOwned.length === 0 && !GEAR_SLOTS.some((sl) => v.combat.equip[sl]) && <div style={muted}>Chưa có. Kael ở đầu cầu đá, lò rèn của Borra, hoặc tự rèn ở Lò rèn.</div>}
 
       <div style={section}>Dụng cụ</div>
       {tools.length === 0 ? (

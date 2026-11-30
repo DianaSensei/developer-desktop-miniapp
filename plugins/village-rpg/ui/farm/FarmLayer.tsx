@@ -1,3 +1,5 @@
+import type { GearSlot } from '../sim/content';
+import { gateAt } from '../game/world';
 import type { Vec2 } from '../data/model';
 import { panel } from '../ItemTooltip';
 import { ClockBar, hoverHint, HoverHint, KeyCap, type Hint, LandDialog, MarketDialog, SeedBar, ShopDialog, WorkshopDialog } from './FarmHud';
@@ -5,7 +7,7 @@ import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
 import { dayIndexOf } from '../sim/clock';
 import { useVillageState, type VillageApi } from './useVillage';
-import { BeaconDialog, BoardDialog, BuyDialog, CharacterSheet, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
+import { BeaconDialog, BoardDialog, BuyDialog, ChapterDialog, CharacterSheet, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
 import { ItemCardLayer } from './ui';
 
@@ -50,7 +52,10 @@ interface Props {
   api: VillageApi;
   selectedSeed: string | null;
   onSelectSeed(id: string): void;
-  hint: { tile: Vec2; x: number; y: number; keyboard?: boolean } | null;
+  hint: { tile: Vec2; x: number; y: number; keyboard?: boolean; monster?: { name: string; hp: number; maxHp: number } } | null;
+  onEquip(item: string): void;
+  onUnequip(slot: GearSlot): void;
+  onStorySeen(): void;
   shopOpen: boolean;
   onBuy(crop: string, qty: number): void;
   onCloseShop(): void;
@@ -88,7 +93,7 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, showStatus, onToggleStatus, showGoals, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, fishPhase, statusTop, tuned }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, showStatus, onToggleStatus, showGoals, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, fishPhase, statusTop, tuned }: Props) {
   const v = useVillageState(api);
   if (!v) return null;
   const at = (p: { x: number; y: number }) => !!hint && hint.tile.x === p.x && hint.tile.y === p.y;
@@ -112,9 +117,16 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
     const waiting = pen.animals.reduce((a, x) => a + x.waiting, 0);
     return { act: `Mở ${def.name}`, info: `${pen.animals.length}/${def.capacity} con${hungry ? ` · ${hungry} đói` : ''}${waiting ? ` · ${waiting} sản phẩm` : ''}` };
   };
+  const gate = hint && !hint.monster ? gateAt(world, hint.tile.x, hint.tile.y) : undefined;
   const text: Hint | null = !hint
     ? null
-    : penProp
+    : hint.monster
+      ? { act: `Đánh ${hint.monster.name}`, info: `${hint.monster.hp}/${hint.monster.maxHp} máu · giữ E để đánh liên tục · lùi lại khi nó loé đỏ` }
+      : gate && v.beacon.stage < gate.stage
+        ? { info: `🔒 ${gate.label}` }
+        : hint.tile.x === 35 && hint.tile.y === 5
+          ? { info: 'Trại cũ của người đến trước' }
+          : penProp
       ? penHint()
       : pond
       ? pondHint()
@@ -159,7 +171,8 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       <DockButton left={66} icon="👤" k="C" on={sheetOpen} onClick={onToggleSheet} title={sheetOpen ? 'Đóng bảng nhân vật (C)' : 'Nhân vật, kỹ năng (C)'} />
       <DockButton left={120} icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn bảng mục tiêu (G)' : 'Hiện bảng mục tiêu (G)'} />
       <DockButton left={174} icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
-      {sheetOpen && <CharacterSheet v={v} name={social.playerName} onClose={onToggleSheet} />}
+      {sheetOpen && <CharacterSheet v={v} name={social.playerName} onClose={onToggleSheet} onEquip={onEquip} onUnequip={onUnequip} />}
+      {v.story.unseen && <ChapterDialog v={v} onClose={onStorySeen} />}
       {social.pen && <PenDialog v={v} pen={social.pen} onAction={social.onPenAction} onClose={social.onClosePen} />}
       {social.pond && <PondDialog v={v} pond={social.pond} onManual={social.onPondManual} onAuto={social.onPondAuto} onClose={social.onClosePond} />}
       {social.tradeOpen && <TradeDialog v={v} trading={social.trading} onClose={social.onCloseTrade} />}

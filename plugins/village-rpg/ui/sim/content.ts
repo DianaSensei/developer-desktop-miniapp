@@ -14,6 +14,8 @@ import rulesJson from '../content/rules.json';
 import shopsJson from '../content/shops.json';
 import fishingJson from '../content/fishing.json';
 import animalsJson from '../content/animals.json';
+import combatJson from '../content/combat.json';
+import questsJson from '../content/quests.json';
 
 export interface CropDef {
   id: string;
@@ -38,14 +40,87 @@ export interface Rules {
   market: { dropPerUnit: number; recoverPerDay: number; minFactor: number; dailyWobble: number };
 }
 
-export type SkillId = 'farming' | 'cooking' | 'carpentry' | 'gathering' | 'fishing';
-export const SKILLS: SkillId[] = ['farming', 'cooking', 'carpentry', 'gathering', 'fishing'];
+export type SkillId = 'farming' | 'cooking' | 'carpentry' | 'gathering' | 'fishing' | 'combat';
+export const SKILLS: SkillId[] = ['farming', 'cooking', 'carpentry', 'gathering', 'fishing', 'combat'];
 
 export interface GoodDef {
   key: string;
   name: string;
   sellPrice: number;
   stamina?: number;
+  /** Health restored when eaten. */
+  hp?: number;
+  /** Equipment: worn in one slot, adds to attack / defence / max health. */
+  gear?: GearStats;
+}
+
+export type GearSlot = 'weapon' | 'armor' | 'charm';
+export const GEAR_SLOTS: GearSlot[] = ['weapon', 'armor', 'charm'];
+export interface GearStats {
+  slot: GearSlot;
+  atk?: number;
+  def?: number;
+  hp?: number;
+}
+
+export interface MonsterDef {
+  name: string;
+  hp: number;
+  atk: number;
+  def: number;
+  speed: number;
+  aggro: number;
+  range: number;
+  windup: number;
+  cooldown: number;
+  xp: number;
+  gold: [number, number];
+  /** [item, chance 0–1, qty]. */
+  drops: [string, number, number][];
+  night?: boolean;
+  boss?: boolean;
+}
+
+export interface CombatRules {
+  baseHp: number;
+  hpPerLevel: number;
+  baseAtk: number;
+  atkPerLevel: number;
+  attackCooldown: number;
+  regenPerMinute: number;
+  faintGoldShare: number;
+  faintGoldMax: number;
+  monsters: Record<string, MonsterDef>;
+}
+
+export interface QuestCheck {
+  tutorialDone?: boolean;
+  beacon?: number;
+  talk?: string;
+  equip?: GearSlot;
+  defeat?: string;
+  n?: number;
+  visit?: string;
+  have?: string;
+}
+export interface QuestReward {
+  gold?: number;
+  items?: Record<string, number>;
+  page?: string;
+}
+export interface QuestStep {
+  id: string;
+  text: string;
+  check: QuestCheck;
+  reward?: QuestReward;
+}
+export interface Chapter {
+  id: string;
+  title: string;
+  intro: string;
+  outro: string;
+  reward?: QuestReward;
+  steps: QuestStep[];
 }
 
 export interface ShopDef {
@@ -227,6 +302,8 @@ export interface Content {
   fishing: FishingRules;
   animals: AnimalRules;
   penById: Map<string, PenDef>;
+  combat: CombatRules;
+  chapters: Chapter[];
 }
 
 export class ContentError extends Error {
@@ -258,6 +335,8 @@ export function buildContent(
   shops: unknown = shopsJson,
   fishing: unknown = fishingJson,
   animals: unknown = animalsJson,
+  combat: unknown = combatJson,
+  quests: unknown = questsJson,
 ): Content {
   const list = (crops as { crops?: unknown })?.crops;
   if (!Array.isArray(list) || list.length === 0) throw new ContentError('crops.json has no crops');
@@ -312,11 +391,17 @@ export function buildContent(
   if (!Array.isArray(goodsList)) throw new ContentError('goods.json has no goods');
   const goodMap = new Map<string, GoodDef>();
   for (const g of goodsList as GoodDef[]) {
-    if (typeof g?.key !== 'string' || !/^(res|mat|food|tool|farm|fish|animal):[a-z0-9_]+$/.test(g.key)) throw new ContentError(`good ${String(g?.key)}: key must be res:/mat:/food:/tool:/farm:/fish:/animal:<id>`);
+    if (typeof g?.key !== 'string' || !/^(res|mat|food|tool|farm|fish|animal|gear):[a-z0-9_]+$/.test(g.key)) throw new ContentError(`good ${String(g?.key)}: key must be res:/mat:/food:/tool:/farm:/fish:/animal:/gear:<id>`);
     if (goodMap.has(g.key)) throw new ContentError(`good ${g.key}: duplicate`);
     if (typeof g.name !== 'string' || !g.name) throw new ContentError(`good ${g.key}: missing name`);
     num(g.sellPrice, `good ${g.key}.sellPrice`);
     if (g.key.startsWith('food:')) num(g.stamina, `good ${g.key}.stamina`, 1);
+    if (g.hp !== undefined) num(g.hp, `good ${g.key}.hp`, 1);
+    if (g.key.startsWith('gear:') !== !!g.gear) throw new ContentError(`good ${g.key}: gear: goods (and only they) need gear stats`);
+    if (g.gear) {
+      if (!GEAR_SLOTS.includes(g.gear.slot)) throw new ContentError(`good ${g.key}: unknown gear slot ${String(g.gear.slot)}`);
+      for (const k of ['atk', 'def', 'hp'] as const) if (g.gear[k] !== undefined) num(g.gear[k], `good ${g.key}.gear.${k}`);
+    }
     goodMap.set(g.key, g);
   }
   /** An item key the game knows: a good, a crop's produce ("crop:<id>") or a seed. */
@@ -494,7 +579,51 @@ export function buildContent(
     penMap.set(p.id, p);
   }
 
+  // Combat
+  const cj = combat as Partial<CombatRules>;
+  for (const k of ['baseHp', 'hpPerLevel', 'baseAtk', 'atkPerLevel', 'attackCooldown', 'regenPerMinute', 'faintGoldShare', 'faintGoldMax'] as const) num(cj[k], `combat.${k}`);
+  if (!cj.monsters || !Object.keys(cj.monsters).length) throw new ContentError('combat.json has no monsters');
+  for (const [id, m] of Object.entries(cj.monsters)) {
+    for (const k of ['hp', 'atk', 'def', 'speed', 'aggro', 'range', 'windup', 'cooldown', 'xp'] as const) num(m[k], `monster ${id}.${k}`);
+    if (!Array.isArray(m.gold) || m.gold.length !== 2 || m.gold[0] > m.gold[1]) throw new ContentError(`monster ${id}: gold must be [min, max]`);
+    for (const [k, ch, q] of m.drops) {
+      if (!goodMap.has(k)) throw new ContentError(`monster ${id}: drop ${k} is not in goods.json`);
+      num(ch, `monster ${id} drop ${k} chance`);
+      num(q, `monster ${id} drop ${k} qty`, 1);
+    }
+  }
+
+  // Story chapters
+  const qj = quests as { chapters?: Chapter[] };
+  if (!Array.isArray(qj?.chapters) || !qj.chapters.length) throw new ContentError('quests.json has no chapters');
+  const rewardOk = (r: QuestReward | undefined, where: string) => {
+    if (!r) return;
+    if (r.gold !== undefined) num(r.gold, `${where}.gold`);
+    for (const [k, n] of Object.entries(r.items ?? {})) {
+      if (!knownItem(k)) throw new ContentError(`${where}: unknown item ${k}`);
+      num(n, `${where}.items.${k}`, 1);
+    }
+    if (r.page && !pageMap.has(r.page)) throw new ContentError(`${where}: unknown page ${r.page}`);
+  };
+  for (const ch of qj.chapters) {
+    if (!ch.steps?.length) throw new ContentError(`chapter ${ch.id}: no steps`);
+    rewardOk(ch.reward, `chapter ${ch.id} reward`);
+    for (const stp of ch.steps) {
+      const where = `chapter ${ch.id} step ${stp.id}`;
+      const c = stp.check ?? {};
+      if (Object.keys(c).filter((k) => k !== 'n').length !== 1) throw new ContentError(`${where}: needs exactly one check`);
+      if (c.talk && !residentMap.has(c.talk)) throw new ContentError(`${where}: unknown resident ${c.talk}`);
+      if (c.defeat && !cj.monsters[c.defeat]) throw new ContentError(`${where}: unknown monster ${c.defeat}`);
+      if (c.equip && !GEAR_SLOTS.includes(c.equip)) throw new ContentError(`${where}: unknown slot ${c.equip}`);
+      if (c.have && !knownItem(c.have)) throw new ContentError(`${where}: unknown item ${c.have}`);
+      if (c.beacon !== undefined && (c.beacon < 1 || c.beacon > bj.stages.length)) throw new ContentError(`${where}: beacon stage out of range`);
+      rewardOk(stp.reward, `${where} reward`);
+    }
+  }
+
   return {
+    combat: cj as CombatRules,
+    chapters: qj.chapters,
     animals: aj as AnimalRules,
     penById: penMap,
     fishing: fj as FishingRules,
