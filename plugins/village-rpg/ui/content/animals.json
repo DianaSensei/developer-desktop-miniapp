@@ -1,5 +1,5 @@
 {
-  "_comment": "Animal pens. A pen is built once (build: goods and gold), then holds up to `capacity` animals bought at the pen. Each game day: an animal fed that day (feed, from your bag) gives `product` the next morning (× 2 with chance love / bonusLoveDivisor), up to maxWaiting uncollected. Petting once a day adds petLove; being fed adds fedLove; a day without food takes hungryLove. love is 0–100. Collecting gives farming xp per product.",
+  "_comment": "Animal pens. A pen is built once (build: goods and gold), then holds up to `capacity` animals bought at the pen. Each game day: an animal fed that day (feed, from your bag) gives `product` the next morning (× 2 with chance love / bonusLoveDivisor), up to maxWaiting uncollected. Petting once a day adds petLove; being fed adds fedLove; a day without food takes hungryLove. love is 0–100. Collecting gives farming xp per product. home: where an already-built pen of an older save stands; new pens go where the player builds them (K).",
   "petLove": 8,
   "fedLove": 3,
   "hungryLove": 10,
@@ -16,7 +16,11 @@
         "mat:fence": 4,
         "mat:plank": 6,
         "gold": 200
-      }
+      },
+      "home": [
+        14,
+        20
+      ]
     },
     {
       "id": "barn",
@@ -28,7 +32,11 @@
         "mat:plank": 12,
         "res:stone": 10,
         "gold": 600
-      }
+      },
+      "home": [
+        14,
+        23
+      ]
     }
   ],
   "animals": {

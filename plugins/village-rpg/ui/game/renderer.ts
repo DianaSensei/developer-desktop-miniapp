@@ -92,6 +92,8 @@ export interface FrameState {
   farm?: { village: VillageState; content: Content };
   /** Monsters in the wilds (game/monsters.ts). */
   monsters?: readonly Monster[];
+  /** Building placement preview: the thing's footprint at a tile, green if it fits. */
+  ghost?: { what: string; x: number; y: number; w: number; h: number; ok: boolean } | null;
   /** Treasure chests in the wilds (game/chests.ts). */
   chests?: readonly Chest[];
   focusChest?: Chest | null;
@@ -156,7 +158,7 @@ const NOTICE_RANGE = 3.5;
 
 interface Drawable {
   depth: number;
-  kind: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9; // prop, wheat, npc, loot, player, crop, animal, monster, gate, chest
+  kind: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10; // prop, wheat, npc, loot, player, crop, animal, monster, gate, chest, built structure
   index: number;
 }
 
@@ -173,8 +175,8 @@ interface StaticProp {
   frames?: Sprite[];
   /** Resource node currently away from the map. */
   hidden?: boolean;
-  /** Shadow drawn live (resource nodes move, so theirs is not baked). */
-  liveShadow?: boolean;
+  /** Shadow drawn live (things that move or come and go do not get a baked one): half-axes in px and x offset. */
+  liveShadow?: { rx: number; ry: number; dx: number };
   wx: number;
   wy: number;
   depth: number;
@@ -184,6 +186,15 @@ interface StaticProp {
   minY: number;
   maxX: number;
   maxY: number;
+}
+
+/** Live shadow for props that come and go or move (resource nodes, pens); others are baked into the ground. */
+function shadowOf(p: { kind: string; id?: string }): { rx: number; ry: number; dx: number } | undefined {
+  if (!p.id) return undefined;
+  if (p.kind === 'tree') return { rx: 34, ry: 14, dx: 22 };
+  if (p.kind === 'rock' || p.kind === 'ore' || p.kind === 'bush') return { rx: 18, ry: 7, dx: 8 };
+  if (p.kind === 'coop' || p.kind === 'barn') return { rx: 46, ry: 20, dx: 14 };
+  return undefined;
 }
 
 interface Light {
@@ -206,6 +217,8 @@ export class Renderer {
   private groundChunks: { canvas: HTMLCanvasElement; dx: number; dy: number }[] = [];
   private groundOrigin = { x: 0, y: 0 }; // world px of the ground layer's top-left
   private props: StaticProp[] = [];
+  private structProps: (StaticProp & { lampAt?: Vec2 })[] = [];
+  private ghostArt = new Map<string, ReturnType<typeof propArt>>();
   private wheat: { wx: number; wy: number; depth: number; v: number }[] = [];
   private wheatSprites: Sprite[][] = [];
   private chimneys: Vec2[] = [];
@@ -388,7 +401,7 @@ export class Renderer {
     };
     ctx.fillStyle = 'rgba(8,12,6,0.09)';
     for (const p of world.props) {
-      if (p.id && (p.kind === 'tree' || p.kind === 'rock' || p.kind === 'ore' || p.kind === 'bush')) continue; // live shadow
+      if (shadowOf(p)) continue; // live shadow
       const x0 = p.x - 0.5;
       const y0 = p.y - 0.5;
       const x1 = p.x + p.w - 0.5;
@@ -405,6 +418,34 @@ export class Renderer {
         } else if (p.kind !== 'fence') shadowQuad(x0 + 0.2, y0 + 0.2, x1 + 0.2, y1 - 0.2, g * 0.6);
       }
     }
+  }
+
+  /** Builds the sprites for what the player has built (fences, lamps…); called when that changes. */
+  setStructures(): void {
+    const { world, scale } = this;
+    const cache = new Map<string, ReturnType<typeof propArt>>();
+    const fenceAt = new Set(world.structures.filter((p) => p.kind === 'fence').map((p) => `${p.x},${p.y}`));
+    this.structProps = world.structures.map((p) => {
+      const dirs = p.kind === 'fence' ? { x: fenceAt.has(`${p.x - 1},${p.y}`) || fenceAt.has(`${p.x + 1},${p.y}`), y: fenceAt.has(`${p.x},${p.y - 1}`) || fenceAt.has(`${p.x},${p.y + 1}`) } : undefined;
+      const key = p.kind === 'fence' ? `fence${dirs!.x}${dirs!.y}` : p.kind === 'flowers' ? `flowers${p.x},${p.y}` : p.kind;
+      let art = cache.get(key);
+      if (!art) cache.set(key, (art = propArt(scale, p, dirs)));
+      const base = tileToScreen(p.x + (p.w - 1) / 2, p.y + (p.h - 1) / 2);
+      const sp = art.sprite;
+      return {
+        sprite: sp,
+        id: p.id,
+        wx: base.x,
+        wy: base.y,
+        depth: p.x + p.w - 1 + p.y + p.h - 1,
+        sway: false,
+        minX: base.x - sp.ax / scale - 8,
+        minY: base.y - sp.ay / scale,
+        maxX: base.x + (sp.canvas.width - sp.ax) / scale + 8,
+        maxY: base.y + (sp.canvas.height - sp.ay) / scale,
+        lampAt: art.lights?.[0] ? { x: base.x + art.lights[0].x, y: base.y + art.lights[0].y } : undefined,
+      };
+    });
   }
 
   /** Moves / hides resource-node props after the map changed (see nodeSpots.ts). */
@@ -468,7 +509,7 @@ export class Renderer {
         wy: base.y,
         depth: p.x + p.w - 1 + p.y + p.h - 1,
         sway: p.kind === 'tree',
-        liveShadow: !!p.id && (p.kind === 'tree' || p.kind === 'rock' || p.kind === 'ore' || p.kind === 'bush'),
+        liveShadow: shadowOf(p),
         minX: base.x - s.ax / scale - 8,
         minY: base.y - s.ay / scale,
         maxX: base.x + (s.canvas.width - s.ax) / scale + 8,
@@ -896,6 +937,11 @@ export class Renderer {
       });
     }
     st.monsters?.forEach((m, i) => list.push({ depth: m.x + m.y + 0.03, kind: 7, index: i }));
+    for (let i = 0; i < this.structProps.length; i++) {
+      const p = this.structProps[i];
+      if (p.maxX < view.minX || p.minX > view.maxX || p.maxY < view.minY || p.minY > view.maxY) continue;
+      list.push({ depth: p.depth, kind: 10, index: i });
+    }
     st.chests?.forEach((c, i) => list.push({ depth: c.x + c.y + 0.02, kind: 9, index: i }));
     st.world.gates.forEach((g, i) => {
       if (st.world.openStage < g.stage) for (let y = g.y0; y <= g.y1; y++) list.push({ depth: g.x0 + y + 0.5, kind: 8, index: i * 100 + (y - g.y0) });
@@ -915,8 +961,7 @@ export class Renderer {
           if (p.liveShadow) {
             ctx.fillStyle = 'rgba(8,12,6,0.16)';
             ctx.beginPath();
-            const big = p.sway;
-            ctx.ellipse(X(p.wx + (big ? 22 : 8)), Y(p.wy + (big ? 3 : 2)), (big ? 34 : 18) * S, (big ? 14 : 7) * S, 0, 0, Math.PI * 2);
+            ctx.ellipse(X(p.wx + p.liveShadow.dx), Y(p.wy + 3), p.liveShadow.rx * S, p.liveShadow.ry * S, 0, 0, Math.PI * 2);
             ctx.fill();
           }
           if (p.frames) {
@@ -1067,6 +1112,11 @@ export class Renderer {
           }
           break;
         }
+        case 10: {
+          const p = this.structProps[d.index];
+          this.blit(ctx, p.sprite, X(p.wx), Y(p.wy));
+          break;
+        }
         case 9: {
           const c = st.chests![d.index];
           const art = this.fx.chests[c.tier] ?? this.fx.chests.wood;
@@ -1134,6 +1184,11 @@ export class Renderer {
       ctx.globalAlpha = Math.min(1, flicker);
       this.blit(ctx, l.kind === 'fire' ? this.fx.fire : this.fx.warm, X(l.wx), Y(l.wy));
     }
+    // Street lamps glow after dark.
+    if (env.night > 0.15) {
+      ctx.globalAlpha = Math.min(1, env.night * 1.2);
+      for (const p of this.structProps) if (p.lampAt && p.maxX > view.minX && p.minX < view.maxX) this.blit(ctx, this.fx.warm, X(p.lampAt.x), Y(p.lampAt.y));
+    }
     const lit = st.farm?.village.beacon.stage ?? 0;
     if (lit > 0 && this.beaconFlame) {
       // The beacon's flame and the wide warm pool of light it throws at night.
@@ -1155,6 +1210,7 @@ export class Renderer {
     if (rodPond) this.drawBobber(ctx, X, Y, st, { x: rodPond.x0, y: rodPond.y0 + rodPond.h - 1, bite: false });
     if (st.bobber) this.drawBobber(ctx, X, Y, st, st.bobber);
     if (st.timers && st.farm) this.drawTimers(ctx, X, Y, st);
+    if (st.ghost) this.drawGhost(ctx, X, Y, st.ghost);
     // Sword swings: a short bright arc in front of the player.
     for (const sl of this.slashes) {
       sl.t += st.dt;
@@ -1432,6 +1488,34 @@ export class Renderer {
       ctx.globalAlpha = t > 0.65 ? 1 - (t - 0.65) / 0.35 : 1;
       this.blitScaled(ctx, f.data.sprite, X(f.data.wx), Y(f.data.wy - rise), pop);
     }
+    ctx.globalAlpha = 1;
+  }
+
+  private drawGhost(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, g: NonNullable<FrameState['ghost']>): void {
+    const S = this.scale;
+    ctx.fillStyle = g.ok ? 'rgba(90,220,120,0.35)' : 'rgba(240,80,70,0.35)';
+    for (let ty = g.y; ty < g.y + g.h; ty++) {
+      for (let tx = g.x; tx < g.x + g.w; tx++) {
+        const sp = tileToScreen(tx, ty);
+        ctx.beginPath();
+        ctx.moveTo(X(sp.x), Y(sp.y) - (TILE_H / 2) * S);
+        ctx.lineTo(X(sp.x) + (TILE_W / 2) * S, Y(sp.y));
+        ctx.lineTo(X(sp.x), Y(sp.y) + (TILE_H / 2) * S);
+        ctx.lineTo(X(sp.x) - (TILE_W / 2) * S, Y(sp.y));
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    // The thing itself, see-through.
+    let art = this.ghostArt.get(g.what);
+    if (!art) {
+      const kind = (g.what === 'coop' || g.what === 'barn' ? g.what : g.what) as Parameters<typeof propArt>[1]['kind'];
+      art = propArt(this.scale, { kind, x: 0, y: 0, w: g.w, h: g.h } as Parameters<typeof propArt>[1], { x: true, y: false });
+      this.ghostArt.set(g.what, art);
+    }
+    const base = tileToScreen(g.x + (g.w - 1) / 2, g.y + (g.h - 1) / 2);
+    ctx.globalAlpha = 0.6;
+    this.blit(ctx, art.sprite, X(base.x), Y(base.y));
     ctx.globalAlpha = 1;
   }
 

@@ -12,6 +12,7 @@ import { hash01, weatherFor, type Weather } from './weather';
 import { animalAct, dailyAnimals, emptyPens, type AnimalAction, type PenState } from './animals';
 import { advanceAutoFish, basketCount, rollFish, type AutoFishState, type FishAction } from './fishing';
 import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
+import { buildAct, type BuildAction, type Structure } from './building';
 import { combatAct, emptyCombat, maxHp, regenHp, type CombatAction, type CombatState } from './combat';
 import { emptyStory, progressStory, type StoryAction, type StoryState } from './story';
 import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
@@ -166,6 +167,8 @@ export interface VillageState extends SocialState {
   pens: Record<string, PenState>;
   combat: CombatState;
   story: StoryState;
+  /** Things the player built (fences, lamps…); pens are in `pens`. */
+  structures: Structure[];
   /** Items ever owned (by codex key: crops without their stars), for the codex. */
   seen: Record<string, true>;
 }
@@ -207,6 +210,8 @@ export type VillageEvent =
   | { type: 'chapterDone'; chapter: string }
   | { type: 'skillLearned'; skill: string; slot: number }
   | { type: 'enhanced'; item: string; level: number }
+  | { type: 'built'; what: string; x: number; y: number }
+  | { type: 'demolished'; what: string; refund: Record<string, number> }
   | { type: 'nodeGone'; node: string; name: string; minutes: number }
   | { type: 'nodeBack'; node: string; name: string }
   | { type: 'chestOpened'; tier: string; gold: number; items: Record<string, number> };
@@ -236,7 +241,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction;
+export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction;
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -275,6 +280,7 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
     combat: emptyCombat(content),
     story: emptyStory(),
     seen: {},
+    structures: [],
     ...emptySocial(content),
   }, nodes, content, parcels);
   assignRequests(s, 0, content);
@@ -375,12 +381,14 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   if (isObj(raw.combat) && !Array.isArray(raw.combat.learned)) raw = { ...raw, combat: { ...raw.combat, learned: [], hotbar: emptyCombat(content).hotbar } };
   if (isObj(raw.combat) && !isObj(raw.combat.upgrades)) raw = { ...raw, combat: { ...raw.combat, upgrades: {} } };
   if (isObj(raw.combat) && !isObj(raw.combat.chests)) raw = { ...raw, combat: { ...raw.combat, chests: {} } };
+  if (!Array.isArray(raw.structures)) raw = { ...raw, structures: [] };
   if (!isObj(raw.seen)) {
     // Older saves: everything held now counts as seen.
     const seen: Record<string, true> = {};
     if (isObj(raw.items)) for (const [k, n] of Object.entries(raw.items)) if (isNum(n) && n > 0) seen[seenKey(k)] = true;
     raw = { ...raw, seen };
   }
+  if (!(raw.structures as unknown[]).every((x) => isObj(x) && typeof x.id === 'string' && typeof x.kind === 'string' && isNum(x.x) && isNum(x.y) && content.building.buildables[x.kind as string])) throw new InvalidVillageError('bad structures');
   const cb = raw.combat;
   if (!isObj(cb) || !isNum(cb.hp) || !isObj(cb.equip) || !isObj(cb.kills) || !isObj(cb.bossDay) || !Array.isArray(cb.learned) || !Array.isArray(cb.hotbar) || !isObj(cb.upgrades) || !isObj(cb.chests)) throw new InvalidVillageError('bad combat');
   if (cb.hotbar.length !== content.combat.hotbarSize) raw = { ...raw, combat: { ...cb, hotbar: Array.from({ length: content.combat.hotbarSize }, (_, i) => (cb.hotbar as unknown[])[i] ?? null) } };
@@ -790,6 +798,14 @@ export function act(state: VillageState, action: Action, content: Content): ActR
 }
 
 function actInner(state: VillageState, action: Action, content: Content): ActResult {
+  if (action.kind === 'build' || action.kind === 'demolish') {
+    const s = cloneState(state);
+    const events: VillageEvent[] = [];
+    const reason = buildAct(s, action, content, events);
+    if (reason) return { ok: false, reason };
+    s.actions += 1;
+    return { ok: true, state: s, events };
+  }
   if (action.kind === 'equip' || action.kind === 'unequip' || action.kind === 'defeat' || action.kind === 'hurt' || action.kind === 'heal' || action.kind === 'learnSkill' || action.kind === 'enhance' || action.kind === 'openChest' || action.kind === 'setHotbar' || action.kind === 'useSkill') {
     const s = cloneState(state);
     const events: VillageEvent[] = [];

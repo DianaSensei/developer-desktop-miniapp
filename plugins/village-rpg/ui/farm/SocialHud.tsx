@@ -1310,3 +1310,62 @@ export function SkillBar({ v, status }: { v: VillageState; status: { inWilds: bo
     </div>
   );
 }
+
+/** Build menu (K): what can be built and what it costs, and what you have built, to demolish for part of the cost back. */
+export function BuildDialog({ v, onPlace, onDemolish, onClose }: { v: VillageState; onPlace(what: string): void; onDemolish(what: string, id?: string): void; onClose(): void }) {
+  const have = (k: string) => (k === 'gold' ? v.gold : (v.items[k] ?? 0));
+  const costRow = (cost: Record<string, number>) => (
+    <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
+      {Object.entries(cost).map(([k, n]) => (
+        <span key={k} style={{ color: have(k) >= n ? '#9fe39a' : '#ff8a7a', whiteSpace: 'nowrap' }}>
+          {k === 'gold' ? '●' : <ItemIcon k={k} size={12} />} {n} {k === 'gold' ? 'vàng' : itemName(k, C)} <span style={{ opacity: 0.7 }}>({have(k)})</span>
+        </span>
+      ))}
+    </span>
+  );
+  const pct = Math.round(C.building.refund * 100);
+  const rows: { what: string; icon: string; name: string; text: string; cost: Record<string, number>; built?: boolean }[] = [
+    ...C.animals.pens.map((p) => ({ what: p.id, icon: p.id === 'coop' ? '🐔' : '🐄', name: p.name, text: `Nuôi tối đa ${p.capacity} con. Mỗi loại chuồng chỉ một cái; dỡ để xây lại chỗ khác.`, cost: p.build, built: v.pens[p.id]?.built })),
+    ...Object.entries(C.building.buildables).map(([what, b]) => ({ what, icon: b.icon, name: b.name, text: b.text, cost: b.cost })),
+  ];
+  const mine = [
+    ...C.animals.pens.filter((p) => v.pens[p.id]?.built).map((p) => ({ what: p.id, id: undefined as string | undefined, label: p.name, extra: `${v.pens[p.id].animals.length} con` })),
+    ...v.structures.map((st) => ({ what: st.kind, id: st.id as string | undefined, label: C.building.buildables[st.kind]?.name ?? st.kind, extra: `(${st.x}, ${st.y})` })),
+  ];
+  return (
+    <Dialog title="🔨 Xây dựng" right={<KeyCap>K</KeyCap>} width={520} onClose={onClose}>
+      <div style={{ ...muted, marginBottom: 6 }}>Chọn món, rồi đặt trên đất trống trong làng (không phải ruộng, đường hay chỗ có người): di chuyển/Shift+hướng/chuột, E hoặc click để đặt, Esc để thôi. Dỡ công trình trả lại {pct}% vật liệu.</div>
+      <div style={{ maxHeight: 'min(260px, calc(100vh - 360px))', overflowY: 'auto' }}>
+        {rows.map((r) => {
+          const can = !r.built && Object.entries(r.cost).every(([k, n]) => have(k) >= n);
+          return (
+            <div key={r.what} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderTop: '1px solid #2a2622', fontSize: 12.5 }}>
+              <span style={{ fontSize: 18, width: 24, textAlign: 'center' }}>{r.icon}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <b>{r.name}</b> <span style={muted}>{r.text}</span>
+                <div style={{ fontSize: 11 }}>{costRow(r.cost)}</div>
+              </span>
+              {r.built ? <Chip color="#9fe39a">✓ đã xây</Chip> : <SmallButton primary={can} disabled={!can} onClick={() => onPlace(r.what)}>Đặt</SmallButton>}
+            </div>
+          );
+        })}
+      </div>
+      <Section icon="🏗️" title={`Công trình của bạn (${mine.length})`} right="dỡ: trả lại một phần">
+        {mine.length === 0 ? (
+          <div style={muted}>Chưa có.</div>
+        ) : (
+          <div style={{ maxHeight: 120, overflowY: 'auto' }}>
+            {mine.map((m) => (
+              <div key={m.id ?? m.what} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, lineHeight: 1.9 }}>
+                <span style={{ flex: 1 }}>
+                  {m.label} <span style={muted}>{m.extra}</span>
+                </span>
+                <SmallButton onClick={() => onDemolish(m.what, m.id)}>Dỡ</SmallButton>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+    </Dialog>
+  );
+}

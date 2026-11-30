@@ -141,6 +141,20 @@ Spawn zones, drop tables and chest loot are data in `content/combat.json`.
 Monsters, skills, gear and rewards are data in `content/combat.json`,
 `goods.json`, `recipes.json` (Lò rèn).
 
+**Building (K).** Pens are no longer fixed on the map: pick the coop or barn
+(or a fence, lamp, bench, flower bed) in the build menu, move the green/red
+preview with the keyboard cursor or the mouse over free grass or dirt in the
+village (not fields, roads or people), and E / click places it. Demolishing
+gives back half the cost (and half the price of animals inside). Lamps glow at
+night. Costs and the catalogue are in `content/buildings.json` and
+`animals.json`.
+
+**Workshops, resource nodes, codex.** Each workshop has fixed parallel slots
+(kitchen 3, carpenter 2, forge 2) and queues one, five or the maximum of a
+recipe at once. Trees, rocks, ore and herbs vanish when used up and come back
+a while later near others of their kind. The codex (N) lists every item and
+monster, unlocked by owning the item / defeating the monster.
+
 **Story.** `content/quests.json` holds chapters of steps (first day, beacon,
 talk, equip, defeat, visit, items); the goals panel (G) shows the current
 step and a finished chapter shows its ending and the next one. Chapters 1–2

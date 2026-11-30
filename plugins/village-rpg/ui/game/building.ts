@@ -1,0 +1,66 @@
+/**
+ * The built world: keeps the map (pens, player-built structures, blocked
+ * tiles) in step with the village state, and says where building is allowed.
+ */
+import { buildProblem, footprint, penSpot } from '../sim/building';
+import { CONTENT } from '../sim/content';
+import { plotAt, type VillageState } from '../sim/village';
+import { applyNodeStates } from './nodeSpots';
+import type { Prop, PropKind, World } from './world';
+
+const penProps = (world: World) => world.props.filter((p) => (p.kind === 'coop' || p.kind === 'barn') && p.id);
+
+const setBlocked = (world: World, x: number, y: number, w: number, h: number, v: boolean) => {
+  for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) if (world.blocked[ty]?.[tx] !== undefined) world.blocked[ty][tx] = v;
+};
+
+/** Applies resource nodes, pens and structures from `v` to the map. Returns true when anything changed. */
+export function applyWorldState(world: World, v: VillageState): boolean {
+  let changed = applyNodeStates(world, v.nodes);
+  for (const prop of penProps(world)) {
+    const at = penSpot(v, prop.id!, CONTENT);
+    const x = at ? at.x : -10;
+    const y = at ? at.y : -10;
+    const hidden = !at;
+    if (prop.x === x && prop.y === y && !!prop.hidden === hidden) continue;
+    setBlocked(world, prop.x, prop.y, prop.w, prop.h, false);
+    prop.x = x;
+    prop.y = y;
+    prop.hidden = hidden;
+    if (!hidden) setBlocked(world, x, y, prop.w, prop.h, true);
+    changed = true;
+  }
+  const sig = v.structures.map((s) => `${s.id}@${s.x},${s.y}`).join('|');
+  if (sig !== world.structSig) {
+    for (const p of world.structures) setBlocked(world, p.x, p.y, p.w, p.h, false);
+    world.structures = v.structures.map((s): Prop => {
+      const f = footprint(s.kind, CONTENT) ?? { w: 1, h: 1 };
+      // Fences and benches are walkable-around; lamps, benches and fences block their tile, flowers do not.
+      return { kind: (s.kind === 'fence' ? 'fence' : s.kind) as PropKind, x: s.x, y: s.y, w: f.w, h: f.h, id: `struct:${s.id}` };
+    });
+    for (const p of world.structures) if (p.kind !== 'flowers') setBlocked(world, p.x, p.y, p.w, p.h, true);
+    world.structSig = sig;
+    changed = true;
+  }
+  return changed;
+}
+
+/** Whether `what` may go with its top-left corner at (x, y): free grass or dirt in the village, clear of everything. */
+export function canBuildAt(world: World, v: VillageState, what: string, x: number, y: number): { ok: boolean; reason: string } {
+  const f = footprint(what, CONTENT);
+  if (!f) return { ok: false, reason: 'Không xây được thứ này.' };
+  if (x < 1 || y < 1 || x + f.w > world.wildsX - 2 || y + f.h > world.height - 1) return { ok: false, reason: 'Ngoài khu đất của làng.' };
+  const occupiedBy = [...world.props.filter((p) => !p.hidden), ...world.structures];
+  for (let ty = y; ty < y + f.h; ty++) {
+    for (let tx = x; tx < x + f.w; tx++) {
+      const g = world.ground[ty][tx];
+      if (g !== 'grass' && g !== 'dirt') return { ok: false, reason: g === 'stone' ? 'Không xây lên đường.' : 'Chỗ này không xây được.' };
+      if (world.blocked[ty][tx] && !occupiedBy.some((p) => p.id === what && tx >= p.x && tx < p.x + p.w)) return { ok: false, reason: 'Có vật cản.' };
+      if (plotAt(v, tx, ty)) return { ok: false, reason: 'Không xây lên đất ruộng.' };
+      if (world.npcs.some((n) => Math.round(n.x) === tx && Math.round(n.y) === ty)) return { ok: false, reason: 'Có người đứng đây.' };
+      for (const r of CONTENT.residents) for (const [px, py] of Object.values(r.places)) if (px === tx && py === ty) return { ok: false, reason: 'Chỗ làm việc của cư dân.' };
+    }
+  }
+  const problem = buildProblem(v, what, x, y, CONTENT);
+  return problem ? { ok: false, reason: problem } : { ok: true, reason: '' };
+}

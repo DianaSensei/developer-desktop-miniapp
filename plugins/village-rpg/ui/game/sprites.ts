@@ -1137,6 +1137,12 @@ export function propArt(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boo
       return oreArt(scale, Math.floor(hash2(p.x, p.y) * 1e6));
     case 'lair':
       return lairArt(scale);
+    case 'lamp':
+      return lampArt(scale);
+    case 'bench':
+      return benchArt(scale);
+    case 'flowers':
+      return flowersArt(scale, Math.floor(hash2(p.x, p.y) * 1e6));
   }
 }
 
@@ -2032,4 +2038,67 @@ export function chestSprite(scale: number, tier: string): Sprite {
     ctx.fillStyle = c.glow;
     ctx.fillRect(-9, -22, 3, 2);
   });
+}
+
+// ── Things the player builds ───────────────────────────────────────────────
+
+function lampArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 20, right: 20, top: 66, bottom: 8 }, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 9, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    poly(ctx, [{ x: -3, y: 0 }, { x: 3, y: 0 }, { x: 2, y: -48 }, { x: -2, y: -48 }], '#3b3530', OUTLINE, 1);
+    ctx.fillStyle = '#2a2420';
+    ctx.fillRect(-7, -2, 14, 3);
+    poly(ctx, [{ x: -8, y: -48 }, { x: 8, y: -48 }, { x: 6, y: -62 }, { x: -6, y: -62 }], '#fbe7a1', OUTLINE, 1.2);
+    ctx.fillStyle = '#ffd36a';
+    ctx.fillRect(-4, -58, 8, 8);
+    poly(ctx, [{ x: -9, y: -62 }, { x: 9, y: -62 }, { x: 0, y: -70 }], '#3b3530', OUTLINE, 1);
+  });
+  return { sprite, lights: [{ x: 0, y: -54 }] };
+}
+
+function benchArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 26, right: 26, top: 30, bottom: 10 }, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(2, 2, 22, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4a2f1b';
+    ctx.fillRect(-18, -12, 4, 14);
+    ctx.fillRect(14, -12, 4, 14);
+    poly(ctx, [{ x: -22, y: -12 }, { x: 22, y: -12 }, { x: 22, y: -17 }, { x: -22, y: -17 }], '#9a6a3a', OUTLINE, 1.2);
+    poly(ctx, [{ x: -22, y: -17 }, { x: 22, y: -17 }, { x: 22, y: -30 }, { x: -22, y: -30 }], '#8a5a30', OUTLINE, 1.2);
+    ctx.fillStyle = '#b98650';
+    ctx.fillRect(-20, -27, 40, 2);
+    ctx.fillRect(-20, -22, 40, 2);
+  });
+  return { sprite };
+}
+
+function flowersArt(scale: number, seed: number): PropArt {
+  const r = rng(seed);
+  const sprite = makeSprite(scale, { left: 24, right: 24, top: 22, bottom: 8 }, (ctx) => {
+    ctx.fillStyle = '#5a3d26';
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 20, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const cols = ['#e86a8a', '#f4d35e', '#b992ff', '#ffffff', '#ff9f43'];
+    for (let i = 0; i < 12; i++) {
+      const x = (r() - 0.5) * 32;
+      const y = -2 + (r() - 0.5) * 10;
+      ctx.strokeStyle = '#3f7a33';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y - 6 - r() * 4);
+      ctx.stroke();
+      ctx.fillStyle = cols[Math.floor(r() * cols.length)];
+      ctx.beginPath();
+      ctx.arc(x, y - 9 - r() * 3, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  return { sprite };
 }

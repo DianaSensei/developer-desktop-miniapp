@@ -4,6 +4,7 @@ import { attackPower, damageDealt, damageTaken, effectSum, enhanceCost, maxHp } 
 import { act, advance, newVillage, parseVillage, type VillageState } from './village';
 import { buildVillage } from '../game/world';
 import { applyNodeStates, pickNodeSpot } from '../game/nodeSpots';
+import { applyWorldState, canBuildAt } from '../game/building';
 
 const W = buildVillage();
 const fresh = (): VillageState => newVillage(C, W.parcels, 7, 1_000, W.nodes);
@@ -133,6 +134,49 @@ describe('drops, zones and chests', () => {
     expect(s.items['mat:iron_bar']).toBeGreaterThanOrEqual(2); // a sure drop of 2–4
     expect(s.combat.chests.gold).toBe(1);
     expect(act(s, { kind: 'openChest', tier: 'nope' }, C)).toMatchObject({ ok: false });
+  });
+});
+
+describe('building', () => {
+  it('builds a pen anywhere valid, then demolishes it for half the cost back (animals too)', () => {
+    const w = buildVillage();
+    let s = newVillage(C, w.parcels, 7, 1_000, w.nodes);
+    s.items['mat:fence'] = 10;
+    s.items['mat:plank'] = 20;
+    s.gold = 1000;
+    applyWorldState(w, s);
+    const ok = canBuildAt(w, s, 'coop', 20, 5);
+    expect(ok.ok, ok.reason).toBe(true);
+    s = must(s, { kind: 'build', what: 'coop', x: 20, y: 5 });
+    expect(s.pens.coop).toMatchObject({ built: true, x: 20, y: 5 });
+    expect(s.gold).toBe(800);
+    applyWorldState(w, s);
+    expect(w.blocked[5][20]).toBe(true);
+    expect(canBuildAt(w, s, 'bench', 20, 5).ok).toBe(false); // occupied
+    expect(act(s, { kind: 'build', what: 'coop', x: 8, y: 5 }, C)).toMatchObject({ ok: false }); // already built
+    s = must(s, { kind: 'buyAnimal', pen: 'coop' });
+    const gold = s.gold;
+    s = must(s, { kind: 'demolish', what: 'coop' });
+    expect(s.pens.coop.built).toBe(false);
+    expect(s.gold).toBe(gold + 100 + Math.floor(C.animals.animals.chicken.price * C.building.refund));
+    applyWorldState(w, s);
+    expect(w.blocked[5][20]).toBe(false);
+  });
+
+  it('decorations: cost, no building on fields or roads, refund on demolish', () => {
+    const w = buildVillage();
+    let s = newVillage(C, w.parcels, 7, 1_000, w.nodes);
+    s.gold = 500;
+    s = must(s, { kind: 'build', what: 'flowers', x: 20, y: 5 });
+    expect(s.gold).toBe(475);
+    expect(s.structures).toHaveLength(1);
+    expect(canBuildAt(w, s, 'fence', 7, 15).ok).toBe(false); // the home plot
+    expect(canBuildAt(w, s, 'fence', 12, 5).ok).toBe(false); // the road
+    expect(act(s, { kind: 'build', what: 'lamp', x: 21, y: 5 }, C)).toMatchObject({ ok: false }); // no materials
+    const id = s.structures[0].id;
+    s = must(s, { kind: 'demolish', what: 'flowers', id });
+    expect(s.structures).toHaveLength(0);
+    expect(s.gold).toBe(475 + Math.floor(25 * C.building.refund));
   });
 });
 

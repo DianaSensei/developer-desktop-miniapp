@@ -9,7 +9,7 @@ import type { NodeSpot, ParcelSpot } from '../sim/village';
 
 export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water' | 'wild' | 'bridge' | 'ash';
 
-export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair';
+export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers';
 
 export interface Prop {
   kind: PropKind;
@@ -87,6 +87,10 @@ export interface World {
   places: { id: string; x: number; y: number; r: number }[];
   /** Tiles x ≥ wildsX are the wilds (darker, monsters). */
   wildsX: number;
+  /** Things the player built (fences, lamps…), kept in step with the village state (game/building.ts). */
+  structures: Prop[];
+  /** Signature of the structures last applied; changes when they do. */
+  structSig: string;
 }
 
 export interface Gate {
@@ -253,7 +257,7 @@ export function buildVillage(): World {
     { x0: 39, y0: 11, x1: 39, y1: 13, stage: 2, label: 'Bụi gai đen · tan khi Gương phản chiếu sáng' },
   ];
 
-  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 }, ponds, gates, openStage: 0, places: [{ id: 'camp', x: 35.5, y: 6, r: 2.2 }], wildsX: 28 };
+  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 }, ponds, gates, openStage: 0, places: [{ id: 'camp', x: 35.5, y: 6, r: 2.2 }], wildsX: 28, structures: [], structSig: '' };
 }
 
 export function walkable(world: World, x: number, y: number): boolean {

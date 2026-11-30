@@ -4,7 +4,9 @@ import type { Vec2 } from '../data/model';
 import { ACCEL, advancePhase, approachSpeed, arrivalSpeed, DECEL, IDLE_SPEED, MAX_SPEED, settlePhase } from './anim/motion';
 import { loadSheetImages } from './characters';
 import { MonsterField, type Monster } from './monsters';
-import { applyNodeStates, pickNodeSpot } from './nodeSpots';
+import { applyWorldState, canBuildAt } from './building';
+import { footprint as footprintOf } from '../sim/building';
+import { pickNodeSpot } from './nodeSpots';
 import { ChestField, type Chest } from './chests';
 import { CONTENT } from '../sim/content';
 import { bossAvailable, damageDealt, damageTaken, effectSum } from '../sim/combat';
@@ -66,6 +68,10 @@ interface Props {
   onHurt?(monster: string, guard: number): void;
   /** A combat skill was triggered: pay for it in the engine; false = refused. */
   onSkill?(skill: string): boolean;
+  /** Building: what is being placed (a pen id or buildable id), or null. */
+  placing?: string | null;
+  /** E / click while placing: put it with its top-left corner at (x, y). */
+  onPlace?(what: string, x: number, y: number): void;
   /** A node that is due back has a new spot. */
   onPlaceNode?(node: string, x: number, y: number): void;
   /** A chest was opened (tier). */
@@ -83,11 +89,11 @@ interface Props {
  * state is only touched on discrete events (stopped moving, picked up loot,
  * talked to someone) so a 60 fps loop never re-renders the React tree.
  */
-export function GameCanvas({ world, initialPos, keysRef, showStats = false, showTimers = true, quality: qualityMode = 'sharp', fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode }: Props) {
+export function GameCanvas({ world, initialPos, keysRef, showStats = false, showTimers = true, quality: qualityMode = 'sharp', fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode, placing, onPlace }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Latest props for the loop without restarting it.
-  const live = useRef({ onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode });
-  live.current = { onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode };
+  const live = useRef({ onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode, placing, onPlace });
+  live.current = { onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode, placing, onPlace };
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -98,6 +104,16 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     const chests = new ChestField(world, CONTENT.combat.chests);
     let focusMonster: Monster | null = null;
     let focusChest: Chest | null = null;
+    /** Where the placement ghost sits: the free cursor, else the mouse, else the tile in front. */
+    const ghostTile = (): Vec2 | null => cursor ?? (kbMode ? aim : hover);
+    const tryPlace = (): boolean => {
+      const what = live.current.placing;
+      const farm = farmRef?.current;
+      const t = ghostTile();
+      if (!what || !farm || !t) return false;
+      live.current.onPlace?.(what, t.x, t.y);
+      return true;
+    };
     const openChest = (c: Chest) => {
       chests.remove(c);
       renderer.floatText(CONTENT.combat.chests.tiers[c.tier]?.name ?? 'Rương', '#ffd166', c);
@@ -408,6 +424,12 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       }
       queue = [];
       kbMode = false;
+      if (live.current.placing) {
+        hover = tileAt(e);
+        kbMode = false;
+        tryPlace();
+        return;
+      }
       const t = tileAt(e);
       // A monster under the click: hit it if close, else walk up to it.
       const mon = field.at(t);
@@ -519,6 +541,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       live.current.onHoverTile?.(focus, { x: p.x, y: p.y - (m && CONTENT.combat.monsters[m.kind].boss ? 120 : 50) }, true, mh);
     };
     const interact = () => {
+      if (tryPlace()) return;
       lastActedKey = focusKey;
       queue = [];
       player.path = [];
@@ -697,7 +720,10 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       const farm = farmRef?.current;
       if (farm) {
         // Resource nodes that vanished / came back: keep the map in step, and place the ones due back.
-        if (applyNodeStates(world, farm.village.nodes)) renderer.refreshNodes();
+        if (applyWorldState(world, farm.village)) {
+          renderer.setStructures();
+          renderer.refreshNodes();
+        }
         for (const [id, n] of Object.entries(farm.village.nodes)) {
           if (!n.place) continue;
           const at = pickNodeSpot(world, farm.village, id, player);
@@ -773,7 +799,14 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         const p = renderer.tileToView(focus.x, focus.y);
         if (Math.hypot(p.x - reported.x, p.y - reported.y) > 3 && now - reported.at > 80) reportFocus();
       }
-      renderer.render(ctx, { chests: chests.list, focusChest: kbMode ? focusChest : null, monsters: field.list, focusMonster: kbMode ? focusMonster : null, world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, cursor: kbMode ? cursor : null, aim: kbMode && !cursor ? aim : null, timers: live.current.showTimers, bobber, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
+      renderer.render(ctx, { ghost: (() => {
+        const what = live.current.placing;
+        const t = ghostTile();
+        const farm2 = farmRef?.current;
+        const f = what ? footprintOf(what, CONTENT) : null;
+        if (!what || !t || !f || !farm2) return null;
+        return { what, x: t.x, y: t.y, w: f.w, h: f.h, ok: canBuildAt(world, farm2.village, what, t.x, t.y).ok };
+      })(), chests: chests.list, focusChest: kbMode ? focusChest : null, monsters: field.list, focusMonster: kbMode ? focusMonster : null, world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, cursor: kbMode ? cursor : null, aim: kbMode && !cursor ? aim : null, timers: live.current.showTimers, bobber, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
       const work = performance.now() - t0;
 
       // `canvas.dataset.forceScale` (settable from DevTools) pins the render

@@ -1,0 +1,49 @@
+{
+  "_comment": "Things the player builds on free land (K). Pens (animals.json) are built the same way: pick a spot, pay the cost; each pen def can stand once. Demolishing refunds `refund` of the cost (and of the price of animals inside). cost: goods and \"gold\". w/h: footprint in tiles. light: glows at night.",
+  "refund": 0.5,
+  "maxStructures": 80,
+  "buildables": {
+    "fence": {
+      "name": "Hàng rào",
+      "icon": "🚧",
+      "w": 1,
+      "h": 1,
+      "cost": {
+        "mat:fence": 1
+      },
+      "text": "Rào đất, lối đi, quanh chuồng."
+    },
+    "lamp": {
+      "name": "Đèn đường",
+      "icon": "🏮",
+      "w": 1,
+      "h": 1,
+      "cost": {
+        "mat:plank": 2,
+        "mat:iron_bar": 1
+      },
+      "text": "Toả sáng ban đêm.",
+      "light": true
+    },
+    "bench": {
+      "name": "Ghế dài",
+      "icon": "🪑",
+      "w": 1,
+      "h": 1,
+      "cost": {
+        "mat:plank": 3
+      },
+      "text": "Chỗ ngồi cho làng."
+    },
+    "flowers": {
+      "name": "Luống hoa",
+      "icon": "🌷",
+      "w": 1,
+      "h": 1,
+      "cost": {
+        "gold": 25
+      },
+      "text": "Cho làng thêm màu."
+    }
+  }
+}

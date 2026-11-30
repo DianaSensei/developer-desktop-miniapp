@@ -24,6 +24,9 @@ export interface AnimalState {
 export interface PenState {
   built: boolean;
   animals: AnimalState[];
+  /** Top-left tile it stands on (absent: the pen's `home` in animals.json). */
+  x?: number;
+  y?: number;
 }
 
 export type AnimalAction =
@@ -67,7 +70,7 @@ export function animalAct(s: VillageState, action: AnimalAction, day: number, co
       if (k === 'gold') s.gold -= n;
       else takeFeed(s, k, n);
     }
-    s.pens = { ...s.pens, [action.pen]: { built: true, animals: [] } };
+    s.pens = { ...s.pens, [action.pen]: { built: true, animals: [], x: pen.x, y: pen.y } };
     events.push({ type: 'penBuilt', pen: action.pen });
     return null;
   }

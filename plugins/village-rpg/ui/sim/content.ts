@@ -16,6 +16,7 @@ import fishingJson from '../content/fishing.json';
 import animalsJson from '../content/animals.json';
 import combatJson from '../content/combat.json';
 import questsJson from '../content/quests.json';
+import buildingsJson from '../content/buildings.json';
 
 export interface CropDef {
   id: string;
@@ -235,6 +236,23 @@ export interface PenDef {
   capacity: number;
   /** Goods ("gold" included) spent once to build it. */
   build: Record<string, number>;
+  /** Top-left tile of a pen built before pens could be placed anywhere. */
+  home: [number, number];
+}
+
+export interface BuildableDef {
+  name: string;
+  icon: string;
+  w: number;
+  h: number;
+  cost: Record<string, number>;
+  text: string;
+  light?: boolean;
+}
+export interface BuildingRules {
+  refund: number;
+  maxStructures: number;
+  buildables: Record<string, BuildableDef>;
 }
 
 export interface AnimalDef {
@@ -367,6 +385,7 @@ export interface Content {
   penById: Map<string, PenDef>;
   combat: CombatRules;
   chapters: Chapter[];
+  building: BuildingRules;
 }
 
 export class ContentError extends Error {
@@ -400,6 +419,7 @@ export function buildContent(
   animals: unknown = animalsJson,
   combat: unknown = combatJson,
   quests: unknown = questsJson,
+  buildings: unknown = buildingsJson,
 ): Content {
   const list = (crops as { crops?: unknown })?.crops;
   if (!Array.isArray(list) || list.length === 0) throw new ContentError('crops.json has no crops');
@@ -642,6 +662,7 @@ export function buildContent(
     if (typeof p?.id !== 'string' || penMap.has(p.id)) throw new ContentError(`pen ${String(p?.id)}: bad or duplicate id`);
     if (!aj.animals[p.animal]) throw new ContentError(`pen ${p.id}: unknown animal ${p.animal}`);
     num(p.capacity, `pen ${p.id}.capacity`, 1);
+    if (!Array.isArray(p.home) || p.home.length !== 2) throw new ContentError(`pen ${p.id}: home must be [x, y]`);
     for (const [k, n] of Object.entries(p.build)) {
       if (k !== 'gold' && !knownItem(k)) throw new ContentError(`pen ${p.id}: unknown build item ${k}`);
       num(n, `pen ${p.id}.build.${k}`, 1);
@@ -744,7 +765,24 @@ export function buildContent(
     }
   }
 
+  // Buildings
+  const bdj = buildings as Partial<BuildingRules>;
+  num(bdj?.refund, 'building.refund');
+  num(bdj?.maxStructures, 'building.maxStructures', 1);
+  if (bdj.refund! > 1) throw new ContentError('building.refund must be at most 1');
+  for (const [id, b] of Object.entries(bdj.buildables ?? {})) {
+    if (penMap.has(id)) throw new ContentError(`buildable ${id}: clashes with a pen id`);
+    num(b.w, `buildable ${id}.w`, 1);
+    num(b.h, `buildable ${id}.h`, 1);
+    for (const [k, n] of Object.entries(b.cost)) {
+      if (k !== 'gold' && !knownItem(k)) throw new ContentError(`buildable ${id}: unknown cost item ${k}`);
+      num(n, `buildable ${id}.cost.${k}`, 1);
+    }
+  }
+  if (!Object.keys(bdj.buildables ?? {}).length) throw new ContentError('buildings.json has no buildables');
+
   return {
+    building: bdj as BuildingRules,
     combat: cj as CombatRules,
     chapters: qj.chapters,
     animals: aj as AnimalRules,

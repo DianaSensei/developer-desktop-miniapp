@@ -65,6 +65,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [pondDialog, setPondDialog] = useState<{ pond: string; tile: Vec2 } | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
+  const [buildOpen, setBuildOpen] = useState(false);
+  /** Building: the pen / buildable being placed. */
+  const [placing, setPlacing] = useState<string | null>(null);
   const [penDialog, setPenDialog] = useState<string | null>(null);
   const [tuning, setTuning] = useState<Tuning>(() => parseTuning(readPref('tuning', DEFAULT_TUNING)));
   // First visit: one hint at where the instructions are, then never again.
@@ -98,7 +101,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || sheetOpen || codexOpen || !!penDialog;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || sheetOpen || codexOpen || buildOpen || !!penDialog;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -125,6 +128,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     setPondDialog(null);
     setSheetOpen(false);
     setCodexOpen(false);
+    setBuildOpen(false);
     setPenDialog(null);
   };
   const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number; keyboard?: boolean; monster?: MonsterHint } | null>(null);
@@ -523,6 +527,11 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       closeDialogs();
       setUpdateOpen(!open);
       if (!open && !updates.checking) void updates.check();
+    } else if (k === 'k') {
+      const open = buildOpen;
+      closeDialogs();
+      setPlacing(null);
+      setBuildOpen(!open);
     } else if (k === 'n') {
       const open = codexOpen;
       closeDialogs();
@@ -551,6 +560,11 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       // Esc closes what is open (the free cursor first); with nothing open it brings up the menu.
       if (fxRef.current?.clearCursor()) {
         setHint(null);
+        e.preventDefault();
+        return;
+      }
+      if (placing) {
+        setPlacing(null);
         e.preventDefault();
         return;
       }
@@ -617,6 +631,11 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onHurt={(monster, guard) => perform({ kind: 'hurt', monster, guard })}
         onSkill={(skill) => perform({ kind: 'useSkill', skill }).ok}
         onChest={(tier) => perform({ kind: 'openChest', tier })}
+        placing={placing}
+        onPlace={(what, x, y) => {
+          const r = perform({ kind: 'build', what, x, y });
+          if (r.ok && CONTENT.penById.has(what)) setPlacing(null);
+        }}
         onPlaceNode={(node, x, y) => village.perform({ kind: 'placeNode', node, x, y })}
         onDefeat={(monster) => perform({ kind: 'defeat', monster })}
         onVisit={(place) => perform({ kind: 'visit', place })}
@@ -706,6 +725,19 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         showGoals={showGoals}
         onToggleGoals={() => setShowGoals((x) => !x)}
         sheetOpen={sheetOpen}
+        buildOpen={buildOpen}
+        placing={placing}
+        onToggleBuild={() => {
+          const open = buildOpen;
+          closeDialogs();
+          setPlacing(null);
+          setBuildOpen(!open);
+        }}
+        onStartPlacing={(what) => {
+          setBuildOpen(false);
+          setPlacing(what);
+        }}
+        onDemolish={(what, id) => perform({ kind: 'demolish', what, id })}
         codexOpen={codexOpen}
         onToggleCodex={() => {
           const open = codexOpen;
@@ -871,6 +903,7 @@ const KEYS: [string, string][] = [
   ['G', 'Hiện/ẩn bảng mục tiêu (nhiệm vụ chương).'],
   ['B', 'Mở/đóng túi đồ (hoặc nút 🎒 góc dưới trái).'],
   ['Chuồng (E ở chuồng)', 'Chuồng gà, chuồng bò cạnh ao: xây bằng hàng rào, ván, (đá), vàng. Mua thú, cho ăn lúa mì mỗi ngày; sáng hôm sau có trứng/sữa. Vuốt ve mỗi ngày để thân hơn, dễ được thêm sản phẩm.'],
+  ['K', 'Xây dựng: chuồng, hàng rào, đèn, ghế, hoa; đặt trên đất trống (E / click đặt, Esc thôi), dỡ lấy lại một phần.'],
   ['N', 'Sổ tay: mọi vật phẩm và quái vật, cách dùng, nguồn gốc, tỉ lệ rơi. Mục mở ra khi bạn từng có món đó / từng hạ quái đó (hoặc nút 📖).'],
   ['C', 'Nhân vật: cấp, thể lực, kỹ năng và tác dụng của từng cấp, dụng cụ, mức thân thiết (hoặc nút 👤).'],
   ['F', 'Ăn món hồi thể lực tốt nhất.'],
