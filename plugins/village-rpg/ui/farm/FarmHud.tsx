@@ -147,7 +147,7 @@ export function SeedBar({
         </span>
       </button>
       {!open && sel && (
-        <div style={{ ...panel, position: 'absolute', left: 66, bottom: 20, padding: '3px 8px', fontSize: 12, display: 'flex', gap: 6, alignItems: 'center', pointerEvents: 'none' }}>
+        <div style={{ ...panel, position: 'absolute', left: 120, bottom: 20, padding: '3px 8px', fontSize: 12, display: 'flex', gap: 6, alignItems: 'center', pointerEvents: 'none' }}>
           {sel.color ? <Dot c={sel.color} /> : '🌿'} {sel.color ? sel.color.name : 'Phân bón'} <span style={{ fontFamily: mono, color: '#bfb6a3' }}>×{sel.count}</span>
         </div>
       )}

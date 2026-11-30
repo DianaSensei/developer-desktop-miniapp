@@ -1,9 +1,10 @@
 import type { Vec2 } from '../data/model';
-import { ClockBar, hoverHint, HoverHint, type Hint, LandDialog, MarketDialog, SeedBar, ShopDialog, WorkshopDialog } from './FarmHud';
+import { panel } from '../ItemTooltip';
+import { ClockBar, hoverHint, HoverHint, KeyCap, type Hint, LandDialog, MarketDialog, SeedBar, ShopDialog, WorkshopDialog } from './FarmHud';
 import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
 import { useVillageState, type VillageApi } from './useVillage';
-import { BeaconDialog, BoardDialog, BuyDialog, JournalDialog, NpcDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
+import { BeaconDialog, BoardDialog, BuyDialog, CharacterSheet, JournalDialog, NpcDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
 
 /** Village life dialogs (residents, notice board, beacon, journal). */
@@ -63,6 +64,8 @@ interface Props {
   showStatus: boolean;
   bagOpen: boolean;
   onToggleBag(): void;
+  sheetOpen: boolean;
+  onToggleSheet(): void;
   /** Fishing in progress: waiting for a bite, or a fish is on. */
   fishPhase: 'wait' | 'bite' | null;
   /** Status panel offset (moves down when the update pill is shown). */
@@ -76,7 +79,7 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, showStatus, bagOpen, onToggleBag, fishPhase, statusTop, tuned }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, showStatus, bagOpen, onToggleBag, sheetOpen, onToggleSheet, fishPhase, statusTop, tuned }: Props) {
   const v = useVillageState(api);
   if (!v) return null;
   const at = (p: { x: number; y: number }) => !!hint && hint.tile.x === p.x && hint.tile.y === p.y;
@@ -130,6 +133,20 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       )}
       {social.buyShop && <BuyDialog v={v} shop={social.buyShop} onBuy={social.onBuyItem} onClose={social.onCloseBuy} />}
       {social.boardOpen && <BoardDialog v={v} onDeliver={social.onDeliver} onTrade={social.onOpenTrade} onClose={social.onCloseBoard} />}
+      {/* Floating dock: bag (B) is in SeedBar; the character sheet (C) next to it. */}
+      <button
+        type="button"
+        onClick={onToggleSheet}
+        title={sheetOpen ? 'Đóng bảng nhân vật (C)' : 'Nhân vật, kỹ năng (C)'}
+        aria-pressed={sheetOpen}
+        style={{ ...panel, position: 'absolute', left: 66, bottom: 12, width: 46, height: 46, borderRadius: 23, fontSize: 22, cursor: 'pointer', padding: 0, borderColor: sheetOpen ? '#ffd166' : '#4a4237', zIndex: 4 }}
+      >
+        👤
+        <span style={{ position: 'absolute', right: -4, bottom: -4 }}>
+          <KeyCap>C</KeyCap>
+        </span>
+      </button>
+      {sheetOpen && <CharacterSheet v={v} name={social.playerName} onClose={onToggleSheet} />}
       {social.pond && <PondDialog v={v} pond={social.pond} onManual={social.onPondManual} onAuto={social.onPondAuto} onClose={social.onClosePond} />}
       {social.tradeOpen && <TradeDialog v={v} trading={social.trading} onClose={social.onCloseTrade} />}
       {social.beaconOpen && <BeaconDialog v={v} onContribute={social.onContribute} onClose={social.onCloseBeacon} />}

@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { GAME_MONO } from '../fonts';
 import { panel } from '../ItemTooltip';
 import { dayIndexOf } from '../sim/clock';
-import { CONTENT } from '../sim/content';
+import { CONTENT, SKILLS, type SkillId } from '../sim/content';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
 import type { Trading } from './useTrading';
@@ -10,6 +10,7 @@ import { characterLevel, itemName, minutesLeft, skillLevel, type VillageState } 
 import { autoInterval } from '../sim/fishing';
 import { timeOf } from '../sim/clock';
 import { KeyCap, sellable, SmallButton, STAR_COLOR } from './FarmHud';
+import { itemGlyph } from './icons';
 import { DialogShell } from './DialogShell';
 
 const C = CONTENT;
@@ -658,6 +659,139 @@ export function PondDialog({
           </div>
         );
       })}
+    </Dialog>
+  );
+}
+
+const SKILL_INFO: Record<SkillId, { icon: string; how: string }> = {
+  farming: { icon: '🌾', how: 'thu hoạch' },
+  cooking: { icon: '🍳', how: 'nấu ở bếp' },
+  carpentry: { icon: '🪚', how: 'làm đồ ở bàn mộc' },
+  gathering: { icon: '⛏️', how: 'chặt cây, đập đá' },
+  fishing: { icon: '🎣', how: 'câu cá (kéo hoàn hảo được thêm)' },
+};
+
+/** What a skill gives at `level` (and the next one), from the content's perks. */
+function skillEffect(skill: SkillId, level: number): string {
+  const p = C.skills.perks;
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  switch (skill) {
+    case 'farming':
+      return `+${pct(p.farmingQualityPerLevel * (level - 1))} tỉ lệ ra sao`;
+    case 'cooking':
+      return `Bếp làm nhanh hơn ${pct(p.workshopSpeedPerLevel * (level - 1))}`;
+    case 'carpentry':
+      return `Bàn mộc làm nhanh hơn ${pct(p.workshopSpeedPerLevel * (level - 1))}`;
+    case 'gathering': {
+      const w = C.nodeTypes.wood;
+      return `${pct(w.bonusChance + w.bonusPerLevel * (level - 1))} cơ hội được thêm gỗ/đá`;
+    }
+    case 'fishing': {
+      const open = C.fishing.species.filter((f) => f.minLevel <= level).length;
+      const next = C.fishing.species.filter((f) => f.minLevel > level).sort((a, b) => a.minLevel - b.minLevel)[0];
+      return `${open}/${C.fishing.species.length} loài · cá hiếm ×${(1 + C.fishing.rareBonusPerLevel * (level - 1)).toFixed(2)} · cần treo ~${Math.round(autoInterval(level, C) / 60_000)} phút/con${next ? ` · cấp ${next.minLevel}: ${itemName(next.item, C)}` : ''}`;
+    }
+  }
+}
+
+function Bar({ value, color = '#ffd166' }: { value: number; color?: string }) {
+  return (
+    <span style={{ display: 'block', height: 6, background: '#1a1714', border: '1px solid #000' }}>
+      <span style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(1, value)) * 100}%`, background: color, transition: 'width 300ms ease-out' }} />
+    </span>
+  );
+}
+
+/** Character sheet (C): level, status, skills with what they do, tools, friendships. */
+export function CharacterSheet({ v, name, onClose }: { v: VillageState; name: string; onClose(): void }) {
+  const lvl = characterLevel(v, C);
+  const total = SKILLS.reduce((a, k) => a + v.skills[k], 0);
+  const from = C.skills.characterBase * (lvl - 1) ** 2;
+  const to = C.skills.characterBase * lvl ** 2;
+  const owned = v.plots.filter((p) => p.tenure === 'own').length;
+  const rented = v.plots.filter((p) => p.tenure === 'rent').length;
+  const tools = Object.keys(C.shopRules.tools).filter((k) => (v.items[k] ?? 0) > 0);
+  const section: CSSProperties = { fontSize: 12, color: '#bfb6a3', margin: '10px 0 4px' };
+  return (
+    <Dialog
+      title={
+        <>
+          👤 {name} <span style={muted}>· Cấp {lvl}</span>
+        </>
+      }
+      right={<KeyCap>C</KeyCap>}
+      width={500}
+      onClose={onClose}
+    >
+      <div style={{ fontSize: 11, color: '#9a917f', marginBottom: 2, display: 'flex', justifyContent: 'space-between' }}>
+        <span>Kinh nghiệm nhân vật (tổng các kỹ năng)</span>
+        <span style={{ fontFamily: mono }}>
+          {total - from}/{to - from}
+        </span>
+      </div>
+      <Bar value={(total - from) / (to - from)} />
+
+      <div style={section}>Trạng thái</div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 16px', fontSize: 12 }}>
+        <span>
+          ⚡ Thể lực{' '}
+          <b style={{ fontFamily: mono }}>
+            {Math.floor(v.stamina)}/{C.rules.stamina.max}
+          </b>
+          <Bar value={v.stamina / C.rules.stamina.max} color="#7bd88f" />
+        </span>
+        <span style={{ color: '#9a917f', fontSize: 11 }}>hồi {C.rules.stamina.regenPerGameHour}/giờ trong game · ăn để hồi nhanh (F)</span>
+        <span>
+          ● Vàng <b style={{ fontFamily: mono, color: '#ffd166' }}>{v.gold}</b>
+        </span>
+        <span>
+          🏡 Đất: {owned} của bạn · {rented} đang thuê
+        </span>
+      </div>
+
+      <div style={section}>Kỹ năng</div>
+      {SKILLS.map((k) => {
+        const level = skillLevel(v.skills[k], C);
+        const a = C.skills.base * (level - 1) ** 2;
+        const b = C.skills.base * level ** 2;
+        return (
+          <div key={k} style={{ display: 'grid', gridTemplateColumns: '22px 96px 1fr 64px', gap: 8, alignItems: 'center', padding: '3px 0', borderBottom: '1px solid #2a2622' }}>
+            <span style={{ fontSize: 16 }}>{SKILL_INFO[k].icon}</span>
+            <span style={{ fontSize: 12 }}>
+              {C.skills.names[k]} <b style={{ color: '#ffd166' }}>{level}</b>
+            </span>
+            <span>
+              <Bar value={(v.skills[k] - a) / (b - a)} />
+              <span style={{ fontSize: 10.5, color: '#bfb6a3' }}>{skillEffect(k, level)}</span>
+              <span style={{ fontSize: 10.5, color: '#7c7466' }}> · lên cấp: {SKILL_INFO[k].how}</span>
+            </span>
+            <span style={{ fontFamily: mono, fontSize: 11, color: '#9a917f', textAlign: 'right' }}>
+              {v.skills[k] - a}/{b - a}
+            </span>
+          </div>
+        );
+      })}
+
+      <div style={section}>Dụng cụ</div>
+      {tools.length === 0 ? (
+        <div style={muted}>Chưa có. Borra bán dụng cụ giúp tốn ít thể lực hơn.</div>
+      ) : (
+        tools.map((k) => (
+          <div key={k} style={{ fontSize: 12, lineHeight: 1.6 }}>
+            {itemGlyph(k)} {itemName(k, C)} <span style={muted}>· {C.shopRules.tools[k].text}</span>
+          </div>
+        ))
+      )}
+
+      <div style={section}>Quan hệ</div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 16px' }}>
+        {C.residents.map((r) => (
+          <div key={r.id} style={{ fontSize: 12, display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+            <span>{r.name}</span>
+            <Hearts points={v.npcs[r.id]?.points ?? 0} />
+          </div>
+        ))}
+      </div>
     </Dialog>
   );
 }

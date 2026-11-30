@@ -110,6 +110,7 @@ Everything can be done from the keyboard; the mouse is optional.
 | L · J · T · H | | land · journal · player market · key list |
 | Shift + direction | point anywhere | free cursor: E walks there and acts |
 | V · I | | timers on tiles · status panel |
+| B · C | 🎒 · 👤 buttons | bag · character sheet (level, stamina, skills and what each level gives, tools, friendships) |
 | P | | testing: speed up time, shorten waits, skip ahead |
 | U | update pill | check for / install a new version of the game |
 | Esc | Menu button | close dialog / open menu |

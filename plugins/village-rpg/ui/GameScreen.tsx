@@ -58,6 +58,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [testOpen, setTestOpen] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
   const [pondDialog, setPondDialog] = useState<{ pond: string; tile: Vec2 } | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [tuning, setTuning] = useState<Tuning>(() => parseTuning(readPref('tuning', DEFAULT_TUNING)));
   // First visit: one hint at where the instructions are, then never again.
   useEffect(() => {
@@ -90,7 +91,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || sheetOpen;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -115,6 +116,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     setTestOpen(false);
     setUpdateOpen(false);
     setPondDialog(null);
+    setSheetOpen(false);
   };
   const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number; keyboard?: boolean } | null>(null);
 
@@ -461,6 +463,10 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       closeDialogs();
       setUpdateOpen(!open);
       if (!open && !updates.checking) void updates.check();
+    } else if (k === 'c') {
+      const open = sheetOpen;
+      closeDialogs();
+      setSheetOpen(!open);
     } else if (k === 'b') {
       setBagOpen((x) => !x);
     } else if (k === 'v') {
@@ -615,6 +621,12 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onCloseWorkshop={() => setWorkshop(null)}
         onEat={(key) => perform({ kind: 'eat', key })}
         showStatus={showStatus}
+        sheetOpen={sheetOpen}
+        onToggleSheet={() => {
+          const open = sheetOpen;
+          closeDialogs();
+          setSheetOpen(!open);
+        }}
         bagOpen={bagOpen}
         onToggleBag={() => setBagOpen((x) => !x)}
         fishPhase={fishPhase}
@@ -754,6 +766,7 @@ const KEYS: [string, string][] = [
   ['Câu cá (E ở ao)', 'Mở Ao cá: Câu tay (E lần nữa), chờ phao hiện “!” rồi nhấn E kịp lúc; kéo ngay lúc cá cắn là hoàn hảo, dễ ra cá hiếm. Hoặc Treo cần: cá tự vào giỏ theo thời gian trong lúc bạn chơi. Cấp Câu cá mở thêm loài và tăng tỉ lệ cá hiếm.'],
   ['1–9 / Q', 'Chọn hạt giống (hoặc phân bón) / đổi lần lượt.'],
   ['B', 'Mở/đóng túi đồ (hoặc nút 🎒 góc dưới trái).'],
+  ['C', 'Nhân vật: cấp, thể lực, kỹ năng và tác dụng của từng cấp, dụng cụ, mức thân thiết (hoặc nút 👤).'],
   ['F', 'Ăn món hồi thể lực tốt nhất.'],
   ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],
   ['V', 'Hiện/ẩn thời gian còn lại trên ô ruộng, xưởng, cây đá đang mọc lại.'],
