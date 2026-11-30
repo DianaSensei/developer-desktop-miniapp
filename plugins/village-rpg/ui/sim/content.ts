@@ -28,6 +28,8 @@ export interface Rules {
   farming: { waterSpeedBonus: number; qualityTwoStar: number; qualityThreeStar: number; wateredQualityBonus: number; starPriceMultiplier: number[] };
   weather: { rain: number[]; cloudy: number[]; fogNight: number[] };
   starter: { items: Record<string, number>; gold: number };
+  land: { rentPerSeason: number; starterRentPerSeason: number; buyPrice: number; buyGrowth: number };
+  market: { dropPerUnit: number; recoverPerDay: number; minFactor: number; dailyWobble: number };
 }
 
 export type SkillId = 'farming' | 'cooking' | 'carpentry' | 'gathering';
@@ -146,6 +148,9 @@ export function buildContent(
     if (p + r.weather.cloudy[i] > 1) throw new ContentError(`weather: rain + cloudy > 1 in season ${i}`);
   });
   num(r.starter?.gold, 'starter.gold');
+  for (const k of ['rentPerSeason', 'starterRentPerSeason', 'buyPrice', 'buyGrowth'] as const) num(r.land?.[k], `land.${k}`);
+  for (const k of ['dropPerUnit', 'recoverPerDay', 'minFactor', 'dailyWobble'] as const) num(r.market?.[k], `market.${k}`);
+  if (r.market.dropPerUnit >= 1 || r.market.recoverPerDay > 1 || r.market.minFactor > 1) throw new ContentError('market: dropPerUnit, recoverPerDay and minFactor must be below 1');
   for (const [id, n] of Object.entries(r.starter?.items ?? {})) {
     num(n, `starter.items.${id}`);
     const m = /^seed:(.+)$/.exec(id);

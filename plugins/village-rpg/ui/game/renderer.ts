@@ -25,6 +25,7 @@ import {
   soilSprite,
   swayFrames,
   talkSprite,
+  signSprite,
   readySprite,
   shadowSprite,
   wheatSprite,
@@ -200,6 +201,7 @@ export class Renderer {
     gems: Record<string, Sprite>;
     ring: Sprite;
     talk: Sprite;
+    sign: Sprite;
     ready: Sprite;
     rain: Sprite;
   };
@@ -495,6 +497,7 @@ export class Renderer {
       gems,
       ring: { canvas: ringCanvas, ax: Math.round(20 * s), ay: Math.round(11 * s) },
       talk: talkSprite(s),
+      sign: signSprite(s),
       ready: readySprite(s),
       rain: rainSprite(s),
     };
@@ -719,10 +722,12 @@ export class Renderer {
       if (!st.lootTaken.has(l.id)) list.push({ depth: l.x + l.y - 0.05, kind: 3, index: i });
     });
     if (st.farm) {
-      const v = st.farm.village;
-      v.tiles.forEach((t, i) => {
-        if (t.crop) list.push({ depth: v.plot.x0 + (i % v.plot.w) + v.plot.y0 + Math.floor(i / v.plot.w) - 0.1, kind: 5, index: i });
-      });
+      // index = plot * 1000 + tile, decoded when drawn.
+      st.farm.village.plots.forEach((p, pi) =>
+        p.tiles.forEach((t, i) => {
+          if (t.crop) list.push({ depth: p.x0 + (i % p.w) + p.y0 + Math.floor(i / p.w) - 0.1, kind: 5, index: pi * 1000 + i });
+        }),
+      );
     }
     list.push({ depth: st.player.x + st.player.y + 0.02, kind: 4, index: 0 });
     list.sort((a, b) => a.depth - b.depth);
@@ -791,12 +796,13 @@ export class Renderer {
           break;
         }
         case 5: {
-          const v = st.farm!.village;
-          const t = v.tiles[d.index];
+          const plot = st.farm!.village.plots[Math.floor(d.index / 1000)];
+          const ti = d.index % 1000;
+          const t = plot.tiles[ti];
           const def = st.farm!.content.cropById.get(t.crop!.id);
           if (!def) break;
-          const x = v.plot.x0 + (d.index % v.plot.w);
-          const y = v.plot.y0 + Math.floor(d.index / v.plot.w);
+          const x = plot.x0 + (ti % plot.w);
+          const y = plot.y0 + Math.floor(ti / plot.w);
           const s = tileToScreen(x, y);
           const g = t.crop!.growth;
           const stage = g >= 1 ? 3 : Math.min(2, Math.floor(g * 3));
@@ -864,16 +870,29 @@ export class Renderer {
   }
 
   private drawPlot(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, v: VillageState): void {
+    for (const p of v.plots) this.drawOnePlot(ctx, X, Y, p);
+  }
+
+  /**
+   * Outline by tenure — owned: solid gold; rented: dashed cream; free land:
+   * faint dashes and a "for rent" sign; locked for unpaid rent: dashed red.
+   */
+  private drawOnePlot(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, p: VillageState['plots'][number]): void {
     const S = this.scale;
-    const { x0, y0, w, h } = v.plot;
-    // Boundary: a quiet dashed outline so the player can see their land.
+    const { x0, y0, w, h } = p;
     const a = tileToScreen(x0 - 0.5, y0 - 0.5);
     const b = tileToScreen(x0 + w - 0.5, y0 - 0.5);
     const c = tileToScreen(x0 + w - 0.5, y0 + h - 0.5);
     const d = tileToScreen(x0 - 0.5, y0 + h - 0.5);
     ctx.save();
-    ctx.setLineDash([6 * S, 5 * S]);
-    ctx.strokeStyle = 'rgba(255,236,190,0.45)';
+    if (p.tenure !== 'own') ctx.setLineDash(p.tenure === 'none' ? [3 * S, 6 * S] : [6 * S, 5 * S]);
+    ctx.strokeStyle = p.locked
+      ? 'rgba(255,110,90,0.75)'
+      : p.tenure === 'own'
+        ? 'rgba(255,209,102,0.7)'
+        : p.tenure === 'rent'
+          ? 'rgba(255,236,190,0.45)'
+          : 'rgba(255,255,255,0.28)';
     ctx.lineWidth = 1.5 * S;
     ctx.beginPath();
     ctx.moveTo(X(a.x), Y(a.y));
@@ -883,7 +902,12 @@ export class Renderer {
     ctx.closePath();
     ctx.stroke();
     ctx.restore();
-    v.tiles.forEach((t, i) => {
+    if (p.tenure === 'none') {
+      // Sign at the front corner of free land.
+      const sc = tileToScreen(x0 + w - 1, y0 + h - 1);
+      this.blit(ctx, this.fx.sign, X(sc.x), Y(sc.y));
+    }
+    p.tiles.forEach((t, i) => {
       if (t.soil !== 'tilled') return;
       const tx = x0 + (i % w);
       const ty = y0 + Math.floor(i / w);

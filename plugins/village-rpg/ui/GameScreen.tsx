@@ -8,11 +8,11 @@ import { makeItem, RARITY_COLOR } from './game/items';
 import type { LootSpot, Npc, World } from './game/world';
 import { ItemTooltip, panel } from './ItemTooltip';
 import { pulse, useEnter, type EnterKind } from './useEnter';
-import { sellableAtPell, STAR_COLOR } from './farm/FarmHud';
+import { STAR_COLOR } from './farm/FarmHud';
 import { FarmLayer } from './farm/FarmLayer';
 import { useVillage } from './farm/useVillage';
 import { CONTENT } from './sim/content';
-import { canPlantNow, itemName, suggestAction, type VillageEvent } from './sim/village';
+import { canPlantNow, itemName, plotAt, rentOf, suggestAction, tileAt, type VillageEvent } from './sim/village';
 
 const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 
@@ -62,6 +62,15 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   const [selectedSeed, setSelectedSeed] = useState<string | null>('turnip');
   const [shopOpen, setShopOpen] = useState(false);
   const [workshop, setWorkshop] = useState<string | null>(null);
+  const [marketOpen, setMarketOpen] = useState(false);
+  const [landPlot, setLandPlot] = useState<string | null>(null);
+  /** At most one dialog at a time. */
+  const closeDialogs = () => {
+    setShopOpen(false);
+    setWorkshop(null);
+    setMarketOpen(false);
+    setLandPlot(null);
+  };
   const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number } | null>(null);
 
   // ── Village (farm + clock + weather), see sim/village.ts ────────────────
@@ -71,7 +80,10 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     if (info.awayMs && info.awayMs > 60_000) {
       const mins = Math.round(info.awayMs / 60_000);
       const away = mins >= 60 ? `${Math.floor(mins / 60)} giờ ${mins % 60} phút` : `${mins} phút`;
-      flash(`Bạn vắng ${away}${ready ? ` · ${ready} ô đã chín` : ''}`);
+      const paid = events.reduce((sum, e) => sum + (e.type === 'rentPaid' ? e.amount : 0), 0);
+      const unpaid = events.some((e) => e.type === 'rentUnpaid');
+      const rent = unpaid ? ' · thiếu tiền thuê: đất bị khoá, bán hàng ở chỗ Mira rồi trả nợ (phím L)' : paid ? ` · đã trả ${paid} vàng tiền thuê` : '';
+      flash(`Bạn vắng ${away}${ready ? ` · ${ready} ô đã chín` : ''}${rent}`);
       return;
     }
     for (const e of events) {
@@ -80,6 +92,12 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         const season = C.rules.time.seasonNames[e.season];
         const first = (e.day - 1) % C.rules.time.daysPerSeason === 0;
         flash(`${first ? `Sang mùa ${season} · ` : ''}Ngày ${e.day} · ${sky}`);
+        // Last day of the season: warn if the rent due tomorrow is not covered.
+        const cur = village.get();
+        if (cur && e.day % C.rules.time.daysPerSeason === 0) {
+          const due = cur.plots.filter((p) => p.tenure === 'rent' && !p.locked).reduce((a, p) => a + rentOf(p, C), 0);
+          if (due > cur.gold) flash(`Ngày cuối mùa: sáng mai cần ${due} vàng tiền thuê, bạn có ${cur.gold}.`);
+        }
       } else if (e.type === 'harvest') {
         const def = C.cropById.get(e.crop)!;
         fxRef.current?.floatText(`+1 ${def.name} ${'★'.repeat(e.stars)}`, STAR_COLOR[e.stars - 1]);
@@ -89,6 +107,10 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         fxRef.current?.floatText(`+${e.qty} ${itemName(e.item, C)}`, '#e8d3a8');
       } else if (e.type === 'ate') {
         fxRef.current?.floatText(`+${Math.round(e.stamina)} thể lực`, '#7bd88f');
+      } else if (e.type === 'rentPaid') {
+        flash(`Đã trả ${e.amount} vàng tiền thuê đất`);
+      } else if (e.type === 'rentUnpaid') {
+        flash(`Không đủ ${e.owed} vàng tiền thuê: đất bị khoá (vẫn thu hoạch được). Bán hàng ở chỗ Mira rồi trả nợ.`);
       } else if (e.type === 'jobDone') {
         flash(`${C.stations.get(e.station)?.name}: ${itemName(e.output, C)} xong`);
       }
@@ -96,7 +118,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     if (ready && !info.awayMs) flash(ready === 1 ? 'Một ô ruộng vừa chín' : `${ready} ô ruộng vừa chín`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const village = useVillage(save, update, sync.generation, onVillageEvents, world.nodes);
+  const village = useVillage(save, update, sync.generation, onVillageEvents, world);
 
   const lastReason = useRef({ text: '', at: 0 });
   const onFarmTile = useCallback(
@@ -108,14 +130,22 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       if (station) {
         // Collect finished goods straight away; open the workshop either way.
         if (Object.keys(cur.stations[station.id]?.output ?? {}).length) village.perform({ kind: 'collect', station: station.id });
-        setShopOpen(false);
-      setWorkshop(null);
+        closeDialogs();
         setWorkshop(station.id);
+        return;
+      }
+      const plot = plotAt(cur, t.x, t.y);
+      const here = tileAt(cur, t.x, t.y);
+      const wouldHarvest = !!here?.crop && here.crop.growth >= 1;
+      if (plot && (plot.tenure === 'none' || (plot.locked && !wouldHarvest))) {
+        // Free or locked land: show what it takes to farm it.
+        closeDialogs();
+        setLandPlot(plot.id);
         return;
       }
       const action = node ? ({ kind: 'gather', node: node.id } as const) : suggestAction(cur, t.x, t.y, selectedSeed, CONTENT);
       if (!action) {
-        const tile = cur.tiles[(t.y - cur.plot.y0) * cur.plot.w + (t.x - cur.plot.x0)];
+        const tile = tileAt(cur, t.x, t.y);
         flash(tile?.crop ? 'Cây đang lớn, đã tưới hôm nay.' : 'Chọn hạt giống trước (phím Q).');
         return;
       }
@@ -154,17 +184,11 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     setSelectedSeed(options.at((i + 1) % options.length)!);
   };
 
-  const sellAll = () => {
-    const cur = village.get();
-    if (!cur) return;
-    let gained = 0;
-    for (const [key, n] of Object.entries(cur.items)) {
-      if (!sellableAtPell(key) || n <= 0) continue;
-      const before = village.get()!.gold;
-      const r = village.perform({ kind: 'sell', key, qty: n });
-      if (r.ok) gained += r.state.gold - before;
-    }
-    if (gained) fxRef.current?.floatText(`+${gained} vàng`, '#ffd166');
+  const sell = (key: string, qty: number) => {
+    const before = village.get()?.gold ?? 0;
+    const r = village.perform({ kind: 'sell', key, qty });
+    if (!r.ok) return flash(r.reason);
+    fxRef.current?.floatText(`+${r.state.gold - before} vàng`, '#ffd166');
   };
 
   // Celebrate level-ups in the world, not only in the HUD number.
@@ -224,10 +248,13 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       const line = npc.lines[Math.floor(Math.random() * npc.lines.length)];
       // Old Pell runs the seed stall: open it instead of a plain line.
       if (npc.id === 'farmer') {
-        setWorkshop(null);
+        closeDialogs();
         setShopOpen(true);
-      }
-      else setDialog({ npc, line });
+      } else if (npc.id === 'merchant') {
+        // Mira runs the market.
+        closeDialogs();
+        setMarketOpen(true);
+      } else setDialog({ npc, line });
       if (npc.heals) {
         update((s) => ({ ...s, player: { ...s.player, hp: s.player.maxHp, mp: s.player.maxMp } }));
         fxRef.current?.floatText('Restored', '#7bd88f');
@@ -281,10 +308,13 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       cycleSeed();
     } else if (k === 'f') {
       eatBest();
+    } else if (k === 'l') {
+      closeDialogs();
+      setLandPlot('home');
     } else if (k === 'escape') {
       setDialog(null);
       setShowBag(false);
-      setShopOpen(false);
+      closeDialogs();
     } else {
       return;
     }
@@ -303,6 +333,18 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       onMouseDown={(e) => {
         // Clicking the map (not a form control) gives the game keyboard focus back.
         if (e.target instanceof HTMLCanvasElement) rootRef.current?.focus();
+      }}
+      onClick={(e) => {
+        // After a click on a HUD button (sell, cook, rent…) hand focus back to the
+        // game: the clicked button often disappears (item sold out, dialog closed)
+        // and focus would fall to <body>, where Esc and the game keys stop working.
+        const t = e.target as HTMLElement;
+        if (t.closest('input, textarea, select')) return;
+        setTimeout(() => {
+          if (!document.activeElement || document.activeElement === document.body || !rootRef.current?.contains(document.activeElement)) {
+            rootRef.current?.focus({ preventScroll: true });
+          }
+        }, 0);
       }}
       onKeyDown={onKeyDown}
       onKeyUp={onKeyUp}
@@ -394,8 +436,17 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
           if (!r.ok) flash(r.reason);
           else setSelectedSeed(crop);
         }}
-        onSellAll={sellAll}
         onCloseShop={() => setShopOpen(false)}
+        marketOpen={marketOpen}
+        onSell={sell}
+        onCloseMarket={() => setMarketOpen(false)}
+        landPlot={landPlot}
+        onLand={(kind) => {
+          const r = village.perform({ kind, plot: landPlot! });
+          if (!r.ok) flash(r.reason);
+          else if (kind === 'buyLand') fxRef.current?.floatText('Đất của bạn!', '#ffd166');
+        }}
+        onCloseLand={() => setLandPlot(null)}
         world={world}
         workshop={workshop}
         onQueue={(recipe) => {
@@ -474,7 +525,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       )}
 
       <div style={{ position: 'absolute', left: 12, top: 96, width: 220, fontSize: 11, lineHeight: 1.5, color: 'rgba(255,255,255,0.6)', fontFamily: GAME_MONO, textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
-        Click / WASD đi · click ruộng, cây, đá, bếp, bàn mộc để làm việc · Q đổi hạt · F ăn · I túi · F3 FPS
+        Click / WASD đi · click ruộng, cây, đá, bếp, bàn mộc để làm việc · Mira mua hàng · Q đổi hạt · F ăn · L đất · F3 FPS
       </div>
     </div>
   );

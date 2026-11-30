@@ -8,10 +8,15 @@ import type { StationSpot } from '../game/world';
 import {
   canPlantNow,
   countInput,
+  landPrice,
+  plotAt,
+  priceFactor,
+  rentOf,
+  rentOwed,
+  sellQuote,
   itemName,
   nodeRegenLeftMs,
   skillLevel,
-  itemValue,
   levelStartXp,
   minutesLeft,
   seedKey,
@@ -178,9 +183,12 @@ export function hoverHint(v: VillageState, x: number, y: number, selected: strin
     if (st.queue.length) return `${def.name} · đang làm ${st.queue.length}/${def.queue} việc · còn ${Math.ceil(st.queue[0].leftMs / 60_000)} phút`;
     return `${def.name} · click để đặt việc`;
   }
+  const plot = plotAt(v, x, y);
+  if (plot?.tenure === 'none') return `Đất trống ${plot.w}×${plot.h} · thuê ${rentOf(plot, C)}/mùa · mua ${landPrice(v, C)} · click để xem`;
   const t = tileAt(v, x, y);
   if (!t) return null;
   const a = suggestAction(v, x, y, selected, C);
+  if (plot?.locked && a?.kind !== 'harvest') return `Đất bị khoá: nợ ${rentOwed(v, plot, C)} vàng tiền thuê · click để trả`;
   const cost = (k: Parameters<typeof staminaCost>[0]) => `−${staminaCost(k, C)} thể lực`;
   if (a?.kind === 'till') return `Cuốc đất · ${cost('till')}`;
   if (a?.kind === 'plant') {
@@ -206,12 +214,10 @@ export function HoverHint({ text, x, y }: { text: string; x: number; y: number }
 }
 
 /** Old Pell's stall: buy seeds in season, sell the harvest at base prices. */
-/** What Old Pell buys: produce and cooked food (materials are kept for building). */
-export const sellableAtPell = (key: string) => key.startsWith('crop:') || key.startsWith('food:');
+/** What Mira buys at the market: everything with a price (produce, food, materials). */
+export const sellable = (key: string) => /^(crop|food|res|mat):/.test(key);
 
-export function ShopDialog({ v, onBuy, onSellAll, onClose }: { v: VillageState; onBuy(crop: string, qty: number): void; onSellAll(): void; onClose(): void }) {
-  const produce = Object.entries(v.items).filter(([k, n]) => sellableAtPell(k) && n > 0);
-  const total = produce.reduce((sum, [k, n]) => sum + itemValue(k, C) * n, 0);
+export function ShopDialog({ v, onBuy, onClose }: { v: VillageState; onBuy(crop: string, qty: number): void; onClose(): void }) {
   const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
   return (
     <div style={{ ...panel, position: 'absolute', left: '50%', top: 70, transform: 'translateX(-50%)', padding: 14, width: 360, zIndex: 6 }}>
@@ -236,14 +242,7 @@ export function ShopDialog({ v, onBuy, onSellAll, onClose }: { v: VillageState; 
             </SmallButton>
           </div>
         ))}
-      <div style={{ ...row, borderBottom: 'none', marginTop: 6 }}>
-        <span style={{ flex: 1 }}>{produce.length ? `Bán toàn bộ nông sản và món ăn (${produce.reduce((a, [, n]) => a + n, 0)})` : 'Chưa có nông sản để bán'}</span>
-        {produce.length > 0 && <span style={{ fontFamily: mono, color: '#ffd166' }}>+{total}</span>}
-        <SmallButton onClick={onSellAll} disabled={!produce.length}>
-          Bán
-        </SmallButton>
-      </div>
-      <div style={{ fontSize: 11, color: '#9a917f', marginTop: 6 }}>Giá tạm thời cố định; chợ cung cầu sẽ thay quầy này.</div>
+      <div style={{ fontSize: 11, color: '#9a917f', marginTop: 8 }}>Muốn bán nông sản, món ăn, gỗ đá? Tìm Mira ở quầy chợ cạnh ngã tư.</div>
       <div style={{ textAlign: 'right', marginTop: 8 }}>
         <SmallButton onClick={onClose}>Đóng</SmallButton>
       </div>
@@ -348,6 +347,95 @@ export function WorkshopDialog({
         })}
       <div style={{ fontSize: 11, color: '#9a917f', marginTop: 6 }}>Việc trong hàng chờ vẫn chạy khi bạn tắt game.</div>
       <div style={{ textAlign: 'right', marginTop: 8 }}>
+        <SmallButton onClick={onClose}>Đóng</SmallButton>
+      </div>
+    </div>
+  );
+}
+
+/** Mira's market: today's prices vs base, and what a sale would pay before you sell. */
+export function MarketDialog({ v, onSell, onClose }: { v: VillageState; onSell(key: string, qty: number): void; onClose(): void }) {
+  const goods = Object.entries(v.items).filter(([k, n]) => sellable(k) && n > 0);
+  const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
+  return (
+    <div style={{ ...panel, position: 'absolute', left: '50%', top: 70, transform: 'translateX(-50%)', padding: 14, width: 440, zIndex: 6 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+        <span style={{ color: '#ffd166', fontSize: 14 }}>Chợ của Mira</span>
+        <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
+      </div>
+      <div style={{ fontSize: 11, color: '#9a917f', marginBottom: 8 }}>Bán nhiều một món thì giá món đó giảm, rồi hồi dần theo ngày. Bán xen nhiều món sẽ lời hơn.</div>
+      {goods.length === 0 && <div style={{ fontSize: 12, color: '#9a917f' }}>Bạn chưa có gì để bán.</div>}
+      {goods.map(([k, n]) => {
+        const f = priceFactor(v, k, C);
+        const all = sellQuote(v, k, n, C);
+        const pct = Math.round(f * 100);
+        const color = pct >= 100 ? '#9fe39a' : pct >= 80 ? '#e9c46a' : '#ff8a7a';
+        const stars = k.startsWith('crop:') ? Number(k.split(':')[2]) : 0;
+        return (
+          <div key={k} style={row}>
+            <span style={{ flex: 1 }}>
+              {itemName(k, C)}
+              {stars ? <span style={{ color: STAR_COLOR[stars - 1] }}> {'★'.repeat(stars)}</span> : null}
+              <span style={{ color: '#9a917f', fontSize: 11 }}> ×{n}</span>
+            </span>
+            <span style={{ fontFamily: mono, fontSize: 12 }} title="Giá một đơn vị lúc này">
+              {all.unit}
+            </span>
+            <span style={{ fontFamily: mono, fontSize: 11, color, width: 44, textAlign: 'right' }} title="So với giá gốc">
+              {pct >= 100 ? '▲' : '▼'}
+              {pct}%
+            </span>
+            <SmallButton onClick={() => onSell(k, 1)}>Bán 1</SmallButton>
+            <SmallButton onClick={() => onSell(k, n)}>Hết +{all.total}</SmallButton>
+          </div>
+        );
+      })}
+      <div style={{ textAlign: 'right', marginTop: 8 }}>
+        <SmallButton onClick={onClose}>Đóng</SmallButton>
+      </div>
+    </div>
+  );
+}
+
+/** One plot's tenure: rent, buy, or pay off rent owed. */
+export function LandDialog({ v, plotId, onAction, onClose }: { v: VillageState; plotId: string; onAction(kind: 'rent' | 'buyLand' | 'payRent'): void; onClose(): void }) {
+  const p = v.plots.find((x) => x.id === plotId);
+  if (!p) return null;
+  const t = timeOf(v.gameMs, C.rules);
+  const daysLeft = C.rules.time.daysPerSeason - t.dayOfSeason + 1;
+  const rent = rentOf(p, C);
+  const owed = rentOwed(v, p, C);
+  const price = landPrice(v, C) + owed;
+  const name = p.starter ? 'Ruộng nhà' : `Đất ${p.w}×${p.h}`;
+  const status = p.tenure === 'own' ? 'Đã mua · không phải trả tiền thuê' : p.tenure === 'rent' ? (p.locked ? `Bị khoá · nợ ${owed} vàng` : `Đang thuê · ${rent} vàng/mùa · kỳ tới sau ${daysLeft} ngày`) : 'Đất trống';
+  return (
+    <div style={{ ...panel, position: 'absolute', left: '50%', top: 70, transform: 'translateX(-50%)', padding: 14, width: 360, zIndex: 6 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+        <span style={{ color: '#ffd166', fontSize: 14 }}>{name}</span>
+        <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
+      </div>
+      <div style={{ fontSize: 13, marginBottom: 10, color: p.locked ? '#ff8a7a' : '#e8e2d4' }}>{status}</div>
+      <div style={{ fontSize: 11, color: '#9a917f', marginBottom: 10, lineHeight: 1.6 }}>
+        Thuê: trả mỗi mùa, tự trừ đầu mùa. Thiếu tiền thì đất bị khoá (vẫn thu hoạch được) cho tới khi trả nợ.
+        <br />
+        Mua: trả một lần, giữ vĩnh viễn. Mỗi mảnh mua sau đắt hơn.
+      </div>
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+        {p.tenure === 'none' && (
+          <SmallButton onClick={() => onAction('rent')} disabled={v.gold < rent}>
+            Thuê mùa này −{rent}
+          </SmallButton>
+        )}
+        {owed > 0 && (
+          <SmallButton onClick={() => onAction('payRent')} disabled={v.gold < owed}>
+            Trả nợ −{owed}
+          </SmallButton>
+        )}
+        {p.tenure !== 'own' && (
+          <SmallButton onClick={() => onAction('buyLand')} disabled={v.gold < price}>
+            Mua −{price}
+          </SmallButton>
+        )}
         <SmallButton onClick={onClose}>Đóng</SmallButton>
       </div>
     </div>

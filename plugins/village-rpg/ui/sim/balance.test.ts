@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from './content';
-import { formatReport, SCHEDULES, simulate } from './simulate';
+import { checkIns, formatReport, SCHEDULES, simulate } from './simulate';
 
 const reports = SCHEDULES.map((s) => simulate(CONTENT, s));
 const by = (name: string) => reports.find((r) => r.schedule === name)!;
@@ -33,9 +33,12 @@ describe('balance (GDD intent)', () => {
     expect(t!).toBeLessThanOrEqual(180);
   });
 
-  it('rent (100 gold per 2-hour season) stays a modest share of a busy player\'s income', () => {
-    const perSeason = (by('Ghé 2 phút mỗi 2 giờ').netGold / 540) * 120;
-    expect(100 / perSeason).toBeLessThan(0.5);
+  it('the starter plot\'s rent stays a modest share of even a 2-hourly player\'s income', () => {
+    const r = by('Ghé 2 phút mỗi 2 giờ');
+    const rent = CONTENT.rules.land.starterRentPerSeason;
+    const seasons = 540 / 120;
+    const incomePerSeason = (r.netGold + rent * seasons) / seasons; // before rent
+    expect(rent / incomePerSeason).toBeLessThan(0.35);
   });
 
   it('beacon stage 1 materials (40 planks, 30 stone, 600 gold) take about 2–4 hours with check-ins every 30 min', () => {
@@ -43,6 +46,14 @@ describe('balance (GDD intent)', () => {
     expect(t).not.toBeNull();
     expect(t!).toBeGreaterThanOrEqual(120);
     expect(t!).toBeLessThanOrEqual(240);
+  });
+
+  it('the market rewards variety: choosing crops by price earns ≥10% more than planting only turnips', () => {
+    const day = checkIns('mỗi 30 phút', 30, 2, 540);
+    const varied = simulate(CONTENT, day, { gather: false }).netGold;
+    const mono = simulate(CONTENT, day, { gather: false, fixedCrop: 'turnip' }).netGold;
+    if (process.env.SIM_REPORT) console.log(`Đa dạng ${varied} vàng · chỉ củ cải ${mono} vàng`);
+    expect(varied).toBeGreaterThan(mono * 1.1);
   });
 
   it('stamina paces play without blocking a 4×4 plot most of the time', () => {

@@ -1327,3 +1327,15 @@ export function readySprite(scale: number): Sprite {
     ctx.stroke();
   });
 }
+
+/** Little wooden "for rent" sign planted on free land. */
+export function signSprite(scale: number): Sprite {
+  return makeSprite(scale, { left: 16, right: 16, top: 34, bottom: 4 }, (ctx) => {
+    ctx.fillStyle = '#5a3a22';
+    ctx.fillRect(-1.5, -22, 3, 22);
+    poly(ctx, [{ x: -12, y: -32 }, { x: 12, y: -32 }, { x: 12, y: -20 }, { x: -12, y: -20 }], '#c9a26a', 'rgba(30,20,10,0.8)', 1.2);
+    ctx.fillStyle = '#5a3a22';
+    ctx.fillRect(-8, -28, 16, 1.5);
+    ctx.fillRect(-8, -24.5, 11, 1.5);
+  });
+}

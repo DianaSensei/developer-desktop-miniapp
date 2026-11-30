@@ -1,5 +1,5 @@
 import type { Vec2 } from '../data/model';
-import type { NodeSpot } from '../sim/village';
+import type { NodeSpot, ParcelSpot } from '../sim/village';
 
 /**
  * The village map: a fixed grid of ground tiles plus props that stand on it.
@@ -64,10 +64,18 @@ export interface World {
   /** Shared resource nodes (trees, rocks); their stock lives in the village state. */
   nodes: NodeSpot[];
   stations: StationSpot[];
+  parcels: ParcelSpot[];
 }
 
-/** The player's starting plot (rented, free for the first season): 4×4 tiles west of the crossroads. */
-export const FARM_PLOT = { x0: 6, y0: 14, w: 4, h: 4 } as const;
+/**
+ * Land parcels. `home` is the new arrival's plot (rented, first season free),
+ * west of the crossroads; the others are free land to rent or buy.
+ */
+export const PARCELS: ParcelSpot[] = [
+  { id: 'home', x0: 6, y0: 14, w: 4, h: 4, starter: true },
+  { id: 'south', x0: 6, y0: 22, w: 4, h: 3 },
+  { id: 'east', x0: 17, y0: 8, w: 3, h: 3 },
+];
 
 export function buildVillage(): World {
   const width = 26;
@@ -103,6 +111,8 @@ export function buildVillage(): World {
     { kind: 'rock', x: 20, y: 7, w: 1, h: 1, id: 'rock-1' },
     { kind: 'rock', x: 21, y: 9, w: 1, h: 1, id: 'rock-2' },
     { kind: 'rock', x: 24, y: 6, w: 1, h: 1, id: 'rock-3' },
+    // Mira's market stall beside the crossroads.
+    { kind: 'crate', x: 15, y: 13, w: 1, h: 1 },
     // The player's outdoor workshops, just south of the plot.
     { kind: 'stove', x: 7, y: 19, w: 1, h: 1, id: 'kitchen' },
     { kind: 'workbench', x: 9, y: 19, w: 1, h: 1, id: 'carpenter' },
@@ -138,6 +148,15 @@ export function buildVillage(): World {
       heals: true,
     },
     {
+      id: 'merchant',
+      name: 'Mira',
+      x: 14,
+      y: 13,
+      body: '#7a3e6a',
+      hair: '#2b1d14',
+      lines: ['Giá hôm nay tuỳ người mua người bán. Bán nhiều một món thì giá xuống đấy.'],
+    },
+    {
       id: 'farmer',
       name: 'Old Pell',
       x: 19,
@@ -168,7 +187,7 @@ export function buildVillage(): World {
   }
   for (const n of npcs) blocked[n.y][n.x] = true;
 
-  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations };
+  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS };
 }
 
 export function walkable(world: World, x: number, y: number): boolean {

@@ -7,7 +7,7 @@
 import type { Content, CropDef } from './content';
 import { timeOf } from './clock';
 import { buildVillage } from '../game/world';
-import { act, advance, canPlantNow, countInput, cropKey, itemValue, newVillage, seedKey, type Action, type VillageState } from './village';
+import { act, advance, canPlantNow, countInput, cropKey, itemValue, newVillage, priceFactor, seedKey, usablePlots, type Action, type ParcelSpot, type VillageState } from './village';
 
 /** Beacon stage 1 as agreed in the GDD. */
 export const BEACON_1 = { planks: 40, stone: 30, gold: 600 };
@@ -46,15 +46,25 @@ export interface SimReport {
 
 const STEP_MS = 5_000; // the bot decides every 5 real seconds while playing
 
-/** Most gold per minute of plot time among crops plantable now and affordable. */
-function bestSeed(s: VillageState, content: Content): CropDef | null {
+/**
+ * Most gold per minute of plot time among crops plantable now and affordable,
+ * at today's market price (so a crop whose price has been sold down loses out).
+ * `fixed` forces one crop (monoculture baseline).
+ */
+function bestSeed(s: VillageState, content: Content, fixed?: string, pending: Record<string, number> = {}): CropDef | null {
+  if (fixed) {
+    const c = content.cropById.get(fixed)!;
+    return canPlantNow(s, c, content) && ((s.items[seedKey(c.id)] ?? 0) > 0 || s.gold >= c.seedPrice) ? c : null;
+  }
   let best: CropDef | null = null;
   let bestRate = -Infinity;
   for (const c of content.crops) {
     if (!canPlantNow(s, c, content)) continue;
     const have = s.items[seedKey(c.id)] ?? 0;
     if (have === 0 && s.gold < c.seedPrice) continue;
-    const rate = (c.sellPrice - c.seedPrice) / c.growMinutes;
+    // Expected price once this pass's plantings of the same crop are sold too.
+    const f = priceFactor(s, cropKey(c.id, 1), content) * (1 - content.rules.market.dropPerUnit) ** (pending[c.id] ?? 0);
+    const rate = (c.sellPrice * f - c.seedPrice) / c.growMinutes;
     if (rate > bestRate) {
       bestRate = rate;
       best = c;
@@ -81,8 +91,7 @@ function tryAct(s: VillageState, a: Action, content: Content, stats: Stats): Vil
 }
 
 /** One decision step of the scripted player. */
-function play(s: VillageState, content: Content, stats: Stats, gather: boolean): VillageState {
-  const { x0, y0, w } = s.plot;
+function play(s: VillageState, content: Content, stats: Stats, gather: boolean, fixedCrop?: string): VillageState {
   // Collect finished goods; eat when tired.
   for (const id of Object.keys(s.stations)) if (Object.keys(s.stations[id].output).length) s = tryAct(s, { kind: 'collect', station: id }, content, stats);
   while (s.stamina < 40 && (s.items['food:bread'] ?? 0) > 0) s = tryAct(s, { kind: 'eat', key: 'food:bread' }, content, stats);
@@ -93,30 +102,37 @@ function play(s: VillageState, content: Content, stats: Stats, gather: boolean):
   for (const key of Object.keys(s.items)) {
     if (key.startsWith('crop:')) s = tryAct(s, { kind: 'sell', key, qty: s.items[key] }, content, stats);
   }
-  for (let i = 0; i < s.tiles.length; i++) {
-    const x = x0 + (i % w);
-    const y = y0 + Math.floor(i / w);
-    const t = s.tiles[i];
+  // Pay any rent owed (a real player gets a warning and pays).
+  for (const p of s.plots) if (p.locked) s = tryAct(s, { kind: 'payRent', plot: p.id }, content, stats);
+  // Every plot the player holds, locked or not: locked plots can still be harvested.
+  const spots = s.plots.filter((p) => p.tenure !== 'none').flatMap((p) => p.tiles.map((_, i) => ({ x: p.x0 + (i % p.w), y: p.y0 + Math.floor(i / p.w) })));
+  const tile = (x: number, y: number) => {
+    const p = s.plots.find((q) => x >= q.x0 && y >= q.y0 && x < q.x0 + q.w && y < q.y0 + q.h)!;
+    return p.tiles[(y - p.y0) * p.w + (x - p.x0)];
+  };
+  for (const { x, y } of spots) {
+    const t = tile(x, y);
     if (t.crop && t.crop.growth >= 1) {
       const before = s.actions;
       s = tryAct(s, { kind: 'harvest', x, y }, content, stats);
       if (s.actions > before) stats.harvests++;
     }
   }
-  for (let i = 0; i < s.tiles.length; i++) {
-    const x = x0 + (i % w);
-    const y = y0 + Math.floor(i / w);
-    let t = s.tiles[i];
+  const pending: Record<string, number> = {};
+  for (const { x, y } of spots) {
+    let t = tile(x, y);
     if (t.soil === 'wild') s = tryAct(s, { kind: 'till', x, y }, content, stats);
-    t = s.tiles[i];
+    t = tile(x, y);
     if (t.soil === 'tilled' && !t.crop) {
-      const seed = bestSeed(s, content);
+      const seed = bestSeed(s, content, fixedCrop, pending);
       if (seed) {
         if ((s.items[seedKey(seed.id)] ?? 0) === 0) s = tryAct(s, { kind: 'buy', crop: seed.id, qty: 1 }, content, stats);
+        const before = s.actions;
         s = tryAct(s, { kind: 'plant', x, y, crop: seed.id }, content, stats);
+        if (s.actions > before) pending[seed.id] = (pending[seed.id] ?? 0) + 1;
       }
     }
-    t = s.tiles[i];
+    t = tile(x, y);
     if (t.crop && t.crop.growth < 1 && !t.watered) s = tryAct(s, { kind: 'water', x, y }, content, stats);
   }
   if (gather) {
@@ -140,8 +156,17 @@ function play(s: VillageState, content: Content, stats: Stats, gather: boolean):
   return s;
 }
 
-export function simulate(content: Content, schedule: Schedule, plot = { x0: 0, y0: 0, w: 4, h: 4 }, seed = 12345, gather = true): SimReport {
-  let s = newVillage(content, plot, seed, 0, buildVillage().nodes);
+export interface SimOptions {
+  parcels?: ParcelSpot[];
+  seed?: number;
+  gather?: boolean;
+  /** Always plant this crop (monoculture baseline). */
+  fixedCrop?: string;
+}
+
+export function simulate(content: Content, schedule: Schedule, opts: SimOptions = {}): SimReport {
+  const { parcels = [{ id: 'home', x0: 0, y0: 0, w: 4, h: 4, starter: true }], seed = 12345, gather = true, fixedCrop } = opts;
+  let s = newVillage(content, parcels, seed, 0, buildVillage().nodes);
   let beaconReady: number | null = null;
   const firstAt: Record<string, number | null> = { planks: null, stone: null, gold: null };
   const startGold = s.gold;
@@ -158,7 +183,7 @@ export function simulate(content: Content, schedule: Schedule, plot = { x0: 0, y
     const inSession = schedule.sessions.some(([start, len]) => minute >= start && minute < start + len);
     if (inSession) {
       stats.blockedNow = false;
-      s = play(s, content, stats, gather);
+      s = play(s, content, stats, gather, fixedCrop);
       steps++;
       if (stats.blockedNow) stats.blockedSteps++;
     }
@@ -170,7 +195,8 @@ export function simulate(content: Content, schedule: Schedule, plot = { x0: 0, y
       beaconReady = Math.round(minute);
     }
     s = advance(s, STEP_MS, content).state;
-    useSum += s.tiles.filter((x) => x.crop).length / s.tiles.length;
+    const tiles = usablePlots(s).flatMap((p) => p.tiles);
+    useSum += tiles.length ? tiles.filter((x) => x.crop).length / tiles.length : 0;
     samples++;
   }
   return {

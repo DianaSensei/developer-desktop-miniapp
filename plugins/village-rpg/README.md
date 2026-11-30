@@ -61,7 +61,9 @@ All tunable numbers live in `ui/content/*.json`. They are validated at load
 run: `ui/sim/balance.test.ts` encodes the design intent (a 2-minute check-in
 every 30 minutes earns at least 35% of non-stop play, beacon stage 1 takes
 1.5–3 hours of such check-ins, stamina does not block a 4×4 plot, rent stays
-a modest share of income, beacon stage 1 materials — 40 planks, 30 stone,
+a modest share of income — the starter plot rents for less so even a
+2-hourly player keeps it —, choosing crops by market price earns over 10% more
+than monoculture, beacon stage 1 materials — 40 planks, 30 stone,
 600 gold — take 2–4 hours of such check-ins). `npm run sim` prints the full
 table.
 

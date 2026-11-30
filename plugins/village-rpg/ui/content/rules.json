@@ -58,5 +58,19 @@
       "seed:wheat": 6
     },
     "gold": 50
+  },
+  "land": {
+    "_comment": "Rent is charged automatically at the start of each season; unpaid rent locks the plot (crops pause) until paid. Buying is permanent; each purchase costs buyGrowth times the previous one. The starter plot rents for starterRentPerSeason so casual players can always keep it; extra plots pay rentPerSeason.",
+    "rentPerSeason": 100,
+    "buyPrice": 2000,
+    "buyGrowth": 1.5,
+    "starterRentPerSeason": 40
+  },
+  "market": {
+    "_comment": "Each unit sold lowers that item's price by dropPerUnit; prices drift back toward the day's demand by recoverPerDay of the gap per game day. Daily demand wobbles within ±dailyWobble (same for everyone in the village).",
+    "dropPerUnit": 0.015,
+    "recoverPerDay": 0.6,
+    "minFactor": 0.3,
+    "dailyWobble": 0.15
   }
 }

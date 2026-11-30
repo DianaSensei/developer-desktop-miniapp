@@ -4,7 +4,7 @@ import rulesJson from '../content/rules.json';
 import { dayMs, nightAt, timeOf } from './clock';
 import { buildContent, CONTENT, ContentError } from './content';
 import { weatherFor } from './weather';
-import { act, advance, catchUp, ensureWorld, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, skillLevel, suggestAction, type VillageState } from './village';
+import { act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, suggestAction, tileAt, type VillageState } from './village';
 
 const C = CONTENT;
 const PLOT = { x0: 6, y0: 14, w: 4, h: 4 };
@@ -14,7 +14,8 @@ const NODES = [
   { id: 'tree-1', type: 'wood', x: 1, y: 1 },
   { id: 'rock-1', type: 'stone', x: 2, y: 2 },
 ];
-const fresh = (): VillageState => newVillage(C, PLOT, SEED, 1_000, NODES);
+const PARCELS = [{ id: 'home', ...PLOT, starter: true }];
+const fresh = (): VillageState => newVillage(C, PARCELS, SEED, 1_000, NODES);
 const MIN = 60_000;
 
 /** Applies an action that must succeed. */
@@ -89,17 +90,17 @@ describe('farming', () => {
     s = must(s, { kind: 'harvest', x: 6, y: 14 });
     const harvested = Object.keys(s.items).filter((k) => k.startsWith('crop:turnip:'));
     expect(harvested).toHaveLength(1);
-    expect(s.tiles[0].crop).toBeNull();
-    expect(s.tiles[0].soil).toBe('tilled');
+    expect(tileAt(s, 6, 14)!.crop).toBeNull();
+    expect(tileAt(s, 6, 14)!.soil).toBe('tilled');
   });
 
   it('watering speeds growth by the configured bonus, for that day only', () => {
     let dry = must(must(fresh(), { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'wheat' });
     let wet = must(dry, { kind: 'water', x: 6, y: 14 });
-    expect(dry.tiles[0].watered).toBe(false);
+    expect(tileAt(dry, 6, 14)!.watered).toBe(false);
     dry = advance(dry, 6 * MIN, C).state;
     wet = advance(wet, 6 * MIN, C).state;
-    expect(wet.tiles[0].crop!.growth / dry.tiles[0].crop!.growth).toBeCloseTo(1 + C.rules.farming.waterSpeedBonus, 5);
+    expect(tileAt(wet, 6, 14)!.crop!.growth / tileAt(dry, 6, 14)!.crop!.growth).toBeCloseTo(1 + C.rules.farming.waterSpeedBonus, 5);
     expect(act(wet, { kind: 'water', x: 6, y: 14 }, C)).toMatchObject({ ok: false, reason: 'Hôm nay đã tưới rồi.' });
   });
 
@@ -109,16 +110,16 @@ describe('farming', () => {
     const r = advance(s, 18 * MIN + 1_000, C);
     const day2 = weatherFor(SEED, 1, 0, C.rules);
     expect(r.events).toContainEqual(expect.objectContaining({ type: 'newDay', day: 2 }));
-    expect(r.state.tiles[0].watered).toBe(day2.sky === 'rain');
+    expect(tileAt(r.state, 6, 14)!.watered).toBe(day2.sky === 'rain');
     // Every tilled tile gets rain on a rainy day; find one and check.
     const rainyDay = Array.from({ length: 50 }, (_, d) => d).find((d) => d > 0 && weatherFor(SEED, d, timeOf(d * dayMs(C.rules), C.rules).season, C.rules).sky === 'rain')!;
     s = advance(r.state, (rainyDay - 1) * dayMs(C.rules), C).state;
     expect(timeOf(s.gameMs, C.rules).day).toBe(rainyDay + 1);
-    expect(s.tiles[0].watered).toBe(true);
+    expect(tileAt(s, 6, 14)!.watered).toBe(true);
   });
 
   it('regrowing crops come back after harvest', () => {
-    let s = fresh();
+    let s = { ...fresh(), gold: 1000 }; // enough to pay the summer rent
     // Jump to summer for tomatoes.
     s = advance(s, dayMs(C.rules) * 5, C).state;
     s = must(s, { kind: 'buy', crop: 'tomato', qty: 1 });
@@ -126,8 +127,8 @@ describe('farming', () => {
     const tomato = C.cropById.get('tomato')!;
     s = advance(s, tomato.growMinutes * MIN, C).state;
     s = must(s, { kind: 'harvest', x: 6, y: 14 });
-    expect(s.tiles[0].crop).toMatchObject({ id: 'tomato', growth: 0, regrowing: true });
-    expect(minutesLeft(s.tiles[0].crop!, false, C)).toBeCloseTo(tomato.regrowMinutes!);
+    expect(tileAt(s, 6, 14)!.crop).toMatchObject({ id: 'tomato', growth: 0, regrowing: true });
+    expect(minutesLeft(tileAt(s, 6, 14)!.crop!, false, C)).toBeCloseTo(tomato.regrowMinutes!);
   });
 
   it('refuses out-of-season planting, foreign tiles and empty stamina, with reasons', () => {
@@ -163,7 +164,7 @@ describe('time away and shop', () => {
     const week = 7 * 24 * 3_600_000;
     const r = catchUp(s, s.lastRealMs + week, C);
     expect(r.awayMs).toBe(C.rules.time.offlineCapHours * 3_600_000);
-    expect(r.state.tiles[0].crop!.growth).toBe(1);
+    expect(tileAt(r.state, 6, 14)!.crop!.growth).toBe(1);
     expect(r.state.stamina).toBe(C.rules.stamina.max);
     expect(r.events.some((e) => e.type === 'newDay')).toBe(true);
   });
@@ -176,14 +177,17 @@ describe('time away and shop', () => {
     s = { ...s, items: { ...s.items, 'crop:turnip:2': 3 } };
     const before = s.gold;
     s = must(s, { kind: 'sell', key: 'crop:turnip:2', qty: 3 });
-    expect(s.gold - before).toBe(3 * Math.round(C.cropById.get('turnip')!.sellPrice * C.rules.farming.starPriceMultiplier[1]));
+    // First unit at today's price, each later one 2% lower.
+    const base = C.cropById.get('turnip')!.sellPrice * C.rules.farming.starPriceMultiplier[1];
+    expect(s.gold - before).toBeLessThanOrEqual(Math.round(base * (1 + C.rules.market.dailyWobble)) * 3);
+    expect(s.gold - before).toBeGreaterThan(0);
     expect(s.items['crop:turnip:2']).toBeUndefined();
   });
 
   it('round-trips through validation', () => {
     const s = must(fresh(), { kind: 'till', x: 6, y: 14 });
     expect(parseVillage(JSON.parse(JSON.stringify(s)), C)).toEqual(s);
-    expect(() => parseVillage({ ...s, tiles: [] }, C)).toThrow();
+    expect(() => parseVillage({ ...s, plots: [{ ...s.plots[0], tiles: [] }] }, C)).toThrow();
   });
 });
 
@@ -196,7 +200,7 @@ describe('harvest quality', () => {
     const N = 3000;
     for (let i = 0; i < N; i++) {
       s = must(s, { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
-      s = { ...s, tiles: s.tiles.map((t, j) => (j === 0 ? { ...t, watered: false, crop: { ...t.crop!, growth: 1 } } : t)) };
+      s = { ...s, plots: s.plots.map((p) => ({ ...p, tiles: p.tiles.map((t, j) => (j === 0 ? { ...t, watered: false, crop: { ...t.crop!, growth: 1 } } : t)) })) };
       const r = act(s, { kind: 'harvest', x: 6, y: 14 }, C);
       if (!r.ok) throw new Error(r.reason);
       const e = r.events.find((x) => x.type === 'harvest') as { stars: number };
@@ -211,11 +215,12 @@ describe('harvest quality', () => {
 
 describe('save migration', () => {
   it('upgrades a version-1 village (farmXp) to version 2 (skills, nodes, workshops)', () => {
-    const v2 = fresh();
-    const { skills, nodes, stations, ...rest } = v2;
-    const v1 = { ...rest, v: 1, farmXp: 42 };
+    const v3 = fresh();
+    const { skills, nodes, stations, plots, market, landBought, ...rest } = v3;
+    const v1 = { ...rest, v: 1, farmXp: 42, plot: PLOT, tiles: plots[0].tiles };
     const parsed = ensureWorld(parseVillage(JSON.parse(JSON.stringify(v1)), C), NODES, C);
-    expect(parsed.v).toBe(2);
+    expect(parsed.v).toBe(3);
+    expect(parsed.plots[0]).toMatchObject({ id: 'home', tenure: 'rent', locked: false });
     expect(parsed.skills).toEqual({ farming: 42, cooking: 0, carpentry: 0, gathering: 0 });
     expect(Object.keys(parsed.nodes).sort()).toEqual(['rock-1', 'tree-1']);
     expect(Object.keys(parsed.stations).sort()).toEqual([...C.stations.keys()].sort());
@@ -284,5 +289,84 @@ describe('workshops and food', () => {
   it('rejects recipes that reference unknown items', () => {
     const recipes = { stations: [...C.stations.values()], recipes: [{ id: 'x', station: 'kitchen', inputs: { 'crop:mango': 1 }, output: 'food:bread', minutes: 1, xp: 1 }] };
     expect(() => buildContent(cropsJson, rulesJson, undefined, recipes)).toThrow(/unknown input crop:mango/);
+  });
+});
+
+describe('land', () => {
+  const LAND = [{ id: 'home', ...PLOT, starter: true }, { id: 'south', x0: 6, y0: 22, w: 4, h: 3 }];
+  const village = (gold: number) => ({ ...newVillage(C, LAND, SEED, 1_000, NODES), gold });
+  const SEASON = dayMs(C.rules) * C.rules.time.daysPerSeason;
+  const rent = C.rules.land.rentPerSeason;
+  const starterRent = C.rules.land.starterRentPerSeason;
+
+  it('the starter plot is free for the first season, then rent is charged automatically', () => {
+    let s = village(500);
+    expect(rentOwed(s, s.plots[0], C)).toBe(0);
+    const r = advance(s, SEASON, C);
+    expect(r.events).toContainEqual(expect.objectContaining({ type: 'rentPaid', plot: 'home', amount: starterRent }));
+    expect(r.state.gold).toBe(500 - starterRent);
+  });
+
+  it('unpaid rent locks farming (but not harvesting) until the debt is paid', () => {
+    let s = must(must(village(10), { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'wheat' });
+    s = must(s, { kind: 'till', x: 7, y: 14 });
+    // Across the season boundary with no money.
+    s = advance(s, SEASON, C).state;
+    expect(s.plots[0].locked).toBe(true);
+    expect(act(s, { kind: 'plant', x: 7, y: 14, crop: 'wheat' }, C)).toMatchObject({ ok: false, reason: expect.stringContaining('khoá') });
+    // Crops kept growing and can be harvested: the way to earn the debt back.
+    expect(tileAt(s, 6, 14)!.crop!.growth).toBe(1);
+    s = must(s, { kind: 'harvest', x: 6, y: 14 });
+    expect(act(s, { kind: 'payRent', plot: 'home' }, C)).toMatchObject({ ok: false });
+    s = must({ ...s, gold: 500 }, { kind: 'payRent', plot: 'home' });
+    expect(s.plots[0].locked).toBe(false);
+    expect(s.gold).toBe(500 - starterRent);
+  });
+
+  it('free land must be rented or bought before farming; each purchase costs more', () => {
+    let s = village(10_000);
+    expect(act(s, { kind: 'till', x: 6, y: 22 }, C)).toMatchObject({ ok: false });
+    s = must(s, { kind: 'rent', plot: 'south' });
+    expect(s.gold).toBe(10_000 - rent);
+    s = must(s, { kind: 'till', x: 6, y: 22 });
+    const first = landPrice(s, C);
+    expect(first).toBe(C.rules.land.buyPrice);
+    s = must(s, { kind: 'buyLand', plot: 'south' });
+    expect(s.plots[1].tenure).toBe('own');
+    expect(landPrice(s, C)).toBe(Math.round(first * C.rules.land.buyGrowth));
+    // Owned land pays no rent.
+    const r = advance(s, SEASON, C);
+    expect(r.events.filter((e) => e.type === 'rentPaid').map((e) => (e as { plot: string }).plot)).toEqual(['home']);
+  });
+
+  it('adds parcels that are new on the map as free land, keeping existing plots', () => {
+    const s = newVillage(C, [LAND[0]], SEED, 0, NODES);
+    const grown = ensureWorld(s, NODES, C, LAND);
+    expect(grown.plots.map((p) => [p.id, p.tenure])).toEqual([['home', 'rent'], ['south', 'none']]);
+  });
+});
+
+describe('market', () => {
+  it('selling pushes the price down; it drifts back toward the day\'s demand', () => {
+    let s = { ...fresh(), items: { 'crop:turnip:1': 30 } };
+    const before = priceFactor(s, 'crop:turnip:1', C);
+    const quote = sellQuote(s, 'crop:turnip:1', 30, C);
+    expect(quote.total).toBeLessThan(quote.unit * 30); // later units sell for less
+    s = must(s, { kind: 'sell', key: 'crop:turnip:1', qty: 30 });
+    const after = priceFactor(s, 'crop:turnip:1', C);
+    expect(after).toBeCloseTo(before * (1 - C.rules.market.dropPerUnit) ** 30, 5);
+    // Every quality of the same crop shares the price line.
+    expect(priceFactor(s, 'crop:turnip:3', C)).toBe(after);
+    // A day later, half the gap to demand is recovered.
+    s = advance(s, dayMs(C.rules), C).state;
+    expect(priceFactor(s, 'crop:turnip:1', C)).toBeGreaterThan(after);
+  });
+
+  it('diversifying beats selling one crop: the second crop is not sold down', () => {
+    const s = { ...fresh(), items: { 'crop:turnip:1': 20, 'crop:wheat:1': 20 } };
+    const mono = sellQuote(s, 'crop:turnip:1', 20, C).total / 20;
+    const after = must(s, { kind: 'sell', key: 'crop:turnip:1', qty: 20 });
+    expect(priceFactor(after, 'crop:wheat:1', C)).toBe(priceFactor(s, 'crop:wheat:1', C));
+    expect(mono).toBeLessThan(sellQuote(s, 'crop:turnip:1', 1, C).unit);
   });
 });

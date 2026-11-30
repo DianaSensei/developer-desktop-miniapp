@@ -7,11 +7,47 @@
  * `act()` and rejects what the rules reject.
  */
 import { SKILLS, type Content, type CropDef, type SkillId } from './content';
-import { dayIndexOf, gameMinutesPerRealMs, timeOf } from './clock';
+import { dayIndexOf, dayMs as dayMsOf, gameMinutesPerRealMs, timeOf } from './clock';
 import { hash01, weatherFor, type Weather } from './weather';
 
-/** 2: skills (was farmXp), resource nodes, workshops. Version-1 data is migrated on load. */
-export const VILLAGE_VERSION = 2;
+/**
+ * 2: skills (was farmXp), resource nodes, workshops.
+ * 3: several plots with tenure (rent/own), market prices.
+ * Older data is migrated on load.
+ */
+export const VILLAGE_VERSION = 3;
+
+export type Tenure = 'none' | 'rent' | 'own';
+
+/** A land parcel as placed in the world. */
+export interface ParcelSpot {
+  id: string;
+  x0: number;
+  y0: number;
+  w: number;
+  h: number;
+  /** The new arrival's first plot: rented, first season free. */
+  starter?: boolean;
+}
+
+export interface Plot extends ParcelSpot {
+  tenure: Tenure;
+  /** Rented plots: last season index paid for. */
+  paidThrough: number;
+  /**
+   * Unpaid rent: no tilling, planting or watering until paid. Crops keep
+   * growing and can still be harvested, so the player can always earn the
+   * debt back (a plot that froze its own crops would be a dead end).
+   */
+  locked: boolean;
+  /** Row-major, w × h. */
+  tiles: Tile[];
+}
+
+export interface MarketEntry {
+  /** Current price as a share of base price. */
+  factor: number;
+}
 
 /** A shared resource node (tree, rock) as placed in the world. */
 export interface NodeSpot {
@@ -79,9 +115,11 @@ export interface VillageState {
   skills: Record<SkillId, number>;
   nodes: Record<string, NodeState>;
   stations: Record<string, StationState>;
-  plot: PlotRect;
-  /** Row-major, plot.w × plot.h. */
-  tiles: Tile[];
+  plots: Plot[];
+  /** Price state per market key ("crop:<id>" for produce of any quality, else the item key). */
+  market: Record<string, MarketEntry>;
+  /** Plots bought so far (each purchase costs more). */
+  landBought: number;
   /** Action counter; feeds the deterministic quality roll. */
   actions: number;
 }
@@ -93,7 +131,9 @@ export type VillageEvent =
   | { type: 'levelUp'; skill: SkillId; level: number }
   | { type: 'gathered'; node: string; item: string; qty: number }
   | { type: 'jobDone'; station: string; recipe: string; output: string }
-  | { type: 'ate'; key: string; stamina: number };
+  | { type: 'ate'; key: string; stamina: number }
+  | { type: 'rentPaid'; plot: string; amount: number }
+  | { type: 'rentUnpaid'; plot: string; owed: number };
 
 export type ActionKind = 'till' | 'plant' | 'water' | 'harvest';
 
@@ -115,13 +155,25 @@ export type WorkAction =
   | { kind: 'collect'; station: string }
   | { kind: 'eat'; key: string };
 
-export type Action = TileAction | ShopAction | WorkAction;
+export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
+
+export type Action = TileAction | ShopAction | WorkAction | LandAction;
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
 // ── Construction & validation ─────────────────────────────────────────────
 
-export function newVillage(content: Content, plot: PlotRect, seed: number, nowRealMs: number, nodes: NodeSpot[] = []): VillageState {
+const emptyTiles = (p: PlotRect): Tile[] => Array.from({ length: p.w * p.h }, () => ({ soil: 'wild' as const, watered: false, crop: null }));
+
+const plotFrom = (spot: ParcelSpot): Plot => ({
+  ...spot,
+  tenure: spot.starter ? 'rent' : 'none',
+  paidThrough: 0, // starter: season 0 is free
+  locked: false,
+  tiles: emptyTiles(spot),
+});
+
+export function newVillage(content: Content, parcels: ParcelSpot[], seed: number, nowRealMs: number, nodes: NodeSpot[] = []): VillageState {
   return ensureWorld({
     v: VILLAGE_VERSION,
     seed: seed >>> 0,
@@ -133,17 +185,18 @@ export function newVillage(content: Content, plot: PlotRect, seed: number, nowRe
     skills: { farming: 0, cooking: 0, carpentry: 0, gathering: 0 },
     nodes: {},
     stations: {},
-    plot: { ...plot },
-    tiles: Array.from({ length: plot.w * plot.h }, () => ({ soil: 'wild' as const, watered: false, crop: null })),
+    plots: parcels.map(plotFrom),
+    market: {},
+    landBought: 0,
     actions: 0,
-  }, nodes, content);
+  }, nodes, content, parcels);
 }
 
 /**
  * Adds state for world nodes and content stations the save does not know yet
  * (new map features, new workshops), and drops ones that no longer exist.
  */
-export function ensureWorld(s: VillageState, spots: NodeSpot[], content: Content): VillageState {
+export function ensureWorld(s: VillageState, spots: NodeSpot[], content: Content, parcels: ParcelSpot[] = []): VillageState {
   const nodes: Record<string, NodeState> = {};
   for (const sp of spots) {
     const def = content.nodeTypes[sp.type];
@@ -152,7 +205,10 @@ export function ensureWorld(s: VillageState, spots: NodeSpot[], content: Content
   }
   const stations: Record<string, StationState> = {};
   for (const id of content.stations.keys()) stations[id] = s.stations[id] ?? { queue: [], output: {} };
-  return { ...s, nodes, stations };
+  // New parcels on the map appear as free land; existing plots keep their state.
+  const plots = [...s.plots];
+  for (const sp of parcels) if (!plots.some((p) => p.id === sp.id)) plots.push({ ...plotFrom(sp), tenure: 'none' });
+  return { ...s, nodes, stations, plots };
 }
 
 export class InvalidVillageError extends Error {
@@ -174,7 +230,22 @@ export function parseVillage(input: unknown, content: Content): VillageState {
     const { farmXp, ...rest } = raw;
     raw = { ...rest, v: VILLAGE_VERSION, skills: { farming: farmXp, cooking: 0, carpentry: 0, gathering: 0 }, nodes: {}, stations: {} };
   }
+  if (raw.v === 2 || (raw.v === VILLAGE_VERSION && 'plot' in raw)) {
+    // v2 → v3: the single plot becomes the rented starter plot, paid up to now.
+    const { plot, tiles, ...rest } = raw as Record<string, unknown> & { plot: PlotRect; tiles: Tile[] };
+    if (!isObj(plot) || !Array.isArray(tiles)) throw new InvalidVillageError('bad plot');
+    const season = isNum(raw.gameMs) ? seasonIndexOf(raw.gameMs, content) : 0;
+    raw = {
+      ...rest,
+      v: VILLAGE_VERSION,
+      plots: [{ id: 'home', ...plot, starter: true, tenure: 'rent', paidThrough: season, locked: false, tiles }],
+      market: {},
+      landBought: 0,
+    };
+  }
   if (raw.v !== VILLAGE_VERSION) throw new InvalidVillageError(`unsupported version ${String(raw.v)}`);
+  if (!isObj(raw.market) || !Object.values(raw.market).every((m) => isObj(m) && isNum(m.factor))) throw new InvalidVillageError('bad market');
+  if (!isNum(raw.landBought)) throw new InvalidVillageError('bad landBought');
   if (!isObj(raw.skills) || !SKILLS.every((k) => isNum((raw.skills as Record<string, unknown>)[k]))) throw new InvalidVillageError('bad skills');
   if (!isObj(raw.nodes) || !Object.values(raw.nodes).every((n) => isObj(n) && typeof n.type === 'string' && isNum(n.stock) && isNum(n.regenMs) && typeof n.exhausted === 'boolean')) {
     throw new InvalidVillageError('bad nodes');
@@ -191,12 +262,16 @@ export function parseVillage(input: unknown, content: Content): VillageState {
     if (!isNum(raw[k]) || (raw[k] as number) < 0) throw new InvalidVillageError(`bad ${k}`);
   }
   if (!isObj(raw.items) || !Object.values(raw.items).every((n) => isNum(n) && n >= 0)) throw new InvalidVillageError('bad items');
-  const p = raw.plot;
-  if (!isObj(p) || ![p.x0, p.y0, p.w, p.h].every((n) => isNum(n) && n >= 0) || (p.w as number) * (p.h as number) > 400) {
-    throw new InvalidVillageError('bad plot');
+  if (!Array.isArray(raw.plots) || raw.plots.length > 20) throw new InvalidVillageError('bad plots');
+  for (const p of raw.plots) {
+    if (!isObj(p) || typeof p.id !== 'string' || ![p.x0, p.y0, p.w, p.h, p.paidThrough].every((n) => isNum(n) && n >= 0) || (p.w as number) * (p.h as number) > 400) {
+      throw new InvalidVillageError('bad plot');
+    }
+    if (p.tenure !== 'none' && p.tenure !== 'rent' && p.tenure !== 'own') throw new InvalidVillageError('bad tenure');
+    if (typeof p.locked !== 'boolean') throw new InvalidVillageError('bad plot lock');
+    if (!Array.isArray(p.tiles) || p.tiles.length !== (p.w as number) * (p.h as number)) throw new InvalidVillageError('bad tiles');
   }
-  if (!Array.isArray(raw.tiles) || raw.tiles.length !== (p.w as number) * (p.h as number)) throw new InvalidVillageError('bad tiles');
-  for (const t of raw.tiles) {
+  for (const t of (raw.plots as Plot[]).flatMap((p) => p.tiles as unknown[]) as Record<string, unknown>[]) {
     if (!isObj(t) || (t.soil !== 'wild' && t.soil !== 'tilled') || typeof t.watered !== 'boolean') throw new InvalidVillageError('bad tile');
     if (t.crop !== null) {
       const c = t.crop;
@@ -210,16 +285,75 @@ export function parseVillage(input: unknown, content: Content): VillageState {
 
 // ── Queries ───────────────────────────────────────────────────────────────
 
-export function tileIndex(s: VillageState, x: number, y: number): number {
-  const { x0, y0, w, h } = s.plot;
-  const lx = x - x0;
-  const ly = y - y0;
-  return lx >= 0 && ly >= 0 && lx < w && ly < h ? ly * w + lx : -1;
+/** The plot containing tile (x, y), if any (owned or not). */
+export function plotAt(s: VillageState, x: number, y: number): Plot | null {
+  return s.plots.find((p) => x >= p.x0 && y >= p.y0 && x < p.x0 + p.w && y < p.y0 + p.h) ?? null;
 }
 
 export function tileAt(s: VillageState, x: number, y: number): Tile | null {
-  const i = tileIndex(s, x, y);
-  return i < 0 ? null : s.tiles[i];
+  const p = plotAt(s, x, y);
+  return p ? p.tiles[(y - p.y0) * p.w + (x - p.x0)] : null;
+}
+
+/** Calls fn for every tile of every plot, with its world position. */
+export function forEachTile(s: VillageState, fn: (tile: Tile, x: number, y: number, plot: Plot) => void): void {
+  for (const p of s.plots) p.tiles.forEach((t, i) => fn(t, p.x0 + (i % p.w), p.y0 + Math.floor(i / p.w), p));
+}
+
+/** Plots the player may farm right now. */
+export const usablePlots = (s: VillageState) => s.plots.filter((p) => p.tenure !== 'none' && !p.locked);
+
+/** 0-based season counter since the world began (not wrapped to 0–3). */
+export function seasonIndexOf(gameMs: number, content: Content): number {
+  return Math.floor(dayIndexOf(gameMs, content.rules) / content.rules.time.daysPerSeason);
+}
+
+/** Price of the next plot purchase. */
+export function landPrice(s: VillageState, content: Content): number {
+  return Math.round(content.rules.land.buyPrice * content.rules.land.buyGrowth ** s.landBought);
+}
+
+/** Rent per season for a plot: the starter plot is cheaper so a casual player can always keep it. */
+export function rentOf(p: ParcelSpot, content: Content): number {
+  return p.starter ? content.rules.land.starterRentPerSeason : content.rules.land.rentPerSeason;
+}
+
+/** Rent owed on a plot right now (0 if paid up). */
+export function rentOwed(s: VillageState, p: Plot, content: Content): number {
+  if (p.tenure !== 'rent') return 0;
+  return Math.max(0, seasonIndexOf(s.gameMs, content) - p.paidThrough) * rentOf(p, content);
+}
+
+// ── Market ─────────────────────────────────────────────────────────────────
+
+/** Produce of every quality shares one price line. */
+export const marketKey = (itemKey: string) => (itemKey.startsWith('crop:') ? itemKey.split(':').slice(0, 2).join(':') : itemKey);
+
+/** Today's demand for an item: the level prices drift back to (same for every player). */
+export function demandFactor(s: VillageState, key: string, content: Content): number {
+  const day = dayIndexOf(s.gameMs, content.rules);
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+  return 1 + (hash01(s.seed, day, h, 3) * 2 - 1) * content.rules.market.dailyWobble;
+}
+
+export function priceFactor(s: VillageState, key: string, content: Content): number {
+  const k = marketKey(key);
+  return s.market[k]?.factor ?? demandFactor(s, k, content);
+}
+
+/** What selling `qty` of an item would pay now: each unit sold pushes the price down. */
+export function sellQuote(s: VillageState, key: string, qty: number, content: Content): { total: number; unit: number; factorAfter: number } {
+  const base = itemValue(key, content);
+  const { dropPerUnit, minFactor } = content.rules.market;
+  let f = priceFactor(s, key, content);
+  const unit = Math.max(1, Math.round(base * f));
+  let total = 0;
+  for (let i = 0; i < qty; i++) {
+    total += Math.max(1, Math.round(base * f));
+    f = Math.max(minFactor, f * (1 - dropPerUnit));
+  }
+  return { total, unit, factorAfter: f };
 }
 
 export function skillLevel(xp: number, content: Content): number {
@@ -302,8 +436,8 @@ const cloneState = (s: VillageState): VillageState => ({
   ...s,
   items: { ...s.items },
   skills: { ...s.skills },
-  plot: { ...s.plot },
-  tiles: s.tiles.map((t) => ({ ...t, crop: t.crop ? { ...t.crop } : null })),
+  plots: s.plots.map((p) => ({ ...p, tiles: p.tiles.map((t) => ({ ...t, crop: t.crop ? { ...t.crop } : null })) })),
+  market: Object.fromEntries(Object.entries(s.market).map(([k, m]) => [k, { ...m }])),
   nodes: Object.fromEntries(Object.entries(s.nodes).map(([k, n]) => [k, { ...n }])),
   stations: Object.fromEntries(Object.entries(s.stations).map(([k, st]) => [k, { queue: st.queue.map((j) => ({ ...j })), output: { ...st.output } }])),
 });
@@ -368,16 +502,21 @@ export function advance(state: VillageState, realMs: number, content: Content): 
     const toMidnight = Math.max(1, Math.ceil((1440 - minutesIntoDay) / perMs));
     const step = Math.min(remaining, toMidnight);
 
-    s.tiles.forEach((t, i) => {
+    forEachTile(s, (t, x, y, plot) => {
       if (!t.crop || t.crop.growth >= 1) return;
       const def = content.cropById.get(t.crop.id)!;
       const minutes = t.crop.regrowing && def.regrowMinutes ? def.regrowMinutes : def.growMinutes;
       const speed = t.watered ? 1 + rules.farming.waterSpeedBonus : 1;
       t.crop.growth = Math.min(1, t.crop.growth + (step / (minutes * 60_000)) * speed);
-      if (t.crop.growth >= 1) {
-        events.push({ type: 'cropReady', x: s.plot.x0 + (i % s.plot.w), y: s.plot.y0 + Math.floor(i / s.plot.w), crop: t.crop.id });
-      }
+      if (t.crop.growth >= 1) events.push({ type: 'cropReady', x, y, crop: t.crop.id });
     });
+    // Prices drift back toward today's demand.
+    const keep = (1 - rules.market.recoverPerDay) ** (step / dayMsOf(rules));
+    for (const [k, m] of Object.entries(s.market)) {
+      const target = demandFactor(s, k, content);
+      m.factor = target + (m.factor - target) * keep;
+      if (Math.abs(m.factor - target) < 0.001) delete s.market[k]; // back to plain demand
+    }
     s.stamina = Math.min(rules.stamina.max, s.stamina + rules.stamina.regenPerGameHour * ((step * perMs) / 60));
     advanceWork(s, step, content, events);
 
@@ -387,8 +526,24 @@ export function advance(state: VillageState, realMs: number, content: Content): 
     if (dayIndexOf(s.gameMs, rules) !== before) {
       const t = timeOf(s.gameMs, rules);
       const weather = weatherFor(s.seed, t.day - 1, t.season, rules);
-      for (const tile of s.tiles) tile.watered = weather.sky === 'rain' && tile.soil === 'tilled';
+      forEachTile(s, (tile) => (tile.watered = weather.sky === 'rain' && tile.soil === 'tilled'));
       events.push({ type: 'newDay', day: t.day, season: t.season, weather });
+      // New season: rent is due on every rented plot.
+      const season = seasonIndexOf(s.gameMs, content);
+      if (season !== seasonIndexOf(s.gameMs - step, content)) {
+        for (const p of s.plots) {
+          if (p.tenure !== 'rent' || p.paidThrough >= season || p.locked) continue;
+          const rent = rentOf(p, content);
+          if (s.gold >= rent) {
+            s.gold -= rent;
+            p.paidThrough = season;
+            events.push({ type: 'rentPaid', plot: p.id, amount: rent });
+          } else {
+            p.locked = true;
+            events.push({ type: 'rentUnpaid', plot: p.id, owed: rentOwed(s, p, content) });
+          }
+        }
+      }
     }
   }
   return { state: s, events };
@@ -426,13 +581,18 @@ export function suggestAction(s: VillageState, x: number, y: number, selectedSee
 export function act(state: VillageState, action: Action, content: Content): ActResult {
   if (action.kind === 'buy' || action.kind === 'sell') return trade(state, action, content);
   if (action.kind === 'gather' || action.kind === 'queue' || action.kind === 'collect' || action.kind === 'eat') return work(state, action, content);
+  if (action.kind === 'rent' || action.kind === 'buyLand' || action.kind === 'payRent') return land(state, action, content);
   const t = tileAt(state, action.x, action.y);
-  if (!t) return { ok: false, reason: 'Ô này không thuộc mảnh đất của bạn.' };
+  const plot = plotAt(state, action.x, action.y);
+  if (!t || !plot || plot.tenure === 'none') return { ok: false, reason: 'Ô này không thuộc mảnh đất của bạn.' };
+  if (plot.locked && action.kind !== 'harvest') {
+    return { ok: false, reason: `Đất bị khoá vì nợ ${rentOwed(state, plot, content)} vàng tiền thuê (vẫn thu hoạch được).` };
+  }
   const cost = staminaCost(action.kind, content);
   if (state.stamina < cost) return { ok: false, reason: 'Hết thể lực. Nghỉ một lát (thể lực hồi theo thời gian).' };
 
   const s = cloneState(state);
-  const tile = s.tiles[tileIndex(s, action.x, action.y)];
+  const tile = tileAt(s, action.x, action.y)!;
   const events: VillageEvent[] = [];
 
   switch (action.kind) {
@@ -495,11 +655,12 @@ function trade(state: VillageState, action: ShopAction, content: Content): ActRe
   } else {
     const have = s.items[action.key] ?? 0;
     if (have < action.qty) return { ok: false, reason: 'Không đủ hàng để bán.' };
-    const value = itemValue(action.key, content);
-    if (value <= 0) return { ok: false, reason: 'Món này không bán được.' };
+    if (itemValue(action.key, content) <= 0) return { ok: false, reason: 'Món này không bán được.' };
+    const q = sellQuote(s, action.key, action.qty, content);
     s.items[action.key] = have - action.qty;
     if (s.items[action.key] === 0) delete s.items[action.key];
-    s.gold += value * action.qty;
+    s.gold += q.total;
+    s.market[marketKey(action.key)] = { factor: q.factorAfter };
   }
   s.actions += 1;
   return { ok: true, state: s, events: [] };
@@ -560,6 +721,47 @@ function work(state: VillageState, action: WorkAction, content: Content): ActRes
       const gained = Math.min(g.stamina, max - s.stamina);
       s.stamina += gained;
       events.push({ type: 'ate', key: action.key, stamina: gained });
+      break;
+    }
+  }
+  s.actions += 1;
+  return { ok: true, state: s, events };
+}
+
+function land(state: VillageState, action: LandAction, content: Content): ActResult {
+  const s = cloneState(state);
+  const p = s.plots.find((x) => x.id === action.plot);
+  if (!p) return { ok: false, reason: 'Không có mảnh đất này.' };
+  const events: VillageEvent[] = [];
+  const season = seasonIndexOf(s.gameMs, content);
+  const rent = rentOf(p, content);
+  switch (action.kind) {
+    case 'rent':
+      if (p.tenure !== 'none') return { ok: false, reason: 'Mảnh đất này đã có người dùng.' };
+      if (s.gold < rent) return { ok: false, reason: `Cần ${rent} vàng để thuê mùa này.` };
+      s.gold -= rent;
+      p.tenure = 'rent';
+      p.paidThrough = season;
+      events.push({ type: 'rentPaid', plot: p.id, amount: rent });
+      break;
+    case 'buyLand': {
+      if (p.tenure === 'own') return { ok: false, reason: 'Bạn đã sở hữu mảnh đất này.' };
+      const price = landPrice(s, content) + rentOwed(s, p, content);
+      if (s.gold < price) return { ok: false, reason: `Cần ${price} vàng để mua.` };
+      s.gold -= price;
+      p.tenure = 'own';
+      p.locked = false;
+      s.landBought += 1;
+      break;
+    }
+    case 'payRent': {
+      const owed = rentOwed(s, p, content);
+      if (!owed) return { ok: false, reason: 'Không nợ tiền thuê.' };
+      if (s.gold < owed) return { ok: false, reason: `Cần ${owed} vàng để trả nợ.` };
+      s.gold -= owed;
+      p.paidThrough = season;
+      p.locked = false;
+      events.push({ type: 'rentPaid', plot: p.id, amount: owed });
       break;
     }
   }

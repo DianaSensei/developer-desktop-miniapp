@@ -5,7 +5,7 @@ import { ACCEL, advancePhase, approachSpeed, arrivalSpeed, DECEL, IDLE_SPEED, MA
 import { loadSheetImages } from './characters';
 import { initialQuality, qualityScales, stepQuality } from './quality';
 import { Renderer, type FrameState, type PlayerView } from './renderer';
-import { tileIndex } from '../sim/village';
+import { plotAt } from '../sim/village';
 import { adjacentWalkable, findPath, walkable, type LootSpot, type Npc, type World } from './world';
 
 /** Effects the React layer can trigger in the canvas (level-up text, potion heal…). */
@@ -66,7 +66,7 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
     /** Close enough to work a plot tile without stepping on it. */
     const REACH = 1.5;
     const isFarmTile = (t: Vec2) =>
-      (!!farmRef?.current && tileIndex(farmRef.current.village, t.x, t.y) >= 0) || !!live.current.isInteractive?.(t);
+      (!!farmRef?.current && plotAt(farmRef.current.village, t.x, t.y) !== null) || !!live.current.isInteractive?.(t);
     /** Velocity for keyboard movement (tiles/s), eased toward the input direction. */
     const vel = { x: 0, y: 0 };
     let hover: Vec2 | null = null;

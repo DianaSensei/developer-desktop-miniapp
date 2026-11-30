@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { SaveData } from '../data/model';
 import type { FrameState } from '../game/renderer';
-import { FARM_PLOT } from '../game/world';
 import { CONTENT } from '../sim/content';
-import { act, catchUp, ensureWorld, newVillage, type Action, type ActResult, type NodeSpot, type VillageEvent, type VillageState } from '../sim/village';
+import { act, catchUp, ensureWorld, newVillage, type Action, type ActResult, type NodeSpot, type ParcelSpot, type VillageEvent, type VillageState } from '../sim/village';
 
 const TICK_MS = 1000; // one game minute
 /**
@@ -45,9 +44,9 @@ export function useVillage(
   update: (fn: (s: SaveData) => SaveData) => void,
   generation: number,
   onEvents: (events: VillageEvent[], info: { awayMs?: number }) => void,
-  nodes: NodeSpot[] = [],
+  world: { nodes: NodeSpot[]; parcels: ParcelSpot[] },
 ): VillageApi {
-  const nodesRef = useRef(nodes);
+  const worldRef = useRef(world);
   const ref = useRef<VillageState | null>(null);
   const farmRef = useRef<FrameState['farm'] | null>(null);
   const events = useRef(onEvents);
@@ -74,7 +73,8 @@ export function useVillage(
     const now = Date.now();
     // ensureWorld adds state for trees/rocks/workshops the save does not know yet.
     const saved = saveRef.current.village;
-    const v = saved ? ensureWorld(saved, nodesRef.current, CONTENT) : newVillage(CONTENT, FARM_PLOT, Math.floor(Math.random() * 2 ** 31), now, nodesRef.current);
+    const { nodes, parcels } = worldRef.current;
+    const v = saved ? ensureWorld(saved, nodes, CONTENT, parcels) : newVillage(CONTENT, parcels, Math.floor(Math.random() * 2 ** 31), now, nodes);
     const r = catchUp(v, now, CONTENT);
     commit(r.state);
     if (r.events.length || r.awayMs > 60_000) events.current(r.events, { awayMs: r.awayMs });
