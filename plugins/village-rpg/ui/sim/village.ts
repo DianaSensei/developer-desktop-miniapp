@@ -179,7 +179,8 @@ export type VillageEvent =
   | { type: 'healed'; key: string; hp: number }
   | { type: 'visited'; place: string }
   | { type: 'storyStep'; chapter: string; step: string }
-  | { type: 'chapterDone'; chapter: string };
+  | { type: 'chapterDone'; chapter: string }
+  | { type: 'skillLearned'; skill: string; slot: number };
 
 export type ActionKind = 'till' | 'plant' | 'water' | 'harvest' | 'fertilize';
 
@@ -337,8 +338,11 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   ) {
     throw new InvalidVillageError('bad pens');
   }
+  // Early v8 saves (before combat skills): fill them in.
+  if (isObj(raw.combat) && !Array.isArray(raw.combat.learned)) raw = { ...raw, combat: { ...raw.combat, learned: [], hotbar: emptyCombat(content).hotbar } };
   const cb = raw.combat;
-  if (!isObj(cb) || !isNum(cb.hp) || !isObj(cb.equip) || !isObj(cb.kills) || !isObj(cb.bossDay)) throw new InvalidVillageError('bad combat');
+  if (!isObj(cb) || !isNum(cb.hp) || !isObj(cb.equip) || !isObj(cb.kills) || !isObj(cb.bossDay) || !Array.isArray(cb.learned) || !Array.isArray(cb.hotbar)) throw new InvalidVillageError('bad combat');
+  if (cb.hotbar.length !== content.combat.hotbarSize) raw = { ...raw, combat: { ...cb, hotbar: Array.from({ length: content.combat.hotbarSize }, (_, i) => (cb.hotbar as unknown[])[i] ?? null) } };
   for (const k of Object.values(cb.equip)) if (k !== null && !content.goods.get(k as string)?.gear) throw new InvalidVillageError('bad gear');
   const sto = raw.story;
   if (!isObj(sto) || !isNum(sto.chapter) || !isNum(sto.step) || !isNum(sto.count) || (sto.unseen !== null && typeof sto.unseen !== 'string')) throw new InvalidVillageError('bad story');
@@ -734,7 +738,7 @@ export function act(state: VillageState, action: Action, content: Content): ActR
 }
 
 function actInner(state: VillageState, action: Action, content: Content): ActResult {
-  if (action.kind === 'equip' || action.kind === 'unequip' || action.kind === 'defeat' || action.kind === 'hurt' || action.kind === 'heal') {
+  if (action.kind === 'equip' || action.kind === 'unequip' || action.kind === 'defeat' || action.kind === 'hurt' || action.kind === 'heal' || action.kind === 'learnSkill' || action.kind === 'setHotbar' || action.kind === 'useSkill') {
     const s = cloneState(state);
     const events: VillageEvent[] = [];
     const reason = combatAct(s, action, content, events, (xp) => gainSkill(s, 'combat', xp, content, events));

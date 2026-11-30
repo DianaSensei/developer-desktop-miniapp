@@ -235,6 +235,7 @@ const GROUPS: { icon: string; title: string; hint?: ReactNode; match(k: string):
   { icon: '🧺', title: 'Sản vật', hint: 'nông sản · cá · trứng sữa', match: (k) => k.startsWith('crop:') || k.startsWith('fish:') || k.startsWith('animal:') },
   { icon: '🍲', title: 'Món ăn', hint: <>bấm để ăn · <KeyCap>F</KeyCap></>, match: (k) => k.startsWith('food:') },
   { icon: '🪵', title: 'Vật liệu & dụng cụ', match: (k) => k.startsWith('res:') || k.startsWith('mat:') || k.startsWith('farm:') || k.startsWith('tool:') },
+  { icon: '⚔️', title: 'Trang bị', hint: 'mặc ở bảng Nhân vật (C)', match: (k) => k.startsWith('gear:') },
 ];
 const BAG_GRID: CSSProperties = { ...SLOT_GRID, gridTemplateColumns: 'repeat(6, 1fr)', gap: 3 };
 
@@ -349,12 +350,12 @@ export function KeyCap({ children }: { children: ReactNode }) {
 
 /** Old Pell's stall: buy seeds in season, sell the harvest at base prices. */
 /** What Mira buys at the market: everything with a price (produce, food, materials). */
-export const sellable = (key: string) => /^(crop|food|res|mat|fish|animal):/.test(key);
+export const sellable = (key: string) => /^(crop|food|res|mat|fish|animal|gear):/.test(key);
 
 export function ShopDialog({ v, onBuy, onClose }: { v: VillageState; onBuy(crop: string, qty: number): void; onClose(): void }) {
-  const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
+  const row: CSSProperties = { display: 'grid', gridTemplateColumns: '22px 1fr 44px 44px 44px', gap: 8, alignItems: 'center', padding: '5px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
   return (
-    <DialogShell width={360} onClose={onClose} label="Quầy hạt giống">
+    <DialogShell width={400} onClose={onClose} label="Quầy hạt giống">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
         <span style={{ color: '#ffd166', fontSize: 14 }}>Quầy hạt giống của Già Pell</span>
         <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
@@ -363,11 +364,14 @@ export function ShopDialog({ v, onBuy, onClose }: { v: VillageState; onBuy(crop:
         .filter((c) => canPlantNow(v, c, C))
         .map((c) => (
           <div key={c.id} style={row}>
-            <Dot c={c} />
-            <span style={{ flex: 1 }}>
-              <ItemIcon k={`seed:${c.id}`} size={14} tip /> Hạt {c.name} <span style={{ color: '#9a917f', fontSize: 11 }}>· {c.growMinutes} phút · bán {c.sellPrice}</span>
+            <ItemIcon k={`seed:${c.id}`} size={18} tip />
+            <span style={{ minWidth: 0 }}>
+              <div style={{ whiteSpace: 'nowrap' }}>Hạt {c.name}</div>
+              <div style={{ color: '#9a917f', fontSize: 11, whiteSpace: 'nowrap' }}>
+                {c.growMinutes} phút{c.regrowMinutes ? ' · ra quả nhiều lần' : ''} · bán {c.sellPrice}
+              </div>
             </span>
-            <span style={{ fontFamily: mono, color: '#ffd166' }}>{c.seedPrice}</span>
+            <span style={{ fontFamily: mono, color: '#ffd166', textAlign: 'right' }}>{c.seedPrice}</span>
             <SmallButton onClick={() => onBuy(c.id, 1)} disabled={v.gold < c.seedPrice}>
               +1
             </SmallButton>
@@ -504,15 +508,25 @@ export function WorkshopDialog({
 /** Mira's market: today's prices vs base, and what a sale would pay before you sell. */
 export function MarketDialog({ v, onSell, onClose }: { v: VillageState; onSell(key: string, qty: number): void; onClose(): void }) {
   const goods = Object.entries(v.items).filter(([k, n]) => sellable(k) && n > 0);
-  const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
+  const row: CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 36px 52px 56px 84px', gap: 6, alignItems: 'center', padding: '3px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
   return (
-    <DialogShell width={440} onClose={onClose} label="Chợ">
+    <DialogShell width={470} onClose={onClose} label="Chợ">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
         <span style={{ color: '#ffd166', fontSize: 14 }}>Chợ của Mira</span>
         <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
       </div>
       <div style={{ fontSize: 11, color: '#9a917f', marginBottom: 8 }}>Bán nhiều một món thì giá món đó giảm, rồi hồi dần theo ngày. Bán xen nhiều món sẽ lời hơn.</div>
       {goods.length === 0 && <div style={{ fontSize: 12, color: '#9a917f' }}>Bạn chưa có gì để bán.</div>}
+      {goods.length > 0 && (
+        <div style={{ ...row, fontSize: 10.5, color: '#8a8272', borderBottom: '1px solid #3a342c' }}>
+          <span>Món</span>
+          <span style={{ textAlign: 'right' }}>Giá</span>
+          <span style={{ textAlign: 'right' }}>Hôm nay</span>
+          <span />
+          <span />
+        </div>
+      )}
+      <div style={{ maxHeight: 'min(420px, calc(100vh - 220px))', overflowY: 'auto' }}>
       {goods.map(([k, n]) => {
         const f = priceFactor(v, k, C);
         const all = sellQuote(v, k, n, C);
@@ -521,15 +535,15 @@ export function MarketDialog({ v, onSell, onClose }: { v: VillageState; onSell(k
         const stars = k.startsWith('crop:') ? Number(k.split(':')[2]) : 0;
         return (
           <div key={k} style={row}>
-            <span style={{ flex: 1 }}>
+            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               <ItemIcon k={k} size={14} tip /> {itemName(k, C)}
               {stars ? <span style={{ color: STAR_COLOR[stars - 1] }}> {'★'.repeat(stars)}</span> : null}
               <span style={{ color: '#9a917f', fontSize: 11 }}> ×{n}</span>
             </span>
-            <span style={{ fontFamily: mono, fontSize: 12 }} title="Giá một đơn vị lúc này">
+            <span style={{ fontFamily: mono, fontSize: 12, textAlign: 'right' }} title="Giá một đơn vị lúc này">
               {all.unit}
             </span>
-            <span style={{ fontFamily: mono, fontSize: 11, color, width: 44, textAlign: 'right' }} title="So với giá gốc">
+            <span style={{ fontFamily: mono, fontSize: 11, color, textAlign: 'right' }} title="So với giá gốc">
               {pct >= 100 ? '▲' : '▼'}
               {pct}%
             </span>
@@ -538,6 +552,7 @@ export function MarketDialog({ v, onSell, onClose }: { v: VillageState; onSell(k
           </div>
         );
       })}
+      </div>
       <div style={{ textAlign: 'right', marginTop: 8 }}>
         <SmallButton onClick={onClose}>Đóng</SmallButton>
       </div>

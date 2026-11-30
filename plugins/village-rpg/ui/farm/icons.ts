@@ -20,6 +20,26 @@ const ICONS: Record<string, string> = {
   'tool:can': '🚿',
   'tool:axe': '🪓',
   'tool:pick': '⛏️',
+  'res:iron_ore': '🔩',
+  'res:herb': '🌿',
+  'res:slime_gel': '🫧',
+  'res:wolf_pelt': '🐺',
+  'res:wolf_fang': '🦷',
+  'res:shadow_essence': '🌑',
+  'res:ember_core': '🔥',
+  'mat:iron_bar': '🧱',
+  'food:herb_tea': '🍵',
+  'food:heal_potion': '🧪',
+  'gear:wood_sword': '🗡️',
+  'gear:hunter_spear': '🔱',
+  'gear:iron_sword': '⚔️',
+  'gear:moon_blade': '🌙',
+  'gear:cloth_armor': '👕',
+  'gear:wolf_coat': '🧥',
+  'gear:iron_armor': '🛡️',
+  'gear:fang_charm': '📿',
+  'gear:lantern_charm': '🏮',
+  'gear:ember_charm': '🔶',
 };
 
 export function itemGlyph(key: string): string | null {
@@ -27,5 +47,6 @@ export function itemGlyph(key: string): string | null {
   if (key.startsWith('fish:')) return '🐟';
   if (key.startsWith('food:')) return '🍽️';
   if (key.startsWith('tool:')) return '🔧';
+  if (key.startsWith('gear:')) return '⚔️';
   return null;
 }

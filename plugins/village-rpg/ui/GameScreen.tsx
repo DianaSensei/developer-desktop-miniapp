@@ -477,6 +477,10 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         // A tap shorter than one frame still counts: the canvas consumes this marker.
         if (!e.repeat) keysRef.current.add('tap');
       }
+    } else if (/^[1-9]$/.test(k) && fxRef.current?.skillStatus().inWilds && (village.get()?.combat.learned.length ?? 0) > 0) {
+      // In the wilds the number keys are combat skills; elsewhere they pick seeds.
+      const id = village.get()?.combat.hotbar[Number(k) - 1];
+      if (id) fxRef.current?.useSkill(id);
     } else if (/^[1-9]$/.test(k)) {
       const id = seedOptions()[Number(k) - 1];
       if (id) setSelectedSeed(id);
@@ -594,7 +598,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onFarmTile={onFarmTile}
         isInteractive={interactive}
         onHoverTile={(tile, at, keyboard, monster) => setHint(tile && at ? { tile, ...at, keyboard, monster } : null)}
-        onHurt={(monster) => perform({ kind: 'hurt', monster })}
+        onHurt={(monster, guard) => perform({ kind: 'hurt', monster, guard })}
+        onSkill={(skill) => perform({ kind: 'useSkill', skill }).ok}
         onDefeat={(monster) => perform({ kind: 'defeat', monster })}
         onVisit={(place) => perform({ kind: 'visit', place })}
       />
@@ -655,6 +660,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onEquip={(item) => perform({ kind: 'equip', item })}
         onUnequip={(slot) => perform({ kind: 'unequip', slot })}
         onStorySeen={() => perform({ kind: 'storySeen' })}
+        onLearnSkill={(skill) => perform({ kind: 'learnSkill', skill })}
+        onSetHotbar={(slot, skill) => perform({ kind: 'setHotbar', slot, skill })}
+        skillsRef={fxRef}
         shopOpen={shopOpen}
         onBuy={(crop, qty) => {
           if (perform({ kind: 'buy', crop, qty }).ok) setSelectedSeed(crop);
@@ -832,7 +840,10 @@ const KEYS: [string, string][] = [
   ['Shift + hướng', 'Con trỏ tự do (khung xanh): chọn ô bất kỳ như dùng chuột; E để đi tới và làm. Esc hoặc đi bình thường để bỏ con trỏ.'],
   ['Giữ E khi đi', 'Làm liền cả hàng ruộng (như kéo chuột qua các ô).'],
   ['Câu cá (E ở ao)', 'Mở Ao cá: Câu tay (E lần nữa), chờ phao hiện “!” rồi nhấn E kịp lúc; kéo ngay lúc cá cắn là hoàn hảo, dễ ra cá hiếm. Hoặc Treo cần: cá tự vào giỏ theo thời gian trong lúc bạn chơi. Cấp Câu cá mở thêm loài và tăng tỉ lệ cá hiếm.'],
-  ['1–9 / Q', 'Chọn hạt giống (hoặc phân bón) / đổi lần lượt.'],
+  ['1–9 / Q', 'Chọn hạt giống (hoặc phân bón) / đổi lần lượt. Ở vùng hoang (sau cầu đá), khi đã học kỹ năng: 1–8 là kỹ năng chiến đấu.'],
+  ['E (gần quái)', 'Đánh quái gần nhất (giữ E để đánh liên tục). Quái loé đỏ + “!” là sắp đánh: bước ra xa để né.'],
+  ['R', 'Uống thuốc / dùng món hồi máu tốt nhất.'],
+  ['G', 'Hiện/ẩn bảng mục tiêu (nhiệm vụ chương).'],
   ['B', 'Mở/đóng túi đồ (hoặc nút 🎒 góc dưới trái).'],
   ['Chuồng (E ở chuồng)', 'Chuồng gà, chuồng bò cạnh ao: xây bằng hàng rào, ván, (đá), vàng. Mua thú, cho ăn lúa mì mỗi ngày; sáng hôm sau có trứng/sữa. Vuốt ve mỗi ngày để thân hơn, dễ được thêm sản phẩm.'],
   ['C', 'Nhân vật: cấp, thể lực, kỹ năng và tác dụng của từng cấp, dụng cụ, mức thân thiết (hoặc nút 👤).'],

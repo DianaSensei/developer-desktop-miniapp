@@ -1,5 +1,5 @@
 {
-  "_comment": "Combat in the wilds. Player: hp = baseHp + hpPerLevel per combat level above 1 + gear; attack = baseAtk + atkPerLevel per level above 1 + gear; a hit deals max(1, attack - monster def). Monsters hit for max(1, atk - player def). hp regenerates regenPerMinute per REAL minute. Fainting sends you home with half hp and costs faintGoldShare of your gold (at most faintGoldMax). Monsters (client AI, rules here): hp, atk, def, speed tiles/s, aggro tiles, range tiles, windup s (the red flash: step away to dodge), cooldown s, xp, gold [min,max], drops [item, chance, qty], night = only after dark, boss = once per game day.",
+  "_comment": "Combat in the wilds. Player: hp = baseHp + hpPerLevel per combat level above 1 + gear; attack = baseAtk + atkPerLevel per level above 1 + gear; a hit deals max(1, attack - monster def). Monsters hit for max(1, atk - player def). hp regenerates regenPerMinute per REAL minute. Fainting sends you home with half hp and costs faintGoldShare of your gold (at most faintGoldMax). Monsters (client AI, rules here): hp, atk, def, speed tiles/s, aggro tiles, range tiles, windup s (the red flash: step away to dodge), cooldown s, xp, gold [min,max], drops [item, chance, qty], night = only after dark, boss = once per game day. skills: combat techniques taught by `teacher`; learn any number (each needs its conditions: level = combat level, gold, items consumed, kills of a monster, hearts with the teacher), put up to hotbarSize on the hotbar (keys 1–8 in the wilds). effect: strike (mult × damage to the target), sweep (mult × damage to every monster within radius), dash (tiles forward, brief invulnerability), guard (damage taken × (1 - reduce) for seconds), heal (hp), rally (attack × mult for seconds), stun (seconds, mult damage), wave (mult damage along a line of `radius` tiles). cooldown s, stamina cost.",
   "baseHp": 100,
   "hpPerLevel": 10,
   "baseAtk": 2,
@@ -112,6 +112,152 @@
           3
         ]
       ]
+    }
+  },
+  "teacher": "guard",
+  "hotbarSize": 8,
+  "skills": {
+    "power_strike": {
+      "name": "Chém mạnh",
+      "icon": "💥",
+      "text": "Một nhát dồn lực: ×2.5 sát thương lên mục tiêu.",
+      "effect": "strike",
+      "mult": 2.5,
+      "cooldown": 6,
+      "stamina": 6,
+      "needs": {
+        "level": 2,
+        "gold": 100
+      }
+    },
+    "dash": {
+      "name": "Lướt",
+      "icon": "💨",
+      "text": "Lướt 3 ô về phía trước, không bị trúng đòn trong lúc lướt.",
+      "effect": "dash",
+      "tiles": 3,
+      "cooldown": 5,
+      "stamina": 4,
+      "needs": {
+        "level": 2,
+        "gold": 120
+      }
+    },
+    "stun": {
+      "name": "Đập choáng",
+      "icon": "💫",
+      "text": "Đập cán kiếm làm mục tiêu choáng 2 giây.",
+      "effect": "stun",
+      "seconds": 2,
+      "mult": 1,
+      "cooldown": 8,
+      "stamina": 5,
+      "needs": {
+        "level": 3,
+        "gold": 180
+      }
+    },
+    "whirl": {
+      "name": "Xoáy kiếm",
+      "icon": "🌀",
+      "text": "Xoay một vòng: ×1.5 sát thương lên mọi quái trong 2 ô.",
+      "effect": "sweep",
+      "mult": 1.5,
+      "radius": 2,
+      "cooldown": 10,
+      "stamina": 10,
+      "needs": {
+        "level": 3,
+        "gold": 250,
+        "kills": {
+          "slime": 10
+        }
+      }
+    },
+    "guard": {
+      "name": "Thủ thế",
+      "icon": "🛡️",
+      "text": "Giảm 60% sát thương nhận vào trong 4 giây.",
+      "effect": "guard",
+      "reduce": 0.6,
+      "seconds": 4,
+      "cooldown": 14,
+      "stamina": 6,
+      "needs": {
+        "level": 3,
+        "gold": 200,
+        "hearts": 2
+      }
+    },
+    "war_cry": {
+      "name": "Tiếng hô",
+      "icon": "📣",
+      "text": "Tăng 50% công trong 8 giây.",
+      "effect": "rally",
+      "mult": 1.5,
+      "seconds": 8,
+      "cooldown": 20,
+      "stamina": 8,
+      "needs": {
+        "level": 4,
+        "gold": 350,
+        "kills": {
+          "wolf": 8
+        }
+      }
+    },
+    "second_wind": {
+      "name": "Hít thở sâu",
+      "icon": "🍃",
+      "text": "Hồi 30 máu ngay giữa trận.",
+      "effect": "heal",
+      "hp": 30,
+      "cooldown": 30,
+      "stamina": 12,
+      "needs": {
+        "level": 4,
+        "gold": 300,
+        "items": {
+          "res:herb": 4
+        }
+      }
+    },
+    "moon_wave": {
+      "name": "Sóng trăng",
+      "icon": "🌙",
+      "text": "Chém ra một luồng sáng dài 4 ô: ×2 sát thương mọi quái trên đường.",
+      "effect": "wave",
+      "mult": 2,
+      "radius": 4,
+      "cooldown": 9,
+      "stamina": 10,
+      "needs": {
+        "level": 5,
+        "gold": 600,
+        "items": {
+          "res:shadow_essence": 3
+        },
+        "hearts": 4
+      }
+    },
+    "ember_slash": {
+      "name": "Chém than hồng",
+      "icon": "🔥",
+      "text": "Nhát chém mang lửa của Kẻ Nuốt Lửa: ×4 sát thương lên mục tiêu.",
+      "effect": "strike",
+      "mult": 4,
+      "cooldown": 12,
+      "stamina": 12,
+      "needs": {
+        "level": 6,
+        "gold": 800,
+        "items": {
+          "res:ember_core": 1
+        },
+        "kills": {
+          "ember_eater": 1
+        }
+      }
     }
   }
 }

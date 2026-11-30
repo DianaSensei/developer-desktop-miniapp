@@ -1,4 +1,6 @@
 import type { GearSlot } from '../sim/content';
+import { useEffect, useState } from 'react';
+import type { VillageState } from '../sim/village';
 import { gateAt } from '../game/world';
 import type { Vec2 } from '../data/model';
 import { panel } from '../ItemTooltip';
@@ -7,7 +9,7 @@ import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
 import { dayIndexOf } from '../sim/clock';
 import { useVillageState, type VillageApi } from './useVillage';
-import { BeaconDialog, BoardDialog, BuyDialog, ChapterDialog, CharacterSheet, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
+import { BeaconDialog, BoardDialog, BuyDialog, ChapterDialog, CharacterSheet, SkillBar, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
 import { ItemCardLayer } from './ui';
 
@@ -56,6 +58,9 @@ interface Props {
   onEquip(item: string): void;
   onUnequip(slot: GearSlot): void;
   onStorySeen(): void;
+  onLearnSkill(skill: string): void;
+  onSetHotbar(slot: number, skill: string | null): void;
+  skillsRef: { current: { skillStatus(): { inWilds: boolean; cd: Record<string, number>; guard: number; rally: number } } | null };
   shopOpen: boolean;
   onBuy(crop: string, qty: number): void;
   onCloseShop(): void;
@@ -93,7 +98,7 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, showStatus, onToggleStatus, showGoals, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, fishPhase, statusTop, tuned }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, fishPhase, statusTop, tuned }: Props) {
   const v = useVillageState(api);
   if (!v) return null;
   const at = (p: { x: number; y: number }) => !!hint && hint.tile.x === p.x && hint.tile.y === p.y;
@@ -143,6 +148,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
     <>
       <ClockBar v={v} tuned={tuned} />
       <ItemCardLayer v={v} />
+      <SkillBarLive v={v} skillsRef={skillsRef} />
       {showStatus && <StatusPanel v={v} top={statusTop} />}
       {showGoals && <PlayerPanel v={v} name={social.playerName} />}
       <SeedBar v={v} selected={selectedSeed} onSelect={onSelectSeed} onEat={onEat} open={bagOpen} onToggle={onToggleBag} />
@@ -162,6 +168,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
           onMarket={social.npc.id === 'merchant' ? social.onOpenMarket : undefined}
           onBuy={social.onOpenBuy}
           onBarter={social.onBarter}
+          onLearnSkill={(skill) => onLearnSkill(skill)}
           onClose={social.onCloseNpc}
         />
       )}
@@ -171,7 +178,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       <DockButton left={66} icon="👤" k="C" on={sheetOpen} onClick={onToggleSheet} title={sheetOpen ? 'Đóng bảng nhân vật (C)' : 'Nhân vật, kỹ năng (C)'} />
       <DockButton left={120} icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn bảng mục tiêu (G)' : 'Hiện bảng mục tiêu (G)'} />
       <DockButton left={174} icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
-      {sheetOpen && <CharacterSheet v={v} name={social.playerName} onClose={onToggleSheet} onEquip={onEquip} onUnequip={onUnequip} />}
+      {sheetOpen && <CharacterSheet v={v} name={social.playerName} onClose={onToggleSheet} onEquip={onEquip} onUnequip={onUnequip} onSetHotbar={onSetHotbar} />}
       {v.story.unseen && <ChapterDialog v={v} onClose={onStorySeen} />}
       {social.pen && <PenDialog v={v} pen={social.pen} onAction={social.onPenAction} onClose={social.onClosePen} />}
       {social.pond && <PondDialog v={v} pond={social.pond} onManual={social.onPondManual} onAuto={social.onPondAuto} onClose={social.onClosePond} />}
@@ -197,4 +204,14 @@ function DockButton({ left, icon, k, on, onClick, title }: { left: number; icon:
       </span>
     </button>
   );
+}
+
+/** Polls the canvas for cooldowns a few times a second (they change every frame; React need not). */
+function SkillBarLive({ v, skillsRef }: { v: VillageState; skillsRef: Props['skillsRef'] }) {
+  const [status, setStatus] = useState<ReturnType<NonNullable<Props['skillsRef']['current']>['skillStatus']> | null>(null);
+  useEffect(() => {
+    const id = setInterval(() => setStatus(skillsRef.current?.skillStatus() ?? null), 120);
+    return () => clearInterval(id);
+  }, [skillsRef]);
+  return <SkillBar v={v} status={status} />;
 }

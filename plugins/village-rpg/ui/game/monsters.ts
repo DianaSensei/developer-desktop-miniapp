@@ -26,6 +26,8 @@ export interface Monster {
   /** Seconds of white flash after being hit. */
   hitT: number;
   phase: number;
+  /** Seconds stunned (a skill): it does nothing. */
+  stun: number;
 }
 
 export interface MonsterEnv {
@@ -66,7 +68,7 @@ export class MonsterField {
       const x = z.x0 + Math.floor(this.seed() * (z.x1 - z.x0 + 1));
       const y = z.y0 + Math.floor(this.seed() * (z.y1 - z.y0 + 1));
       if (!this.free(x, y) || Math.hypot(x - player.x, y - player.y) < 6) continue;
-      this.list.push({ id: this.nextId++, kind: z.monster, zone, x, y, hp: def.hp, maxHp: def.hp, state: 'idle', t: 1 + this.seed() * 2, goal: null, facing: 1, hitT: 0, phase: this.seed() * 4 });
+      this.list.push({ id: this.nextId++, kind: z.monster, zone, x, y, hp: def.hp, maxHp: def.hp, state: 'idle', t: 1 + this.seed() * 2, goal: null, facing: 1, hitT: 0, phase: this.seed() * 4, stun: 0 });
       return;
     }
   }
@@ -105,6 +107,11 @@ export class MonsterField {
     for (const m of this.list) {
       const def = this.defs[m.kind];
       m.hitT = Math.max(0, m.hitT - dt);
+      if (m.stun > 0) {
+        m.stun -= dt;
+        if (m.state === 'windup') m.state = 'chase';
+        continue;
+      }
       if (m.state === 'dead') {
         m.t -= dt;
         continue;

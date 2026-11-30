@@ -28,6 +28,7 @@ const KIND: [string, string][] = [
   ['mat:', 'Vật liệu'],
   ['farm:', 'Đồ làm vườn'],
   ['tool:', 'Dụng cụ'],
+  ['gear:', 'Trang bị'],
 ];
 
 const seasons = (list: number[]) => (list.length === 4 ? 'cả năm' : `mùa ${list.map((x) => C.rules.time.seasonNames[x]).join(', ')}`);
@@ -78,6 +79,20 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
   // Food: stamina.
   if (good?.stamina) lines.push({ label: 'Ăn', text: `+${good.stamina} thể lực · bấm vào món trong túi đồ, hoặc F (tự chọn món vừa đủ)` });
 
+  if (good?.hp) lines.push({ label: 'Hồi máu', text: `+${good.hp} máu · phím R uống món hồi máu tốt nhất, hoặc bấm vào trong túi` });
+
+  // Gear: stats, slot, whether it is worn.
+  if (good?.gear) {
+    const g = good.gear;
+    const worn = v.combat.equip[g.slot] === key;
+    lines.push({ label: 'Chỉ số', text: [g.atk ? `+${g.atk} công` : '', g.def ? `+${g.def} thủ` : '', g.hp ? `+${g.hp} máu tối đa` : ''].filter(Boolean).join(' · ') });
+    lines.push({ label: 'Ô', text: `${{ weapon: 'Vũ khí', armor: 'Áo giáp', charm: 'Bùa' }[g.slot]} · mặc/cầm ở bảng Nhân vật (C)${worn ? ' · đang mặc' : ''}` });
+  }
+
+  // Monster drops.
+  const droppers = Object.values(C.combat.monsters).filter((m) => m.drops.some(([k]) => k === key));
+  if (droppers.length) lines.push({ label: 'Rơi từ', text: join(droppers.map((m) => m.name)) });
+
   // Fish: when and from what level it bites.
   const fish = C.fishing.species.find((f) => f.item === key);
   if (fish) {
@@ -94,7 +109,7 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
   }
 
   // Selling: the item's own price (the market moves it day to day).
-  if (/^(crop|food|res|mat|fish|animal):/.test(key) && !key.startsWith('seed:')) lines.push({ label: 'Giá gốc', text: `${itemValue(key, C)} vàng · bán ở chỗ Mira` });
+  if (/^(crop|food|res|mat|fish|animal|gear):/.test(key) && !key.startsWith('seed:')) lines.push({ label: 'Giá gốc', text: `${itemValue(key, C)} vàng · bán ở chỗ Mira` });
 
   // Uses: recipes, buildings, the beacon, trades.
   const recipes = C.recipes.filter((r) => Object.keys(r.inputs).some((n) => accepts(n, key)));

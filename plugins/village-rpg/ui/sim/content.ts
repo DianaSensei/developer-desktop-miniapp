@@ -81,7 +81,27 @@ export interface MonsterDef {
   boss?: boolean;
 }
 
+export type SkillEffect = 'strike' | 'sweep' | 'dash' | 'guard' | 'heal' | 'rally' | 'stun' | 'wave';
+export interface CombatSkillDef {
+  name: string;
+  icon: string;
+  text: string;
+  effect: SkillEffect;
+  mult?: number;
+  radius?: number;
+  tiles?: number;
+  seconds?: number;
+  reduce?: number;
+  hp?: number;
+  cooldown: number;
+  stamina: number;
+  needs: { level?: number; gold?: number; items?: Record<string, number>; kills?: Record<string, number>; hearts?: number };
+}
+
 export interface CombatRules {
+  teacher: string;
+  hotbarSize: number;
+  skills: Record<string, CombatSkillDef>;
   baseHp: number;
   hpPerLevel: number;
   baseAtk: number;
@@ -591,6 +611,19 @@ export function buildContent(
       num(ch, `monster ${id} drop ${k} chance`);
       num(q, `monster ${id} drop ${k} qty`, 1);
     }
+  }
+
+  if (!residentMap.has(cj.teacher ?? '')) throw new ContentError(`combat.teacher: unknown resident ${String(cj.teacher)}`);
+  num(cj.hotbarSize, 'combat.hotbarSize', 1);
+  const EFFECTS = ['strike', 'sweep', 'dash', 'guard', 'heal', 'rally', 'stun', 'wave'];
+  for (const [id, sk] of Object.entries(cj.skills ?? {})) {
+    const where = `combat skill ${id}`;
+    if (!EFFECTS.includes(sk.effect)) throw new ContentError(`${where}: unknown effect ${String(sk.effect)}`);
+    num(sk.cooldown, `${where}.cooldown`, 0.1);
+    num(sk.stamina, `${where}.stamina`);
+    for (const k of ['mult', 'radius', 'tiles', 'seconds', 'reduce', 'hp'] as const) if (sk[k] !== undefined) num(sk[k], `${where}.${k}`);
+    for (const k of Object.keys(sk.needs?.items ?? {})) if (!knownItem(k)) throw new ContentError(`${where}: unknown item ${k}`);
+    for (const k of Object.keys(sk.needs?.kills ?? {})) if (!cj.monsters[k]) throw new ContentError(`${where}: unknown monster ${k}`);
   }
 
   // Story chapters

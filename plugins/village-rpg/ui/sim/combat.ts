@@ -16,22 +16,49 @@ export interface CombatState {
   kills: Record<string, number>;
   /** Game day a boss was last defeated, by monster id (bosses return the next day). */
   bossDay: Record<string, number>;
+  /** Combat skills learned (any number). */
+  learned: string[];
+  /** Skills on the hotbar (keys 1–8 in the wilds); null = empty slot. */
+  hotbar: (string | null)[];
 }
 
 export type CombatAction =
   | { kind: 'equip'; item: string }
   | { kind: 'unequip'; slot: GearSlot }
   | { kind: 'defeat'; monster: string }
-  | { kind: 'hurt'; monster: string }
+  | { kind: 'hurt'; monster: string; guard?: number }
   /** Drink / eat the item that restores the most health (R). */
-  | { kind: 'heal' };
+  | { kind: 'heal' }
+  | { kind: 'learnSkill'; skill: string }
+  | { kind: 'setHotbar'; slot: number; skill: string | null }
+  /** Pays a skill's stamina (and applies its heal); the client plays out the rest. */
+  | { kind: 'useSkill'; skill: string };
 
 export const emptyCombat = (content: Content): CombatState => ({
   hp: content.combat.baseHp,
   equip: { weapon: null, armor: null, charm: null },
   kills: {},
   bossDay: {},
+  learned: [],
+  hotbar: Array.from({ length: content.combat.hotbarSize }, () => null),
 });
+
+/** Each condition for learning a skill, met or not (for the teacher's dialog). */
+export function skillConditions(s: VillageState, id: string, content: Content): { text: string; ok: boolean }[] {
+  const sk = content.combat.skills[id];
+  if (!sk) return [];
+  const n = sk.needs;
+  const out: { text: string; ok: boolean }[] = [];
+  if (n.level) out.push({ text: `Chiến đấu cấp ${n.level}`, ok: levelOf(s.skills.combat, content) >= n.level });
+  if (n.hearts) {
+    const pts = s.npcs[content.combat.teacher]?.points ?? 0;
+    out.push({ text: `${n.hearts} tim với ${content.residentById.get(content.combat.teacher)?.name}`, ok: Math.floor(pts / content.social.pointsPerHeart) >= n.hearts });
+  }
+  for (const [m, k] of Object.entries(n.kills ?? {})) out.push({ text: `Hạ ${k} ${content.combat.monsters[m].name} (${Math.min(k, s.combat.kills[m] ?? 0)}/${k})`, ok: (s.combat.kills[m] ?? 0) >= k });
+  for (const [it, k] of Object.entries(n.items ?? {})) out.push({ text: `${k} ${content.goods.get(it)?.name ?? it}`, ok: (s.items[it] ?? 0) >= k });
+  if (n.gold) out.push({ text: `${n.gold} vàng`, ok: s.gold >= n.gold });
+  return out;
+}
 
 const levelOf = (xp: number, content: Content) => Math.floor(Math.sqrt(xp / content.skills.base)) + 1;
 
@@ -128,8 +155,9 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
       return null;
     }
     case 'hurt': {
-      const dmg = damageTaken(s, action.monster, content);
-      if (!dmg) return 'Không có quái này.';
+      const full = damageTaken(s, action.monster, content);
+      if (!full) return 'Không có quái này.';
+      const dmg = Math.max(1, Math.round(full * (1 - Math.min(0.9, Math.max(0, action.guard ?? 0)))));
       const hp = s.combat.hp - dmg;
       if (hp > 0) {
         s.combat = { ...s.combat, hp };
@@ -141,6 +169,41 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
       s.gold -= lost;
       s.combat = { ...s.combat, hp: Math.ceil(maxHp(s, content) / 2) };
       events.push({ type: 'fainted', monster: action.monster, goldLost: lost });
+      return null;
+    }
+    case 'learnSkill': {
+      const sk = content.combat.skills[action.skill];
+      if (!sk) return 'Không có kỹ năng này.';
+      if (s.combat.learned.includes(action.skill)) return `Bạn đã biết ${sk.name}.`;
+      const missing = skillConditions(s, action.skill, content).find((c) => !c.ok);
+      if (missing) return `Chưa đủ điều kiện: ${missing.text}.`;
+      if (sk.needs.gold) s.gold -= sk.needs.gold;
+      for (const [k, n] of Object.entries(sk.needs.items ?? {})) {
+        s.items[k] -= n;
+        if (s.items[k] === 0) delete s.items[k];
+      }
+      const hotbar = [...s.combat.hotbar];
+      const free = hotbar.indexOf(null);
+      if (free >= 0) hotbar[free] = action.skill;
+      s.combat = { ...s.combat, learned: [...s.combat.learned, action.skill], hotbar };
+      events.push({ type: 'skillLearned', skill: action.skill, slot: free });
+      return null;
+    }
+    case 'setHotbar': {
+      if (!Number.isInteger(action.slot) || action.slot < 0 || action.slot >= content.combat.hotbarSize) return 'Ô phím tắt không hợp lệ.';
+      if (action.skill !== null && !s.combat.learned.includes(action.skill)) return 'Bạn chưa học kỹ năng này.';
+      // A skill sits in one slot only: moving it clears the old one.
+      const hotbar = s.combat.hotbar.map((x) => (x === action.skill ? null : x));
+      hotbar[action.slot] = action.skill;
+      s.combat = { ...s.combat, hotbar };
+      return null;
+    }
+    case 'useSkill': {
+      const sk = content.combat.skills[action.skill];
+      if (!sk || !s.combat.learned.includes(action.skill)) return 'Bạn chưa học kỹ năng này.';
+      if (s.stamina < sk.stamina) return `Không đủ thể lực cho ${sk.name} (cần ${sk.stamina}).`;
+      s.stamina -= sk.stamina;
+      if (sk.effect === 'heal' && sk.hp) s.combat = { ...s.combat, hp: Math.min(maxHp(s, content), s.combat.hp + sk.hp) };
       return null;
     }
     case 'heal': {
