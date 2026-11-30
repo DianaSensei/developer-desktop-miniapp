@@ -1,0 +1,13 @@
+{
+  "_comment": "Shared resource nodes (trees, rocks). stock = how many times it can be gathered before it is bare; it regrows one unit every regenMinutes REAL minutes, at half speed once fully depleted (overuse) until it is back to half stock. bonusChance = chance of a second unit, + bonusPerLevel per gathering level.",
+  "nodes": {
+    "wood": { "name": "Cây", "item": "res:log", "stock": 8, "regenMinutes": 10, "stamina": 4, "xp": 2, "bonusChance": 0.15, "bonusPerLevel": 0.03 },
+    "stone": { "name": "Mỏ đá", "item": "res:stone", "stock": 8, "regenMinutes": 10, "stamina": 4, "xp": 2, "bonusChance": 0.15, "bonusPerLevel": 0.03 }
+  },
+  "skills": {
+    "_comment": "XP needed for level n of any skill is base * (n-1)^2. Character level comes from total skill XP with characterBase.",
+    "names": { "farming": "Trồng trọt", "cooking": "Nấu ăn", "carpentry": "Mộc", "gathering": "Khai thác" },
+    "base": 30,
+    "characterBase": 120
+  }
+}

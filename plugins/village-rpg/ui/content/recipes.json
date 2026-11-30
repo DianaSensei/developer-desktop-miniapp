@@ -1,0 +1,81 @@
+{
+  "_comment": "Workshops and recipes. Inputs use item keys; \"crop:<id>\" accepts any star quality (lowest stars are used first). minutes = REAL minutes per job; jobs keep running while the game is closed. skill gets xp per job. outputQty (default 1) = units made per job.",
+  "stations": [
+    {
+      "id": "kitchen",
+      "name": "Bếp",
+      "queue": 3,
+      "skill": "cooking"
+    },
+    {
+      "id": "carpenter",
+      "name": "Bàn mộc",
+      "queue": 4,
+      "skill": "carpentry"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "turnip_stew",
+      "station": "kitchen",
+      "inputs": {
+        "crop:turnip": 2
+      },
+      "output": "food:turnip_stew",
+      "minutes": 2,
+      "xp": 3
+    },
+    {
+      "id": "bread",
+      "station": "kitchen",
+      "inputs": {
+        "crop:wheat": 2
+      },
+      "output": "food:bread",
+      "minutes": 3,
+      "xp": 4
+    },
+    {
+      "id": "tomato_soup",
+      "station": "kitchen",
+      "inputs": {
+        "crop:tomato": 2
+      },
+      "output": "food:tomato_soup",
+      "minutes": 4,
+      "xp": 6
+    },
+    {
+      "id": "pumpkin_pie",
+      "station": "kitchen",
+      "inputs": {
+        "crop:pumpkin": 1,
+        "crop:wheat": 1
+      },
+      "output": "food:pumpkin_pie",
+      "minutes": 6,
+      "xp": 10
+    },
+    {
+      "id": "plank",
+      "station": "carpenter",
+      "inputs": {
+        "res:log": 4
+      },
+      "output": "mat:plank",
+      "minutes": 4,
+      "xp": 3,
+      "outputQty": 2
+    },
+    {
+      "id": "fence",
+      "station": "carpenter",
+      "inputs": {
+        "mat:plank": 2
+      },
+      "output": "mat:fence",
+      "minutes": 3,
+      "xp": 5
+    }
+  ]
+}

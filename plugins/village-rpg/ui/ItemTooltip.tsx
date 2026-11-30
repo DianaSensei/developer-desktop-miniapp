@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { GAME_MONO } from './fonts';
 import type { Item } from './data/model';
 import { dps, RARITY_COLOR, RARITY_LABEL } from './game/items';
 
@@ -7,7 +8,7 @@ export const panel: CSSProperties = {
   border: '2px solid #4a4237',
   boxShadow: '0 0 0 1px #000, 0 8px 24px rgba(0,0,0,0.6)',
   color: '#e8e2d4',
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+  fontFamily: GAME_MONO,
 };
 
 const section: CSSProperties = { borderTop: '1px solid #3a342c', padding: '8px 12px' };

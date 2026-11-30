@@ -1,4 +1,5 @@
 import type { Vec2 } from '../data/model';
+import { GAME_MONO } from '../fonts';
 import { advanceTweens, easeInQuad, easeOutBack, easeOutCubic, lerp, progress, type Tween } from './anim/easing';
 import { cycleDuration, frameAt } from './anim/clip';
 import { IDLE_SPEED } from './anim/motion';
@@ -24,6 +25,7 @@ import {
   soilSprite,
   swayFrames,
   talkSprite,
+  readySprite,
   shadowSprite,
   wheatSprite,
   type Palette,
@@ -133,6 +135,8 @@ const swayIndex = (v: number) => Math.max(0, Math.min(SWAY_FRAMES - 1, Math.roun
 
 interface StaticProp {
   sprite: Sprite;
+  /** Resource node or workshop id, for state-dependent drawing. */
+  id?: string;
   /** Pre-sheared wind frames (trees). */
   frames?: Sprite[];
   wx: number;
@@ -196,6 +200,7 @@ export class Renderer {
     gems: Record<string, Sprite>;
     ring: Sprite;
     talk: Sprite;
+    ready: Sprite;
     rain: Sprite;
   };
   private drawables: Drawable[] = [];
@@ -388,6 +393,7 @@ export class Renderer {
       const frames = p.kind === 'tree' ? swayFrames(s, 0.03, SWAY_FRAMES) : undefined;
       this.props.push({
         sprite: s,
+        id: p.id,
         frames,
         wx: base.x,
         wy: base.y,
@@ -489,6 +495,7 @@ export class Renderer {
       gems,
       ring: { canvas: ringCanvas, ax: Math.round(20 * s), ay: Math.round(11 * s) },
       talk: talkSprite(s),
+      ready: readySprite(s),
       rain: rainSprite(s),
     };
   }
@@ -510,7 +517,7 @@ export class Renderer {
   /** Floating text over the player. Pre-rendered once, then just blitted. */
   floatText(text: string, color: string, at: Vec2): void {
     const S = this.scale;
-    const font = 'bold 14px ui-monospace, SFMono-Regular, Menlo, monospace';
+    const font = `bold 14px ${GAME_MONO}`;
     const probe = makeCanvas(1, 1).getContext('2d')!;
     probe.font = font;
     const w = Math.ceil(probe.measureText(text).width) + 8;
@@ -724,12 +731,18 @@ export class Renderer {
       switch (d.kind) {
         case 0: {
           const p = this.props[d.index];
+          // A bare resource node is drawn faded until it regrows.
+          const node = p.id && st.farm ? st.farm.village.nodes[p.id] : undefined;
+          if (node && node.stock < 1) ctx.globalAlpha = 0.45;
           if (p.frames) {
             // Trees lean gently in the wind.
             this.blit(ctx, p.frames[swayIndex(Math.sin(st.time * 1.3 + p.wx * 0.05))], X(p.wx), Y(p.wy));
           } else {
             this.blit(ctx, p.sprite, X(p.wx), Y(p.wy));
           }
+          ctx.globalAlpha = 1;
+          const station = p.id && st.farm ? st.farm.village.stations[p.id] : undefined;
+          if (station) this.drawStationBadge(ctx, station, X(p.wx), Y(p.wy), st);
           break;
         }
         case 1: {
@@ -878,6 +891,31 @@ export class Renderer {
       const variant = (tx * 7 + ty * 3) % 3;
       this.blit(ctx, (t.watered ? this.soil.wet : this.soil.dry)[variant], X(s.x), Y(s.y));
     });
+  }
+
+  /** Over a workshop: a progress ring while working, a bobbing bubble when goods are ready. */
+  private drawStationBadge(ctx: CanvasRenderingContext2D, station: VillageState['stations'][string], x: number, y: number, st: FrameState): void {
+    const S = this.scale;
+    const by = y - Math.round(64 * S);
+    if (Object.keys(station.output).length) {
+      const bob = Math.round(Math.sin(st.time * 3) * 2 * S);
+      this.blit(ctx, this.fx.ready, x, by + bob);
+      return;
+    }
+    const job = station.queue[0];
+    if (!job || !st.farm) return;
+    const rc = st.farm.content.recipeById.get(job.recipe);
+    if (!rc) return;
+    const done = 1 - job.leftMs / (rc.minutes * 60_000);
+    ctx.lineWidth = 3 * S;
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.arc(x, by, 8 * S, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.arc(x, by, 8 * S, -Math.PI / 2, -Math.PI / 2 + done * Math.PI * 2);
+    ctx.stroke();
   }
 
   private blit(ctx: CanvasRenderingContext2D, s: Sprite, x: number, y: number): void {

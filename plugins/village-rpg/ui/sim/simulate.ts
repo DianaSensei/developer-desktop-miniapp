@@ -6,7 +6,11 @@
  */
 import type { Content, CropDef } from './content';
 import { timeOf } from './clock';
-import { act, advance, canPlantNow, cropKey, itemValue, newVillage, seedKey, type Action, type VillageState } from './village';
+import { buildVillage } from '../game/world';
+import { act, advance, canPlantNow, countInput, cropKey, itemValue, newVillage, seedKey, type Action, type VillageState } from './village';
+
+/** Beacon stage 1 as agreed in the GDD. */
+export const BEACON_1 = { planks: 40, stone: 30, gold: 600 };
 
 export interface Schedule {
   name: string;
@@ -29,6 +33,12 @@ export interface SimReport {
   goldMilestones: Record<number, number | null>;
   /** Share of in-session decision steps in which stamina blocked at least one action. */
   staminaBlocked: number;
+  /** First real minute holding everything beacon stage 1 needs (or null). */
+  beaconReady: number | null;
+  /** First minute each beacon-1 material target was met on its own. */
+  firstAt: Record<string, number | null>;
+  planks: number;
+  stone: number;
   /** Average share of the plot holding a growing or ready crop, sampled over the whole run. */
   plotUse: number;
   farmXp: number;
@@ -71,9 +81,15 @@ function tryAct(s: VillageState, a: Action, content: Content, stats: Stats): Vil
 }
 
 /** One decision step of the scripted player. */
-function play(s: VillageState, content: Content, stats: Stats): VillageState {
+function play(s: VillageState, content: Content, stats: Stats, gather: boolean): VillageState {
   const { x0, y0, w } = s.plot;
-  // Sell everything harvested.
+  // Collect finished goods; eat when tired.
+  for (const id of Object.keys(s.stations)) if (Object.keys(s.stations[id].output).length) s = tryAct(s, { kind: 'collect', station: id }, content, stats);
+  while (s.stamina < 40 && (s.items['food:bread'] ?? 0) > 0) s = tryAct(s, { kind: 'eat', key: 'food:bread' }, content, stats);
+  // Keep a little wheat for bread, sell the rest of the harvest.
+  if (gather && countInput(s.items, 'crop:wheat') >= 2 && s.stations.kitchen.queue.length < 3 && (s.items['food:bread'] ?? 0) < 3) {
+    s = tryAct(s, { kind: 'queue', station: 'kitchen', recipe: 'bread' }, content, stats);
+  }
   for (const key of Object.keys(s.items)) {
     if (key.startsWith('crop:')) s = tryAct(s, { kind: 'sell', key, qty: s.items[key] }, content, stats);
   }
@@ -103,11 +119,31 @@ function play(s: VillageState, content: Content, stats: Stats): VillageState {
     t = s.tiles[i];
     if (t.crop && t.crop.growth < 1 && !t.watered) s = tryAct(s, { kind: 'water', x, y }, content, stats);
   }
+  if (gather) {
+    // Gather while stamina allows (keeping a reserve for the farm), the material
+    // furthest from the beacon target first — as a player working toward it would.
+    const need = (type: string) =>
+      type === 'wood'
+        ? (BEACON_1.planks - (s.items['mat:plank'] ?? 0) - Math.floor((s.items['res:log'] ?? 0) / 2)) / BEACON_1.planks
+        : (BEACON_1.stone - (s.items['res:stone'] ?? 0)) / BEACON_1.stone;
+    const order = Object.entries(s.nodes).sort(([, a], [, b]) => need(b.type) - need(a.type));
+    for (const [id, n] of order) {
+      const def = content.nodeTypes[n.type];
+      while (s.nodes[id].stock > 0 && s.stamina - def.stamina >= 15) {
+        const before = s.actions;
+        s = tryAct(s, { kind: 'gather', node: id }, content, stats);
+        if (s.actions === before) break;
+      }
+    }
+    while ((s.items['res:log'] ?? 0) >= 4 && s.stations.carpenter.queue.length < content.stations.get('carpenter')!.queue) s = tryAct(s, { kind: 'queue', station: 'carpenter', recipe: 'plank' }, content, stats);
+  }
   return s;
 }
 
-export function simulate(content: Content, schedule: Schedule, plot = { x0: 0, y0: 0, w: 4, h: 4 }, seed = 12345): SimReport {
-  let s = newVillage(content, plot, seed, 0);
+export function simulate(content: Content, schedule: Schedule, plot = { x0: 0, y0: 0, w: 4, h: 4 }, seed = 12345, gather = true): SimReport {
+  let s = newVillage(content, plot, seed, 0, buildVillage().nodes);
+  let beaconReady: number | null = null;
+  const firstAt: Record<string, number | null> = { planks: null, stone: null, gold: null };
   const startGold = s.gold;
   const stats: Stats = { blockedNow: false, blockedSteps: 0, harvests: 0, revenue: 0 };
   let steps = 0;
@@ -122,11 +158,17 @@ export function simulate(content: Content, schedule: Schedule, plot = { x0: 0, y
     const inSession = schedule.sessions.some(([start, len]) => minute >= start && minute < start + len);
     if (inSession) {
       stats.blockedNow = false;
-      s = play(s, content, stats);
+      s = play(s, content, stats, gather);
       steps++;
       if (stats.blockedNow) stats.blockedSteps++;
     }
     for (const target of targets) if (milestones[target] === null && s.gold - startGold >= target) milestones[target] = Math.round(minute);
+    if (firstAt.planks === null && (s.items['mat:plank'] ?? 0) >= BEACON_1.planks) firstAt.planks = Math.round(minute);
+    if (firstAt.stone === null && (s.items['res:stone'] ?? 0) >= BEACON_1.stone) firstAt.stone = Math.round(minute);
+    if (firstAt.gold === null && s.gold >= BEACON_1.gold) firstAt.gold = Math.round(minute);
+    if (beaconReady === null && (s.items['mat:plank'] ?? 0) >= BEACON_1.planks && (s.items['res:stone'] ?? 0) >= BEACON_1.stone && s.gold >= BEACON_1.gold) {
+      beaconReady = Math.round(minute);
+    }
     s = advance(s, STEP_MS, content).state;
     useSum += s.tiles.filter((x) => x.crop).length / s.tiles.length;
     samples++;
@@ -139,9 +181,13 @@ export function simulate(content: Content, schedule: Schedule, plot = { x0: 0, y
     netGold: s.gold - startGold,
     harvests: stats.harvests,
     goldMilestones: milestones,
+    beaconReady,
+    firstAt,
+    planks: s.items['mat:plank'] ?? 0,
+    stone: s.items['res:stone'] ?? 0,
     staminaBlocked: steps ? stats.blockedSteps / steps : 0,
     plotUse: useSum / samples,
-    farmXp: s.farmXp,
+    farmXp: s.skills.farming,
   };
 }
 
@@ -164,11 +210,12 @@ export const SCHEDULES: Schedule[] = [
 export function formatReport(reports: SimReport[]): string {
   const rows = reports.map((r) => {
     const ms = (t: number) => (r.goldMilestones[t] === null ? '—' : `${r.goldMilestones[t]} ph`);
-    return `| ${r.schedule} | ${r.minutesPlayed} | ${r.harvests} | ${r.netGold} | ${ms(600)} | ${ms(1500)} | ${(r.plotUse * 100).toFixed(0)}% | ${(r.staminaBlocked * 100).toFixed(0)}% |`;
+    const beacon = r.beaconReady === null ? '—' : `${r.beaconReady} ph`;
+    return `| ${r.schedule} | ${r.minutesPlayed} | ${r.harvests} | ${r.netGold} | ${ms(600)} | ${beacon} | ${r.planks} / ${r.stone} | ${(r.plotUse * 100).toFixed(0)}% | ${(r.staminaBlocked * 100).toFixed(0)}% |`;
   });
   return [
-    '| Kiểu chơi (9 giờ thật) | Phút chơi | Thu hoạch | Vàng ròng | +600 vàng (đèn GĐ1) | +1500 vàng (đèn GĐ2) | Ruộng có cây | Lượt bị chặn vì thể lực |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Kiểu chơi (9 giờ thật) | Phút chơi | Thu hoạch | Vàng ròng | +600 vàng | Đủ vật liệu đèn GĐ1 | Ván / đá cuối ngày | Ruộng có cây | Lượt bị chặn vì thể lực |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...rows,
   ].join('\n');
 }

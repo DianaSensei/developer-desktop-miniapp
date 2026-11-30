@@ -670,6 +670,117 @@ function forgeArt(scale: number): PropArt {
   return { sprite, fire, chimney: iso(0.15, -0.15, 62) };
 }
 
+
+function rockArt(scale: number, seed: number): PropArt {
+  const r = rng(seed);
+  const sprite = makeSprite(scale, { left: 34, right: 34, top: 44, bottom: 16 }, (ctx) => {
+    // A cluster of boulders, back to front, lit from the upper left.
+    const stones: [number, number, number, number][] = [
+      [-10, -6, 15, 12],
+      [9, -4, 13, 10],
+      [-2, 2, 17, 11],
+    ];
+    for (const [x, y, rx, ry] of stones) {
+      const f = 0.85 + r() * 0.2;
+      ctx.fillStyle = shade('#8b8a86', f * 0.7);
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(x, y - ry * 0.6, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = shade('#8b8a86', f);
+      ctx.beginPath();
+      ctx.ellipse(x - rx * 0.15, y - ry * 0.85, rx * 0.8, ry * 0.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = shade('#8b8a86', f * 1.25);
+      ctx.beginPath();
+      ctx.ellipse(x - rx * 0.35, y - ry * 1.15, rx * 0.35, ry * 0.25, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      // Cracks.
+      ctx.strokeStyle = 'rgba(30,30,30,0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + rx * 0.2, y - ry * 1.2);
+      ctx.lineTo(x + rx * 0.05, y - ry * 0.7);
+      ctx.lineTo(x + rx * 0.3, y - ry * 0.35);
+      ctx.stroke();
+    }
+    // Moss.
+    ctx.fillStyle = 'rgba(95,140,60,0.75)';
+    for (let i = 0; i < 6; i++) ctx.fillRect(-14 + r() * 26, -16 + r() * 8, 3, 2);
+  });
+  return { sprite };
+}
+
+function stoveArt(scale: number): PropArt {
+  let fire: P = { x: 0, y: 0 };
+  const sprite = makeSprite(scale, { left: 34, right: 34, top: 64, bottom: 16 }, (ctx) => {
+    // Clay stove on a stone base, with a pot on top.
+    box(ctx, 0, 0, 0.8, 0.8, 0, 8, '#77726a');
+    box(ctx, 0, 0, 0.66, 0.66, 8, 30, '#b5724a');
+    const m = iso(0, 0.33, 0);
+    ctx.fillStyle = '#2a1408';
+    ctx.beginPath();
+    ctx.ellipse(m.x, m.y - 16, 7, 7, 0, Math.PI, 0);
+    ctx.lineTo(m.x + 7, m.y - 10);
+    ctx.lineTo(m.x - 7, m.y - 10);
+    ctx.fill();
+    ctx.fillStyle = '#ff9a2e';
+    ctx.beginPath();
+    ctx.ellipse(m.x, m.y - 12, 5, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    fire = { x: m.x, y: m.y - 14 };
+    // Pot.
+    ctx.fillStyle = '#3b3b40';
+    ctx.strokeStyle = OUTLINE;
+    ctx.beginPath();
+    ctx.ellipse(0, -36, 10, 4, 0, 0, Math.PI);
+    ctx.lineTo(-10, -44);
+    ctx.ellipse(0, -44, 10, 4, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#c9a26a';
+    ctx.beginPath();
+    ctx.ellipse(0, -44, 8, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  return { sprite, fire, chimney: { x: 0, y: -48 } };
+}
+
+function workbenchArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 38, right: 38, top: 44, bottom: 16 }, (ctx) => {
+    // Legs, top, a log and a saw resting on it.
+    for (const [dx, dy] of [[-0.35, -0.2], [0.35, -0.2], [-0.35, 0.2], [0.35, 0.2]] as const) box(ctx, dx, dy, 0.08, 0.08, 0, 16, '#5a3a22');
+    box(ctx, 0, 0, 0.9, 0.55, 16, 21, '#a57c48');
+    ctx.fillStyle = '#7a5232';
+    ctx.strokeStyle = OUTLINE;
+    const a = iso(-0.3, 0.05, 21);
+    ctx.beginPath();
+    ctx.ellipse(a.x + 10, a.y - 4, 13, 4.5, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#d9b07a';
+    ctx.beginPath();
+    ctx.ellipse(a.x - 1, a.y + 1, 4, 3.5, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+    // Saw.
+    const b = iso(0.25, -0.05, 22);
+    ctx.fillStyle = '#cfd6e0';
+    ctx.beginPath();
+    ctx.moveTo(b.x - 4, b.y - 2);
+    ctx.lineTo(b.x + 14, b.y + 6);
+    ctx.lineTo(b.x + 12, b.y + 9);
+    ctx.lineTo(b.x - 6, b.y + 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#7a4a1e';
+    ctx.fillRect(b.x - 9, b.y - 3, 6, 4);
+  });
+  return { sprite };
+}
+
 export function propArt(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boolean }): PropArt {
   switch (p.kind) {
     case 'house':
@@ -688,6 +799,12 @@ export function propArt(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boo
       return wellArt(scale);
     case 'forge':
       return forgeArt(scale);
+    case 'rock':
+      return rockArt(scale, Math.floor(hash2(p.x, p.y) * 1e6));
+    case 'stove':
+      return stoveArt(scale);
+    case 'workbench':
+      return workbenchArt(scale);
   }
 }
 
@@ -1187,6 +1304,26 @@ export function rainSprite(scale: number): Sprite {
     ctx.beginPath();
     ctx.moveTo(3, -18);
     ctx.lineTo(0, 0);
+    ctx.stroke();
+  });
+}
+
+/** "Ready" bubble over a workshop with finished goods. */
+export function readySprite(scale: number): Sprite {
+  return makeSprite(scale, { left: 12, right: 12, top: 13, bottom: 13 }, (ctx) => {
+    ctx.fillStyle = '#e9f9e3';
+    ctx.strokeStyle = 'rgba(20,40,15,0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, -2, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#2f9e44';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-4, -2);
+    ctx.lineTo(-1, 2);
+    ctx.lineTo(5, -6);
     ctx.stroke();
   });
 }

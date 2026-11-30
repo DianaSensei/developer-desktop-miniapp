@@ -1,4 +1,5 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
+import { GAME_MONO } from '../fonts';
 import type { Vec2 } from '../data/model';
 import { ACCEL, advancePhase, approachSpeed, arrivalSpeed, DECEL, IDLE_SPEED, MAX_SPEED, settlePhase } from './anim/motion';
 import { loadSheetImages } from './characters';
@@ -24,8 +25,10 @@ interface Props {
   fxRef?: MutableRefObject<GameFx | null>;
   /** Farm + clock to draw; read every frame, so updates need no re-render. */
   farmRef?: MutableRefObject<FrameState['farm'] | null>;
-  /** A plot tile was clicked and the player is now next to it. */
+  /** A plot tile, resource node or workshop was clicked and the player is now next to it. */
   onFarmTile?(tile: Vec2): void;
+  /** Whether a tile holds something to interact with besides plot tiles (nodes, workshops). */
+  isInteractive?(tile: Vec2): boolean;
   /** The tile under the mouse changed (null = left the canvas). */
   onHoverTile?(tile: Vec2 | null, screen: { x: number; y: number } | null): void;
   onMoved(pos: Vec2): void;
@@ -38,11 +41,11 @@ interface Props {
  * state is only touched on discrete events (stopped moving, picked up loot,
  * talked to someone) so a 60 fps loop never re-renders the React tree.
  */
-export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = false, fxRef, farmRef, onFarmTile, onHoverTile, onMoved, onLoot, onTalk }: Props) {
+export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = false, fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onLoot, onTalk }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Latest props for the loop without restarting it.
-  const live = useRef({ lootTaken, onMoved, onLoot, onTalk, showStats, onFarmTile, onHoverTile });
-  live.current = { lootTaken, onMoved, onLoot, onTalk, showStats, onFarmTile, onHoverTile };
+  const live = useRef({ lootTaken, onMoved, onLoot, onTalk, showStats, onFarmTile, onHoverTile, isInteractive });
+  live.current = { lootTaken, onMoved, onLoot, onTalk, showStats, onFarmTile, onHoverTile, isInteractive };
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -62,7 +65,8 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
     };
     /** Close enough to work a plot tile without stepping on it. */
     const REACH = 1.5;
-    const isFarmTile = (t: Vec2) => !!farmRef?.current && tileIndex(farmRef.current.village, t.x, t.y) >= 0;
+    const isFarmTile = (t: Vec2) =>
+      (!!farmRef?.current && tileIndex(farmRef.current.village, t.x, t.y) >= 0) || !!live.current.isInteractive?.(t);
     /** Velocity for keyboard movement (tiles/s), eased toward the input direction. */
     const vel = { x: 0, y: 0 };
     let hover: Vec2 | null = null;
@@ -128,11 +132,13 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
           live.current.onFarmTile?.(t);
           return;
         }
-        const path = findPath(world, player, t);
+        // Plot tiles can be walked on; trees, rocks and workshops are approached from beside.
+        const dest = walkable(world, t.x, t.y) ? t : adjacentWalkable(world, t, player);
+        const path = dest && findPath(world, player, dest);
         if (!path) return;
         player.path = path;
         player.farmTarget = t;
-        target = t;
+        target = dest;
         renderer.clickAt(t);
         return;
       }
@@ -246,6 +252,10 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
         if (!player.path.length) {
           player.speed = 0;
           target = null;
+          if (player.farmTarget) {
+            live.current.onFarmTile?.(player.farmTarget);
+            player.farmTarget = null;
+          }
           if (player.talkTo) {
             live.current.onTalk(player.talkTo);
             player.talkTo = null;
@@ -331,7 +341,7 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
         ctx.setTransform(S, 0, 0, S, 0, 0);
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
         ctx.fillRect(size.w - 212, size.h - 58, 200, 46);
-        ctx.font = '11px ui-monospace, monospace';
+        ctx.font = `11px ${GAME_MONO}`;
         ctx.textAlign = 'left';
         ctx.fillStyle = stats.fps >= 55 || stats.fps === 0 ? '#7bd88f' : stats.fps >= 40 ? '#e9c46a' : '#ff8a7a';
         ctx.fillText(`${stats.fps.toFixed(0)} fps  ${quality.avgMs.toFixed(1)} ms/frame`, size.w - 204, size.h - 40);

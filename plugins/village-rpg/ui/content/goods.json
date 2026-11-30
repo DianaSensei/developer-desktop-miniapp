@@ -1,0 +1,13 @@
+{
+  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only).",
+  "goods": [
+    { "key": "res:log", "name": "Gỗ", "sellPrice": 4 },
+    { "key": "res:stone", "name": "Đá", "sellPrice": 5 },
+    { "key": "mat:plank", "name": "Ván gỗ", "sellPrice": 12 },
+    { "key": "mat:fence", "name": "Hàng rào", "sellPrice": 30 },
+    { "key": "food:turnip_stew", "name": "Canh củ cải", "sellPrice": 34, "stamina": 20 },
+    { "key": "food:bread", "name": "Bánh mì", "sellPrice": 54, "stamina": 25 },
+    { "key": "food:tomato_soup", "name": "Súp cà chua", "sellPrice": 74, "stamina": 40 },
+    { "key": "food:pumpkin_pie", "name": "Bánh bí", "sellPrice": 150, "stamina": 70 }
+  ]
+}

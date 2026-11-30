@@ -4,6 +4,9 @@
  * tests) so a typo in a JSON file fails loudly instead of producing NaN crops.
  */
 import cropsJson from '../content/crops.json';
+import gatheringJson from '../content/gathering.json';
+import goodsJson from '../content/goods.json';
+import recipesJson from '../content/recipes.json';
 import rulesJson from '../content/rules.json';
 
 export interface CropDef {
@@ -24,14 +27,59 @@ export interface Rules {
   stamina: { max: number; till: number; plant: number; water: number; harvest: number; regenPerGameHour: number };
   farming: { waterSpeedBonus: number; qualityTwoStar: number; qualityThreeStar: number; wateredQualityBonus: number; starPriceMultiplier: number[] };
   weather: { rain: number[]; cloudy: number[]; fogNight: number[] };
-  farmingSkill: { base: number };
   starter: { items: Record<string, number>; gold: number };
+}
+
+export type SkillId = 'farming' | 'cooking' | 'carpentry' | 'gathering';
+export const SKILLS: SkillId[] = ['farming', 'cooking', 'carpentry', 'gathering'];
+
+export interface GoodDef {
+  key: string;
+  name: string;
+  sellPrice: number;
+  stamina?: number;
+}
+
+export interface StationDef {
+  id: string;
+  name: string;
+  queue: number;
+  skill: SkillId;
+}
+
+export interface RecipeDef {
+  id: string;
+  station: string;
+  /** Item key → count; "crop:<id>" matches any star quality. */
+  inputs: Record<string, number>;
+  output: string;
+  /** Units made per job (default 1). */
+  outputQty?: number;
+  minutes: number;
+  xp: number;
+}
+
+export interface NodeTypeDef {
+  name: string;
+  item: string;
+  stock: number;
+  regenMinutes: number;
+  stamina: number;
+  xp: number;
+  bonusChance: number;
+  bonusPerLevel: number;
 }
 
 export interface Content {
   crops: CropDef[];
   cropById: Map<string, CropDef>;
   rules: Rules;
+  goods: Map<string, GoodDef>;
+  stations: Map<string, StationDef>;
+  recipes: RecipeDef[];
+  recipeById: Map<string, RecipeDef>;
+  nodeTypes: Record<string, NodeTypeDef>;
+  skills: { names: Record<SkillId, string>; base: number; characterBase: number };
 }
 
 export class ContentError extends Error {
@@ -51,7 +99,13 @@ const four = (v: unknown, where: string): number[] => {
   return v as number[];
 };
 
-export function buildContent(crops: unknown, rules: unknown): Content {
+export function buildContent(
+  crops: unknown,
+  rules: unknown,
+  goods: unknown = goodsJson,
+  recipes: unknown = recipesJson,
+  gathering: unknown = gatheringJson,
+): Content {
   const list = (crops as { crops?: unknown })?.crops;
   if (!Array.isArray(list) || list.length === 0) throw new ContentError('crops.json has no crops');
   const seen = new Set<string>();
@@ -91,14 +145,76 @@ export function buildContent(crops: unknown, rules: unknown): Content {
   r.weather.rain.forEach((p, i) => {
     if (p + r.weather.cloudy[i] > 1) throw new ContentError(`weather: rain + cloudy > 1 in season ${i}`);
   });
-  num(r.farmingSkill?.base, 'farmingSkill.base', 1);
   num(r.starter?.gold, 'starter.gold');
   for (const [id, n] of Object.entries(r.starter?.items ?? {})) {
     num(n, `starter.items.${id}`);
     const m = /^seed:(.+)$/.exec(id);
     if (m && !seen.has(m[1])) throw new ContentError(`starter item ${id}: unknown crop`);
   }
-  return { crops: out, cropById: new Map(out.map((c) => [c.id, c])), rules: r };
+  // Goods
+  const goodsList = (goods as { goods?: unknown })?.goods;
+  if (!Array.isArray(goodsList)) throw new ContentError('goods.json has no goods');
+  const goodMap = new Map<string, GoodDef>();
+  for (const g of goodsList as GoodDef[]) {
+    if (typeof g?.key !== 'string' || !/^(res|mat|food):[a-z0-9_]+$/.test(g.key)) throw new ContentError(`good ${String(g?.key)}: key must be res:/mat:/food:<id>`);
+    if (goodMap.has(g.key)) throw new ContentError(`good ${g.key}: duplicate`);
+    if (typeof g.name !== 'string' || !g.name) throw new ContentError(`good ${g.key}: missing name`);
+    num(g.sellPrice, `good ${g.key}.sellPrice`);
+    if (g.key.startsWith('food:')) num(g.stamina, `good ${g.key}.stamina`, 1);
+    goodMap.set(g.key, g);
+  }
+  /** An item key the game knows: a good, a crop's produce ("crop:<id>") or a seed. */
+  const knownItem = (key: string) => goodMap.has(key) || (/^(crop|seed):(.+)$/.test(key) && seen.has(key.split(':')[1]));
+
+  // Stations and recipes
+  const rj = recipes as { stations?: StationDef[]; recipes?: RecipeDef[] };
+  if (!Array.isArray(rj?.stations) || !Array.isArray(rj?.recipes)) throw new ContentError('recipes.json needs stations and recipes');
+  const stationMap = new Map<string, StationDef>();
+  for (const st of rj.stations) {
+    if (typeof st?.id !== 'string' || stationMap.has(st.id)) throw new ContentError(`station ${String(st?.id)}: bad or duplicate id`);
+    num(st.queue, `station ${st.id}.queue`, 1);
+    if (!SKILLS.includes(st.skill)) throw new ContentError(`station ${st.id}: unknown skill ${String(st.skill)}`);
+    stationMap.set(st.id, st);
+  }
+  const recipeMap = new Map<string, RecipeDef>();
+  for (const rc of rj.recipes) {
+    const where = `recipe ${String(rc?.id)}`;
+    if (typeof rc?.id !== 'string' || recipeMap.has(rc.id)) throw new ContentError(`${where}: bad or duplicate id`);
+    if (!stationMap.has(rc.station)) throw new ContentError(`${where}: unknown station ${rc.station}`);
+    if (!rc.inputs || !Object.keys(rc.inputs).length) throw new ContentError(`${where}: no inputs`);
+    for (const [k, n] of Object.entries(rc.inputs)) {
+      if (!knownItem(k)) throw new ContentError(`${where}: unknown input ${k}`);
+      num(n, `${where}.inputs.${k}`, 1);
+    }
+    if (!goodMap.has(rc.output)) throw new ContentError(`${where}: output ${rc.output} is not in goods.json`);
+    if (rc.outputQty !== undefined) num(rc.outputQty, `${where}.outputQty`, 1);
+    num(rc.minutes, `${where}.minutes`, 0.1);
+    num(rc.xp, `${where}.xp`);
+    recipeMap.set(rc.id, rc);
+  }
+
+  // Gathering nodes and skills
+  const gj = gathering as { nodes?: Record<string, NodeTypeDef>; skills?: Content['skills'] };
+  if (!gj?.nodes || !Object.keys(gj.nodes).length) throw new ContentError('gathering.json has no nodes');
+  for (const [id, n] of Object.entries(gj.nodes)) {
+    if (!goodMap.has(n.item)) throw new ContentError(`node ${id}: item ${n.item} is not in goods.json`);
+    for (const k of ['stock', 'regenMinutes', 'stamina', 'xp', 'bonusChance', 'bonusPerLevel'] as const) num(n[k], `node ${id}.${k}`);
+  }
+  if (!gj.skills || SKILLS.some((k) => typeof gj.skills!.names?.[k] !== 'string')) throw new ContentError('gathering.json skills.names must name every skill');
+  num(gj.skills.base, 'skills.base', 1);
+  num(gj.skills.characterBase, 'skills.characterBase', 1);
+
+  return {
+    crops: out,
+    cropById: new Map(out.map((c) => [c.id, c])),
+    rules: r,
+    goods: goodMap,
+    stations: stationMap,
+    recipes: rj.recipes,
+    recipeById: recipeMap,
+    nodeTypes: gj.nodes,
+    skills: gj.skills,
+  };
 }
 
 /** The game's content, validated once at module load. */

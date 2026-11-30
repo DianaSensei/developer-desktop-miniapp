@@ -1,4 +1,5 @@
 import type { Vec2 } from '../data/model';
+import type { NodeSpot } from '../sim/village';
 
 /**
  * The village map: a fixed grid of ground tiles plus props that stand on it.
@@ -8,7 +9,7 @@ import type { Vec2 } from '../data/model';
 
 export type Ground = 'grass' | 'stone' | 'dirt' | 'field';
 
-export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate';
+export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench';
 
 export interface Prop {
   kind: PropKind;
@@ -19,6 +20,15 @@ export interface Prop {
   h: number;
   /** House roof / wall tint. */
   tint?: string;
+  /** Interactive props: a resource node id (trees, rocks) or a workshop id (stove, workbench). */
+  id?: string;
+}
+
+/** A workshop placed in the world; `id` matches a station in content/recipes.json. */
+export interface StationSpot {
+  id: string;
+  x: number;
+  y: number;
 }
 
 export interface Npc {
@@ -51,6 +61,9 @@ export interface World {
   spawn: Vec2;
   /** blocked[y][x] — props and NPCs. */
   blocked: boolean[][];
+  /** Shared resource nodes (trees, rocks); their stock lives in the village state. */
+  nodes: NodeSpot[];
+  stations: StationSpot[];
 }
 
 /** The player's starting plot (rented, free for the first season): 4×4 tiles west of the crossroads. */
@@ -80,12 +93,19 @@ export function buildVillage(): World {
     { kind: 'barrel', x: 6, y: 10, w: 1, h: 1 },
     { kind: 'crate', x: 10, y: 6, w: 1, h: 1 },
     { kind: 'well', x: 15, y: 9, w: 1, h: 1 },
-    { kind: 'tree', x: 1, y: 8, w: 1, h: 1 },
-    { kind: 'tree', x: 22, y: 2, w: 1, h: 1 },
-    { kind: 'tree', x: 23, y: 9, w: 1, h: 1 },
-    { kind: 'tree', x: 8, y: 21, w: 1, h: 1 },
-    { kind: 'tree', x: 1, y: 23, w: 1, h: 1 },
-    { kind: 'tree', x: 20, y: 14, w: 1, h: 1 },
+    { kind: 'tree', x: 1, y: 8, w: 1, h: 1, id: 'tree-1' },
+    { kind: 'tree', x: 22, y: 2, w: 1, h: 1, id: 'tree-2' },
+    { kind: 'tree', x: 23, y: 9, w: 1, h: 1, id: 'tree-3' },
+    { kind: 'tree', x: 4, y: 22, w: 1, h: 1, id: 'tree-4' }, // clear of the workshops at y=19
+    { kind: 'tree', x: 1, y: 23, w: 1, h: 1, id: 'tree-5' },
+    { kind: 'tree', x: 20, y: 14, w: 1, h: 1, id: 'tree-6' },
+    // Quarry on the east side.
+    { kind: 'rock', x: 20, y: 7, w: 1, h: 1, id: 'rock-1' },
+    { kind: 'rock', x: 21, y: 9, w: 1, h: 1, id: 'rock-2' },
+    { kind: 'rock', x: 24, y: 6, w: 1, h: 1, id: 'rock-3' },
+    // The player's outdoor workshops, just south of the plot.
+    { kind: 'stove', x: 7, y: 19, w: 1, h: 1, id: 'kitchen' },
+    { kind: 'workbench', x: 9, y: 19, w: 1, h: 1, id: 'carpenter' },
   ];
   // Fence around the field, with a gap facing the road.
   for (let x = 15; x <= 24; x++) {
@@ -137,13 +157,18 @@ export function buildVillage(): World {
     { id: 'l-blade', defId: 'starwoven-blade', x: 12, y: 24 },
   ];
 
+  const nodes: NodeSpot[] = props
+    .filter((p) => p.id && (p.kind === 'tree' || p.kind === 'rock'))
+    .map((p) => ({ id: p.id!, type: p.kind === 'tree' ? 'wood' : 'stone', x: p.x, y: p.y }));
+  const stations: StationSpot[] = props.filter((p) => p.id && (p.kind === 'stove' || p.kind === 'workbench')).map((p) => ({ id: p.id!, x: p.x, y: p.y }));
+
   const blocked: boolean[][] = Array.from({ length: height }, () => Array.from({ length: width }, () => false));
   for (const p of props) {
     for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) blocked[y][x] = true;
   }
   for (const n of npcs) blocked[n.y][n.x] = true;
 
-  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked };
+  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations };
 }
 
 export function walkable(world: World, x: number, y: number): boolean {

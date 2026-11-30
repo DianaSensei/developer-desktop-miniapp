@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { GAME_MONO } from './fonts';
 import { HOTBAR_SIZE, xpForLevel, type Item, type SaveData, type Vec2 } from './data/model';
 import type { SaveRepository } from './data/repository';
 import { useSaveSync, type SyncStatus } from './data/useSaveSync';
@@ -7,11 +8,11 @@ import { makeItem, RARITY_COLOR } from './game/items';
 import type { LootSpot, Npc, World } from './game/world';
 import { ItemTooltip, panel } from './ItemTooltip';
 import { pulse, useEnter, type EnterKind } from './useEnter';
-import { STAR_COLOR } from './farm/FarmHud';
+import { sellableAtPell, STAR_COLOR } from './farm/FarmHud';
 import { FarmLayer } from './farm/FarmLayer';
 import { useVillage } from './farm/useVillage';
 import { CONTENT } from './sim/content';
-import { canPlantNow, suggestAction, type VillageEvent } from './sim/village';
+import { canPlantNow, itemName, suggestAction, type VillageEvent } from './sim/village';
 
 const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 
@@ -60,6 +61,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   const fxRef = useRef<GameFx | null>(null);
   const [selectedSeed, setSelectedSeed] = useState<string | null>('turnip');
   const [shopOpen, setShopOpen] = useState(false);
+  const [workshop, setWorkshop] = useState<string | null>(null);
   const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number } | null>(null);
 
   // ── Village (farm + clock + weather), see sim/village.ts ────────────────
@@ -82,20 +84,36 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         const def = C.cropById.get(e.crop)!;
         fxRef.current?.floatText(`+1 ${def.name} ${'★'.repeat(e.stars)}`, STAR_COLOR[e.stars - 1]);
       } else if (e.type === 'levelUp') {
-        fxRef.current?.floatText(`Trồng trọt Lv ${e.level}!`, '#ffd166');
+        fxRef.current?.floatText(`${C.skills.names[e.skill]} Lv ${e.level}!`, '#ffd166');
+      } else if (e.type === 'gathered') {
+        fxRef.current?.floatText(`+${e.qty} ${itemName(e.item, C)}`, '#e8d3a8');
+      } else if (e.type === 'ate') {
+        fxRef.current?.floatText(`+${Math.round(e.stamina)} thể lực`, '#7bd88f');
+      } else if (e.type === 'jobDone') {
+        flash(`${C.stations.get(e.station)?.name}: ${itemName(e.output, C)} xong`);
       }
     }
     if (ready && !info.awayMs) flash(ready === 1 ? 'Một ô ruộng vừa chín' : `${ready} ô ruộng vừa chín`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const village = useVillage(save, update, sync.generation, onVillageEvents);
+  const village = useVillage(save, update, sync.generation, onVillageEvents, world.nodes);
 
   const lastReason = useRef({ text: '', at: 0 });
   const onFarmTile = useCallback(
     (t: Vec2) => {
       const cur = village.get();
       if (!cur) return;
-      const action = suggestAction(cur, t.x, t.y, selectedSeed, CONTENT);
+      const node = world.nodes.find((n) => n.x === t.x && n.y === t.y);
+      const station = world.stations.find((st) => st.x === t.x && st.y === t.y);
+      if (station) {
+        // Collect finished goods straight away; open the workshop either way.
+        if (Object.keys(cur.stations[station.id]?.output ?? {}).length) village.perform({ kind: 'collect', station: station.id });
+        setShopOpen(false);
+      setWorkshop(null);
+        setWorkshop(station.id);
+        return;
+      }
+      const action = node ? ({ kind: 'gather', node: node.id } as const) : suggestAction(cur, t.x, t.y, selectedSeed, CONTENT);
       if (!action) {
         const tile = cur.tiles[(t.y - cur.plot.y0) * cur.plot.w + (t.x - cur.plot.x0)];
         flash(tile?.crop ? 'Cây đang lớn, đã tưới hôm nay.' : 'Chọn hạt giống trước (phím Q).');
@@ -113,6 +131,20 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     [village, selectedSeed],
   );
 
+  /** Eat the food that best fills the missing stamina without wasting much. */
+  const eatBest = () => {
+    const cur = village.get();
+    if (!cur) return;
+    const missing = CONTENT.rules.stamina.max - cur.stamina;
+    const foods = Object.keys(cur.items)
+      .filter((k) => k.startsWith('food:') && cur.items[k] > 0)
+      .map((k) => ({ k, s: CONTENT.goods.get(k)?.stamina ?? 0 }))
+      .sort((a, b) => Math.abs(a.s - missing) - Math.abs(b.s - missing));
+    if (!foods.length) return flash('Chưa có món ăn. Nấu ở bếp ngoài trời cạnh ruộng.');
+    const r = village.perform({ kind: 'eat', key: foods[0].k });
+    if (!r.ok) flash(r.reason);
+  };
+
   const cycleSeed = () => {
     const v = village.get();
     if (!v) return;
@@ -127,7 +159,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     if (!cur) return;
     let gained = 0;
     for (const [key, n] of Object.entries(cur.items)) {
-      if (!key.startsWith('crop:') || n <= 0) continue;
+      if (!sellableAtPell(key) || n <= 0) continue;
       const before = village.get()!.gold;
       const r = village.perform({ kind: 'sell', key, qty: n });
       if (r.ok) gained += r.state.gold - before;
@@ -191,7 +223,10 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       if (genRef.current !== gen) return;
       const line = npc.lines[Math.floor(Math.random() * npc.lines.length)];
       // Old Pell runs the seed stall: open it instead of a plain line.
-      if (npc.id === 'farmer') setShopOpen(true);
+      if (npc.id === 'farmer') {
+        setWorkshop(null);
+        setShopOpen(true);
+      }
       else setDialog({ npc, line });
       if (npc.heals) {
         update((s) => ({ ...s, player: { ...s.player, hp: s.player.maxHp, mp: s.player.maxMp } }));
@@ -244,6 +279,8 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       setShowBag((v) => !v);
     } else if (k === 'q') {
       cycleSeed();
+    } else if (k === 'f') {
+      eatBest();
     } else if (k === 'escape') {
       setDialog(null);
       setShowBag(false);
@@ -285,6 +322,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         onTalk={onTalk}
         farmRef={village.farmRef}
         onFarmTile={onFarmTile}
+        isInteractive={(t) => world.nodes.some((n) => n.x === t.x && n.y === t.y) || world.stations.some((st) => st.x === t.x && st.y === t.y)}
         onHoverTile={(tile, at) => setHint(tile && at ? { tile, ...at } : null)}
       />
 
@@ -358,6 +396,21 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         }}
         onSellAll={sellAll}
         onCloseShop={() => setShopOpen(false)}
+        world={world}
+        workshop={workshop}
+        onQueue={(recipe) => {
+          const r = village.perform({ kind: 'queue', station: workshop!, recipe });
+          if (!r.ok) flash(r.reason);
+        }}
+        onCollect={() => {
+          const r = village.perform({ kind: 'collect', station: workshop! });
+          if (!r.ok) flash(r.reason);
+        }}
+        onCloseWorkshop={() => setWorkshop(null)}
+        onEat={(key) => {
+          const r = village.perform({ kind: 'eat', key });
+          if (!r.ok) flash(r.reason);
+        }}
       />
 
       {/* Bag */}
@@ -420,8 +473,8 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
         </Modal>
       )}
 
-      <div style={{ position: 'absolute', left: 12, top: 96, width: 220, fontSize: 11, lineHeight: 1.5, color: 'rgba(255,255,255,0.6)', fontFamily: 'ui-monospace, monospace', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
-        Click / WASD đi · click ô ruộng để làm việc · Q đổi hạt · 1–0 hotbar · I túi · F3 FPS
+      <div style={{ position: 'absolute', left: 12, top: 96, width: 220, fontSize: 11, lineHeight: 1.5, color: 'rgba(255,255,255,0.6)', fontFamily: GAME_MONO, textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
+        Click / WASD đi · click ruộng, cây, đá, bếp, bàn mộc để làm việc · Q đổi hạt · F ăn · I túi · F3 FPS
       </div>
     </div>
   );
@@ -444,7 +497,7 @@ function LabeledBar({ value, max, color }: { value: number; max: number; color: 
       {/* Ghost bar: lingers, then drains after the real bar, so a loss reads as motion. */}
       <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: pct(value, max), background: 'rgba(255,240,200,0.35)', transition: `width 600ms ease-in 300ms` }} />
       <div style={{ position: 'relative', width: pct(value, max), height: '100%', background: `linear-gradient(180deg, ${color}, ${color}cc)`, transition: `width 350ms ${BAR_EASE}` }} />
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#fff', fontFamily: 'ui-monospace, monospace', textShadow: '0 1px 2px #000' }}>
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#fff', fontFamily: GAME_MONO, textShadow: '0 1px 2px #000' }}>
         {value}/{max}
       </div>
     </div>
@@ -487,7 +540,7 @@ function Slot({
       }}
     >
       {glyph}
-      {hotkey && <span style={{ position: 'absolute', right: 3, bottom: 1, fontSize: 11, color: '#e8e2d4', fontFamily: 'ui-monospace, monospace' }}>{hotkey}</span>}
+      {hotkey && <span style={{ position: 'absolute', right: 3, bottom: 1, fontSize: 11, color: '#e8e2d4', fontFamily: GAME_MONO }}>{hotkey}</span>}
     </button>
   );
 }

@@ -47,6 +47,9 @@ ui/
   content/
     crops.json          crops: season, grow time, prices — edit freely
     rules.json          time, stamina, farming, weather odds, starter kit
+    goods.json          materials and food (sell price, stamina restored)
+    recipes.json        workshops (queue size, skill) and recipes
+    gathering.json      tree/rock nodes (stock, regrowth, overuse) and skills
 server/
   server.mjs            reference server (node:http, no dependencies)
 ```
@@ -58,7 +61,9 @@ All tunable numbers live in `ui/content/*.json`. They are validated at load
 run: `ui/sim/balance.test.ts` encodes the design intent (a 2-minute check-in
 every 30 minutes earns at least 35% of non-stop play, beacon stage 1 takes
 1.5–3 hours of such check-ins, stamina does not block a 4×4 plot, rent stays
-a modest share of income). `npm run sim` prints the full table.
+a modest share of income, beacon stage 1 materials — 40 planks, 30 stone,
+600 gold — take 2–4 hours of such check-ins). `npm run sim` prints the full
+table.
 
 The game only talks to `SaveRepository`. Offline and online store the same
 `SaveData` document, which is why an offline character can be uploaded to an

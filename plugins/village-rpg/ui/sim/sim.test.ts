@@ -4,13 +4,17 @@ import rulesJson from '../content/rules.json';
 import { dayMs, nightAt, timeOf } from './clock';
 import { buildContent, CONTENT, ContentError } from './content';
 import { weatherFor } from './weather';
-import { act, advance, catchUp, farmLevel, minutesLeft, newVillage, parseVillage, suggestAction, type VillageState } from './village';
+import { act, advance, catchUp, ensureWorld, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, skillLevel, suggestAction, type VillageState } from './village';
 
 const C = CONTENT;
 const PLOT = { x0: 6, y0: 14, w: 4, h: 4 };
 /** A world seed whose day 1 is dry, so tests control watering themselves. */
 const SEED = Array.from({ length: 100 }, (_, i) => i + 1).find((x) => weatherFor(x, 0, 0, C.rules).sky !== 'rain')!;
-const fresh = (): VillageState => newVillage(C, PLOT, SEED, 1_000);
+const NODES = [
+  { id: 'tree-1', type: 'wood', x: 1, y: 1 },
+  { id: 'rock-1', type: 'stone', x: 2, y: 2 },
+];
+const fresh = (): VillageState => newVillage(C, PLOT, SEED, 1_000, NODES);
 const MIN = 60_000;
 
 /** Applies an action that must succeed. */
@@ -144,8 +148,12 @@ describe('farming', () => {
   });
 
   it('levels the farming skill from harvest XP', () => {
-    expect(farmLevel(0, C)).toBe(1);
-    expect(farmLevel(C.rules.farmingSkill.base, C)).toBe(2);
+    expect(skillLevel(0, C)).toBe(1);
+    expect(skillLevel(C.skills.base, C)).toBe(2);
+    let s = must(must(fresh(), { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
+    s = advance(s, C.cropById.get('turnip')!.growMinutes * MIN, C).state;
+    s = must(s, { kind: 'harvest', x: 6, y: 14 });
+    expect(s.skills.farming).toBe(C.cropById.get('turnip')!.xp);
   });
 });
 
@@ -198,5 +206,83 @@ describe('harvest quality', () => {
     const f = C.rules.farming;
     expect(counts[2] / N).toBeCloseTo(f.qualityThreeStar, 1);
     expect(counts[1] / N).toBeCloseTo(f.qualityTwoStar, 1);
+  });
+});
+
+describe('save migration', () => {
+  it('upgrades a version-1 village (farmXp) to version 2 (skills, nodes, workshops)', () => {
+    const v2 = fresh();
+    const { skills, nodes, stations, ...rest } = v2;
+    const v1 = { ...rest, v: 1, farmXp: 42 };
+    const parsed = ensureWorld(parseVillage(JSON.parse(JSON.stringify(v1)), C), NODES, C);
+    expect(parsed.v).toBe(2);
+    expect(parsed.skills).toEqual({ farming: 42, cooking: 0, carpentry: 0, gathering: 0 });
+    expect(Object.keys(parsed.nodes).sort()).toEqual(['rock-1', 'tree-1']);
+    expect(Object.keys(parsed.stations).sort()).toEqual([...C.stations.keys()].sort());
+  });
+});
+
+describe('gathering', () => {
+  it('takes stamina and stock, gives logs and gathering XP', () => {
+    const s = must(fresh(), { kind: 'gather', node: 'tree-1' });
+    const def = C.nodeTypes.wood;
+    expect(s.nodes['tree-1'].stock).toBe(def.stock - 1);
+    expect(s.stamina).toBe(C.rules.stamina.max - def.stamina);
+    expect(s.items['res:log']).toBeGreaterThanOrEqual(1);
+    expect(s.skills.gathering).toBe(def.xp);
+  });
+
+  it('a bare node regrows at half speed until half full (overuse)', () => {
+    const def = C.nodeTypes.stone;
+    let s = { ...fresh(), stamina: 1e6 };
+    for (let i = 0; i < def.stock; i++) s = must(s, { kind: 'gather', node: 'rock-1' });
+    expect(s.nodes['rock-1']).toMatchObject({ stock: 0, exhausted: true });
+    expect(act(s, { kind: 'gather', node: 'rock-1' }, C)).toMatchObject({ ok: false });
+    expect(nodeRegenLeftMs(s.nodes['rock-1'], C)).toBe(def.regenMinutes * 2 * MIN);
+    s = advance(s, def.regenMinutes * 2 * MIN, C).state;
+    expect(s.nodes['rock-1'].stock).toBe(1);
+    // Back to half stock → normal speed again.
+    s = advance(s, (def.stock / 2 - 1) * def.regenMinutes * 2 * MIN, C).state;
+    expect(s.nodes['rock-1']).toMatchObject({ stock: def.stock / 2, exhausted: false });
+    s = advance(s, def.regenMinutes * MIN, C).state;
+    expect(s.nodes['rock-1'].stock).toBe(def.stock / 2 + 1);
+  });
+});
+
+describe('workshops and food', () => {
+  it('queues jobs that finish in real time (also while away) and can be collected', () => {
+    let s = { ...fresh(), items: { 'crop:wheat:1': 1, 'crop:wheat:3': 3 } };
+    s = must(s, { kind: 'queue', station: 'kitchen', recipe: 'bread' });
+    // Lowest quality used first: the 1★ wheat and one 3★.
+    expect(s.items).toEqual({ 'crop:wheat:3': 2 });
+    s = must(s, { kind: 'queue', station: 'kitchen', recipe: 'bread' });
+    expect(act(s, { kind: 'queue', station: 'kitchen', recipe: 'bread' }, C)).toMatchObject({ ok: false });
+    const bread = C.recipeById.get('bread')!;
+    const r = catchUp(s, s.lastRealMs + bread.minutes * 2 * MIN, C);
+    expect(r.events.filter((e) => e.type === 'jobDone')).toHaveLength(2);
+    expect(r.state.stations.kitchen.output).toEqual({ 'food:bread': 2 });
+    expect(r.state.skills.cooking).toBe(bread.xp * 2);
+    s = must(r.state, { kind: 'collect', station: 'kitchen' });
+    expect(s.items['food:bread']).toBe(2);
+    expect(s.stations.kitchen.output).toEqual({});
+  });
+
+  it('refuses recipes from another station and missing inputs, with reasons', () => {
+    const s = fresh();
+    expect(act(s, { kind: 'queue', station: 'kitchen', recipe: 'plank' }, C)).toMatchObject({ ok: false });
+    expect(act(s, { kind: 'queue', station: 'carpenter', recipe: 'plank' }, C)).toMatchObject({ ok: false, reason: expect.stringContaining('Thiếu Gỗ') });
+  });
+
+  it('eating restores stamina, capped at max', () => {
+    let s = { ...fresh(), stamina: 90, items: { 'food:bread': 1, 'food:pumpkin_pie': 1 } };
+    s = must(s, { kind: 'eat', key: 'food:pumpkin_pie' });
+    expect(s.stamina).toBe(C.rules.stamina.max);
+    expect(act(s, { kind: 'eat', key: 'food:bread' }, C)).toMatchObject({ ok: false, reason: 'Thể lực đang đầy.' });
+    expect(act({ ...s, stamina: 10 }, { kind: 'eat', key: 'res:log' }, C)).toMatchObject({ ok: false });
+  });
+
+  it('rejects recipes that reference unknown items', () => {
+    const recipes = { stations: [...C.stations.values()], recipes: [{ id: 'x', station: 'kitchen', inputs: { 'crop:mango': 1 }, output: 'food:bread', minutes: 1, xp: 1 }] };
+    expect(() => buildContent(cropsJson, rulesJson, undefined, recipes)).toThrow(/unknown input crop:mango/);
   });
 });

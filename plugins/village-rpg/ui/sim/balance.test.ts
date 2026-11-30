@@ -38,6 +38,13 @@ describe('balance (GDD intent)', () => {
     expect(100 / perSeason).toBeLessThan(0.5);
   });
 
+  it('beacon stage 1 materials (40 planks, 30 stone, 600 gold) take about 2–4 hours with check-ins every 30 min', () => {
+    const t = by('Ghé 2 phút mỗi 30 phút').beaconReady;
+    expect(t).not.toBeNull();
+    expect(t!).toBeGreaterThanOrEqual(120);
+    expect(t!).toBeLessThanOrEqual(240);
+  });
+
   it('stamina paces play without blocking a 4×4 plot most of the time', () => {
     for (const r of reports) expect(r.staminaBlocked).toBeLessThan(0.25);
   });
