@@ -42,6 +42,11 @@
       "fishing": "Câu cá"
     },
     "base": 30,
-    "characterBase": 120
+    "characterBase": 120,
+    "perks": {
+      "_comment": "What a skill level gives, per level above 1. Gathering and fishing perks live with their nodes (bonusPerLevel) and in fishing.json.",
+      "farmingQualityPerLevel": 0.02,
+      "workshopSpeedPerLevel": 0.05
+    }
   }
 }

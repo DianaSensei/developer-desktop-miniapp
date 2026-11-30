@@ -70,6 +70,14 @@ server/
 
 ## Content and balance
 
+**The world runs only while the game is open.** Closing it pauses everything
+(crops, workshops, regrowth, the hung rod, rent); opening it resumes the clock
+where it stopped (`rules.json` `time.offlineCapHours: 0`; a positive value
+would catch up that many hours of time away instead). Note: the balance
+simulator still advances time continuously between its check-ins, i.e. it
+models a game left open; its schedules need revisiting for the paused world.
+
+
 All tunable numbers live in `ui/content/*.json`. They are validated at load
 (a typo fails with a readable message) and checked by simulation on every test
 run: `ui/sim/balance.test.ts` encodes the design intent (a 2-minute check-in
@@ -110,7 +118,7 @@ Everything can be done from the keyboard; the mouse is optional.
 **Fishing.** E (or a click) at the pond opens it: fish by hand — wait for the
 float's "!" and reel in with E in time; reeling right at the bite is a
 perfect catch with better odds for rare fish — or hang a rod that drops a fish
-into a small basket every few minutes, also while the game is closed, with no
+into a small basket every few minutes while you play, with no
 stamina cost but worse odds. The fishing level unlocks species and raises the
 rare odds; the pond's fish run out and come back like trees and rocks. Fish
 sell to Mira, cook into grilled fish / fish soup, are gifts and trade goods.

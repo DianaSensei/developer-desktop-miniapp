@@ -623,7 +623,7 @@ export function PondDialog({
         <span style={{ flex: 1 }}>
           <b>Treo cần tự động</b>
           <div style={muted}>
-            1 con mỗi ~{every} phút vào giỏ ({fr.auto.basket} con), kể cả khi tắt game; không tốn thể lực, ít ra cá hiếm. Cấp càng cao càng nhanh.
+            1 con mỗi ~{every} phút vào giỏ ({fr.auto.basket} con) trong lúc bạn chơi; không tốn thể lực, ít ra cá hiếm. Cấp càng cao càng nhanh.
             {auto && !here && ' Bạn đang treo cần ở ao khác.'}
           </div>
           {here && <div style={{ fontSize: 12, marginTop: 2 }}>Giỏ: {inBasket}/{fr.auto.basket} {inBasket ? `· ${Object.entries(auto!.basket).map(([k, q]) => `${q} ${itemName(k, C)}`).join(', ')}` : ''}</div>}

@@ -651,7 +651,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           },
           onPondAuto: (kind) => {
             const r = perform(kind === 'autoFishStart' ? { kind, pond: pondDialog!.pond } : { kind });
-            if (r.ok && kind === 'autoFishStart') flash('Đã treo cần. Cá sẽ tự vào giỏ, kể cả khi bạn tắt game.');
+            if (r.ok && kind === 'autoFishStart') flash('Đã treo cần. Cá tự vào giỏ trong lúc bạn chơi (tắt game thì cần dừng).');
           },
           onClosePond: () => setPondDialog(null),
           boardOpen,
@@ -745,7 +745,7 @@ const KEYS: [string, string][] = [
   ['Ô nào được chọn?', '1) người ở sát bạn; 2) ô ngay trước mặt theo hướng vừa đi, nếu ở đó có việc để làm; 3) ô ruộng bạn đang đứng. Khung trắng mờ là ô trước mặt; đường chấm vàng nối bạn với ô sẽ được làm.'],
   ['Shift + hướng', 'Con trỏ tự do (khung xanh): chọn ô bất kỳ như dùng chuột; E để đi tới và làm. Esc hoặc đi bình thường để bỏ con trỏ.'],
   ['Giữ E khi đi', 'Làm liền cả hàng ruộng (như kéo chuột qua các ô).'],
-  ['Câu cá (E ở ao)', 'Mở Ao cá: Câu tay (E lần nữa), chờ phao hiện “!” rồi nhấn E kịp lúc; kéo ngay lúc cá cắn là hoàn hảo, dễ ra cá hiếm. Hoặc Treo cần: cá tự vào giỏ theo thời gian, kể cả khi tắt game. Cấp Câu cá mở thêm loài và tăng tỉ lệ cá hiếm.'],
+  ['Câu cá (E ở ao)', 'Mở Ao cá: Câu tay (E lần nữa), chờ phao hiện “!” rồi nhấn E kịp lúc; kéo ngay lúc cá cắn là hoàn hảo, dễ ra cá hiếm. Hoặc Treo cần: cá tự vào giỏ theo thời gian trong lúc bạn chơi. Cấp Câu cá mở thêm loài và tăng tỉ lệ cá hiếm.'],
   ['1–9 / Q', 'Chọn hạt giống (hoặc phân bón) / đổi lần lượt.'],
   ['F', 'Ăn món hồi thể lực tốt nhất.'],
   ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],

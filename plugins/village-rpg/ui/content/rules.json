@@ -4,13 +4,14 @@
     "dayRealMinutes": 24,
     "daysPerSeason": 5,
     "startHour": 6,
-    "offlineCapHours": 8,
+    "offlineCapHours": 0,
     "seasonNames": [
       "Xuân",
       "Hạ",
       "Thu",
       "Đông"
-    ]
+    ],
+    "_offline": "offlineCapHours: hours of time away the world catches up on when the game opens. 0 = the world pauses while the game is closed (nothing grows, cooks, regrows or fishes); playing resumes the clock where it stopped."
   },
   "stamina": {
     "max": 100,

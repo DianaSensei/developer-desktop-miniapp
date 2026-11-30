@@ -529,7 +529,9 @@ function advanceWork(s: VillageState, ms: number, content: Content, events: Vill
     if (n.stock >= def.stock) n.regenMs = 0;
   }
   for (const [id, st] of Object.entries(s.stations)) {
-    let t = ms;
+    // Cooking / carpentry level: the workshop works that much faster.
+    const skill = content.stations.get(id)?.skill;
+    let t = ms * (1 + content.skills.perks.workshopSpeedPerLevel * ((skill ? skillLevel(s.skills[skill], content) : 1) - 1));
     while (t > 0 && st.queue.length) {
       const job = st.queue[0];
       if (t < job.leftMs) {
@@ -623,7 +625,8 @@ export function advance(state: VillageState, realMs: number, content: Content): 
 }
 
 /**
- * Catch-up after the game was closed: the world advances by the time away,
+ * Catch-up after the game was closed: the world advances by the time away
+ * (0 with offlineCapHours 0: the world pauses while the game is closed),
  * capped (rules.time.offlineCapHours) so a week away does not flood the plot.
  */
 export function catchUp(state: VillageState, nowRealMs: number, content: Content): { state: VillageState; events: VillageEvent[]; awayMs: number } {
@@ -750,7 +753,10 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
       const def = content.cropById.get(tile.crop.id)!;
       const f = content.rules.farming;
       const roll = hash01(s.seed, s.actions, 7);
-      const bonus = (tile.watered ? f.wateredQualityBonus : 0) + (tile.fert ? content.shopRules.fertilizer.qualityBonus : 0);
+      const bonus =
+        (tile.watered ? f.wateredQualityBonus : 0) +
+        (tile.fert ? content.shopRules.fertilizer.qualityBonus : 0) +
+        content.skills.perks.farmingQualityPerLevel * (skillLevel(s.skills.farming, content) - 1);
       const stars = roll < f.qualityThreeStar + bonus / 2 ? 3 : roll < f.qualityThreeStar + f.qualityTwoStar + bonus ? 2 : 1;
       const key = cropKey(def.id, stars);
       s.items[key] = (s.items[key] ?? 0) + 1;

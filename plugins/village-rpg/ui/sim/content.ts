@@ -181,7 +181,7 @@ export interface Content {
   recipes: RecipeDef[];
   recipeById: Map<string, RecipeDef>;
   nodeTypes: Record<string, NodeTypeDef>;
-  skills: { names: Record<SkillId, string>; base: number; characterBase: number };
+  skills: { names: Record<SkillId, string>; base: number; characterBase: number; perks: { farmingQualityPerLevel: number; workshopSpeedPerLevel: number } };
   residents: ResidentDef[];
   residentById: Map<string, ResidentDef>;
   social: SocialRules;
@@ -326,6 +326,8 @@ export function buildContent(
   if (!gj.skills || SKILLS.some((k) => typeof gj.skills!.names?.[k] !== 'string')) throw new ContentError('gathering.json skills.names must name every skill');
   num(gj.skills.base, 'skills.base', 1);
   num(gj.skills.characterBase, 'skills.characterBase', 1);
+  num(gj.skills.perks?.farmingQualityPerLevel, 'skills.perks.farmingQualityPerLevel');
+  num(gj.skills.perks?.workshopSpeedPerLevel, 'skills.perks.workshopSpeedPerLevel');
 
   // Residents
   const nj = npcs as SocialRules & { residents?: ResidentDef[] };

@@ -460,7 +460,7 @@ export function WorkshopDialog({
             </div>
           );
         })}
-      <div style={{ fontSize: 11, color: '#9a917f', marginTop: 6 }}>Việc trong hàng chờ vẫn chạy khi bạn tắt game.</div>
+      <div style={{ fontSize: 11, color: '#9a917f', marginTop: 6 }}>Xưởng làm trong lúc bạn chơi; tắt game thì mọi thứ dừng lại, mở lại chạy tiếp.</div>
       <div style={{ textAlign: 'right', marginTop: 8 }}>
         <SmallButton onClick={onClose}>Đóng</SmallButton>
       </div>

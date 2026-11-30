@@ -10,9 +10,11 @@ const TICK_MS = 1000; // one game minute
  * re-rendering the whole game screen) every second cost visible frames on slow
  * machines. HUD parts subscribe to the store instead; the save is updated on
  * every action/event and otherwise every few ticks. Losing a few seconds of
- * clock on a crash is harmless: time away is caught up on the next load.
+ * clock on a crash is harmless: the world just resumes from the last save.
  */
 const COMMIT_EVERY_TICKS = 5;
+/** Longest gap between two ticks that still counts as playing time. */
+const MAX_TICK_GAP_MS = 5_000;
 
 export interface VillageApi {
   /** Read every frame by the canvas; never triggers a React render. */
@@ -47,7 +49,7 @@ export function useVillage(
   generation: number,
   onEvents: (events: VillageEvent[], info: { awayMs?: number }) => void,
   world: { nodes: NodeSpot[]; parcels: ParcelSpot[] },
-  /** Testing: world time runs this many times faster while playing (time away is not scaled). */
+  /** Testing: world time runs this many times faster while playing. */
   timeScale = 1,
 ): VillageApi {
   const scaleRef = useRef(timeScale);
@@ -93,15 +95,13 @@ export function useVillage(
       const v = ref.current;
       if (!v) return;
       const now = Date.now();
-      // Wall-clock delta, capped like time away: a sleeping laptop is "away".
-      let r = catchUp(v, now, CONTENT);
-      // Sped-up testing: run the extra world time on top (only while playing).
-      const extra = Math.min(now - lastTick.current, 5_000) * (scaleRef.current - 1);
+      // The world runs only while the game is open: a tick advances by the time
+      // since the last one, capped so a sleeping laptop or a long freeze does
+      // not count as play.
+      const delta = Math.min(Math.max(0, now - v.lastRealMs), MAX_TICK_GAP_MS) * scaleRef.current;
       lastTick.current = now;
-      if (extra > 0) {
-        const more = advance(r.state, extra, CONTENT);
-        r = { ...r, state: { ...more.state, lastRealMs: now }, events: [...r.events, ...more.events] };
-      }
+      const step = advance(v, delta, CONTENT);
+      const r = { state: { ...step.state, lastRealMs: now }, events: step.events };
       ticks.current += 1;
       commit(r.state, r.events.length > 0 || ticks.current % COMMIT_EVERY_TICKS === 0);
       if (r.events.length) events.current(r.events, {});

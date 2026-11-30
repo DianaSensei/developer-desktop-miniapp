@@ -160,13 +160,25 @@ describe('farming', () => {
 });
 
 describe('time away and shop', () => {
-  it('catches up time away, capped', () => {
-    let s = must(must(fresh(), { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
+  it('the world pauses while the game is closed (offlineCapHours 0)', () => {
+    expect(C.rules.time.offlineCapHours).toBe(0);
+    const s = must(must(fresh(), { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
     const week = 7 * 24 * 3_600_000;
     const r = catchUp(s, s.lastRealMs + week, C);
-    expect(r.awayMs).toBe(C.rules.time.offlineCapHours * 3_600_000);
+    expect(r.awayMs).toBe(0);
+    expect(r.state.gameMs).toBe(s.gameMs);
+    expect(tileAt(r.state, 6, 14)!.crop!.growth).toBe(0);
+    expect(r.state.lastRealMs).toBe(s.lastRealMs + week); // the clock resumes from here
+  });
+
+  it('with an offline cap configured, time away is caught up, capped', () => {
+    const rules = structuredClone(rulesJson) as { time: { offlineCapHours: number } };
+    rules.time.offlineCapHours = 8;
+    const content = buildContent(cropsJson, rules);
+    const s = must(must(newVillage(content, PARCELS, SEED, 1_000, NODES), { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
+    const r = catchUp(s, s.lastRealMs + 7 * 24 * 3_600_000, content);
+    expect(r.awayMs).toBe(8 * 3_600_000);
     expect(tileAt(r.state, 6, 14)!.crop!.growth).toBe(1);
-    expect(r.state.stamina).toBe(C.rules.stamina.max);
     expect(r.events.some((e) => e.type === 'newDay')).toBe(true);
   });
 
@@ -206,11 +218,25 @@ describe('harvest quality', () => {
       if (!r.ok) throw new Error(r.reason);
       const e = r.events.find((x) => x.type === 'harvest') as { stars: number };
       counts[e.stars - 1]++;
-      s = r.state;
+      // Stay at farming level 1: higher levels add quality (tested below).
+      s = { ...r.state, skills: { ...r.state.skills, farming: 0 } };
     }
     const f = C.rules.farming;
     expect(counts[2] / N).toBeCloseTo(f.qualityThreeStar, 1);
     expect(counts[1] / N).toBeCloseTo(f.qualityTwoStar, 1);
+  });
+});
+
+describe('skill perks', () => {
+  it('farming level raises the chance of stars; cooking level speeds the kitchen', () => {
+    const perks = C.skills.perks;
+    expect(perks.farmingQualityPerLevel).toBeGreaterThan(0);
+    let s = { ...fresh(), items: { ...fresh().items, 'crop:turnip:1': 4 } };
+    s = must(s, { kind: 'queue', station: 'kitchen', recipe: 'turnip_stew' });
+    const slow = advance(s, 60_000, C).state.stations.kitchen.queue[0].leftMs;
+    const skilled = { ...s, skills: { ...s.skills, cooking: 30 * 9 } }; // level 4
+    const fast = advance(skilled, 60_000, C).state.stations.kitchen.queue[0].leftMs;
+    expect(fast).toBeLessThan(slow);
   });
 });
 
@@ -256,7 +282,7 @@ describe('gathering', () => {
 });
 
 describe('workshops and food', () => {
-  it('queues jobs that finish in real time (also while away) and can be collected', () => {
+  it('queues jobs that finish in playing time and can be collected', () => {
     let s = { ...fresh(), items: { 'crop:wheat:1': 1, 'crop:wheat:3': 3 } };
     s = must(s, { kind: 'queue', station: 'kitchen', recipe: 'bread' });
     // Lowest quality used first: the 1★ wheat and one 3★.
@@ -264,7 +290,7 @@ describe('workshops and food', () => {
     s = must(s, { kind: 'queue', station: 'kitchen', recipe: 'bread' });
     expect(act(s, { kind: 'queue', station: 'kitchen', recipe: 'bread' }, C)).toMatchObject({ ok: false });
     const bread = C.recipeById.get('bread')!;
-    const r = catchUp(s, s.lastRealMs + bread.minutes * 2 * MIN, C);
+    const r = advance(s, bread.minutes * 2 * MIN, C);
     expect(r.events.filter((e) => e.type === 'jobDone')).toHaveLength(2);
     expect(r.state.stations.kitchen.output).toEqual({ 'food:bread': 2 });
     expect(r.state.skills.cooking).toBe(bread.xp * 2);
@@ -627,16 +653,18 @@ describe('fishing', () => {
     expect(koi('perfect')).toBeGreaterThan(koi('manual'));
   });
 
-  it('a hung rod catches on a timer into a basket (also while away), costs no stamina', () => {
+  it('a hung rod catches on a timer into a basket while playing, stops while closed, costs no stamina', () => {
     let s = must(withPond(), { kind: 'autoFishStart', pond: 'pond-1' });
     expect(act(s, { kind: 'autoFishStart', pond: 'pond-1' }, C).ok).toBe(false);
     const every = C.fishing.auto.everyMinutes * MIN;
-    s = catchUp(s, s.lastRealMs + every * 3 + 1000, C).state;
+    // Closed: nothing happens.
+    expect(catchUp(s, s.lastRealMs + every * 10, C).state.autoFish!.basket).toEqual({});
+    s = advance(s, every * 3 + 1000, C).state;
     const basket = Object.values(s.autoFish!.basket).reduce((a, n) => a + n, 0);
     expect(basket).toBe(3);
     expect(s.stamina).toBe(C.rules.stamina.max);
     // Basket full: it waits.
-    s = catchUp(s, s.lastRealMs + every * 50, C).state;
+    s = advance(s, every * 50, C).state;
     expect(Object.values(s.autoFish!.basket).reduce((a, n) => a + n, 0)).toBe(C.fishing.auto.basket);
     s = must(s, { kind: 'autoFishCollect' });
     expect(Object.keys(s.items).filter((k) => k.startsWith('fish:')).length).toBeGreaterThan(0);

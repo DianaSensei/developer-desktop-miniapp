@@ -1,5 +1,5 @@
 {
-  "_comment": "Workshops and recipes. Inputs use item keys; \"crop:<id>\" accepts any star quality (lowest stars are used first). minutes = REAL minutes per job; jobs keep running while the game is closed. skill gets xp per job. outputQty (default 1) = units made per job.",
+  "_comment": "Workshops and recipes. Inputs use item keys; \"crop:<id>\" accepts any star quality (lowest stars are used first). minutes = REAL minutes per job; jobs run while the game is open (see rules.json time.offlineCapHours). skill gets xp per job. outputQty (default 1) = units made per job.",
   "stations": [
     {
       "id": "kitchen",
