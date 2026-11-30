@@ -12,6 +12,7 @@ import beaconJson from '../content/beacon.json';
 import storyJson from '../content/story.json';
 import rulesJson from '../content/rules.json';
 import shopsJson from '../content/shops.json';
+import fishingJson from '../content/fishing.json';
 
 export interface CropDef {
   id: string;
@@ -36,8 +37,8 @@ export interface Rules {
   market: { dropPerUnit: number; recoverPerDay: number; minFactor: number; dailyWobble: number };
 }
 
-export type SkillId = 'farming' | 'cooking' | 'carpentry' | 'gathering';
-export const SKILLS: SkillId[] = ['farming', 'cooking', 'carpentry', 'gathering'];
+export type SkillId = 'farming' | 'cooking' | 'carpentry' | 'gathering' | 'fishing';
+export const SKILLS: SkillId[] = ['farming', 'cooking', 'carpentry', 'gathering', 'fishing'];
 
 export interface GoodDef {
   key: string;
@@ -70,6 +71,28 @@ export interface ShopRules {
   /** Tool item → description and stamina overrides ("till", "water", "gather:<node type>"). */
   tools: Record<string, { text: string; stamina: Record<string, number> }>;
   fertilizer: { item: string; stamina: number; speedBonus: number; qualityBonus: number; text: string };
+}
+
+export interface FishDef {
+  item: string;
+  weight: number;
+  seasons: number[];
+  /** [from, to) game hours; may wrap midnight. Absent = any hour. */
+  hours?: [number, number];
+  rare?: boolean;
+  /** Fishing level needed to catch it. */
+  minLevel: number;
+}
+
+export interface FishingRules {
+  biteSeconds: [number, number];
+  reelSeconds: number;
+  perfectSeconds: number;
+  rareBonusPerLevel: number;
+  perfectRareBonus: number;
+  manualRareBonus: number;
+  auto: { everyMinutes: number; levelSpeedup: number; basket: number; rareFactor: number; xp: number };
+  species: FishDef[];
 }
 
 export interface StationDef {
@@ -171,6 +194,7 @@ export interface Content {
   barters: BarterDef[];
   barterById: Map<string, BarterDef>;
   shopRules: ShopRules;
+  fishing: FishingRules;
 }
 
 export class ContentError extends Error {
@@ -200,6 +224,7 @@ export function buildContent(
   beacon: unknown = beaconJson,
   story: unknown = storyJson,
   shops: unknown = shopsJson,
+  fishing: unknown = fishingJson,
 ): Content {
   const list = (crops as { crops?: unknown })?.crops;
   if (!Array.isArray(list) || list.length === 0) throw new ContentError('crops.json has no crops');
@@ -254,7 +279,7 @@ export function buildContent(
   if (!Array.isArray(goodsList)) throw new ContentError('goods.json has no goods');
   const goodMap = new Map<string, GoodDef>();
   for (const g of goodsList as GoodDef[]) {
-    if (typeof g?.key !== 'string' || !/^(res|mat|food|tool|farm):[a-z0-9_]+$/.test(g.key)) throw new ContentError(`good ${String(g?.key)}: key must be res:/mat:/food:/tool:/farm:<id>`);
+    if (typeof g?.key !== 'string' || !/^(res|mat|food|tool|farm|fish):[a-z0-9_]+$/.test(g.key)) throw new ContentError(`good ${String(g?.key)}: key must be res:/mat:/food:/tool:/farm:/fish:<id>`);
     if (goodMap.has(g.key)) throw new ContentError(`good ${g.key}: duplicate`);
     if (typeof g.name !== 'string' || !g.name) throw new ContentError(`good ${g.key}: missing name`);
     num(g.sellPrice, `good ${g.key}.sellPrice`);
@@ -262,7 +287,7 @@ export function buildContent(
     goodMap.set(g.key, g);
   }
   /** An item key the game knows: a good, a crop's produce ("crop:<id>") or a seed. */
-  const knownItem = (key: string) => goodMap.has(key) || (/^(crop|seed):(.+)$/.test(key) && seen.has(key.split(':')[1]));
+  const knownItem = (key: string) => goodMap.has(key) || key === 'fish:*' || (/^(crop|seed):(.+)$/.test(key) && seen.has(key.split(':')[1]));
 
   // Stations and recipes
   const rj = recipes as { stations?: StationDef[]; recipes?: RecipeDef[] };
@@ -389,7 +414,27 @@ export function buildContent(
     barterMap.set(b.id, b);
   }
 
+  // Fishing
+  const fj = fishing as Partial<FishingRules>;
+  if (!Array.isArray(fj?.species) || !fj.species.length) throw new ContentError('fishing.json has no species');
+  if (!Array.isArray(fj.biteSeconds) || fj.biteSeconds.length !== 2) throw new ContentError('fishing.biteSeconds must be [min, max]');
+  fj.biteSeconds.forEach((n, i) => num(n, `fishing.biteSeconds[${i}]`));
+  for (const k of ['reelSeconds', 'perfectSeconds', 'rareBonusPerLevel', 'perfectRareBonus', 'manualRareBonus'] as const) num(fj[k], `fishing.${k}`);
+  num(fj.auto?.everyMinutes, 'fishing.auto.everyMinutes', 0.01);
+  for (const k of ['levelSpeedup', 'rareFactor', 'xp'] as const) num(fj.auto?.[k], `fishing.auto.${k}`);
+  num(fj.auto?.basket, 'fishing.auto.basket', 1);
+  for (const f of fj.species) {
+    if (!goodMap.has(f.item) || !f.item.startsWith('fish:')) throw new ContentError(`fish ${String(f.item)}: must be a fish: good`);
+    num(f.weight, `fish ${f.item}.weight`, 0.0001);
+    num(f.minLevel, `fish ${f.item}.minLevel`, 1);
+    if (!Array.isArray(f.seasons) || !f.seasons.length) throw new ContentError(`fish ${f.item}: needs seasons`);
+    if (f.hours && (f.hours.length !== 2 || f.hours.some((h) => typeof h !== 'number' || h < 0 || h > 24))) throw new ContentError(`fish ${f.item}: hours must be [from, to)`);
+  }
+  if (!gj.nodes.pond) throw new ContentError('gathering.json needs a "pond" node');
+  if (!fj.species.some((f) => f.minLevel <= 1 && f.seasons.length === 4 && !f.hours)) throw new ContentError('fishing.json needs a level-1 fish for every season and hour');
+
   return {
+    fishing: fj as FishingRules,
     shops: shj.shops,
     shopById: shopMap,
     barters: shj.barters,

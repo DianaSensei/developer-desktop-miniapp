@@ -127,6 +127,7 @@ const GROUND_BASE: Record<Ground, string> = {
   stone: '#8e8b83',
   dirt: '#7b5d40',
   field: '#6e5232',
+  water: '#3d7591',
 };
 
 /** One textured ground tile (variant picks a different random layout). */
@@ -188,6 +189,33 @@ export function drawGroundTile(ctx: Ctx, kind: Ground, variant: number) {
         ctx.ellipse(cx - 0.6, cy - 0.8, 2.6, 1.2, 0, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+  } else if (kind === 'water') {
+    // Deeper toward the bottom, soft light streaks along the tile's x axis.
+    const deep = ctx.createLinearGradient(0, -TILE_H / 2, 0, TILE_H / 2);
+    deep.addColorStop(0, shade(base, 1.12));
+    deep.addColorStop(1, shade(base, 0.82));
+    ctx.fillStyle = deep;
+    ctx.fillRect(-TILE_W / 2 - 2, -TILE_H / 2 - 2, TILE_W + 4, TILE_H + 4);
+    for (let i = 0; i < 4; i++) {
+      const x = (r() - 0.5) * TILE_W * 0.7;
+      const y = (r() - 0.5) * TILE_H * 0.7;
+      ctx.strokeStyle = `rgba(210,235,255,${0.18 + r() * 0.2})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x - 5, y);
+      ctx.lineTo(x + 5, y - 0.5);
+      ctx.stroke();
+    }
+    if (r() > 0.8) {
+      // A lily pad now and then.
+      const x = (r() - 0.5) * TILE_W * 0.5;
+      const y = (r() - 0.5) * TILE_H * 0.5;
+      ctx.fillStyle = '#4f8a3c';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 4, 2.2, 0, 0.3, Math.PI * 2);
+      ctx.lineTo(x, y);
+      ctx.fill();
     }
   } else if (kind === 'dirt') {
     speck(90, 0.78, 1.18);

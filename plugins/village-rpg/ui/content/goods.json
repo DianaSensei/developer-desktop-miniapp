@@ -1,5 +1,5 @@
 {
-  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only). tool:/farm: goods are bought from residents' shops (prices in shops.json) and cannot be sold.",
+  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only). fish: goods are caught at the pond (fishing.json); tool:/farm: goods are bought from residents' shops (prices in shops.json) and cannot be sold.",
   "goods": [
     {
       "key": "res:log",
@@ -69,6 +69,43 @@
       "key": "farm:fertilizer",
       "name": "Phân bón",
       "sellPrice": 0
+    },
+    {
+      "key": "fish:carp",
+      "name": "Cá chép",
+      "sellPrice": 12
+    },
+    {
+      "key": "fish:perch",
+      "name": "Cá rô",
+      "sellPrice": 18
+    },
+    {
+      "key": "fish:trout",
+      "name": "Cá hồi suối",
+      "sellPrice": 26
+    },
+    {
+      "key": "fish:catfish",
+      "name": "Cá trê",
+      "sellPrice": 32
+    },
+    {
+      "key": "fish:koi",
+      "name": "Cá chép vàng",
+      "sellPrice": 120
+    },
+    {
+      "key": "food:grilled_fish",
+      "name": "Cá nướng",
+      "sellPrice": 40,
+      "stamina": 30
+    },
+    {
+      "key": "food:fish_soup",
+      "name": "Súp cá",
+      "sellPrice": 95,
+      "stamina": 50
     }
   ]
 }

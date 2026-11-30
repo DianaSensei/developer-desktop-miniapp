@@ -56,7 +56,8 @@
       ],
       "likes": [
         "food:bread",
-        "crop:turnip"
+        "crop:turnip",
+        "food:grilled_fish"
       ],
       "stamina": 15,
       "requests": [
@@ -157,6 +158,11 @@
           "item": "res:log",
           "qty": 6,
           "gold": 45
+        },
+        {
+          "item": "fish:perch",
+          "qty": 2,
+          "gold": 50
         }
       ],
       "dailySales": {
@@ -226,7 +232,8 @@
       ],
       "likes": [
         "food:bread",
-        "mat:plank"
+        "mat:plank",
+        "food:grilled_fish"
       ],
       "requests": [
         {
@@ -297,7 +304,8 @@
       ],
       "loves": [
         "food:tomato_soup",
-        "mat:fence"
+        "mat:fence",
+        "fish:koi"
       ],
       "likes": [
         "crop:tomato",

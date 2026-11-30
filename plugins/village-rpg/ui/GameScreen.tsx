@@ -3,7 +3,7 @@ import type { SaveData, Vec2 } from './data/model';
 import type { SaveRepository } from './data/repository';
 import { useSaveSync, type SyncStatus } from './data/useSaveSync';
 import { GameCanvas, type GameFx } from './game/GameCanvas';
-import type { Npc, World } from './game/world';
+import { pondAt, type Npc, type World } from './game/world';
 import { panel } from './ItemTooltip';
 import { useEnter, type EnterKind } from './useEnter';
 import { KeyCap, STAR_COLOR } from './farm/FarmHud';
@@ -55,6 +55,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [showStatus, setShowStatus] = useState(() => readPref('status', true));
   const [testOpen, setTestOpen] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
+  const [pondDialog, setPondDialog] = useState<{ pond: string; tile: Vec2 } | null>(null);
   const [tuning, setTuning] = useState<Tuning>(() => parseTuning(readPref('tuning', DEFAULT_TUNING)));
   // First visit: one hint at where the instructions are, then never again.
   useEffect(() => {
@@ -87,7 +88,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -111,6 +112,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     setTradeOpen(false);
     setTestOpen(false);
     setUpdateOpen(false);
+    setPondDialog(null);
   };
   const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number; keyboard?: boolean } | null>(null);
 
@@ -129,9 +131,10 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       const paid = events.reduce((sum, e) => sum + (e.type === 'rentPaid' ? e.amount : 0), 0);
       const unpaid = events.some((e) => e.type === 'rentUnpaid');
       const rent = unpaid ? ' · thiếu tiền thuê: đất bị khoá, bán hàng ở chỗ Mira rồi trả nợ (phím L)' : paid ? ` · đã trả ${paid} vàng tiền thuê` : '';
+      const fished = events.filter((e) => e.type === 'caught' && e.auto).length;
       const lit = events.find((e) => e.type === 'beaconStage');
       const beacon = lit && lit.type === 'beaconStage' ? ` · dân làng đã thắp xong "${lit.name}"!` : '';
-      flash(`Bạn vắng ${away}${ready ? ` · ${ready} ô đã chín` : ''}${rent}${beacon}`);
+      flash(`Bạn vắng ${away}${ready ? ` · ${ready} ô đã chín` : ''}${fished ? ` · cần câu được ${fished} cá` : ''}${rent}${beacon}`);
       return;
     }
     for (const e of events) {
@@ -178,6 +181,15 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         flash(`Cả làng đã thắp xong "${e.name}"!${e.stage === 1 ? ' Đất phía đông đã mở.' : ''}`);
       } else if (e.type === 'page') {
         flash(`Bạn tìm thấy một trang nhật ký: "${C.pages.get(e.id)?.title}" (phím J)`);
+      } else if (e.type === 'basket') {
+        const n = Object.values(e.goods).reduce((a, q) => a + q, 0);
+        fxRef.current?.floatText(`+${n} cá từ giỏ`, '#9fd3f0');
+      } else if (e.type === 'caught' && e.auto) {
+        // The hung rod: counted in the basket and the status panel, no pop-up per fish.
+      } else if (e.type === 'caught') {
+        const name = itemName(e.item, C);
+        fxRef.current?.floatText(`${e.perfect ? 'Hoàn hảo! ' : ''}+1 ${name}`, e.perfect ? '#ffd166' : '#9fd3f0');
+        if (C.fishing.species.find((f) => f.item === e.item)?.rare) flash(`Bạn câu được ${name}, loài cá hiếm!`);
       } else if (e.type === 'bought') {
         fxRef.current?.floatText(`+${e.qty} ${itemName(e.item, C)}`, '#e8d3a8');
         if (e.item.startsWith('tool:')) flash(`${itemName(e.item, C)}: ${C.shopRules.tools[e.item]?.text}`);
@@ -232,10 +244,61 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     return r;
   };
 
+  // ── Fishing: cast, wait for the bite, reel in within the window ─────────
+  const fishing = useRef<{ pond: string; tile: Vec2; phase: 'wait' | 'bite'; biteAt: number; timer: number } | null>(null);
+  const [fishPhase, setFishPhase] = useState<'wait' | 'bite' | null>(null);
+  const stopFishing = (msg?: string) => {
+    if (fishing.current) clearTimeout(fishing.current.timer);
+    fishing.current = null;
+    fxRef.current?.setBobber(null);
+    setFishPhase(null);
+    if (msg) flash(msg);
+  };
+  useEffect(() => () => stopFishing(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const startFishing = (pond: string, tile: Vec2) => {
+    const cur = village.get();
+    const n = cur?.nodes[pond];
+    if (!cur || !n) return;
+    if (n.stock < 1) return flash('Ao đang vắng cá, chờ cá về lại (xem số phút trên ao).');
+    if (cur.stamina < (CONTENT.nodeTypes.pond?.stamina ?? 0)) return flash('Hết thể lực. Ăn gì đó hoặc nghỉ một lát.');
+    const fr = CONTENT.fishing;
+    const wait = (fr.biteSeconds[0] + Math.random() * (fr.biteSeconds[1] - fr.biteSeconds[0])) * 1000;
+    const bite = () => {
+      const f = fishing.current;
+      if (!f) return;
+      f.phase = 'bite';
+      f.biteAt = performance.now();
+      fxRef.current?.setBobber({ ...tile, bite: true });
+      setFishPhase('bite');
+      f.timer = window.setTimeout(() => stopFishing('Cá đã chạy mất. Kéo cần ngay khi thấy "!".'), fr.reelSeconds * 1000);
+    };
+    fishing.current = { pond, tile, phase: 'wait', biteAt: 0, timer: window.setTimeout(bite, wait) };
+    fxRef.current?.setBobber({ ...tile, bite: false });
+    setFishPhase('wait');
+  };
+  const reel = () => {
+    const f = fishing.current;
+    if (!f) return;
+    if (f.phase !== 'bite') return stopFishing('Giật sớm quá, cá chưa cắn câu.');
+    const perfect = performance.now() - f.biteAt <= CONTENT.fishing.perfectSeconds * 1000;
+    stopFishing();
+    perform({ kind: 'fish', pond: f.pond, perfect });
+  };
+
   const onFarmTile = useCallback(
     (t: Vec2) => {
       const cur = village.get();
       if (!cur) return;
+      const pond = pondAt(world, t.x, t.y);
+      if (pond) {
+        // While a line is out, E / click reels in; otherwise the pond dialog (manual or hung rod).
+        if (fishing.current) reel();
+        else {
+          closeDialogs();
+          setPondDialog({ pond: pond.id, tile: t });
+        }
+        return;
+      }
       if (t.x === world.beacon.x && t.y === world.beacon.y) {
         closeDialogs();
         setBeaconOpen(true);
@@ -309,6 +372,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const onMoved = useCallback(
     (pos: Vec2) => {
       if (genRef.current !== gen) return;
+      // Walked away from the water: the line comes in.
+      const f = fishing.current;
+      if (f && Math.hypot(f.tile.x - pos.x, f.tile.y - pos.y) > 2) stopFishing('Bạn đã thu cần.');
       update((s) => (s.player.pos.x === pos.x && s.player.pos.y === pos.y ? s : { ...s, player: { ...s.player, pos } }));
     },
     [gen, update],
@@ -354,6 +420,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     } else if (MOVE_KEYS.has(k)) {
       keysRef.current.add(k);
       setNpcTalk(null);
+      if (fishing.current) stopFishing('Bạn đã thu cần.');
     } else if (k === 'e' || k === ' ' || k === 'enter') {
       // On a focused HUD button these press it; on the map they act on the target tile.
       if (onButton) {
@@ -426,6 +493,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const interactive = (t: Vec2) =>
     (t.x === world.beacon.x && t.y === world.beacon.y) ||
     (t.x === world.board.x && t.y === world.board.y) ||
+    !!pondAt(world, t.x, t.y) ||
     world.nodes.some((n) => n.x === t.x && n.y === t.y) ||
     world.stations.some((st) => st.x === t.x && st.y === t.y);
 
@@ -543,6 +611,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onCloseWorkshop={() => setWorkshop(null)}
         onEat={(key) => perform({ kind: 'eat', key })}
         showStatus={showStatus}
+        fishPhase={fishPhase}
         statusTop={updates.available ? 86 : 56}
         tuned={isTuned(tuning) ? (tuning.timeScale > 1 ? `x${tuning.timeScale}` : 'chờ ngắn') : undefined}
         social={{
@@ -574,6 +643,17 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
             setTradeOpen(true);
           },
           onCloseTrade: () => setTradeOpen(false),
+          pond: pondDialog?.pond ?? null,
+          onPondManual: () => {
+            const d = pondDialog;
+            setPondDialog(null);
+            if (d) startFishing(d.pond, d.tile);
+          },
+          onPondAuto: (kind) => {
+            const r = perform(kind === 'autoFishStart' ? { kind, pond: pondDialog!.pond } : { kind });
+            if (r.ok && kind === 'autoFishStart') flash('Đã treo cần. Cá sẽ tự vào giỏ, kể cả khi bạn tắt game.');
+          },
+          onClosePond: () => setPondDialog(null),
           boardOpen,
           onCloseBoard: () => setBoardOpen(false),
           beaconOpen,
@@ -665,6 +745,7 @@ const KEYS: [string, string][] = [
   ['Ô nào được chọn?', '1) người ở sát bạn; 2) ô ngay trước mặt theo hướng vừa đi, nếu ở đó có việc để làm; 3) ô ruộng bạn đang đứng. Khung trắng mờ là ô trước mặt; đường chấm vàng nối bạn với ô sẽ được làm.'],
   ['Shift + hướng', 'Con trỏ tự do (khung xanh): chọn ô bất kỳ như dùng chuột; E để đi tới và làm. Esc hoặc đi bình thường để bỏ con trỏ.'],
   ['Giữ E khi đi', 'Làm liền cả hàng ruộng (như kéo chuột qua các ô).'],
+  ['Câu cá (E ở ao)', 'Mở Ao cá: Câu tay (E lần nữa), chờ phao hiện “!” rồi nhấn E kịp lúc; kéo ngay lúc cá cắn là hoàn hảo, dễ ra cá hiếm. Hoặc Treo cần: cá tự vào giỏ theo thời gian, kể cả khi tắt game. Cấp Câu cá mở thêm loài và tăng tỉ lệ cá hiếm.'],
   ['1–9 / Q', 'Chọn hạt giống (hoặc phân bón) / đổi lần lượt.'],
   ['F', 'Ăn món hồi thể lực tốt nhất.'],
   ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],

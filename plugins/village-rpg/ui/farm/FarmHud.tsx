@@ -316,7 +316,7 @@ export function KeyCap({ children }: { children: ReactNode }) {
 
 /** Old Pell's stall: buy seeds in season, sell the harvest at base prices. */
 /** What Mira buys at the market: everything with a price (produce, food, materials). */
-export const sellable = (key: string) => /^(crop|food|res|mat):/.test(key);
+export const sellable = (key: string) => /^(crop|food|res|mat|fish):/.test(key);
 
 export function ShopDialog({ v, onBuy, onClose }: { v: VillageState; onBuy(crop: string, qty: number): void; onClose(): void }) {
   const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };

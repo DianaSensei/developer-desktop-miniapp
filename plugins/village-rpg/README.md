@@ -51,6 +51,7 @@ ui/
     village.ts          state, advance(), act(): farm, trade, gather, craft, land
     social.ts           residents (affection, requests), beacon stages, first day, journal
     shops.ts            residents' shops (daily stock, rising prices), trades, tools
+    fishing.ts          catches by hand or by a hung rod, species by season/hour/level
     simulate.ts         scripted player for balance runs
   content/
     crops.json          crops: season, grow time, prices — edit freely
@@ -62,6 +63,7 @@ ui/
     beacon.json         beacon stages: needs and what each unlocks
     story.json          journal pages and the first-day steps
     shops.json          what each resident sells, trade offers, tools, fertilizer
+    fishing.json        fish species (season, hour, level), manual timing, hung rod
 server/
   server.mjs            reference server (node:http, no dependencies)
 ```
@@ -104,6 +106,14 @@ Everything can be done from the keyboard; the mouse is optional.
 | U | update pill | check for / install a new version of the game |
 | Esc | Menu button | close dialog / open menu |
 | Ctrl+S | Save button | save now |
+
+**Fishing.** E (or a click) at the pond opens it: fish by hand — wait for the
+float's "!" and reel in with E in time; reeling right at the bite is a
+perfect catch with better odds for rare fish — or hang a rod that drops a fish
+into a small basket every few minutes, also while the game is closed, with no
+stamina cost but worse odds. The fishing level unlocks species and raises the
+rare odds; the pond's fish run out and come back like trees and rocks. Fish
+sell to Mira, cook into grilled fish / fish soup, are gifts and trade goods.
 
 **Trading.** Old Pell sells seeds and Mira buys everything at supply/demand
 prices. Residents also sell: Mira has materials and food, Borra tools (each

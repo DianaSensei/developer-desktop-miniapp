@@ -1,0 +1,81 @@
+{
+  "_comment": "Fishing at the pond. Manual: cast (E beside the water), wait for the bite (biteSeconds, random), reel in within reelSeconds; within perfectSeconds of the bite is a perfect catch. Auto: hang a rod at the pond; it catches one fish every auto.everyMinutes REAL minutes (faster by auto.levelSpeedup per fishing level above 1) into a basket of auto.basket, also while the game is closed, with no stamina cost but worse odds for rare fish (auto.rareFactor). Species: weight = how common; minLevel = fishing level needed; seasons (0 spring … 3 winter); hours [from, to) may wrap midnight. Rare species get × (1 + rareBonusPerLevel × (level − 1)), × manualRareBonus when caught by hand (more on a perfect catch: + perfectRareBonus).",
+  "biteSeconds": [
+    1.5,
+    4.5
+  ],
+  "reelSeconds": 1.0,
+  "perfectSeconds": 0.35,
+  "rareBonusPerLevel": 0.15,
+  "perfectRareBonus": 1.0,
+  "species": [
+    {
+      "item": "fish:carp",
+      "weight": 50,
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "minLevel": 1
+    },
+    {
+      "item": "fish:perch",
+      "weight": 30,
+      "seasons": [
+        0,
+        1,
+        2
+      ],
+      "minLevel": 1
+    },
+    {
+      "item": "fish:trout",
+      "weight": 18,
+      "seasons": [
+        0,
+        2,
+        3
+      ],
+      "hours": [
+        5,
+        11
+      ],
+      "minLevel": 2
+    },
+    {
+      "item": "fish:catfish",
+      "weight": 20,
+      "seasons": [
+        1,
+        2
+      ],
+      "hours": [
+        19,
+        5
+      ],
+      "minLevel": 3
+    },
+    {
+      "item": "fish:koi",
+      "weight": 2,
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "rare": true,
+      "minLevel": 4
+    }
+  ],
+  "manualRareBonus": 0.5,
+  "auto": {
+    "everyMinutes": 3,
+    "levelSpeedup": 0.1,
+    "basket": 6,
+    "rareFactor": 0.4,
+    "xp": 1
+  }
+}

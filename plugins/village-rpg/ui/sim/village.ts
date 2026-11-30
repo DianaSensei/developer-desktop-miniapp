@@ -9,6 +9,7 @@
 import { SKILLS, type Content, type CropDef, type SkillId } from './content';
 import { dayIndexOf, dayMs as dayMsOf, gameMinutesPerRealMs, timeOf } from './clock';
 import { hash01, weatherFor, type Weather } from './weather';
+import { advanceAutoFish, basketCount, rollFish, type AutoFishState, type FishAction } from './fishing';
 import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
 import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
 
@@ -17,9 +18,10 @@ import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTu
  * 3: several plots with tenure (rent/own), market prices.
  * 4: residents, beacon, first-day script, journal (SocialState).
  * 5: residents' shops, trade offers, tools, fertilizer.
+ * 6: fishing skill (the pond is a node, added by ensureWorld).
  * Older data is migrated on load.
  */
-export const VILLAGE_VERSION = 5;
+export const VILLAGE_VERSION = 6;
 
 export type Tenure = 'none' | 'rent' | 'own';
 
@@ -130,6 +132,8 @@ export interface VillageState extends SocialState {
   actions: number;
   shops: ShopState;
   barter: BarterState;
+  /** A rod hung at a pond (auto fishing), or null. */
+  autoFish: AutoFishState | null;
 }
 
 export type VillageEvent =
@@ -151,7 +155,9 @@ export type VillageEvent =
   | { type: 'page'; id: string }
   | { type: 'tutorialStep'; step: number }
   | { type: 'bought'; shop: string; item: string; qty: number; gold: number }
-  | { type: 'bartered'; npc: string; offer: string };
+  | { type: 'bartered'; npc: string; offer: string }
+  | { type: 'caught'; pond: string; item: string; perfect: boolean; auto?: boolean }
+  | { type: 'basket'; goods: Record<string, number> };
 
 export type ActionKind = 'till' | 'plant' | 'water' | 'harvest' | 'fertilize';
 
@@ -176,7 +182,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction;
+export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction;
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -201,7 +207,7 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
     stamina: content.rules.stamina.max,
     gold: content.rules.starter.gold,
     items: { ...content.rules.starter.items },
-    skills: { farming: 0, cooking: 0, carpentry: 0, gathering: 0 },
+    skills: { farming: 0, cooking: 0, carpentry: 0, gathering: 0, fishing: 0 },
     nodes: {},
     stations: {},
     plots: parcels.map(plotFrom),
@@ -210,6 +216,7 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
     actions: 0,
     shops: emptyShops(),
     barter: emptyBarter(),
+    autoFish: null,
     ...emptySocial(content),
   }, nodes, content, parcels);
   assignRequests(s, 0, content);
@@ -278,6 +285,7 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   }
   if (raw.v === 3) raw = { ...raw, v: 4, ...emptySocial(content), npcs: {}, tutorial: content.tutorial.length };
   if (raw.v === 4) raw = { ...raw, v: 5, shops: emptyShops(), barter: emptyBarter() };
+  if (raw.v === 5) raw = { ...raw, v: 6, skills: { ...(isObj(raw.skills) ? raw.skills : {}), fishing: 0 }, autoFish: null };
   if (raw.v !== VILLAGE_VERSION) throw new InvalidVillageError(`unsupported version ${String(raw.v)}`);
   if (!isObj(raw.npcs) || !Object.values(raw.npcs).every((n) => isObj(n) && isNum(n.points) && isNum(n.talkedDay) && isNum(n.giftedDay))) {
     throw new InvalidVillageError('bad npcs');
@@ -289,6 +297,8 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   if (!isNum(raw.landBought)) throw new InvalidVillageError('bad landBought');
   const sh = raw.shops;
   if (!isObj(sh) || !isNum(sh.day) || !isObj(sh.sold) || !isObj(sh.factor) || !Object.values(sh.factor).every((f) => isNum(f) && f >= 1)) throw new InvalidVillageError('bad shops');
+  const af = raw.autoFish;
+  if (af !== null && (!isObj(af) || typeof af.pond !== 'string' || !isObj(af.basket) || !isNum(af.progressMs) || !isNum(af.catches))) throw new InvalidVillageError('bad autoFish');
   const bt = raw.barter;
   if (!isObj(bt) || !isNum(bt.day) || !isObj(bt.used)) throw new InvalidVillageError('bad barter');
   if (!isObj(raw.skills) || !SKILLS.every((k) => isNum((raw.skills as Record<string, unknown>)[k]))) throw new InvalidVillageError('bad skills');
@@ -423,16 +433,20 @@ function gainSkill(s: VillageState, skill: SkillId, xp: number, content: Content
 }
 
 /** How many of an input the player holds; "crop:<id>" counts every star quality. */
+/** Item keys an input matches: "crop:<id>" = every quality, "fish:*" = every fish. */
+function inputKeys(items: Record<string, number>, key: string): string[] {
+  if (/^crop:[^:]+$/.test(key)) return [1, 2, 3].map((st) => `${key}:${st}`);
+  if (key === 'fish:*') return Object.keys(items).filter((k) => k.startsWith('fish:')).sort((a, b) => (items[b] ?? 0) - (items[a] ?? 0));
+  return [key];
+}
+
 export function countInput(items: Record<string, number>, key: string): number {
-  if (/^crop:[^:]+$/.test(key)) {
-    return [1, 2, 3].reduce((a, st) => a + (items[`${key}:${st}`] ?? 0), 0);
-  }
-  return items[key] ?? 0;
+  return inputKeys(items, key).reduce((a, k) => a + (items[k] ?? 0), 0);
 }
 
 /** Removes inputs (lowest crop quality first). Caller has checked the counts. */
 function consumeInput(items: Record<string, number>, key: string, n: number): void {
-  const keys = /^crop:[^:]+$/.test(key) ? [1, 2, 3].map((st) => `${key}:${st}`) : [key];
+  const keys = inputKeys(items, key);
   let left = n;
   for (const k of keys) {
     const take = Math.min(left, items[k] ?? 0);
@@ -488,6 +502,7 @@ const cloneState = (s: VillageState): VillageState => ({
   pages: [...s.pages],
   shops: { day: s.shops.day, sold: { ...s.shops.sold }, factor: { ...s.shops.factor } },
   barter: { day: s.barter.day, used: { ...s.barter.used } },
+  autoFish: s.autoFish ? { ...s.autoFish, basket: { ...s.autoFish.basket } } : null,
   nodes: Object.fromEntries(Object.entries(s.nodes).map(([k, n]) => [k, { ...n }])),
   stations: Object.fromEntries(Object.entries(s.stations).map(([k, st]) => [k, { queue: st.queue.map((j) => ({ ...j })), output: { ...st.output } }])),
 });
@@ -570,6 +585,7 @@ export function advance(state: VillageState, realMs: number, content: Content): 
     recoverShopPrices(s, keep);
     s.stamina = Math.min(rules.stamina.max, s.stamina + rules.stamina.regenPerGameHour * ((step * perMs) / 60));
     advanceWork(s, step, content, events);
+    advanceAutoFish(s, step, content, skillLevel(s.skills.fishing, content), events);
 
     const before = dayIndexOf(s.gameMs, rules);
     s.gameMs += step;
@@ -677,7 +693,7 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     s.actions += 1;
     return { ok: true, state: s, events };
   }
-  if (action.kind === 'gather' || action.kind === 'queue' || action.kind === 'collect' || action.kind === 'eat') return work(state, action, content);
+  if (action.kind === 'gather' || action.kind === 'queue' || action.kind === 'collect' || action.kind === 'eat' || action.kind === 'fish' || action.kind === 'autoFishStart' || action.kind === 'autoFishCollect' || action.kind === 'autoFishStop') return work(state, action, content);
   if (action.kind === 'rent' || action.kind === 'buyLand' || action.kind === 'payRent') return land(state, action, content);
   const t = tileAt(state, action.x, action.y);
   const plot = plotAt(state, action.x, action.y);
@@ -774,14 +790,53 @@ function trade(state: VillageState, action: ShopAction, content: Content): ActRe
   return { ok: true, state: s, events: [] };
 }
 
-function work(state: VillageState, action: WorkAction, content: Content): ActResult {
+function work(state: VillageState, action: WorkAction | FishAction, content: Content): ActResult {
   const s = cloneState(state);
   const events: VillageEvent[] = [];
   switch (action.kind) {
+    case 'fish': {
+      const n = s.nodes[action.pond];
+      const def = n && content.nodeTypes[n.type];
+      if (!n || !def || n.type !== 'pond') return { ok: false, reason: 'Không có ao ở đây.' };
+      if (n.stock < 1) return { ok: false, reason: `Ao đã vắng cá, cá về lại sau khoảng ${Math.ceil(nodeRegenLeftMs(n, content) / 60_000)} phút.` };
+      const cost = toolStamina(s, 'gather:pond', def.stamina, content);
+      if (s.stamina < cost) return { ok: false, reason: 'Hết thể lực. Ăn gì đó hoặc nghỉ một lát.' };
+      const item = rollFish(s, content, skillLevel(s.skills.fishing, content), action.perfect ? 'perfect' : 'manual');
+      if (!item) return { ok: false, reason: 'Giờ này không có cá cắn câu.' };
+      n.stock -= 1;
+      if (n.stock === 0) n.exhausted = true;
+      s.stamina -= cost;
+      addItem(s.items, item, 1);
+      events.push({ type: 'caught', pond: action.pond, item, perfect: !!action.perfect });
+      gainSkill(s, 'fishing', def.xp + (action.perfect ? 1 : 0), content, events);
+      break;
+    }
+    case 'autoFishStart': {
+      const n = s.nodes[action.pond];
+      if (!n || n.type !== 'pond') return { ok: false, reason: 'Không có ao ở đây.' };
+      if (s.autoFish && s.autoFish.pond !== action.pond) return { ok: false, reason: 'Bạn đang treo cần ở ao khác. Thu cần ở đó trước.' };
+      if (s.autoFish) return { ok: false, reason: 'Cần đã treo ở ao này rồi.' };
+      s.autoFish = { pond: action.pond, basket: {}, progressMs: 0, catches: 0 };
+      break;
+    }
+    case 'autoFishCollect':
+    case 'autoFishStop': {
+      const a = s.autoFish;
+      if (!a) return { ok: false, reason: 'Bạn chưa treo cần ở đâu cả.' };
+      const n = basketCount(a);
+      if (action.kind === 'autoFishCollect' && n === 0) return { ok: false, reason: 'Giỏ chưa có cá.' };
+      for (const [k, q] of Object.entries(a.basket)) addItem(s.items, k, q);
+      if (n) {
+        events.push({ type: 'basket', goods: { ...a.basket } });
+        gainSkill(s, 'fishing', n * content.fishing.auto.xp, content, events);
+      }
+      s.autoFish = action.kind === 'autoFishStop' ? null : { ...a, basket: {} };
+      break;
+    }
     case 'gather': {
       const n = s.nodes[action.node];
       const def = n && content.nodeTypes[n.type];
-      if (!n || !def) return { ok: false, reason: 'Không có gì để khai thác ở đây.' };
+      if (!n || !def || n.type === 'pond') return { ok: false, reason: 'Không có gì để khai thác ở đây.' };
       if (n.stock < 1) {
         const mins = Math.ceil(nodeRegenLeftMs(n, content) / 60_000);
         return { ok: false, reason: `${def.name} đã cạn, mọc lại sau khoảng ${mins} phút.` };
@@ -884,6 +939,7 @@ function land(state: VillageState, action: LandAction, content: Content): ActRes
 
 /** Display name of an item key ("crop:wheat:2" → "Lúa mì"). */
 export function itemName(key: string, content: Content): string {
+  if (key === 'fish:*') return 'Cá (loại nào cũng được)';
   const g = content.goods.get(key);
   if (g) return g.name;
   const [kind, id] = key.split(':');

@@ -7,7 +7,7 @@ import type { NodeSpot, ParcelSpot } from '../sim/village';
  * canvas.
  */
 
-export type Ground = 'grass' | 'stone' | 'dirt' | 'field';
+export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water';
 
 export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board';
 
@@ -73,6 +73,13 @@ export interface World {
   /** The village beacon (communal project) and the notice board. */
   beacon: Vec2;
   board: Vec2;
+  /** Ponds: water you cannot walk on; fish from any edge. `id` is the pond's node. */
+  ponds: { id: string; x0: number; y0: number; w: number; h: number }[];
+}
+
+/** The pond whose water covers (x, y), if any. */
+export function pondAt(world: World, x: number, y: number): World['ponds'][number] | undefined {
+  return world.ponds.find((p) => x >= p.x0 && x < p.x0 + p.w && y >= p.y0 && y < p.y0 + p.h);
 }
 
 /**
@@ -97,6 +104,9 @@ export function buildVillage(): World {
   paint(11, 0, 13, height - 1, 'stone');
   paint(0, 11, width - 1, 13, 'stone');
   paint(5, 6, 10, 10, 'dirt');
+  // The pond on the meadow, south-east of the crossroads.
+  const ponds = [{ id: 'pond-1', x0: 17, y0: 15, w: 4, h: 3 }];
+  for (const p of ponds) paint(p.x0, p.y0, p.x0 + p.w - 1, p.y0 + p.h - 1, 'water');
 
   const props: Prop[] = [
     { kind: 'house', x: 3, y: 2, w: 4, h: 3, tint: '#3e5c8a' },
@@ -152,17 +162,20 @@ export function buildVillage(): World {
 
   const loot: LootSpot[] = [];
 
-  const nodes: NodeSpot[] = props
-    .filter((p) => p.id && (p.kind === 'tree' || p.kind === 'rock'))
-    .map((p) => ({ id: p.id!, type: p.kind === 'tree' ? 'wood' : 'stone', x: p.x, y: p.y }));
+  const nodes: NodeSpot[] = [
+    ...props.filter((p) => p.id && (p.kind === 'tree' || p.kind === 'rock')).map((p) => ({ id: p.id!, type: p.kind === 'tree' ? 'wood' : 'stone', x: p.x, y: p.y })),
+    // A pond's stock is its fish; its spot is the first water tile.
+    ...ponds.map((p) => ({ id: p.id, type: 'pond', x: p.x0, y: p.y0 })),
+  ];
   const stations: StationSpot[] = props.filter((p) => p.id && (p.kind === 'stove' || p.kind === 'workbench')).map((p) => ({ id: p.id!, x: p.x, y: p.y }));
 
   const blocked: boolean[][] = Array.from({ length: height }, () => Array.from({ length: width }, () => false));
   for (const p of props) {
     for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) blocked[y][x] = true;
   }
+  for (const p of ponds) for (let y = p.y0; y < p.y0 + p.h; y++) for (let x = p.x0; x < p.x0 + p.w; x++) blocked[y][x] = true;
 
-  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 } };
+  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 }, ponds };
 }
 
 export function walkable(world: World, x: number, y: number): boolean {

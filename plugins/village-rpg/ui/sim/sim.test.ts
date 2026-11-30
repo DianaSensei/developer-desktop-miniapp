@@ -222,7 +222,7 @@ describe('save migration', () => {
     const parsed = ensureWorld(parseVillage(JSON.parse(JSON.stringify(v1)), C), NODES, C);
     expect(parsed.v).toBe(VILLAGE_VERSION);
     expect(parsed.plots[0]).toMatchObject({ id: 'home', tenure: 'rent', locked: false });
-    expect(parsed.skills).toEqual({ farming: 42, cooking: 0, carpentry: 0, gathering: 0 });
+    expect(parsed.skills).toEqual({ farming: 42, cooking: 0, carpentry: 0, gathering: 0, fishing: 0 });
     expect(Object.keys(parsed.nodes).sort()).toEqual(['rock-1', 'tree-1']);
     expect(Object.keys(parsed.stations).sort()).toEqual([...C.stations.keys()].sort());
   });
@@ -570,5 +570,89 @@ describe('test tuning', () => {
     applyWaitScales(content, { grow: 1, craft: 1, regen: 1 });
     expect(content.crops[0].growMinutes).toBe(grow);
     expect(content.recipes[0].minutes).toBe(craft);
+  });
+});
+
+describe('fishing', () => {
+  const POND_NODES = [...NODES, { id: 'pond-1', type: 'pond', x: 5, y: 5 }];
+  const withPond = (): VillageState => newVillage(C, PARCELS, SEED, 1_000, POND_NODES);
+
+  it('catches a fish, uses stamina and pond stock, trains the fishing skill', () => {
+    let s = withPond();
+    const stock = s.nodes['pond-1'].stock;
+    s = must(s, { kind: 'fish', pond: 'pond-1' });
+    const fish = Object.keys(s.items).filter((k) => k.startsWith('fish:'));
+    expect(fish).toHaveLength(1);
+    expect(s.nodes['pond-1'].stock).toBe(stock - 1);
+    expect(s.stamina).toBe(C.rules.stamina.max - C.nodeTypes.pond.stamina);
+    expect(s.skills.fishing).toBe(C.nodeTypes.pond.xp);
+  });
+
+  it('an empty pond refuses until fish come back; gather never works on a pond', () => {
+    let s = withPond();
+    s = { ...s, nodes: { ...s.nodes, 'pond-1': { ...s.nodes['pond-1'], stock: 0, exhausted: true } } };
+    expect(act(s, { kind: 'fish', pond: 'pond-1' }, C).ok).toBe(false);
+    expect(act(withPond(), { kind: 'gather', node: 'pond-1' }, C).ok).toBe(false);
+    s = advance(s, 4 * C.nodeTypes.pond.regenMinutes * MIN, C).state;
+    expect(s.nodes['pond-1'].stock).toBeGreaterThan(0);
+  });
+
+  it('species follow season and hour; a perfect catch makes rare fish likelier', async () => {
+    const { biteTable } = await import('./fishing');
+    const s = withPond(); // spring, 06:00
+    const items = (t: { item: string }[]) => t.map((f) => f.item);
+    expect(items(biteTable(s, C, 5, false))).toContain('fish:trout'); // morning fish
+    expect(items(biteTable(s, C, 5, false))).not.toContain('fish:catfish'); // summer/autumn nights only
+    const koi = (perfect: boolean, level: number) => biteTable(s, C, level, perfect).find((f) => f.item === 'fish:koi')!.weight;
+    expect(koi(true, 4)).toBeGreaterThan(koi(false, 4));
+    expect(koi(false, 8)).toBeGreaterThan(koi(false, 4));
+  });
+
+  it('fish cook into food at the kitchen (any fish counts)', () => {
+    let s = { ...withPond(), items: { ...withPond().items, 'fish:perch': 1 } };
+    s = must(s, { kind: 'queue', station: 'kitchen', recipe: 'grilled_fish' });
+    expect(s.items['fish:perch']).toBeUndefined();
+  });
+
+  it('the fishing level decides which fish can bite', async () => {
+    const { biteTable } = await import('./fishing');
+    const s = withPond();
+    const items = (lv: number) => biteTable(s, C, lv, 'manual').map((f) => f.item);
+    expect(items(1)).not.toContain('fish:koi');
+    expect(items(1)).not.toContain('fish:trout');
+    expect(items(4)).toContain('fish:koi');
+    // By hand beats a hung rod for rare fish.
+    const koi = (mode: 'auto' | 'manual' | 'perfect') => biteTable(s, C, 4, mode).find((f) => f.item === 'fish:koi')!.weight;
+    expect(koi('manual')).toBeGreaterThan(koi('auto'));
+    expect(koi('perfect')).toBeGreaterThan(koi('manual'));
+  });
+
+  it('a hung rod catches on a timer into a basket (also while away), costs no stamina', () => {
+    let s = must(withPond(), { kind: 'autoFishStart', pond: 'pond-1' });
+    expect(act(s, { kind: 'autoFishStart', pond: 'pond-1' }, C).ok).toBe(false);
+    const every = C.fishing.auto.everyMinutes * MIN;
+    s = catchUp(s, s.lastRealMs + every * 3 + 1000, C).state;
+    const basket = Object.values(s.autoFish!.basket).reduce((a, n) => a + n, 0);
+    expect(basket).toBe(3);
+    expect(s.stamina).toBe(C.rules.stamina.max);
+    // Basket full: it waits.
+    s = catchUp(s, s.lastRealMs + every * 50, C).state;
+    expect(Object.values(s.autoFish!.basket).reduce((a, n) => a + n, 0)).toBe(C.fishing.auto.basket);
+    s = must(s, { kind: 'autoFishCollect' });
+    expect(Object.keys(s.items).filter((k) => k.startsWith('fish:')).length).toBeGreaterThan(0);
+    expect(s.autoFish!.basket).toEqual({});
+    s = must(s, { kind: 'autoFishStop' });
+    expect(s.autoFish).toBeNull();
+  });
+
+  it('migrates a version-5 save (adds the fishing skill)', () => {
+    const v = fresh();
+    const { fishing, ...skills } = v.skills;
+    void fishing;
+    const { autoFish, ...rest } = v;
+    void autoFish;
+    const parsed = parseVillage({ ...rest, v: 5, skills }, C);
+    expect(parsed.v).toBe(VILLAGE_VERSION);
+    expect(parsed.skills.fishing).toBe(0);
   });
 });

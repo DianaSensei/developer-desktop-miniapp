@@ -74,6 +74,8 @@ export interface FrameState {
   cursor?: Vec2 | null;
   /** Tile directly in front of the player (keyboard mode), drawn faintly. */
   aim?: Vec2 | null;
+  /** Fishing float on a water tile; `bite` = a fish is on, reel in now. */
+  bobber?: { x: number; y: number; bite: boolean } | null;
   /** Countdown labels over growing crops, busy workshops and bare trees/rocks. */
   timers?: boolean;
   /** Plot tiles swept by a mouse drag, worked one after another. */
@@ -636,6 +638,13 @@ export class Renderer {
         p.spawn(PType.Spark, f.x + (Math.random() - 0.5) * 14, f.y + 4, 2, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 6, 50 + Math.random() * (lit > 1 ? 90 : 50), 0.6 + Math.random() * 0.6, 1.3);
       }
     }
+    // Glints on pond water.
+    for (const pd of st.world.ponds) {
+      if (Math.random() < dt * 1.5 * pd.w * pd.h * 0.25) {
+        const s = tileToScreen(pd.x0 + Math.random() * pd.w - 0.5, pd.y0 + Math.random() * pd.h - 0.5);
+        p.spawn(PType.Sparkle, s.x, s.y, 1, 0, 0, 2, 0.8, 0.45, 0);
+      }
+    }
     // Ambient fireflies around the camera.
     if (p.countOf(PType.Mote) < 8 + this.env.night * 26 && Math.random() < dt * (3 + this.env.night * 10)) {
       p.spawn(
@@ -936,6 +945,11 @@ export class Renderer {
     ctx.globalCompositeOperation = 'source-over';
 
     // 5. Tweened effects over everything.
+    // A hung rod's float near the pond's front edge.
+    const rod = st.farm?.village.autoFish;
+    const rodPond = rod && st.world.ponds.find((p) => p.id === rod.pond);
+    if (rodPond) this.drawBobber(ctx, X, Y, st, { x: rodPond.x0, y: rodPond.y0 + rodPond.h - 1, bite: false });
+    if (st.bobber) this.drawBobber(ctx, X, Y, st, st.bobber);
     if (st.timers && st.farm) this.drawTimers(ctx, X, Y, st);
     this.drawPickups(ctx, X, Y, st);
     this.drawFloats(ctx, X, Y, st);
@@ -1032,6 +1046,36 @@ export class Renderer {
     ctx.stroke();
   }
 
+  /** The fishing float: bobbing with rings; on a bite it dips, splashes and shows "!". */
+  private drawBobber(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, st: FrameState, b: { x: number; y: number; bite: boolean }): void {
+    const S = this.scale;
+    const s = tileToScreen(b.x, b.y);
+    const bx = X(s.x);
+    const by = Y(s.y);
+    const t = st.time;
+    for (let i = 0; i < 2; i++) {
+      const k = ((t * (b.bite ? 1.8 : 0.7) + i * 0.5) % 1 + 1) % 1;
+      ctx.strokeStyle = `rgba(220,240,255,${(1 - k) * 0.6})`;
+      ctx.lineWidth = 1.2 * S;
+      ctx.beginPath();
+      ctx.ellipse(bx, by, (4 + k * 12) * S, (2 + k * 6) * S, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const dip = b.bite ? Math.abs(Math.sin(t * 18)) * 3 : Math.sin(t * 2.4) * 1.2;
+    ctx.fillStyle = '#f4f1de';
+    ctx.beginPath();
+    ctx.arc(bx, by - (3 - dip) * S, 3 * S, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#d64545';
+    ctx.beginPath();
+    ctx.arc(bx, by - (3 - dip) * S, 3 * S, 0, Math.PI);
+    ctx.fill();
+    if (b.bite) {
+      this.blit(ctx, this.fx.ready, bx, by - Math.round((26 + Math.sin(t * 10) * 2) * S));
+      if (Math.random() < 0.3) this.particles.spawn(PType.Sparkle, s.x + (Math.random() - 0.5) * 10, s.y, 2, (Math.random() - 0.5) * 30, 0, 30 + Math.random() * 30, 0.5, 0.7, 0);
+    }
+  }
+
   /** "7'", "1h05" — compact minutes for countdown labels. */
   private static mins(m: number): string {
     const r = Math.max(1, Math.ceil(m));
@@ -1089,6 +1133,14 @@ export class Renderer {
       if (job) this.blit(ctx, this.label(Renderer.mins(job.leftMs / 60_000), '#ffd166'), X(prop.wx), Y(prop.wy - 46));
       const node = v.nodes[prop.id];
       if (node && node.stock < 1) this.blit(ctx, this.label(Renderer.mins(nodeRegenLeftMs(node, content) / 60_000), '#bfb6a3'), X(prop.wx), Y(prop.wy - 20));
+    }
+    for (const p of st.world.ponds) {
+      const node = v.nodes[p.id];
+      if (!node) continue;
+      const c = tileToScreen(p.x0 + (p.w - 1) / 2, p.y0 + (p.h - 1) / 2);
+      const basket = v.autoFish?.pond === p.id ? Object.values(v.autoFish.basket).reduce((a, n) => a + n, 0) : -1;
+      const text = (node.stock < 1 ? `vắng cá · ${Renderer.mins(nodeRegenLeftMs(node, content) / 60_000)}` : `🐟 ${node.stock}`) + (basket >= 0 ? ` · giỏ ${basket}/${content.fishing.auto.basket}` : '');
+      this.blit(ctx, this.label(text, node.stock < 1 ? '#bfb6a3' : '#9fd3f0'), X(c.x), Y(c.y - 8));
     }
   }
 

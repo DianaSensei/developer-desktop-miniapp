@@ -3,7 +3,7 @@ import { ClockBar, hoverHint, HoverHint, type Hint, LandDialog, MarketDialog, Se
 import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
 import { useVillageState, type VillageApi } from './useVillage';
-import { BeaconDialog, BoardDialog, BuyDialog, JournalDialog, NpcDialog, PlayerPanel, StatusPanel, TradeDialog } from './SocialHud';
+import { BeaconDialog, BoardDialog, BuyDialog, JournalDialog, NpcDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
 
 /** Village life dialogs (residents, notice board, beacon, journal). */
@@ -25,6 +25,11 @@ export interface SocialProps {
   trading: Trading;
   onOpenTrade(): void;
   onCloseTrade(): void;
+  /** Pond dialog open for this pond node, or null. */
+  pond: string | null;
+  onPondManual(): void;
+  onPondAuto(kind: 'autoFishStart' | 'autoFishCollect' | 'autoFishStop'): void;
+  onClosePond(): void;
   boardOpen: boolean;
   onCloseBoard(): void;
   beaconOpen: boolean;
@@ -56,6 +61,8 @@ interface Props {
   onEat(key: string): void;
   social: SocialProps;
   showStatus: boolean;
+  /** Fishing in progress: waiting for a bite, or a fish is on. */
+  fishPhase: 'wait' | 'bite' | null;
   /** Status panel offset (moves down when the update pill is shown). */
   statusTop?: number;
   /** Test speed-up label for the clock bar, or undefined. */
@@ -67,15 +74,25 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, showStatus, statusTop, tuned }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, showStatus, fishPhase, statusTop, tuned }: Props) {
   const v = useVillageState(api);
   if (!v) return null;
   const at = (p: { x: number; y: number }) => !!hint && hint.tile.x === p.x && hint.tile.y === p.y;
   const npc = hint ? world.npcs.find((n) => Math.hypot(n.x - hint.tile.x, n.y - hint.tile.y) < 0.8) : undefined;
   const res = npc ? CONTENT.residentById.get(npc.id) : undefined;
+  const pond = hint ? world.ponds.find((p) => hint.tile.x >= p.x0 && hint.tile.x < p.x0 + p.w && hint.tile.y >= p.y0 && hint.tile.y < p.y0 + p.h) : undefined;
+  const pondNode = pond ? v.nodes[pond.id] : undefined;
+  const pondHint = (): Hint => {
+    if (fishPhase === 'bite') return { act: 'Kéo cần!', info: 'cá đang cắn câu' };
+    if (fishPhase === 'wait') return { info: 'Đang chờ cá cắn câu… nhấn khi phao hiện "!" (đi chỗ khác để thu cần)' };
+    const rod = v.autoFish?.pond === pond?.id ? ` · giỏ ${Object.values(v.autoFish!.basket).reduce((a, n) => a + n, 0)}/${CONTENT.fishing.auto.basket}` : '';
+    return { act: 'Ao cá', info: `${pondNode && pondNode.stock > 0 ? `còn ${pondNode.stock} con` : 'vắng cá'} · câu tay hoặc treo cần${rod}` };
+  };
   const text: Hint | null = !hint
     ? null
-    : res
+    : pond
+      ? pondHint()
+      : res
       ? { act: `Nói chuyện với ${res.name}`, info: res.job }
       : at(world.beacon)
         ? v.beacon.stage >= CONTENT.beacon.stages.length
@@ -83,7 +100,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
           : { act: 'Góp vào ngọn đèn', info: CONTENT.beacon.stages[v.beacon.stage].name }
         : at(world.board)
           ? { act: 'Xem bảng tin', info: `${CONTENT.residents.filter((r) => v.npcs[r.id]?.request).length} việc nhờ hôm nay` }
-          : (hoverHint(v, hint.tile.x, hint.tile.y, selectedSeed, world.nodes, world.stations) ?? (hint.keyboard ? { act: 'Đi tới đây' } : null));
+          : (hoverHint(v, hint.tile.x, hint.tile.y, selectedSeed, world.nodes.filter((n) => n.type !== 'pond'), world.stations) ?? (hint.keyboard ? { act: 'Đi tới đây' } : null));
   return (
     <>
       <ClockBar v={v} tuned={tuned} />
@@ -111,6 +128,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       )}
       {social.buyShop && <BuyDialog v={v} shop={social.buyShop} onBuy={social.onBuyItem} onClose={social.onCloseBuy} />}
       {social.boardOpen && <BoardDialog v={v} onDeliver={social.onDeliver} onTrade={social.onOpenTrade} onClose={social.onCloseBoard} />}
+      {social.pond && <PondDialog v={v} pond={social.pond} onManual={social.onPondManual} onAuto={social.onPondAuto} onClose={social.onClosePond} />}
       {social.tradeOpen && <TradeDialog v={v} trading={social.trading} onClose={social.onCloseTrade} />}
       {social.beaconOpen && <BeaconDialog v={v} onContribute={social.onContribute} onClose={social.onCloseBeacon} />}
       {social.journalOpen && <JournalDialog v={v} onClose={social.onCloseJournal} />}

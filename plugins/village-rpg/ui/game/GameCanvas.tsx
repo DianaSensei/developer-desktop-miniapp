@@ -16,6 +16,8 @@ export interface GameFx {
   moveCursor(dx: number, dy: number): void;
   /** Hides the free cursor; returns whether one was shown. */
   clearCursor(): boolean;
+  /** Fishing float on a water tile (null hides it); `bite` shows that a fish is on. */
+  setBobber(b: { x: number; y: number; bite: boolean } | null): void;
 }
 
 interface Props {
@@ -91,6 +93,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     /** Tile directly in front of the player (shown faintly in keyboard mode). */
     let aim: Vec2 | null = null;
     let reported = { x: 0, y: 0, at: 0 };
+    let bobber: { x: number; y: number; bite: boolean } | null = null;
     let lastActedKey = '';
     /** Plot tiles swept by a mouse drag, worked in order. */
     let queue: Vec2[] = [];
@@ -121,6 +124,9 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           const from = cursor ?? aim ?? { x: Math.round(player.x), y: Math.round(player.y) };
           cursor = { x: Math.max(0, Math.min(world.width - 1, from.x + dx)), y: Math.max(0, Math.min(world.height - 1, from.y + dy)) };
           focusKey = ''; // force a fresh hint
+        },
+        setBobber: (b) => {
+          bobber = b;
         },
         clearCursor: () => {
           const had = cursor !== null;
@@ -210,7 +216,9 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     };
     const onLeave = () => {
       hover = null;
-      live.current.onHoverTile?.(null, null);
+      // A dialog opening under a resting mouse fires mouseleave; the keyboard
+      // prompt (target, fishing) must stay.
+      if (!kbMode) live.current.onHoverTile?.(null, null);
     };
     const onClick = (e: MouseEvent) => {
       if (suppressClick) {
@@ -490,7 +498,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         const p = renderer.tileToView(focus.x, focus.y);
         if (Math.hypot(p.x - reported.x, p.y - reported.y) > 3 && now - reported.at > 80) reportFocus();
       }
-      renderer.render(ctx, { world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, cursor: kbMode ? cursor : null, aim: kbMode && !cursor ? aim : null, timers: live.current.showTimers, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
+      renderer.render(ctx, { world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, cursor: kbMode ? cursor : null, aim: kbMode && !cursor ? aim : null, timers: live.current.showTimers, bobber, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
       const work = performance.now() - t0;
 
       // `canvas.dataset.forceScale` (settable from DevTools) pins the render

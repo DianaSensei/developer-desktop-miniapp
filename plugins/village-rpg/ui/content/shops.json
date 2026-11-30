@@ -205,6 +205,54 @@
       },
       "minHearts": 3,
       "daily": 1
+    },
+    {
+      "id": "smith-fish",
+      "npc": "smith",
+      "give": {
+        "fish:perch": 2
+      },
+      "get": {
+        "res:stone": 6
+      },
+      "minHearts": 0,
+      "daily": 2
+    },
+    {
+      "id": "farmer-fish",
+      "npc": "farmer",
+      "give": {
+        "fish:carp": 3
+      },
+      "get": {
+        "seed:tomato": 2
+      },
+      "minHearts": 0,
+      "daily": 2
+    },
+    {
+      "id": "healer-fish",
+      "npc": "healer",
+      "give": {
+        "fish:trout": 1
+      },
+      "get": {
+        "farm:fertilizer": 2
+      },
+      "minHearts": 0,
+      "daily": 2
+    },
+    {
+      "id": "merchant-koi",
+      "npc": "merchant",
+      "give": {
+        "fish:koi": 1
+      },
+      "get": {
+        "mat:fence": 3
+      },
+      "minHearts": 2,
+      "daily": 1
     }
   ]
 }

@@ -6,7 +6,9 @@ import { CONTENT } from '../sim/content';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
 import type { Trading } from './useTrading';
-import { characterLevel, itemName, minutesLeft, type VillageState } from '../sim/village';
+import { characterLevel, itemName, minutesLeft, skillLevel, type VillageState } from '../sim/village';
+import { autoInterval } from '../sim/fishing';
+import { timeOf } from '../sim/clock';
 import { KeyCap, sellable, SmallButton, STAR_COLOR } from './FarmHud';
 import { DialogShell } from './DialogShell';
 
@@ -552,6 +554,14 @@ export function StatusPanel({ v, top = 56 }: { v: VillageState; top?: number }) 
           </div>
         );
       })}
+      {v.autoFish && (
+        <div style={lineStyle}>
+          <span>Cần câu</span>
+          <span style={strong(Object.values(v.autoFish.basket).reduce((a, n) => a + n, 0) >= C.fishing.auto.basket, '#9fd3f0')}>
+            giỏ {Object.values(v.autoFish.basket).reduce((a, n) => a + n, 0)}/{C.fishing.auto.basket}
+          </span>
+        </div>
+      )}
       <div style={lineStyle}>
         <span>Việc nhờ</span>
         <span style={strong(requests > 0, '#e9c46a')}>{requests ? `${requests} chưa giao` : 'xong hết'}</span>
@@ -564,3 +574,90 @@ export function StatusPanel({ v, top = 56 }: { v: VillageState; top?: number }) 
   );
 }
 
+
+/** The pond: fish by hand (better odds, timing), or hang a rod that fills a basket on its own. */
+export function PondDialog({
+  v,
+  pond,
+  onManual,
+  onAuto,
+  onClose,
+}: {
+  v: VillageState;
+  pond: string;
+  onManual(): void;
+  onAuto(kind: 'autoFishStart' | 'autoFishCollect' | 'autoFishStop'): void;
+  onClose(): void;
+}) {
+  const n = v.nodes[pond];
+  const level = skillLevel(v.skills.fishing, C);
+  const auto = v.autoFish;
+  const here = auto?.pond === pond;
+  const inBasket = auto ? Object.values(auto.basket).reduce((a, x) => a + x, 0) : 0;
+  const every = Math.round(autoInterval(level, C) / 60_000);
+  const t = timeOf(v.gameMs, C.rules);
+  const fr = C.fishing;
+  const now = (f: (typeof fr.species)[number]) =>
+    f.seasons.includes(t.season) && (!f.hours || (f.hours[0] <= f.hours[1] ? t.hour >= f.hours[0] && t.hour < f.hours[1] : t.hour >= f.hours[0] || t.hour < f.hours[1]));
+  return (
+    <Dialog
+      title={
+        <>
+          🎣 Ao cá <span style={muted}>· Câu cá cấp {level}</span>
+        </>
+      }
+      right={<span style={{ fontSize: 12, color: n && n.stock > 0 ? '#9fd3f0' : '#9a917f' }}>{n && n.stock > 0 ? `còn ${n.stock} con` : 'vắng cá'}</span>}
+      width={440}
+      onClose={onClose}
+    >
+      <div style={{ ...row, alignItems: 'flex-start' }}>
+        <span style={{ flex: 1 }}>
+          <b>Câu tay</b>
+          <div style={muted}>Chờ phao hiện “!” rồi nhấn E (hoặc click ao). Kéo ngay lúc cá cắn: hoàn hảo, dễ ra cá hiếm. −{C.nodeTypes.pond.stamina} thể lực/con.</div>
+        </span>
+        <SmallButton primary onClick={onManual} disabled={!n || n.stock < 1}>
+          Câu tay
+        </SmallButton>
+      </div>
+      <div style={{ ...row, alignItems: 'flex-start' }}>
+        <span style={{ flex: 1 }}>
+          <b>Treo cần tự động</b>
+          <div style={muted}>
+            1 con mỗi ~{every} phút vào giỏ ({fr.auto.basket} con), kể cả khi tắt game; không tốn thể lực, ít ra cá hiếm. Cấp càng cao càng nhanh.
+            {auto && !here && ' Bạn đang treo cần ở ao khác.'}
+          </div>
+          {here && <div style={{ fontSize: 12, marginTop: 2 }}>Giỏ: {inBasket}/{fr.auto.basket} {inBasket ? `· ${Object.entries(auto!.basket).map(([k, q]) => `${q} ${itemName(k, C)}`).join(', ')}` : ''}</div>}
+        </span>
+        <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {!auto && <SmallButton onClick={() => onAuto('autoFishStart')}>Treo cần</SmallButton>}
+          {here && (
+            <SmallButton onClick={() => onAuto('autoFishCollect')} disabled={!inBasket}>
+              Lấy {inBasket} cá
+            </SmallButton>
+          )}
+          {here && <SmallButton onClick={() => onAuto('autoFishStop')}>Thu cần</SmallButton>}
+        </span>
+      </div>
+      <div style={{ fontSize: 12, color: '#bfb6a3', margin: '8px 0 2px' }}>Các loài cá</div>
+      {fr.species.map((f) => {
+        const locked = level < f.minLevel;
+        const biting = !locked && now(f);
+        return (
+          <div key={f.item} style={{ display: 'flex', gap: 8, fontSize: 12, lineHeight: 1.6, color: locked ? '#6b6458' : biting ? '#e8e2d4' : '#9a917f' }}>
+            <span style={{ width: 14 }}>{locked ? '🔒' : biting ? '🐟' : '·'}</span>
+            <span style={{ flex: 1 }}>
+              {itemName(f.item, C)}
+              {f.rare ? ' ★ hiếm' : ''}
+            </span>
+            <span>
+              {locked
+                ? `cần cấp ${f.minLevel}`
+                : `${f.seasons.length === 4 ? 'cả năm' : f.seasons.map((x) => C.rules.time.seasonNames[x]).join(', ')}${f.hours ? ` · ${f.hours[0]}h–${f.hours[1]}h` : ''}`}
+            </span>
+            <span style={{ fontFamily: mono, width: 34, textAlign: 'right' }}>{C.goods.get(f.item)?.sellPrice}</span>
+          </div>
+        );
+      })}
+    </Dialog>
+  );
+}

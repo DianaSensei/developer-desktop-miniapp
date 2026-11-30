@@ -76,6 +76,27 @@
       "output": "mat:fence",
       "minutes": 3,
       "xp": 5
+    },
+    {
+      "id": "grilled_fish",
+      "station": "kitchen",
+      "inputs": {
+        "fish:*": 1
+      },
+      "output": "food:grilled_fish",
+      "minutes": 3,
+      "xp": 3
+    },
+    {
+      "id": "fish_soup",
+      "station": "kitchen",
+      "inputs": {
+        "fish:*": 2,
+        "crop:tomato": 1
+      },
+      "output": "food:fish_soup",
+      "minutes": 5,
+      "xp": 5
     }
   ]
 }
