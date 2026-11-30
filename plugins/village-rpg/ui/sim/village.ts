@@ -9,6 +9,7 @@
 import { SKILLS, type Content, type CropDef, type SkillId } from './content';
 import { dayIndexOf, dayMs as dayMsOf, gameMinutesPerRealMs, timeOf } from './clock';
 import { hash01, weatherFor, type Weather } from './weather';
+import { animalAct, dailyAnimals, emptyPens, type AnimalAction, type PenState } from './animals';
 import { advanceAutoFish, basketCount, rollFish, type AutoFishState, type FishAction } from './fishing';
 import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
 import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
@@ -19,9 +20,10 @@ import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTu
  * 4: residents, beacon, first-day script, journal (SocialState).
  * 5: residents' shops, trade offers, tools, fertilizer.
  * 6: fishing skill (the pond is a node, added by ensureWorld).
+ * 7: animal pens.
  * Older data is migrated on load.
  */
-export const VILLAGE_VERSION = 6;
+export const VILLAGE_VERSION = 7;
 
 export type Tenure = 'none' | 'rent' | 'own';
 
@@ -134,6 +136,8 @@ export interface VillageState extends SocialState {
   barter: BarterState;
   /** A rod hung at a pond (auto fishing), or null. */
   autoFish: AutoFishState | null;
+  /** Coop / barn by pen id (animals.json). */
+  pens: Record<string, PenState>;
 }
 
 export type VillageEvent =
@@ -157,7 +161,12 @@ export type VillageEvent =
   | { type: 'bought'; shop: string; item: string; qty: number; gold: number }
   | { type: 'bartered'; npc: string; offer: string }
   | { type: 'caught'; pond: string; item: string; perfect: boolean; auto?: boolean }
-  | { type: 'basket'; goods: Record<string, number> };
+  | { type: 'basket'; goods: Record<string, number> }
+  | { type: 'penBuilt'; pen: string }
+  | { type: 'animalBought'; pen: string; name: string }
+  | { type: 'animalsFed'; pen: string; count: number }
+  | { type: 'animalPetted'; pen: string; name: string }
+  | { type: 'collected'; pen: string; item: string; qty: number };
 
 export type ActionKind = 'till' | 'plant' | 'water' | 'harvest' | 'fertilize';
 
@@ -182,7 +191,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction;
+export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction;
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -217,6 +226,7 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
     shops: emptyShops(),
     barter: emptyBarter(),
     autoFish: null,
+    pens: emptyPens(content),
     ...emptySocial(content),
   }, nodes, content, parcels);
   assignRequests(s, 0, content);
@@ -248,7 +258,9 @@ export function ensureWorld(s: VillageState, spots: NodeSpot[], content: Content
       npcs[r.id] = { points: 0, talkedDay: -1, giftedDay: -1, request: { ...pick } };
     }
   });
-  return { ...s, nodes, stations, plots, npcs };
+  // New pens in the content start unbuilt.
+  const pens = { ...emptyPens(content), ...(s.pens ?? {}) };
+  return { ...s, nodes, stations, plots, npcs, pens };
 }
 
 export class InvalidVillageError extends Error {
@@ -286,6 +298,7 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   if (raw.v === 3) raw = { ...raw, v: 4, ...emptySocial(content), npcs: {}, tutorial: content.tutorial.length };
   if (raw.v === 4) raw = { ...raw, v: 5, shops: emptyShops(), barter: emptyBarter() };
   if (raw.v === 5) raw = { ...raw, v: 6, skills: { ...(isObj(raw.skills) ? raw.skills : {}), fishing: 0 }, autoFish: null };
+  if (raw.v === 6) raw = { ...raw, v: 7, pens: emptyPens(content) };
   if (raw.v !== VILLAGE_VERSION) throw new InvalidVillageError(`unsupported version ${String(raw.v)}`);
   if (!isObj(raw.npcs) || !Object.values(raw.npcs).every((n) => isObj(n) && isNum(n.points) && isNum(n.talkedDay) && isNum(n.giftedDay))) {
     throw new InvalidVillageError('bad npcs');
@@ -297,6 +310,14 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   if (!isNum(raw.landBought)) throw new InvalidVillageError('bad landBought');
   const sh = raw.shops;
   if (!isObj(sh) || !isNum(sh.day) || !isObj(sh.sold) || !isObj(sh.factor) || !Object.values(sh.factor).every((f) => isNum(f) && f >= 1)) throw new InvalidVillageError('bad shops');
+  if (
+    !isObj(raw.pens) ||
+    !Object.values(raw.pens).every(
+      (p) => isObj(p) && typeof p.built === 'boolean' && Array.isArray(p.animals) && p.animals.every((a) => isObj(a) && typeof a.id === 'string' && isNum(a.love) && isNum(a.fedDay) && isNum(a.pettedDay) && isNum(a.waiting)),
+    )
+  ) {
+    throw new InvalidVillageError('bad pens');
+  }
   const af = raw.autoFish;
   if (af !== null && (!isObj(af) || typeof af.pond !== 'string' || !isObj(af.basket) || !isNum(af.progressMs) || !isNum(af.catches))) throw new InvalidVillageError('bad autoFish');
   const bt = raw.barter;
@@ -503,6 +524,7 @@ const cloneState = (s: VillageState): VillageState => ({
   shops: { day: s.shops.day, sold: { ...s.shops.sold }, factor: { ...s.shops.factor } },
   barter: { day: s.barter.day, used: { ...s.barter.used } },
   autoFish: s.autoFish ? { ...s.autoFish, basket: { ...s.autoFish.basket } } : null,
+  pens: { ...s.pens },
   nodes: Object.fromEntries(Object.entries(s.nodes).map(([k, n]) => [k, { ...n }])),
   stations: Object.fromEntries(Object.entries(s.stations).map(([k, st]) => [k, { queue: st.queue.map((j) => ({ ...j })), output: { ...st.output } }])),
 });
@@ -597,6 +619,8 @@ export function advance(state: VillageState, realMs: number, content: Content): 
       const weather = weatherFor(s.seed, t.day - 1, t.season, rules);
       forEachTile(s, (tile) => (tile.watered = weather.sky === 'rain' && tile.soil === 'tilled'));
       events.push({ type: 'newDay', day: t.day, season: t.season, weather });
+      // Pens: yesterday's fed animals give their products.
+      dailyAnimals(s, t.day - 1, content);
       // Residents: new requests, their own market sales, beacon contributions.
       dailySocial(s, t.day - 1, content, events, (key, qty) => {
         const k = marketKey(key);
@@ -688,6 +712,16 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     return { ok: true, state: s, events };
   }
   if (action.kind === 'buy' || action.kind === 'sell') return trade(state, action, content);
+  if (action.kind === 'buildPen' || action.kind === 'buyAnimal' || action.kind === 'feedPen' || action.kind === 'petAnimal' || action.kind === 'collectPen') {
+    const s = cloneState(state);
+    const events: VillageEvent[] = [];
+    const reason = animalAct(s, action, dayIndexOf(s.gameMs, content.rules), content, events);
+    if (reason) return { ok: false, reason };
+    const got = events.find((e) => e.type === 'collected');
+    if (got && got.type === 'collected') gainSkill(s, 'farming', got.qty * content.animals.xpPerProduct, content, events);
+    s.actions += 1;
+    return { ok: true, state: s, events };
+  }
   if (action.kind === 'shopBuy' || action.kind === 'barter' || action.kind === 'escrow' || action.kind === 'receive') {
     const s = cloneState(state);
     const events: VillageEvent[] = [];

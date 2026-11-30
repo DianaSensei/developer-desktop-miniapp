@@ -33,6 +33,7 @@
       "id": "tomato",
       "name": "Cà chua",
       "seasons": [
+        0,
         1
       ],
       "growMinutes": 30,
@@ -47,6 +48,7 @@
       "id": "pumpkin",
       "name": "Bí ngô",
       "seasons": [
+        1,
         2
       ],
       "growMinutes": 50,

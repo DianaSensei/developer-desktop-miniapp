@@ -684,3 +684,46 @@ describe('fishing', () => {
     expect(parsed.skills.fishing).toBe(0);
   });
 });
+
+describe('animal pens', () => {
+  const rich = (): VillageState => ({ ...fresh(), gold: 5000, items: { ...fresh().items, 'mat:fence': 20, 'mat:plank': 30, 'res:stone': 20, 'crop:wheat:1': 20 } });
+
+  it('a pen is built from fences, planks and gold, once', () => {
+    expect(act(fresh(), { kind: 'buildPen', pen: 'coop' }, C).ok).toBe(false); // no fences
+    let s = must(rich(), { kind: 'buildPen', pen: 'coop' });
+    expect(s.pens.coop.built).toBe(true);
+    expect(s.items['mat:fence']).toBe(20 - C.penById.get('coop')!.build['mat:fence']);
+    expect(act(s, { kind: 'buildPen', pen: 'coop' }, C).ok).toBe(false);
+    expect(act(rich(), { kind: 'buyAnimal', pen: 'coop' }, C).ok).toBe(false); // not built
+    s = must(s, { kind: 'buyAnimal', pen: 'coop' });
+    expect(s.pens.coop.animals).toHaveLength(1);
+  });
+
+  it('fed today → a product next morning; petting raises love; hungry days lower it', () => {
+    let s = must(must(rich(), { kind: 'buildPen', pen: 'coop' }), { kind: 'buyAnimal', pen: 'coop' });
+    s = must(s, { kind: 'feedPen', pen: 'coop' });
+    expect(act(s, { kind: 'feedPen', pen: 'coop' }, C).ok).toBe(false); // already fed
+    const hen = s.pens.coop.animals[0];
+    s = must(s, { kind: 'petAnimal', pen: 'coop', animal: hen.id });
+    expect(s.pens.coop.animals[0].love).toBe(C.animals.fedLove + C.animals.petLove);
+    expect(act(s, { kind: 'collectPen', pen: 'coop' }, C).ok).toBe(false); // nothing yet
+    s = advance(s, dayMs(C.rules), C).state;
+    expect(s.pens.coop.animals[0].waiting).toBeGreaterThanOrEqual(1);
+    const before = s.items['animal:egg'] ?? 0;
+    s = must(s, { kind: 'collectPen', pen: 'coop' });
+    expect(s.items['animal:egg']).toBeGreaterThan(before);
+    // Not fed today: no egg tomorrow, and love drops.
+    const love = s.pens.coop.animals[0].love;
+    s = advance(s, dayMs(C.rules), C).state;
+    expect(s.pens.coop.animals[0].waiting).toBe(0);
+    expect(s.pens.coop.animals[0].love).toBeLessThan(love);
+  });
+
+  it('migrates a version-6 save (adds empty pens)', () => {
+    const { pens, ...rest } = fresh();
+    void pens;
+    const parsed = parseVillage({ ...rest, v: 6 }, C);
+    expect(parsed.v).toBe(VILLAGE_VERSION);
+    expect(parsed.pens.coop).toEqual({ built: false, animals: [] });
+  });
+});

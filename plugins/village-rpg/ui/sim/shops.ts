@@ -40,7 +40,7 @@ export function tradable(key: string, content: Content): boolean {
   if (key === 'gold') return true;
   const m = /^(crop):([a-z0-9_]+):([123])$|^(seed):([a-z0-9_]+)$/.exec(key);
   if (m) return content.cropById.has(m[2] ?? m[5]);
-  return /^(res|mat|food|farm|fish):/.test(key) && content.goods.has(key);
+  return /^(res|mat|food|farm|fish|animal):/.test(key) && content.goods.has(key);
 }
 
 function goodsProblem(goods: Record<string, number>, content: Content): string | null {

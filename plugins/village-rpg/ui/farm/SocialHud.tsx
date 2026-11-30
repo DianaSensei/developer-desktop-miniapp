@@ -11,6 +11,7 @@ import { autoInterval } from '../sim/fishing';
 import { timeOf } from '../sim/clock';
 import { KeyCap, sellable, SmallButton, STAR_COLOR } from './FarmHud';
 import { itemGlyph } from './icons';
+import { Chip, ItemIcon, ItemSlot, Section, SLOT_GRID } from './ui';
 import { DialogShell } from './DialogShell';
 
 const C = CONTENT;
@@ -56,7 +57,7 @@ export function Hearts({ points }: { points: number }) {
   );
 }
 
-/** Talking to a resident: today's line, affection, their request, a gift. */
+/** Talking to a resident: today's line, then one box per thing you can do with them. */
 export function NpcDialog({
   v,
   npc,
@@ -91,6 +92,17 @@ export function NpcDialog({
   const req = st.request;
   const shop = C.shops.find((sh) => sh.npc === npc);
   const offers = C.barters.filter((b) => b.npc === npc);
+  const h = hearts(st.points, C);
+  const goodsRow = (m: Record<string, number>) => (
+    <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+      {Object.entries(m).map(([k, n]) => (
+        <span key={k} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+          <ItemIcon k={k} size={14} />
+          {n} {itemName(k, C)}
+        </span>
+      ))}
+    </span>
+  );
   return (
     <Dialog
       title={
@@ -98,77 +110,96 @@ export function NpcDialog({
           {r.name} <span style={muted}>· {r.job}</span>
         </>
       }
-      right={<Hearts points={st.points} />}
-      width={440}
+      right={
+        <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <Hearts points={st.points} />
+          <span style={{ ...muted, fontFamily: mono }}>
+            {h}/{C.social.maxHearts}
+          </span>
+        </span>
+      }
+      width={460}
       onClose={onClose}
     >
-      <div style={{ fontSize: 14, marginBottom: 10 }}>“{line}”</div>
+      <div style={{ fontSize: 13.5, fontStyle: 'italic', color: '#f1e6c8', borderLeft: '3px solid #8a7f6a', padding: '2px 0 2px 10px' }}>“{line}”</div>
+
       {(onShop || onMarket || (shop && onBuy)) && (
-        <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
-          {onShop && <SmallButton onClick={onShop}>Mua hạt giống</SmallButton>}
-          {shop && onBuy && <SmallButton onClick={() => onBuy(shop.id)}>{shop.id === 'mira' ? 'Mua hàng' : shop.name}</SmallButton>}
-          {onMarket && <SmallButton onClick={onMarket}>Bán hàng</SmallButton>}
-        </div>
-      )}
-      <div style={{ fontSize: 12, color: '#bfb6a3', marginBottom: 2 }}>Nhờ hôm nay</div>
-      {req ? (
-        <div style={row}>
-          <span style={{ flex: 1 }}>
-            {req.qty} {itemName(req.item, C)} <span style={muted}>(có {holdingFor(v, req.item)})</span>
-          </span>
-          <span style={{ fontFamily: mono, color: '#ffd166' }}>+{req.gold}</span>
-          <SmallButton onClick={onDeliver} disabled={holdingFor(v, req.item) < req.qty}>
-            Giao
-          </SmallButton>
-        </div>
-      ) : (
-        <div style={{ ...muted, padding: '4px 0' }}>Đã xong. Mai quay lại nhé.</div>
-      )}
-      {offers.length > 0 && (
-        <>
-          <div style={{ fontSize: 12, color: '#bfb6a3', margin: '10px 0 2px' }}>
-            Đổi đồ <span style={muted}>· thân hơn thì đổi được nhiều món hơn</span>
+        <Section icon="🛒" title="Mua bán">
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {onShop && <SmallButton onClick={onShop}>🌱 Mua hạt giống</SmallButton>}
+            {shop && onBuy && <SmallButton onClick={() => onBuy(shop.id)}>🛍️ {shop.name}</SmallButton>}
+            {onMarket && <SmallButton onClick={onMarket}>💰 Bán hàng</SmallButton>}
           </div>
+        </Section>
+      )}
+
+      <Section icon="📋" title="Việc nhờ hôm nay" right={req ? <>giao xong: +{C.social.requestPoints} điểm thân</> : undefined}>
+        {req ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+            <span style={{ flex: 1 }}>
+              {goodsRow({ [req.item]: req.qty })} <span style={muted}>(có {holdingFor(v, req.item)})</span>
+            </span>
+            <span style={{ fontFamily: mono, color: '#ffd166' }}>+{req.gold} ●</span>
+            <SmallButton onClick={onDeliver} disabled={holdingFor(v, req.item) < req.qty}>
+              Giao
+            </SmallButton>
+          </div>
+        ) : (
+          <div style={muted}>✓ Đã giao. Mai có việc mới.</div>
+        )}
+      </Section>
+
+      {offers.length > 0 && (
+        <Section icon="🔁" title="Đổi đồ" right="thân hơn thì đổi được thêm món">
           {offers.map((b) => {
             const open = barterUnlocked(v, b.id, C);
             const left = barterLeft(v, b.id, C);
             const enough = Object.entries(b.give).every(([k, n]) => holdingFor(v, k) >= n);
-            const list = (m: Record<string, number>) => Object.entries(m).map(([k, n]) => `${n} ${itemName(k, C)}`).join(' + ');
             return (
-              <div key={b.id} style={row}>
-                <span style={{ flex: 1, color: open ? undefined : '#6b6458' }}>
-                  {list(b.give)} → {list(b.get)}
-                  <span style={muted}> {open ? `· còn ${left} lượt hôm nay` : `· cần ${b.minHearts} tim`}</span>
+              <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, padding: '3px 0', borderTop: '1px solid #2a2622', color: open ? undefined : '#6b6458' }}>
+                <span style={{ flex: 1, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                  {goodsRow(b.give)} <span style={{ color: '#8a8272' }}>→</span> {goodsRow(b.get)}
                 </span>
+                {open ? <Chip color={left ? '#9fe39a' : '#9a917f'}>còn {left} lượt</Chip> : <Chip>🔒 {b.minHearts} tim</Chip>}
                 <SmallButton onClick={() => onBarter(b.id)} disabled={!open || !left || !enough}>
                   Đổi
                 </SmallButton>
               </div>
             );
           })}
-        </>
+        </Section>
       )}
-      <div style={{ fontSize: 12, color: '#bfb6a3', margin: '10px 0 2px' }}>
-        Tặng quà {giftedToday ? <span style={muted}>· đã tặng hôm nay</span> : <span style={muted}>· mỗi ngày một món</span>}
-      </div>
-      <div style={{ ...muted, marginBottom: 4 }}>
-        Rất thích: {r.loves.map((k) => itemName(k, C)).join(', ')} · Thích: {r.likes.map((k) => itemName(k, C)).join(', ')}
-      </div>
-      {gifts.length === 0 && <div style={muted}>Bạn chưa có gì để tặng.</div>}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-        {gifts.map(([k, n]) => {
-          const loved = r.loves.includes(base(k));
-          const liked = r.likes.includes(base(k));
-          const stars = k.startsWith('crop:') ? Number(k.split(':')[2]) : 0;
-          return (
-            <SmallButton key={k} onClick={() => onGift(k)} disabled={giftedToday}>
-              {loved ? '♥♥ ' : liked ? '♥ ' : ''}
-              {itemName(k, C)}
-              {stars ? <span style={{ color: STAR_COLOR[stars - 1] }}> {'★'.repeat(stars)}</span> : null} ×{n}
-            </SmallButton>
-          );
-        })}
-      </div>
+
+      <Section icon="🎁" title="Tặng quà" right={giftedToday ? <>✓ đã tặng hôm nay</> : <>mỗi ngày 1 món · ♥♥ rất thích · ♥ thích</>} dim={giftedToday}>
+        {gifts.length === 0 ? (
+          <div style={muted}>Bạn chưa có gì để tặng.</div>
+        ) : (
+          <div style={{ ...SLOT_GRID, gridTemplateColumns: 'repeat(8, 1fr)' }}>
+            {gifts.map(([k, n]) => {
+              const loved = r.loves.includes(base(k));
+              const liked = r.likes.includes(base(k));
+              const stars = k.startsWith('crop:') ? Number(k.split(':')[2]) : 0;
+              return (
+                <ItemSlot
+                  key={k}
+                  height={36}
+                  title={`Tặng ${itemName(k, C)}${stars ? ` ${'★'.repeat(stars)}` : ''}${loved ? ' · rất thích (+' + C.social.giftPoints.loved + ')' : liked ? ' · thích (+' + C.social.giftPoints.liked + ')' : ' · (+' + C.social.giftPoints.other + ')'}`}
+                  count={n}
+                  corner={loved ? '♥♥' : liked ? '♥' : stars ? '★'.repeat(stars) : ''}
+                  cornerColor={loved || liked ? '#ff6b8a' : stars ? STAR_COLOR[stars - 1] : undefined}
+                  tint={loved ? '#a84a64' : liked ? '#7a4a56' : undefined}
+                  onClick={giftedToday ? undefined : () => onGift(k)}
+                >
+                  <ItemIcon k={k} />
+                </ItemSlot>
+              );
+            })}
+          </div>
+        )}
+        <div style={{ ...muted, marginTop: 4 }}>
+          Rất thích: {r.loves.map((k) => itemName(k, C)).join(', ')} · Thích: {r.likes.map((k) => itemName(k, C)).join(', ')}
+        </div>
+      </Section>
     </Dialog>
   );
 }
@@ -555,6 +586,24 @@ export function StatusPanel({ v, top = 56 }: { v: VillageState; top?: number }) 
           </div>
         );
       })}
+      {C.animals.pens.map((d) => {
+        const pen = v.pens?.[d.id];
+        if (!pen?.built || !pen.animals.length) return null;
+        const today = dayIndexOf(v.gameMs, C.rules);
+        const hungry = pen.animals.filter((a) => a.fedDay !== today).length;
+        const waiting = pen.animals.reduce((a, x) => a + x.waiting, 0);
+        return (
+          <div key={d.id} style={lineStyle}>
+            <span>{d.name}</span>
+            <span>
+              {hungry > 0 && <span style={strong(true, '#ffb347')}>{hungry} đói</span>}
+              {hungry > 0 && waiting > 0 && ' · '}
+              {waiting > 0 && <span style={strong(true)}>{waiting} sản phẩm</span>}
+              {!hungry && !waiting && <span style={{ color: '#9a917f' }}>no ✓</span>}
+            </span>
+          </div>
+        );
+      })}
       {v.autoFish && (
         <div style={lineStyle}>
           <span>Cần câu</span>
@@ -792,6 +841,122 @@ export function CharacterSheet({ v, name, onClose }: { v: VillageState; name: st
           </div>
         ))}
       </div>
+    </Dialog>
+  );
+}
+
+const ANIMAL_ICON: Record<string, string> = { chicken: '🐔', cow: '🐄' };
+
+/** A pen: build it, then feed, pet, collect from and add to its animals. */
+export function PenDialog({
+  v,
+  pen: penId,
+  onAction,
+  onClose,
+}: {
+  v: VillageState;
+  pen: string;
+  onAction(a: { kind: 'buildPen' | 'buyAnimal' | 'feedPen' | 'collectPen'; pen: string } | { kind: 'petAnimal'; pen: string; animal: string }): void;
+  onClose(): void;
+}) {
+  const def = C.penById.get(penId);
+  const pen = v.pens[penId];
+  if (!def || !pen) return null;
+  const kind = C.animals.animals[def.animal];
+  const icon = ANIMAL_ICON[def.animal] ?? '🐾';
+  const day = dayIndexOf(v.gameMs, C.rules);
+  const productName = itemName(kind.product, C);
+  const [feedKey, feedQty] = Object.entries(kind.feed)[0];
+  const feedName = feedKey.startsWith('crop:') ? (C.cropById.get(feedKey.split(':')[1])?.name ?? feedKey) : itemName(feedKey, C);
+  const feedHave = holdingFor(v, feedKey);
+  const hungry = pen.animals.filter((a) => a.fedDay !== day);
+  const waiting = pen.animals.reduce((a, x) => a + x.waiting, 0);
+  const have = (k: string) => (k === 'gold' ? v.gold : holdingFor(v, k));
+  const canBuild = Object.entries(def.build).every(([k, n]) => have(k) >= n);
+  return (
+    <Dialog
+      title={
+        <>
+          {icon} {def.name} <span style={muted}>· {kind.name} cho {productName.toLowerCase()} mỗi sáng</span>
+        </>
+      }
+      right={pen.built ? <span style={muted}>{pen.animals.length}/{def.capacity} con</span> : <Chip color="#ffb347">chưa xây</Chip>}
+      width={460}
+      onClose={onClose}
+    >
+      {!pen.built ? (
+        <Section icon="🔨" title="Xây chuồng" right="xây một lần, dùng mãi">
+          {Object.entries(def.build).map(([k, n]) => (
+            <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, padding: '2px 0' }}>
+              {k === 'gold' ? <span style={{ fontSize: 14 }}>●</span> : <ItemIcon k={k} size={14} />}
+              <span style={{ flex: 1 }}>{k === 'gold' ? 'Vàng' : itemName(k, C)}</span>
+              <span style={{ fontFamily: mono, color: have(k) >= n ? '#9fe39a' : '#ff8a7a' }}>
+                {have(k)}/{n}
+              </span>
+              <span style={{ width: 14 }}>{have(k) >= n ? '✓' : ''}</span>
+            </div>
+          ))}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
+            <span style={muted}>Hàng rào làm ở bàn mộc (2 ván → 1 hàng rào).</span>
+            <SmallButton primary onClick={() => onAction({ kind: 'buildPen', pen: penId })} disabled={!canBuild}>
+              Xây
+            </SmallButton>
+          </div>
+        </Section>
+      ) : (
+        <>
+          <Section icon={icon} title={`Đàn ${kind.name.toLowerCase()}`} right="vuốt ve mỗi ngày: thân hơn, dễ được thêm sản phẩm">
+            {pen.animals.length === 0 && <div style={muted}>Chuồng còn trống. Mua {kind.name.toLowerCase()} ở dưới.</div>}
+            {pen.animals.map((a) => (
+              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, padding: '3px 0', borderTop: '1px solid #2a2622' }}>
+                <span style={{ fontSize: 15 }}>{icon}</span>
+                <span style={{ width: 52 }}>{a.name}</span>
+                <span style={{ width: 70 }} title={`Thân thiết ${a.love}/100`}>
+                  <Bar value={a.love / 100} color="#ff6b8a" />
+                </span>
+                <span style={{ flex: 1, display: 'flex', gap: 4 }}>
+                  {a.fedDay === day ? <Chip color="#9fe39a">đã ăn</Chip> : <Chip color="#ffb347">đói</Chip>}
+                  {a.waiting > 0 && <Chip color="#7bd88f">{itemGlyph(kind.product)} {a.waiting}</Chip>}
+                </span>
+                <SmallButton onClick={() => onAction({ kind: 'petAnimal', pen: penId, animal: a.id })} disabled={a.pettedDay === day}>
+                  {a.pettedDay === day ? '✓ ♥' : 'Vuốt ve'}
+                </SmallButton>
+              </div>
+            ))}
+          </Section>
+          <Section icon="🌾" title="Cho ăn" right={`mỗi con ${feedQty} ${feedName}`}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 }}>
+              <span style={{ flex: 1 }}>
+                {hungry.length ? `${hungry.length} con chưa ăn hôm nay` : '✓ Đã cho ăn hết hôm nay'} <span style={muted}>· có {feedHave} {feedName}</span>
+              </span>
+              <SmallButton primary={hungry.length > 0} onClick={() => onAction({ kind: 'feedPen', pen: penId })} disabled={!hungry.length || feedHave < feedQty}>
+                Cho ăn
+              </SmallButton>
+            </div>
+          </Section>
+          <Section icon="🧺" title="Sản phẩm" right="cho ăn hôm nay → sáng mai có">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 }}>
+              <span style={{ flex: 1, display: 'flex', gap: 6, alignItems: 'center' }}>
+                <ItemIcon k={kind.product} /> {waiting} {productName} đang chờ
+              </span>
+              <SmallButton onClick={() => onAction({ kind: 'collectPen', pen: penId })} disabled={!waiting}>
+                Lấy
+              </SmallButton>
+            </div>
+          </Section>
+          <Section icon="🛒" title="Mua thêm" right={`${pen.animals.length}/${def.capacity} chỗ`}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 }}>
+              <span style={{ flex: 1 }}>
+                {icon} {kind.name} <span style={muted}>· Già Pell mang tới</span>
+              </span>
+              <span style={{ fontFamily: mono, color: '#ffd166' }}>{kind.price} ●</span>
+              <SmallButton onClick={() => onAction({ kind: 'buyAnimal', pen: penId })} disabled={pen.animals.length >= def.capacity || v.gold < kind.price}>
+                Mua
+              </SmallButton>
+            </div>
+          </Section>
+        </>
+      )}
     </Dialog>
   );
 }

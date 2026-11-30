@@ -52,6 +52,7 @@ ui/
     social.ts           residents (affection, requests), beacon stages, first day, journal
     shops.ts            residents' shops (daily stock, rising prices), trades, tools
     fishing.ts          catches by hand or by a hung rod, species by season/hour/level
+    animals.ts          pens, feeding, petting, daily products
     simulate.ts         scripted player for balance runs
   content/
     crops.json          crops: season, grow time, prices — edit freely
@@ -64,6 +65,7 @@ ui/
     story.json          journal pages and the first-day steps
     shops.json          what each resident sells, trade offers, tools, fertilizer
     fishing.json        fish species (season, hour, level), manual timing, hung rod
+    animals.json        pens (build cost, capacity), animals (price, feed, product), love
 server/
   server.mjs            reference server (node:http, no dependencies)
 ```
@@ -123,6 +125,13 @@ into a small basket every few minutes while you play, with no
 stamina cost but worse odds. The fishing level unlocks species and raises the
 rare odds; the pond's fish run out and come back like trees and rocks. Fish
 sell to Mira, cook into grilled fish / fish soup, are gifts and trade goods.
+
+**Animals.** The coop and the barn by the pond are built once (fences, planks,
+stone, gold — this is what fences are for), then hold chickens / cows bought
+at the pen. Feed them wheat each game day: an animal fed today gives an egg /
+milk the next morning, a second one with a chance that grows with its love
+(petting once a day, feeding; hungry days lower it). Eggs and milk sell, cook
+into omelettes and milk pudding, and trade. Values in `animals.json`.
 
 **Trading.** Old Pell sells seeds and Mira buys everything at supply/demand
 prices. Residents also sell: Mira has materials and food, Borra tools (each

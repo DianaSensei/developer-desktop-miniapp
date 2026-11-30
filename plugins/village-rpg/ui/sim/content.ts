@@ -13,6 +13,7 @@ import storyJson from '../content/story.json';
 import rulesJson from '../content/rules.json';
 import shopsJson from '../content/shops.json';
 import fishingJson from '../content/fishing.json';
+import animalsJson from '../content/animals.json';
 
 export interface CropDef {
   id: string;
@@ -93,6 +94,35 @@ export interface FishingRules {
   manualRareBonus: number;
   auto: { everyMinutes: number; levelSpeedup: number; basket: number; rareFactor: number; xp: number };
   species: FishDef[];
+}
+
+export interface PenDef {
+  id: string;
+  name: string;
+  animal: string;
+  capacity: number;
+  /** Goods ("gold" included) spent once to build it. */
+  build: Record<string, number>;
+}
+
+export interface AnimalDef {
+  name: string;
+  price: number;
+  /** Eaten once per game day from the bag; "crop:<id>" = any quality. */
+  feed: Record<string, number>;
+  product: string;
+  names: string[];
+}
+
+export interface AnimalRules {
+  petLove: number;
+  fedLove: number;
+  hungryLove: number;
+  bonusLoveDivisor: number;
+  maxWaiting: number;
+  xpPerProduct: number;
+  pens: PenDef[];
+  animals: Record<string, AnimalDef>;
 }
 
 export interface StationDef {
@@ -195,6 +225,8 @@ export interface Content {
   barterById: Map<string, BarterDef>;
   shopRules: ShopRules;
   fishing: FishingRules;
+  animals: AnimalRules;
+  penById: Map<string, PenDef>;
 }
 
 export class ContentError extends Error {
@@ -225,6 +257,7 @@ export function buildContent(
   story: unknown = storyJson,
   shops: unknown = shopsJson,
   fishing: unknown = fishingJson,
+  animals: unknown = animalsJson,
 ): Content {
   const list = (crops as { crops?: unknown })?.crops;
   if (!Array.isArray(list) || list.length === 0) throw new ContentError('crops.json has no crops');
@@ -279,7 +312,7 @@ export function buildContent(
   if (!Array.isArray(goodsList)) throw new ContentError('goods.json has no goods');
   const goodMap = new Map<string, GoodDef>();
   for (const g of goodsList as GoodDef[]) {
-    if (typeof g?.key !== 'string' || !/^(res|mat|food|tool|farm|fish):[a-z0-9_]+$/.test(g.key)) throw new ContentError(`good ${String(g?.key)}: key must be res:/mat:/food:/tool:/farm:/fish:<id>`);
+    if (typeof g?.key !== 'string' || !/^(res|mat|food|tool|farm|fish|animal):[a-z0-9_]+$/.test(g.key)) throw new ContentError(`good ${String(g?.key)}: key must be res:/mat:/food:/tool:/farm:/fish:/animal:<id>`);
     if (goodMap.has(g.key)) throw new ContentError(`good ${g.key}: duplicate`);
     if (typeof g.name !== 'string' || !g.name) throw new ContentError(`good ${g.key}: missing name`);
     num(g.sellPrice, `good ${g.key}.sellPrice`);
@@ -435,7 +468,35 @@ export function buildContent(
   if (!gj.nodes.pond) throw new ContentError('gathering.json needs a "pond" node');
   if (!fj.species.some((f) => f.minLevel <= 1 && f.seasons.length === 4 && !f.hours)) throw new ContentError('fishing.json needs a level-1 fish for every season and hour');
 
+  // Animals
+  const aj = animals as Partial<AnimalRules>;
+  if (!Array.isArray(aj?.pens) || !aj.animals) throw new ContentError('animals.json needs pens and animals');
+  for (const k of ['petLove', 'fedLove', 'hungryLove', 'maxWaiting', 'xpPerProduct'] as const) num(aj[k], `animals.${k}`);
+  num(aj.bonusLoveDivisor, 'animals.bonusLoveDivisor', 1);
+  for (const [id, a] of Object.entries(aj.animals)) {
+    num(a.price, `animal ${id}.price`, 1);
+    if (!goodMap.has(a.product)) throw new ContentError(`animal ${id}: product ${a.product} is not in goods.json`);
+    for (const [k, n] of Object.entries(a.feed)) {
+      if (!knownItem(k)) throw new ContentError(`animal ${id}: unknown feed ${k}`);
+      num(n, `animal ${id}.feed.${k}`, 1);
+    }
+    if (!Array.isArray(a.names) || !a.names.length) throw new ContentError(`animal ${id}: needs names`);
+  }
+  const penMap = new Map<string, PenDef>();
+  for (const p of aj.pens) {
+    if (typeof p?.id !== 'string' || penMap.has(p.id)) throw new ContentError(`pen ${String(p?.id)}: bad or duplicate id`);
+    if (!aj.animals[p.animal]) throw new ContentError(`pen ${p.id}: unknown animal ${p.animal}`);
+    num(p.capacity, `pen ${p.id}.capacity`, 1);
+    for (const [k, n] of Object.entries(p.build)) {
+      if (k !== 'gold' && !knownItem(k)) throw new ContentError(`pen ${p.id}: unknown build item ${k}`);
+      num(n, `pen ${p.id}.build.${k}`, 1);
+    }
+    penMap.set(p.id, p);
+  }
+
   return {
+    animals: aj as AnimalRules,
+    penById: penMap,
     fishing: fj as FishingRules,
     shops: shj.shops,
     shopById: shopMap,

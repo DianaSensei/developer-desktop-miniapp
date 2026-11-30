@@ -97,6 +97,27 @@
       "output": "food:fish_soup",
       "minutes": 5,
       "xp": 5
+    },
+    {
+      "id": "omelette",
+      "station": "kitchen",
+      "inputs": {
+        "animal:egg": 2
+      },
+      "output": "food:omelette",
+      "minutes": 2,
+      "xp": 3
+    },
+    {
+      "id": "milk_pudding",
+      "station": "kitchen",
+      "inputs": {
+        "animal:milk": 1,
+        "animal:egg": 1
+      },
+      "output": "food:milk_pudding",
+      "minutes": 4,
+      "xp": 5
     }
   ]
 }

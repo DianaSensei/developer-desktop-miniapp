@@ -52,7 +52,8 @@
       ],
       "loves": [
         "food:pumpkin_pie",
-        "food:tomato_soup"
+        "food:tomato_soup",
+        "food:milk_pudding"
       ],
       "likes": [
         "food:bread",
@@ -233,7 +234,8 @@
       "likes": [
         "food:bread",
         "mat:plank",
-        "food:grilled_fish"
+        "food:grilled_fish",
+        "food:omelette"
       ],
       "requests": [
         {
@@ -326,6 +328,11 @@
           "item": "crop:turnip",
           "qty": 6,
           "gold": 110
+        },
+        {
+          "item": "animal:egg",
+          "qty": 3,
+          "gold": 70
         }
       ],
       "dailySales": {

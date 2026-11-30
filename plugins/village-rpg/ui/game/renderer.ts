@@ -4,7 +4,7 @@ import { advanceTweens, easeInQuad, easeOutBack, easeOutCubic, lerp, progress, t
 import { cycleDuration, frameAt } from './anim/clip';
 import { IDLE_SPEED } from './anim/motion';
 import { CHARACTER_SHEETS, proceduralAnim, sheetAnim, type CharacterAnim } from './characters';
-import { timeOf } from '../sim/clock';
+import { dayIndexOf, timeOf } from '../sim/clock';
 import type { Content } from '../sim/content';
 import { minutesLeft, nodeRegenLeftMs, weatherToday, type VillageState } from '../sim/village';
 import { parcelUnlockStage } from '../sim/social';
@@ -27,6 +27,9 @@ import {
   swayFrames,
   talkSprite,
   signSprite,
+  chickenSprite,
+  cowSprite,
+  mirror,
   readySprite,
   shadowSprite,
   wheatSprite,
@@ -139,7 +142,7 @@ const NOTICE_RANGE = 3.5;
 
 interface Drawable {
   depth: number;
-  kind: 0 | 1 | 2 | 3 | 4 | 5; // prop, wheat, npc, loot, player, crop
+  kind: 0 | 1 | 2 | 3 | 4 | 5 | 6; // prop, wheat, npc, loot, player, crop, animal
   index: number;
 }
 
@@ -222,6 +225,7 @@ export class Renderer {
     ready: Sprite;
     rain: Sprite;
     beacon: Sprite;
+    animals: Record<string, [Sprite, Sprite]>;
   };
   private drawables: Drawable[] = [];
   private emit = { smoke: 0, spark: 0, dust: 0, sparkle: 0, beacon: 0 };
@@ -521,6 +525,11 @@ export class Renderer {
       ready: readySprite(s),
       rain: rainSprite(s),
       beacon: glowSprite(s, 150, '#ffcf7a'),
+      animals: (() => {
+        const c = chickenSprite(s);
+        const w = cowSprite(s);
+        return { chicken: [c, mirror(c)] as [Sprite, Sprite], cow: [w, mirror(w)] as [Sprite, Sprite] };
+      })(),
     };
   }
 
@@ -800,6 +809,15 @@ export class Renderer {
         }),
       );
     }
+    // Animals stroll in front of their pen; index = pen prop * 100 + animal.
+    if (st.farm) {
+      this.props.forEach((p, pi) => {
+        const pen = p.id ? st.farm!.village.pens?.[p.id] : undefined;
+        if (!pen?.built) return;
+        const prop = this.world.props.find((q) => q.id === p.id)!;
+        pen.animals.forEach((_, ai) => list.push({ depth: prop.x + (ai % prop.w) + prop.y + prop.h + 0.05, kind: 6, index: pi * 100 + ai }));
+      });
+    }
     list.push({ depth: st.player.x + st.player.y + 0.02, kind: 4, index: 0 });
     list.sort((a, b) => a.depth - b.depth);
 
@@ -807,9 +825,11 @@ export class Renderer {
       switch (d.kind) {
         case 0: {
           const p = this.props[d.index];
-          // A bare resource node is drawn faded until it regrows.
+          // A bare resource node is drawn faded until it regrows; an unbuilt pen is a faint outline of what it will be.
           const node = p.id && st.farm ? st.farm.village.nodes[p.id] : undefined;
           if (node && node.stock < 1) ctx.globalAlpha = 0.45;
+          const pen = p.id && st.farm ? st.farm.village.pens?.[p.id] : undefined;
+          if (pen && !pen.built) ctx.globalAlpha = 0.3;
           if (p.frames) {
             // Trees lean gently in the wind.
             this.blit(ctx, p.frames[swayIndex(Math.sin(st.time * 1.3 + p.wx * 0.05))], X(p.wx), Y(p.wy));
@@ -887,6 +907,23 @@ export class Renderer {
           if (stage === 3 && Math.sin(st.time * 1.3 + x * 2.1 + y * 1.3) > 0.97) {
             this.particles.spawn(PType.Sparkle, s.x + (Math.random() - 0.5) * 12, s.y - 6, 18, 0, 0, 20, 0.7, 0.7, 0);
           }
+          break;
+        }
+        case 6: {
+          const p = this.props[Math.floor(d.index / 100)];
+          const prop = this.world.props.find((q) => q.id === p.id)!;
+          const ai = d.index % 100;
+          const kind = st.farm!.village.pens[p.id!].animals[ai]?.kind;
+          const frames = kind ? this.fx.animals[kind] : undefined;
+          if (!frames) break;
+          // A slow wander around a spot in front of the pen.
+          const t = st.time * 0.35 + ai * 1.7;
+          const ox = Math.sin(t) * 0.35;
+          const oy = Math.cos(t * 0.8) * 0.25;
+          const s = tileToScreen(prop.x + (ai % prop.w) + ox, prop.y + prop.h + oy - 0.15 + Math.floor(ai / prop.w) * 0.35);
+          const facing = Math.cos(t) - (-Math.sin(t * 0.8) * 0.8) * 0.25 >= 0 ? 0 : 1;
+          const hop = kind === 'chicken' ? Math.round(Math.abs(Math.sin(st.time * 6 + ai)) * -1.5 * S) : 0;
+          this.blit(ctx, frames[facing], X(s.x), Y(s.y) + hop);
           break;
         }
         case 4: {
@@ -1133,6 +1170,18 @@ export class Renderer {
       if (job) this.blit(ctx, this.label(Renderer.mins(job.leftMs / 60_000), '#ffd166'), X(prop.wx), Y(prop.wy - 46));
       const node = v.nodes[prop.id];
       if (node && node.stock < 1) this.blit(ctx, this.label(Renderer.mins(nodeRegenLeftMs(node, content) / 60_000), '#bfb6a3'), X(prop.wx), Y(prop.wy - 20));
+    }
+    for (const p of this.world.props) {
+      if (p.kind !== 'coop' && p.kind !== 'barn') continue;
+      const pen = v.pens?.[p.id!];
+      if (!pen) continue;
+      const c = tileToScreen(p.x + (p.w - 1) / 2, p.y + (p.h - 1) / 2);
+      const day = dayIndexOf(v.gameMs, content.rules);
+      const waiting = pen.animals.reduce((a, x) => a + x.waiting, 0);
+      const hungry = pen.animals.filter((x) => x.fedDay !== day).length;
+      const icon = p.kind === 'coop' ? '🥚' : '🥛';
+      const text = !pen.built ? 'chưa xây' : !pen.animals.length ? 'trống' : `${waiting ? `${icon} ${waiting}` : ''}${waiting && hungry ? ' · ' : ''}${hungry ? `đói ${hungry}` : ''}` || 'no ✓';
+      this.blit(ctx, this.label(text, hungry ? '#ffb347' : waiting ? '#7bd88f' : '#bfb6a3'), X(c.x), Y(c.y - (p.kind === 'barn' ? 96 : 70)));
     }
     for (const p of st.world.ponds) {
       const node = v.nodes[p.id];

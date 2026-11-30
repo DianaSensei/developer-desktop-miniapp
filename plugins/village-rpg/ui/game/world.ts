@@ -9,7 +9,7 @@ import type { NodeSpot, ParcelSpot } from '../sim/village';
 
 export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water';
 
-export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board';
+export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn';
 
 export interface Prop {
   kind: PropKind;
@@ -75,6 +75,11 @@ export interface World {
   board: Vec2;
   /** Ponds: water you cannot walk on; fish from any edge. `id` is the pond's node. */
   ponds: { id: string; x0: number; y0: number; w: number; h: number }[];
+}
+
+/** The animal pen (coop / barn prop) covering (x, y), if any. */
+export function penAt(world: World, x: number, y: number): Prop | undefined {
+  return world.props.find((p) => (p.kind === 'coop' || p.kind === 'barn') && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
 }
 
 /** The pond whose water covers (x, y), if any. */
@@ -151,6 +156,9 @@ export function buildVillage(): World {
     // The beacon on the north road and the notice board by the player's plot.
     { kind: 'beacon', x: 12, y: 9, w: 1, h: 1, id: 'beacon' },
     { kind: 'board', x: 10, y: 15, w: 1, h: 1, id: 'board' },
+    // Animal pens on the meadow by the road (shown faint until built).
+    { kind: 'coop', x: 14, y: 20, w: 2, h: 2, id: 'coop' },
+    { kind: 'barn', x: 14, y: 23, w: 2, h: 2, id: 'barn' },
   ];
   // Start positions; the schedule moves them from the first frame on.
   const npcs: Npc[] = [

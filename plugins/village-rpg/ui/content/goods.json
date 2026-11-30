@@ -1,5 +1,5 @@
 {
-  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only). fish: goods are caught at the pond (fishing.json); tool:/farm: goods are bought from residents' shops (prices in shops.json) and cannot be sold.",
+  "_comment": "Stackable goods other than crops (crop produce prices live in crops.json). key = kind:id. stamina: restored when eaten (food only). animal: goods come from the pens (animals.json); fish: goods are caught at the pond (fishing.json); tool:/farm: goods are bought from residents' shops (prices in shops.json) and cannot be sold.",
   "goods": [
     {
       "key": "res:log",
@@ -106,6 +106,28 @@
       "name": "Súp cá",
       "sellPrice": 95,
       "stamina": 50
+    },
+    {
+      "key": "animal:egg",
+      "name": "Trứng gà",
+      "sellPrice": 18
+    },
+    {
+      "key": "animal:milk",
+      "name": "Sữa bò",
+      "sellPrice": 40
+    },
+    {
+      "key": "food:omelette",
+      "name": "Trứng chiên",
+      "sellPrice": 50,
+      "stamina": 30
+    },
+    {
+      "key": "food:milk_pudding",
+      "name": "Bánh flan sữa",
+      "sellPrice": 110,
+      "stamina": 55
     }
   ]
 }

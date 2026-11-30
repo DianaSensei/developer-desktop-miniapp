@@ -3,8 +3,9 @@ import { panel } from '../ItemTooltip';
 import { ClockBar, hoverHint, HoverHint, KeyCap, type Hint, LandDialog, MarketDialog, SeedBar, ShopDialog, WorkshopDialog } from './FarmHud';
 import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
+import { dayIndexOf } from '../sim/clock';
 import { useVillageState, type VillageApi } from './useVillage';
-import { BeaconDialog, BoardDialog, BuyDialog, CharacterSheet, JournalDialog, NpcDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
+import { BeaconDialog, BoardDialog, BuyDialog, CharacterSheet, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
 
 /** Village life dialogs (residents, notice board, beacon, journal). */
@@ -31,6 +32,10 @@ export interface SocialProps {
   onPondManual(): void;
   onPondAuto(kind: 'autoFishStart' | 'autoFishCollect' | 'autoFishStop'): void;
   onClosePond(): void;
+  /** Pen dialog open for this pen id, or null. */
+  pen: string | null;
+  onPenAction(a: Parameters<Parameters<typeof PenDialog>[0]['onAction']>[0]): void;
+  onClosePen(): void;
   boardOpen: boolean;
   onCloseBoard(): void;
   beaconOpen: boolean;
@@ -93,9 +98,21 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
     const rod = v.autoFish?.pond === pond?.id ? ` · giỏ ${Object.values(v.autoFish!.basket).reduce((a, n) => a + n, 0)}/${CONTENT.fishing.auto.basket}` : '';
     return { act: 'Ao cá', info: `${pondNode && pondNode.stock > 0 ? `còn ${pondNode.stock} con` : 'vắng cá'} · câu tay hoặc treo cần${rod}` };
   };
+  const penProp = hint ? world.props.find((p) => (p.kind === 'coop' || p.kind === 'barn') && hint.tile.x >= p.x && hint.tile.x < p.x + p.w && hint.tile.y >= p.y && hint.tile.y < p.y + p.h) : undefined;
+  const penHint = (): Hint => {
+    const def = CONTENT.penById.get(penProp!.id!)!;
+    const pen = v.pens[def.id];
+    if (!pen?.built) return { act: `Xây ${def.name}`, info: 'cần hàng rào, ván, vàng' };
+    const day = dayIndexOf(v.gameMs, CONTENT.rules);
+    const hungry = pen.animals.filter((a) => a.fedDay !== day).length;
+    const waiting = pen.animals.reduce((a, x) => a + x.waiting, 0);
+    return { act: `Mở ${def.name}`, info: `${pen.animals.length}/${def.capacity} con${hungry ? ` · ${hungry} đói` : ''}${waiting ? ` · ${waiting} sản phẩm` : ''}` };
+  };
   const text: Hint | null = !hint
     ? null
-    : pond
+    : penProp
+      ? penHint()
+      : pond
       ? pondHint()
       : res
       ? { act: `Nói chuyện với ${res.name}`, info: res.job }
@@ -147,6 +164,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
         </span>
       </button>
       {sheetOpen && <CharacterSheet v={v} name={social.playerName} onClose={onToggleSheet} />}
+      {social.pen && <PenDialog v={v} pen={social.pen} onAction={social.onPenAction} onClose={social.onClosePen} />}
       {social.pond && <PondDialog v={v} pond={social.pond} onManual={social.onPondManual} onAuto={social.onPondAuto} onClose={social.onClosePond} />}
       {social.tradeOpen && <TradeDialog v={v} trading={social.trading} onClose={social.onCloseTrade} />}
       {social.beaconOpen && <BeaconDialog v={v} onContribute={social.onContribute} onClose={social.onCloseBeacon} />}

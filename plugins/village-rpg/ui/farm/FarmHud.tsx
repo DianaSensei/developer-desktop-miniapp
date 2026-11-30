@@ -30,7 +30,7 @@ import {
   type VillageState,
 } from '../sim/village';
 import { toolStamina } from '../sim/shops';
-import { itemGlyph } from './icons';
+import { ItemIcon, ItemSlot, Section, SLOT_GRID } from './ui';
 
 const C = CONTENT;
 const mono = GAME_MONO;
@@ -116,8 +116,9 @@ export function SeedBar({
   };
   const goods = Object.entries(v.items)
     .filter(([k, n]) => n > 0 && !k.startsWith('seed:') && k !== fertKey)
-    .sort(([a], [b]) => ORDER(a) - ORDER(b) || a.localeCompare(b));
+    .sort(([a], [b]) => a.localeCompare(b));
   const sel = plantables.find((p) => p.id === selected);
+  const offSeason = C.crops.filter((c) => (v.items[seedKey(c.id)] ?? 0) > 0 && !canPlantNow(v, c, C));
 
   return (
     <>
@@ -152,124 +153,79 @@ export function SeedBar({
         </div>
       )}
       {open && (
-        <div style={{ ...panel, position: 'absolute', left: 12, bottom: 66, padding: 8, width: 252, zIndex: 4 }} data-hud="bag">
-          <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 4, display: 'flex', justifyContent: 'space-between' }}>
-            <span>🌱 Gieo trồng</span>
-            <span style={{ color: '#8a8272' }}>
-              <KeyCap>1–9</KeyCap> chọn · <KeyCap>Q</KeyCap> đổi
-            </span>
-          </div>
-          <div style={GRID}>
-            {plantables.map((p) => {
-              const usable = p.id === FERTILIZE || inSeason.some((c) => c.id === p.id);
-              return (
-                <Slot
-                  key={p.id}
-                  title={p.title}
-                  selected={selected === p.id}
-                  dim={!usable}
-                  corner={hotkey(p.id)}
-                  count={p.count}
-                  onClick={usable ? () => onSelect(p.id) : undefined}
-                >
-                  {p.color ? <Dot c={p.color} size={14} /> : <span style={{ fontSize: 18 }}>🌿</span>}
-                </Slot>
-              );
-            })}
-          </div>
-          <div style={{ fontSize: 11, color: '#bfb6a3', margin: '8px 0 4px', display: 'flex', justifyContent: 'space-between' }}>
-            <span>🎒 Đồ đang có</span>
-            <span style={{ color: '#8a8272' }}>
-              món ăn: bấm để ăn · <KeyCap>F</KeyCap>
-            </span>
-          </div>
-          {goods.length === 0 ? (
-            <div style={{ fontSize: 11, color: '#8a8272' }}>Chưa có gì. Thu hoạch, chặt cây, đập đá, câu cá để có đồ.</div>
-          ) : (
-            <div style={GRID}>
-              {goods.map(([k, n]) => {
-                const food = C.goods.get(k)?.stamina;
-                const stars = k.startsWith('crop:') ? Number(k.split(':')[2]) : 0;
-                const crop = stars ? C.cropById.get(k.split(':')[1]) : undefined;
+        <div style={{ ...panel, position: 'absolute', left: 12, bottom: 66, padding: '4px 8px 8px', width: 264, zIndex: 4, maxHeight: 'calc(100% - 150px)', overflowY: 'auto' }} data-hud="bag">
+          <Section icon="🌱" title="Gieo trồng" right={<><KeyCap>1–9</KeyCap> chọn <KeyCap>Q</KeyCap> đổi</>}>
+            <div style={SLOT_GRID}>
+              {plantables.map((p) => {
+                const usable = p.id === FERTILIZE || inSeason.some((c) => c.id === p.id);
                 return (
-                  <Slot
-                    key={k}
-                    title={`${itemName(k, C)}${stars ? ` ${'★'.repeat(stars)}` : ''}${food ? ` · ăn: +${food} thể lực` : ''}${sellable(k) ? ` · bán ~${itemValue(k, C)}` : ''}`}
-                    count={n}
-                    corner={stars ? '★'.repeat(stars) : ''}
-                    cornerColor={stars ? STAR_COLOR[stars - 1] : undefined}
-                    food={!!food}
-                    onClick={food ? () => onEat(k) : undefined}
+                  <ItemSlot
+                    key={p.id}
+                    title={p.title}
+                    selected={selected === p.id}
+                    dim={!usable}
+                    corner={usable ? hotkey(p.id) : '🔒'}
+                    count={p.count}
+                    onClick={usable ? () => onSelect(p.id) : undefined}
                   >
-                    {crop ? <Dot c={crop} size={14} /> : <span style={{ fontSize: 18 }}>{itemGlyph(k) ?? '•'}</span>}
-                  </Slot>
+                    <ItemIcon k={p.key} size={18} />
+                  </ItemSlot>
                 );
               })}
             </div>
+            {offSeason.length > 0 && (
+              <div style={{ fontSize: 10.5, color: '#8a8272', marginTop: 4 }}>
+                🔒 Trái mùa: {offSeason.map((c) => `${c.name} (mùa ${c.seasons.map((x) => C.rules.time.seasonNames[x]).join(', ')})`).join(' · ')}
+              </div>
+            )}
+          </Section>
+          {goods.length === 0 && (
+            <Section icon="🎒" title="Đồ">
+              <div style={{ fontSize: 11, color: '#8a8272' }}>Chưa có gì. Thu hoạch, chặt cây, đập đá, câu cá để có đồ.</div>
+            </Section>
           )}
+          {GROUPS.map((g) => {
+            const items = goods.filter(([k]) => g.match(k));
+            if (!items.length) return null;
+            return (
+              <Section key={g.title} icon={g.icon} title={g.title} right={g.hint}>
+                <div style={SLOT_GRID}>
+                  {items.map(([k, n]) => {
+                    const food = C.goods.get(k)?.stamina;
+                    const stars = k.startsWith('crop:') ? Number(k.split(':')[2]) : 0;
+                    return (
+                      <ItemSlot
+                        key={k}
+                        title={`${itemName(k, C)}${stars ? ` ${'★'.repeat(stars)}` : ''}${food ? ` · bấm để ăn: +${food} thể lực` : ''}${sellable(k) ? ` · bán ~${itemValue(k, C)}` : ''}${C.shopRules.tools[k] ? ` · ${C.shopRules.tools[k].text}` : ''}`}
+                        count={n}
+                        corner={stars ? '★'.repeat(stars) : ''}
+                        cornerColor={stars ? STAR_COLOR[stars - 1] : undefined}
+                        tint={food ? '#5c7a3a' : undefined}
+                        onClick={food ? () => onEat(k) : undefined}
+                      >
+                        <ItemIcon k={k} size={18} />
+                      </ItemSlot>
+                    );
+                  })}
+                </div>
+              </Section>
+            );
+          })}
         </div>
       )}
     </>
   );
 }
 
-const GRID: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 };
-/** Bag order: produce, fish, food, materials, tools. */
-const ORDER = (k: string) => ['crop:', 'fish:', 'food:', 'res:', 'mat:', 'farm:', 'tool:'].findIndex((p) => k.startsWith(p)) + 1 || 9;
-
-function Slot({
-  children,
-  title,
-  count,
-  corner,
-  cornerColor,
-  selected,
-  dim,
-  food,
-  onClick,
-}: {
-  children: ReactNode;
-  title: string;
-  count: number;
-  corner?: string;
-  cornerColor?: string;
-  selected?: boolean;
-  dim?: boolean;
-  food?: boolean;
-  onClick?(): void;
-}) {
-  const [focused, setFocused] = useState(false);
-  return (
-    <button
-      type="button"
-      title={title}
-      aria-label={title}
-      onClick={onClick}
-      disabled={!onClick}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={{
-        position: 'relative',
-        height: 42,
-        background: selected ? '#3a3020' : '#1a1714',
-        border: `1px solid ${selected || focused ? '#ffd166' : food ? '#5c7a3a' : '#3a342c'}`,
-        boxShadow: selected ? '0 0 0 1px #ffd166' : undefined,
-        outline: 'none',
-        opacity: dim ? 0.45 : 1,
-        cursor: onClick ? 'pointer' : 'default',
-        padding: 0,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: '#e8e2d4',
-      }}
-    >
-      {children}
-      {corner && <span style={{ position: 'absolute', left: 3, top: 1, fontSize: 9, fontFamily: mono, color: cornerColor ?? '#9a917f', letterSpacing: -1 }}>{corner}</span>}
-      <span style={{ position: 'absolute', right: 3, bottom: 1, fontSize: 10, fontFamily: mono, color: count ? '#e8e2d4' : '#6b6458' }}>{count}</span>
-    </button>
-  );
-}
+/** Bag groups, in order; the first whose `match` fits an item takes it. */
+const GROUPS: { icon: string; title: string; hint?: ReactNode; match(k: string): boolean }[] = [
+  { icon: '🥕', title: 'Nông sản', match: (k) => k.startsWith('crop:') },
+  { icon: '🍲', title: 'Món ăn', hint: <>bấm để ăn · <KeyCap>F</KeyCap></>, match: (k) => k.startsWith('food:') },
+  { icon: '🐟', title: 'Cá', match: (k) => k.startsWith('fish:') },
+  { icon: '🐔', title: 'Chăn nuôi', match: (k) => k.startsWith('animal:') },
+  { icon: '🪵', title: 'Vật liệu', match: (k) => k.startsWith('res:') || k.startsWith('mat:') || k.startsWith('farm:') },
+  { icon: '🔧', title: 'Dụng cụ', match: (k) => k.startsWith('tool:') },
+];
 
 function Dot({ c, size = 10 }: { c: CropDef; size?: number }) {
   return <span style={{ width: size, height: size, borderRadius: size / 2, background: c.color, boxShadow: `0 0 0 2px ${c.leaf}`, display: 'inline-block' }} />;
@@ -382,7 +338,7 @@ export function KeyCap({ children }: { children: ReactNode }) {
 
 /** Old Pell's stall: buy seeds in season, sell the harvest at base prices. */
 /** What Mira buys at the market: everything with a price (produce, food, materials). */
-export const sellable = (key: string) => /^(crop|food|res|mat|fish):/.test(key);
+export const sellable = (key: string) => /^(crop|food|res|mat|fish|animal):/.test(key);
 
 export function ShopDialog({ v, onBuy, onClose }: { v: VillageState; onBuy(crop: string, qty: number): void; onClose(): void }) {
   const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };

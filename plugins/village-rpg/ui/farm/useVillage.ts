@@ -98,10 +98,18 @@ export function useVillage(
       // The world runs only while the game is open: a tick advances by the time
       // since the last one, capped so a sleeping laptop or a long freeze does
       // not count as play.
-      const delta = Math.min(Math.max(0, now - v.lastRealMs), MAX_TICK_GAP_MS) * scaleRef.current;
+      // Hidden (minimised, another window on top): not playing, so the world
+      // waits. Browsers also slow hidden timers to ~1/min, which would make
+      // the world crawl instead of either running or pausing.
+      const hidden = document.visibilityState === 'hidden';
+      const delta = hidden ? 0 : Math.min(Math.max(0, now - v.lastRealMs), MAX_TICK_GAP_MS) * scaleRef.current;
       lastTick.current = now;
       const step = advance(v, delta, CONTENT);
       const r = { state: { ...step.state, lastRealMs: now }, events: step.events };
+      if (hidden) {
+        ref.current = r.state; // keep the clock anchored; nothing to redraw
+        return;
+      }
       ticks.current += 1;
       commit(r.state, r.events.length > 0 || ticks.current % COMMIT_EVERY_TICKS === 0);
       if (r.events.length) events.current(r.events, {});

@@ -37,7 +37,7 @@ const MAX_BODY_BYTES = 300 * 1024; // save cap is 256 KiB + envelope
 const TOKEN_TTL_MS = 30 * 24 * 3600 * 1000;
 const USERNAME = /^[a-zA-Z0-9_.-]{3,32}$/;
 /** Tradable goods: produce (with stars), seeds, materials, food, fertilizer, fish, gold. Tools are not. */
-const TRADE_KEY = /^(crop:[a-z0-9_]+:[123]|(seed|res|mat|food|farm|fish):[a-z0-9_]+|gold)$/;
+const TRADE_KEY = /^(crop:[a-z0-9_]+:[123]|(seed|res|mat|food|farm|fish|animal):[a-z0-9_]+|gold)$/;
 const MAX_OPEN_OFFERS = 10;
 const MAX_LISTED = 100;
 

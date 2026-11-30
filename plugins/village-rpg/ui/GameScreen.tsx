@@ -3,7 +3,7 @@ import type { SaveData, Vec2 } from './data/model';
 import type { SaveRepository } from './data/repository';
 import { useSaveSync, type SyncStatus } from './data/useSaveSync';
 import { GameCanvas, type GameFx } from './game/GameCanvas';
-import { pondAt, type Npc, type World } from './game/world';
+import { penAt, pondAt, type Npc, type World } from './game/world';
 import { panel } from './ItemTooltip';
 import { useEnter, type EnterKind } from './useEnter';
 import { KeyCap, STAR_COLOR } from './farm/FarmHud';
@@ -59,6 +59,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [updateOpen, setUpdateOpen] = useState(false);
   const [pondDialog, setPondDialog] = useState<{ pond: string; tile: Vec2 } | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [penDialog, setPenDialog] = useState<string | null>(null);
   const [tuning, setTuning] = useState<Tuning>(() => parseTuning(readPref('tuning', DEFAULT_TUNING)));
   // First visit: one hint at where the instructions are, then never again.
   useEffect(() => {
@@ -91,7 +92,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || sheetOpen;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || sheetOpen || !!penDialog;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -117,6 +118,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     setUpdateOpen(false);
     setPondDialog(null);
     setSheetOpen(false);
+    setPenDialog(null);
   };
   const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number; keyboard?: boolean } | null>(null);
 
@@ -185,6 +187,18 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         flash(`Cả làng đã thắp xong "${e.name}"!${e.stage === 1 ? ' Đất phía đông đã mở.' : ''}`);
       } else if (e.type === 'page') {
         flash(`Bạn tìm thấy một trang nhật ký: "${C.pages.get(e.id)?.title}" (phím J)`);
+      } else if (e.type === 'penBuilt') {
+        const def = C.penById.get(e.pen);
+        fxRef.current?.floatText(`${def?.name} đã xây xong!`, '#ffd166');
+        flash(`${def?.name} đã xây xong. Mua ${C.animals.animals[def?.animal ?? '']?.name.toLowerCase()} rồi cho ăn mỗi ngày.`);
+      } else if (e.type === 'animalBought') {
+        fxRef.current?.floatText(`Chào ${e.name}!`, '#e8d3a8');
+      } else if (e.type === 'animalsFed') {
+        fxRef.current?.floatText(`Đã cho ${e.count} con ăn`, '#9fe39a');
+      } else if (e.type === 'animalPetted') {
+        fxRef.current?.floatText(`♥ ${e.name}`, '#ff6b8a');
+      } else if (e.type === 'collected') {
+        fxRef.current?.floatText(`+${e.qty} ${itemName(e.item, C)}`, '#e8d3a8');
       } else if (e.type === 'basket') {
         const n = Object.values(e.goods).reduce((a, q) => a + q, 0);
         fxRef.current?.floatText(`+${n} cá từ giỏ`, '#9fd3f0');
@@ -293,6 +307,12 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     (t: Vec2) => {
       const cur = village.get();
       if (!cur) return;
+      const penProp = penAt(world, t.x, t.y);
+      if (penProp?.id) {
+        closeDialogs();
+        setPenDialog(penProp.id);
+        return;
+      }
       const pond = pondAt(world, t.x, t.y);
       if (pond) {
         // While a line is out, E / click reels in; otherwise the pond dialog (manual or hung rod).
@@ -504,6 +524,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     (t.x === world.beacon.x && t.y === world.beacon.y) ||
     (t.x === world.board.x && t.y === world.board.y) ||
     !!pondAt(world, t.x, t.y) ||
+    !!penAt(world, t.x, t.y) ||
     world.nodes.some((n) => n.x === t.x && n.y === t.y) ||
     world.stations.some((st) => st.x === t.x && st.y === t.y);
 
@@ -672,6 +693,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
             if (r.ok && kind === 'autoFishStart') flash('Đã treo cần. Cá tự vào giỏ trong lúc bạn chơi (tắt game thì cần dừng).');
           },
           onClosePond: () => setPondDialog(null),
+          pen: penDialog,
+          onPenAction: (a) => perform(a),
+          onClosePen: () => setPenDialog(null),
           boardOpen,
           onCloseBoard: () => setBoardOpen(false),
           beaconOpen,
@@ -766,6 +790,7 @@ const KEYS: [string, string][] = [
   ['Câu cá (E ở ao)', 'Mở Ao cá: Câu tay (E lần nữa), chờ phao hiện “!” rồi nhấn E kịp lúc; kéo ngay lúc cá cắn là hoàn hảo, dễ ra cá hiếm. Hoặc Treo cần: cá tự vào giỏ theo thời gian trong lúc bạn chơi. Cấp Câu cá mở thêm loài và tăng tỉ lệ cá hiếm.'],
   ['1–9 / Q', 'Chọn hạt giống (hoặc phân bón) / đổi lần lượt.'],
   ['B', 'Mở/đóng túi đồ (hoặc nút 🎒 góc dưới trái).'],
+  ['Chuồng (E ở chuồng)', 'Chuồng gà, chuồng bò cạnh ao: xây bằng hàng rào, ván, (đá), vàng. Mua thú, cho ăn lúa mì mỗi ngày; sáng hôm sau có trứng/sữa. Vuốt ve mỗi ngày để thân hơn, dễ được thêm sản phẩm.'],
   ['C', 'Nhân vật: cấp, thể lực, kỹ năng và tác dụng của từng cấp, dụng cụ, mức thân thiết (hoặc nút 👤).'],
   ['F', 'Ăn món hồi thể lực tốt nhất.'],
   ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],

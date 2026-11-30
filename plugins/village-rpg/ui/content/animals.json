@@ -1,0 +1,66 @@
+{
+  "_comment": "Animal pens. A pen is built once (build: goods and gold), then holds up to `capacity` animals bought at the pen. Each game day: an animal fed that day (feed, from your bag) gives `product` the next morning (× 2 with chance love / bonusLoveDivisor), up to maxWaiting uncollected. Petting once a day adds petLove; being fed adds fedLove; a day without food takes hungryLove. love is 0–100. Collecting gives farming xp per product.",
+  "petLove": 8,
+  "fedLove": 3,
+  "hungryLove": 10,
+  "bonusLoveDivisor": 200,
+  "maxWaiting": 3,
+  "xpPerProduct": 2,
+  "pens": [
+    {
+      "id": "coop",
+      "name": "Chuồng gà",
+      "animal": "chicken",
+      "capacity": 4,
+      "build": {
+        "mat:fence": 4,
+        "mat:plank": 6,
+        "gold": 200
+      }
+    },
+    {
+      "id": "barn",
+      "name": "Chuồng bò",
+      "animal": "cow",
+      "capacity": 2,
+      "build": {
+        "mat:fence": 8,
+        "mat:plank": 12,
+        "res:stone": 10,
+        "gold": 600
+      }
+    }
+  ],
+  "animals": {
+    "chicken": {
+      "name": "Gà",
+      "price": 150,
+      "feed": {
+        "crop:wheat": 1
+      },
+      "product": "animal:egg",
+      "names": [
+        "Bông",
+        "Mơ",
+        "Tí",
+        "Na",
+        "Su",
+        "Lúa"
+      ]
+    },
+    "cow": {
+      "name": "Bò",
+      "price": 700,
+      "feed": {
+        "crop:wheat": 3
+      },
+      "product": "animal:milk",
+      "names": [
+        "Sữa",
+        "Mây",
+        "Bơ",
+        "Kem"
+      ]
+    }
+  }
+}

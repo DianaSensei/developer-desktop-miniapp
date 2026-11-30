@@ -902,6 +902,146 @@ function boardArt(scale: number): PropArt {
   return { sprite };
 }
 
+function coopArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 70, right: 70, top: 86, bottom: 40 }, (ctx) => {
+    // A small wooden hen house on stilts with a red roof and a ramp.
+    for (const [dx, dy] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]] as const) box(ctx, dx, dy, 0.1, 0.1, 0, 12, '#5a3a22');
+    box(ctx, 0, 0, 1.4, 1.3, 12, 40, '#b5864f');
+    ctx.strokeStyle = 'rgba(60,36,18,0.45)';
+    ctx.lineWidth = 1;
+    for (let z = 18; z < 40; z += 6) {
+      const a = iso(-0.7, 0.65, z);
+      const b = iso(0.7, 0.65, z);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    // Door and ramp on the front face.
+    const d = iso(0, 0.65, 14);
+    ctx.fillStyle = '#3a2416';
+    ctx.fillRect(d.x - 6, d.y - 16, 12, 14);
+    poly(ctx, [iso(-0.15, 0.65, 13), iso(0.15, 0.65, 13), iso(0.15, 1.1, 0), iso(-0.15, 1.1, 0)], '#8a6438', OUTLINE, 1);
+    // Roof.
+    const r0 = iso(-0.8, -0.75, 40);
+    const r1 = iso(0.8, -0.75, 40);
+    const r2 = iso(0.8, 0.75, 40);
+    const r3 = iso(-0.8, 0.75, 40);
+    const ridgeA = iso(-0.8, 0, 60);
+    const ridgeB = iso(0.8, 0, 60);
+    poly(ctx, [r3, r2, ridgeB, ridgeA], '#b23a3a', OUTLINE, 1.2);
+    poly(ctx, [r1, r2, ridgeB], '#8e2c2c', OUTLINE, 1.2);
+    poly(ctx, [r0, ridgeA, ridgeB, r1], '#a13434');
+  });
+  return { sprite };
+}
+
+function barnArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 80, right: 80, top: 120, bottom: 44 }, (ctx) => {
+    // A red barn with white trim and a big front door.
+    box(ctx, 0, 0, 1.7, 1.6, 0, 52, '#a83a32');
+    const trim = (a: P, b: P) => {
+      ctx.strokeStyle = '#efe6d2';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    };
+    trim(iso(-0.85, 0.8, 52), iso(0.85, 0.8, 52));
+    trim(iso(-0.85, 0.8, 0), iso(-0.85, 0.8, 52));
+    trim(iso(0.85, 0.8, 0), iso(0.85, 0.8, 52));
+    const d = iso(0, 0.8, 0);
+    ctx.fillStyle = '#5b211d';
+    ctx.fillRect(d.x - 16, d.y - 34, 32, 32);
+    ctx.strokeStyle = '#efe6d2';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(d.x - 16, d.y - 34, 32, 32);
+    ctx.beginPath();
+    ctx.moveTo(d.x - 16, d.y - 34);
+    ctx.lineTo(d.x + 16, d.y - 2);
+    ctx.moveTo(d.x + 16, d.y - 34);
+    ctx.lineTo(d.x - 16, d.y - 2);
+    ctx.stroke();
+    const r0 = iso(-0.95, -0.9, 52);
+    const r1 = iso(0.95, -0.9, 52);
+    const r2 = iso(0.95, 0.9, 52);
+    const r3 = iso(-0.95, 0.9, 52);
+    const ridgeA = iso(-0.95, 0, 82);
+    const ridgeB = iso(0.95, 0, 82);
+    poly(ctx, [r3, r2, ridgeB, ridgeA], '#5d4a3a', OUTLINE, 1.2);
+    poly(ctx, [r1, r2, ridgeB], '#4a3a2c', OUTLINE, 1.2);
+    poly(ctx, [r0, ridgeA, ridgeB, r1], '#54432f');
+    // Hay loft window.
+    const w = iso(0, 0.8, 62);
+    ctx.fillStyle = '#e9c46a';
+    ctx.fillRect(w.x - 6, w.y - 6, 12, 8);
+  });
+  return { sprite };
+}
+
+/** Small animals, drawn once: facing right (left is mirrored). */
+export function chickenSprite(scale: number): Sprite {
+  return makeSprite(scale, { left: 10, right: 10, top: 18, bottom: 3 }, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 6, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#e0a020';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-1, -3);
+    ctx.lineTo(-1, 0);
+    ctx.moveTo(2, -3);
+    ctx.lineTo(2, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#f4f1e6';
+    ctx.beginPath();
+    ctx.ellipse(0, -7, 6, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(5, -11, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d63a3a';
+    ctx.fillRect(4, -15, 3, 2);
+    ctx.fillStyle = '#f0a020';
+    ctx.fillRect(7.5, -11, 2, 1.5);
+    ctx.fillStyle = '#222';
+    ctx.fillRect(5.5, -12, 1, 1);
+  });
+}
+
+export function cowSprite(scale: number): Sprite {
+  return makeSprite(scale, { left: 18, right: 18, top: 26, bottom: 4 }, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 13, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3a2a20';
+    for (const x of [-8, -4, 5, 9]) ctx.fillRect(x, -7, 2, 7);
+    ctx.fillStyle = '#f2efe8';
+    ctx.beginPath();
+    ctx.ellipse(0, -11, 12, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2b2b2b';
+    ctx.beginPath();
+    ctx.ellipse(-4, -12, 4, 2.5, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(5, -10, 3, 2, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f2efe8';
+    ctx.beginPath();
+    ctx.ellipse(13, -15, 4.5, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e8a8a0';
+    ctx.beginPath();
+    ctx.ellipse(16, -13, 2.5, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d8c79a';
+    ctx.fillRect(10, -21, 2, 3);
+    ctx.fillRect(14, -21, 2, 3);
+  });
+}
+
 export function propArt(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boolean }): PropArt {
   switch (p.kind) {
     case 'house':
@@ -930,6 +1070,10 @@ export function propArt(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boo
       return beaconArt(scale);
     case 'board':
       return boardArt(scale);
+    case 'coop':
+      return coopArt(scale);
+    case 'barn':
+      return barnArt(scale);
   }
 }
 
