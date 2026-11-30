@@ -86,8 +86,8 @@ export interface MonsterDef {
   cooldown: number;
   xp: number;
   gold: [number, number];
-  /** [item, chance 0–1, qty]. */
-  drops: [string, number, number][];
+  /** [item, chance 0–1, qty, optional max qty]. */
+  drops: [string, number, number, number?][];
   night?: boolean;
   boss?: boolean;
 }
@@ -109,7 +109,32 @@ export interface CombatSkillDef {
   needs: { level?: number; gold?: number; items?: Record<string, number>; kills?: Record<string, number>; hearts?: number };
 }
 
+export interface SpawnZoneDef {
+  id: string;
+  monster: string;
+  area: [number, number, number, number];
+  max: number;
+  every: number;
+  /** Beacon stage that opens the zone. */
+  stage: number;
+}
+export interface ChestTierDef {
+  name: string;
+  stage: number;
+  gold: [number, number];
+  loot: [string, number, number, number?][];
+}
+export interface ChestRules {
+  max: number;
+  everySeconds: number;
+  lifeSeconds: number;
+  areas: { area: [number, number, number, number]; weights: Record<string, number> }[];
+  tiers: Record<string, ChestTierDef>;
+}
+
 export interface CombatRules {
+  zones: SpawnZoneDef[];
+  chests: ChestRules;
   enhance: { max: number; statPerLevel: number; bars: number[]; gold: number[] };
   teacher: string;
   hotbarSize: number;
@@ -622,10 +647,11 @@ export function buildContent(
   for (const [id, m] of Object.entries(cj.monsters)) {
     for (const k of ['hp', 'atk', 'def', 'speed', 'aggro', 'range', 'windup', 'cooldown', 'xp'] as const) num(m[k], `monster ${id}.${k}`);
     if (!Array.isArray(m.gold) || m.gold.length !== 2 || m.gold[0] > m.gold[1]) throw new ContentError(`monster ${id}: gold must be [min, max]`);
-    for (const [k, ch, q] of m.drops) {
+    for (const [k, ch, q, q2] of m.drops) {
       if (!goodMap.has(k)) throw new ContentError(`monster ${id}: drop ${k} is not in goods.json`);
       num(ch, `monster ${id} drop ${k} chance`);
       num(q, `monster ${id} drop ${k} qty`, 1);
+      if (q2 !== undefined) num(q2, `monster ${id} drop ${k} max qty`, q);
     }
   }
 
@@ -642,6 +668,40 @@ export function buildContent(
     for (const k of Object.keys(sk.needs?.kills ?? {})) if (!cj.monsters[k]) throw new ContentError(`${where}: unknown monster ${k}`);
   }
 
+  const rect = (a: unknown, where: string) => {
+    if (!Array.isArray(a) || a.length !== 4 || a.some((n) => typeof n !== 'number') || a[0] > a[2] || a[1] > a[3]) throw new ContentError(`${where}: area must be [x0, y0, x1, y1]`);
+  };
+  const zoneIds = new Set<string>();
+  for (const z of cj.zones ?? []) {
+    if (zoneIds.has(z.id)) throw new ContentError(`zone ${z.id}: duplicate id`);
+    zoneIds.add(z.id);
+    if (!cj.monsters[z.monster]) throw new ContentError(`zone ${z.id}: unknown monster ${z.monster}`);
+    rect(z.area, `zone ${z.id}`);
+    num(z.max, `zone ${z.id}.max`, 1);
+    num(z.every, `zone ${z.id}.every`, 0.5);
+    num(z.stage, `zone ${z.id}.stage`);
+  }
+  if (!zoneIds.size) throw new ContentError('combat.json has no zones');
+  const ch = cj.chests;
+  for (const k of ['max', 'everySeconds', 'lifeSeconds'] as const) num(ch?.[k], `chests.${k}`, 1);
+  if (!ch?.tiers || !Object.keys(ch.tiers).length) throw new ContentError('chests: no tiers');
+  for (const [id, t] of Object.entries(ch.tiers)) {
+    num(t.stage, `chest ${id}.stage`);
+    if (!Array.isArray(t.gold) || t.gold.length !== 2 || t.gold[0] > t.gold[1]) throw new ContentError(`chest ${id}: gold must be [min, max]`);
+    for (const [k, c, q, q2] of t.loot) {
+      if (!goodMap.has(k)) throw new ContentError(`chest ${id}: ${k} is not in goods.json`);
+      num(c, `chest ${id} ${k} chance`);
+      num(q, `chest ${id} ${k} qty`, 1);
+      if (q2 !== undefined) num(q2, `chest ${id} ${k} max qty`, q);
+    }
+  }
+  for (const a of ch.areas ?? []) {
+    rect(a.area, 'chest area');
+    for (const [id, w] of Object.entries(a.weights)) {
+      if (!ch.tiers[id]) throw new ContentError(`chest area: unknown tier ${id}`);
+      num(w, `chest weight ${id}`);
+    }
+  }
   const en = cj.enhance!;
   num(en?.max, 'combat.enhance.max', 1);
   num(en?.statPerLevel, 'combat.enhance.statPerLevel');

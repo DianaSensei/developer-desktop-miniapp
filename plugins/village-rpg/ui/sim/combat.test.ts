@@ -97,6 +97,43 @@ describe('gear effects and enhancement', () => {
   });
 });
 
+describe('drops, zones and chests', () => {
+  it('quantity ranges stay inside [min, max]; a sure drop always drops', () => {
+    for (let i = 0; i < 20; i++) {
+      let s = fresh();
+      s.actions = i * 7;
+      s = must(s, { kind: 'defeat', monster: 'ember_eater' });
+      expect(s.items['res:ember_core']).toBe(1);
+      expect(s.items['res:shadow_essence']).toBeGreaterThanOrEqual(3);
+      expect(s.items['res:shadow_essence']).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('content: every zone and chest area lies in the wilds; tiers are known', () => {
+    for (const z of C.combat.zones) {
+      expect(z.area[0], z.id).toBeGreaterThanOrEqual(W.wildsX);
+      expect(z.area[2], z.id).toBeLessThan(W.width);
+      expect(C.combat.monsters[z.monster]).toBeDefined();
+    }
+    for (const a of C.combat.chests.areas) {
+      expect(a.area[0]).toBeGreaterThanOrEqual(W.wildsX);
+      for (const id of Object.keys(a.weights)) expect(C.combat.chests.tiers[id]).toBeDefined();
+    }
+  });
+
+  it('opening a chest pays gold within the tier range and may give items; opened chests are counted', () => {
+    const t = C.combat.chests.tiers.gold;
+    let s = fresh();
+    const gold = s.gold;
+    s = must(s, { kind: 'openChest', tier: 'gold' });
+    expect(s.gold - gold).toBeGreaterThanOrEqual(t.gold[0]);
+    expect(s.gold - gold).toBeLessThanOrEqual(t.gold[1]);
+    expect(s.items['mat:iron_bar']).toBeGreaterThanOrEqual(2); // a sure drop of 2–4
+    expect(s.combat.chests.gold).toBe(1);
+    expect(act(s, { kind: 'openChest', tier: 'nope' }, C)).toMatchObject({ ok: false });
+  });
+});
+
 describe('combat skills', () => {
   it('need all their conditions, cost gold and items, and fill the hotbar (max 8 slots)', () => {
     let s = fresh();

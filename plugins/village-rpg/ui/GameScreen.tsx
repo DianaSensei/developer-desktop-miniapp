@@ -229,6 +229,10 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         flash(`Bạn ngất đi và được Kael cõng về làng.${e.goldLost ? ` Rơi mất ${e.goldLost} vàng.` : ''} Uống thuốc (R) trước khi máu cạn.`);
       } else if (e.type === 'healed') {
         fxRef.current?.floatText(`+${Math.round(e.hp)} máu`, '#ff8a8a');
+      } else if (e.type === 'chestOpened') {
+        const got = Object.entries(e.items).map(([k, n]) => `+${n} ${itemName(k, C)}`);
+        fxRef.current?.floatText([`+${e.gold} vàng`, ...got].join(' '), '#ffd166');
+        flash(`${C.combat.chests.tiers[e.tier]?.name ?? 'Rương'}: ${e.gold} vàng${got.length ? ', ' + got.join(', ') : ''}`);
       } else if (e.type === 'enhanced') {
         fxRef.current?.floatText(`${itemName(e.item, C)} +${e.level}!`, '#ffd166');
       } else if (e.type === 'equipped') {
@@ -602,6 +606,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onHoverTile={(tile, at, keyboard, monster) => setHint(tile && at ? { tile, ...at, keyboard, monster } : null)}
         onHurt={(monster, guard) => perform({ kind: 'hurt', monster, guard })}
         onSkill={(skill) => perform({ kind: 'useSkill', skill }).ok}
+        onChest={(tier) => perform({ kind: 'openChest', tier })}
         onDefeat={(monster) => perform({ kind: 'defeat', monster })}
         onVisit={(place) => perform({ kind: 'visit', place })}
       />

@@ -1997,3 +1997,39 @@ export function gateSprite(scale: number, kind: 'bridge' | 'thorns'): Sprite {
     ctx.fill();
   });
 }
+
+/** A treasure chest by tier; `open` shows the lid up with a glow. */
+export function chestSprite(scale: number, tier: string): Sprite {
+  const pal: Record<string, { body: string; band: string; glow: string }> = {
+    wood: { body: '#7a4e2b', band: '#3e2a18', glow: '#ffd27a' },
+    silver: { body: '#8a95a5', band: '#4b5563', glow: '#cfe8ff' },
+    gold: { body: '#c9a227', band: '#7a5c10', glow: '#fff1a0' },
+  };
+  const c = pal[tier] ?? pal.wood;
+  return makeSprite(scale, { left: 22, right: 22, top: 30, bottom: 6 }, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 16, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Body and domed lid.
+    poly(ctx, [{ x: -14, y: -2 }, { x: 14, y: -2 }, { x: 14, y: -14 }, { x: -14, y: -14 }], c.body, OUTLINE, 1.4);
+    ctx.fillStyle = shade(c.body, 1.2);
+    ctx.beginPath();
+    ctx.moveTo(-14, -14);
+    ctx.quadraticCurveTo(0, -30, 14, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // Bands and lock.
+    ctx.fillStyle = c.band;
+    ctx.fillRect(-14, -9, 28, 3);
+    ctx.fillRect(-10, -2, 3, -12);
+    ctx.fillRect(7, -2, 3, -12);
+    ctx.fillStyle = '#ffe9a3';
+    ctx.fillRect(-2, -12, 4, 6);
+    ctx.fillStyle = c.glow;
+    ctx.fillRect(-9, -22, 3, 2);
+  });
+}

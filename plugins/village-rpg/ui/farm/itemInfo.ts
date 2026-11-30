@@ -94,7 +94,24 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
 
   // Monster drops.
   const droppers = Object.values(C.combat.monsters).filter((m) => m.drops.some(([k]) => k === key));
-  if (droppers.length) lines.push({ label: 'Rơi từ', text: join(droppers.map((m) => m.name)) });
+  if (droppers.length) {
+    lines.push({
+      label: 'Rơi từ',
+      text: join(
+        Object.values(C.combat.monsters)
+          .map((m) => {
+            const d = m.drops.find(([k]) => k === key);
+            return d ? `${m.name} ${Math.round(d[1] * 100)}%${m.night ? ' (đêm)' : ''}${m.boss ? ' (boss)' : ''}` : '';
+          })
+          .filter(Boolean),
+      ),
+    });
+  }
+  const chestTiers = Object.values(C.combat.chests.tiers).flatMap((t) => {
+    const d = t.loot.find(([k]) => k === key);
+    return d ? [`${t.name} ${Math.round(d[1] * 100)}%`] : [];
+  });
+  if (chestTiers.length) lines.push({ label: 'Trong rương', text: join(chestTiers) });
 
   // Fish: when and from what level it bites.
   const fish = C.fishing.species.find((f) => f.item === key);

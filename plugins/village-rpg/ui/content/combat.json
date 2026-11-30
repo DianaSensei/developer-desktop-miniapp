@@ -1,5 +1,5 @@
 {
-  "_comment": "Combat in the wilds. Player: hp = baseHp + hpPerLevel per combat level above 1 + gear; attack = baseAtk + atkPerLevel per level above 1 + gear; a hit deals max(1, attack - monster def). Monsters hit for max(1, atk - player def). hp regenerates regenPerMinute per REAL minute. Fainting sends you home with half hp and costs faintGoldShare of your gold (at most faintGoldMax). Monsters (client AI, rules here): hp, atk, def, speed tiles/s, aggro tiles, range tiles, windup s (the red flash: step away to dodge), cooldown s, xp, gold [min,max], drops [item, chance, qty], night = only after dark, boss = once per game day. skills: combat techniques taught by `teacher`; learn any number (each needs its conditions: level = combat level, gold, items consumed, kills of a monster, hearts with the teacher), put up to hotbarSize on the hotbar (keys 1–8 in the wilds). effect: strike (mult × damage to the target), sweep (mult × damage to every monster within radius), dash (tiles forward, brief invulnerability), guard (damage taken × (1 - reduce) for seconds), heal (hp), rally (attack × mult for seconds), stun (seconds, mult damage), wave (mult damage along a line of `radius` tiles). cooldown s, stamina cost. enhance: levels 1..max of a piece of gear; each level costs bars[l-1] iron bars and gold[l-1] and adds statPerLevel of its base atk/def/hp (at least +1 per level to any stat it has).",
+  "_comment": "Combat in the wilds. Player: hp = baseHp + hpPerLevel per combat level above 1 + gear; attack = baseAtk + atkPerLevel per level above 1 + gear; a hit deals max(1, attack - monster def). Monsters hit for max(1, atk - player def). hp regenerates regenPerMinute per REAL minute. Fainting sends you home with half hp and costs faintGoldShare of your gold (at most faintGoldMax). Monsters (client AI, rules here): hp, atk, def, speed tiles/s, aggro tiles, range tiles, windup s (the red flash: step away to dodge), cooldown s, xp, gold [min,max], drops [item, chance, qty], night = only after dark, boss = once per game day. skills: combat techniques taught by `teacher`; learn any number (each needs its conditions: level = combat level, gold, items consumed, kills of a monster, hearts with the teacher), put up to hotbarSize on the hotbar (keys 1–8 in the wilds). effect: strike (mult × damage to the target), sweep (mult × damage to every monster within radius), dash (tiles forward, brief invulnerability), guard (damage taken × (1 - reduce) for seconds), heal (hp), rally (attack × mult for seconds), stun (seconds, mult damage), wave (mult damage along a line of `radius` tiles). cooldown s, stamina cost. enhance: levels 1..max of a piece of gear; each level costs bars[l-1] iron bars and gold[l-1] and adds statPerLevel of its base atk/def/hp (at least +1 per level to any stat it has). drops: [item, chance 0–1, qty, optional max qty]. zones: where and how often monsters appear — monster, area [x0,y0,x1,y1] in tiles, max alive, every (seconds between spawns while below max), stage (beacon stage needed; the zone is empty before it). chests: random treasure chests in the wilds — areas (with tier weights), max alive, everySeconds between spawns, lifeSeconds before one vanishes; tiers: gold [min,max] and loot [item, chance, qty, optional max qty].",
   "baseHp": 100,
   "hpPerLevel": 10,
   "baseAtk": 2,
@@ -28,6 +28,17 @@
         [
           "res:slime_gel",
           0.8,
+          1,
+          2
+        ],
+        [
+          "res:herb",
+          0.2,
+          1
+        ],
+        [
+          "gear:wood_sword",
+          0.04,
           1
         ]
       ]
@@ -57,6 +68,16 @@
           "res:wolf_fang",
           0.45,
           1
+        ],
+        [
+          "food:heal_potion",
+          0.06,
+          1
+        ],
+        [
+          "gear:bone_dagger",
+          0.03,
+          1
         ]
       ]
     },
@@ -80,6 +101,16 @@
         [
           "res:shadow_essence",
           0.7,
+          1
+        ],
+        [
+          "res:slime_gel",
+          0.3,
+          1
+        ],
+        [
+          "gear:shadow_cloak",
+          0.02,
           1
         ]
       ]
@@ -109,7 +140,23 @@
         [
           "res:shadow_essence",
           1,
-          3
+          3,
+          5
+        ],
+        [
+          "gear:moon_blade",
+          0.1,
+          1
+        ],
+        [
+          "gear:ember_charm",
+          0.2,
+          1
+        ],
+        [
+          "food:heal_potion",
+          1,
+          2
         ]
       ]
     }
@@ -277,5 +324,225 @@
       320,
       500
     ]
+  },
+  "zones": [
+    {
+      "id": "meadow-slimes",
+      "monster": "slime",
+      "area": [
+        29,
+        1,
+        38,
+        24
+      ],
+      "max": 6,
+      "every": 4,
+      "stage": 1
+    },
+    {
+      "id": "south-wolves",
+      "monster": "wolf",
+      "area": [
+        32,
+        14,
+        38,
+        24
+      ],
+      "max": 2,
+      "every": 14,
+      "stage": 1
+    },
+    {
+      "id": "deep-wolves",
+      "monster": "wolf",
+      "area": [
+        40,
+        1,
+        46,
+        24
+      ],
+      "max": 3,
+      "every": 10,
+      "stage": 2
+    },
+    {
+      "id": "night-wraiths",
+      "monster": "wraith",
+      "area": [
+        29,
+        1,
+        46,
+        24
+      ],
+      "max": 4,
+      "every": 8,
+      "stage": 1
+    },
+    {
+      "id": "ember-lair",
+      "monster": "ember_eater",
+      "area": [
+        43,
+        11,
+        44,
+        13
+      ],
+      "max": 1,
+      "every": 2,
+      "stage": 2
+    }
+  ],
+  "chests": {
+    "max": 4,
+    "everySeconds": 50,
+    "lifeSeconds": 600,
+    "areas": [
+      {
+        "area": [
+          29,
+          1,
+          38,
+          24
+        ],
+        "weights": {
+          "wood": 8,
+          "silver": 2,
+          "gold": 0
+        }
+      },
+      {
+        "area": [
+          40,
+          1,
+          46,
+          24
+        ],
+        "weights": {
+          "wood": 3,
+          "silver": 5,
+          "gold": 2
+        }
+      }
+    ],
+    "tiers": {
+      "wood": {
+        "name": "Rương gỗ",
+        "stage": 1,
+        "gold": [
+          15,
+          40
+        ],
+        "loot": [
+          [
+            "res:herb",
+            0.5,
+            1,
+            3
+          ],
+          [
+            "res:iron_ore",
+            0.4,
+            1,
+            3
+          ],
+          [
+            "food:heal_potion",
+            0.2,
+            1
+          ],
+          [
+            "mat:plank",
+            0.3,
+            1,
+            3
+          ]
+        ]
+      },
+      "silver": {
+        "name": "Rương bạc",
+        "stage": 1,
+        "gold": [
+          60,
+          120
+        ],
+        "loot": [
+          [
+            "mat:iron_bar",
+            0.5,
+            1,
+            2
+          ],
+          [
+            "res:wolf_fang",
+            0.4,
+            1,
+            2
+          ],
+          [
+            "food:heal_potion",
+            0.5,
+            1,
+            2
+          ],
+          [
+            "gear:herb_amulet",
+            0.08,
+            1
+          ],
+          [
+            "gear:cloth_armor",
+            0.1,
+            1
+          ]
+        ]
+      },
+      "gold": {
+        "name": "Rương vàng",
+        "stage": 2,
+        "gold": [
+          200,
+          400
+        ],
+        "loot": [
+          [
+            "mat:iron_bar",
+            1,
+            2,
+            4
+          ],
+          [
+            "res:shadow_essence",
+            0.6,
+            1,
+            2
+          ],
+          [
+            "res:ember_core",
+            0.1,
+            1
+          ],
+          [
+            "gear:hunter_ring",
+            0.12,
+            1
+          ],
+          [
+            "gear:shadow_cloak",
+            0.06,
+            1
+          ],
+          [
+            "gear:thorn_mail",
+            0.06,
+            1
+          ],
+          [
+            "gear:moon_blade",
+            0.02,
+            1
+          ]
+        ]
+      }
+    }
   }
 }

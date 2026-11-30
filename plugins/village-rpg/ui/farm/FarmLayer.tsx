@@ -54,7 +54,7 @@ interface Props {
   api: VillageApi;
   selectedSeed: string | null;
   onSelectSeed(id: string): void;
-  hint: { tile: Vec2; x: number; y: number; keyboard?: boolean; monster?: { name: string; hp: number; maxHp: number } } | null;
+  hint: { tile: Vec2; x: number; y: number; keyboard?: boolean; monster?: { id?: string; kind?: 'chest'; name: string; hp: number; maxHp: number } } | null;
   onEquip(item: string): void;
   onUnequip(slot: GearSlot): void;
   onStorySeen(): void;
@@ -128,7 +128,9 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
   const text: Hint | null = !hint
     ? null
     : hint.monster
-      ? { act: `Đánh ${hint.monster.name}`, info: `${hint.monster.hp}/${hint.monster.maxHp} máu · giữ E để đánh liên tục · lùi lại khi nó loé đỏ` }
+      ? hint.monster.kind === 'chest'
+        ? { act: `Mở ${hint.monster.name}`, info: `đứng sát rương · có vàng và vật phẩm ngẫu nhiên` }
+        : { act: `Đánh ${hint.monster.name}`, info: `${hint.monster.hp}/${hint.monster.maxHp} máu · rơi: ${dropText(hint.monster.id)} · lùi lại khi nó loé đỏ` }
       : gate && v.beacon.stage < gate.stage
         ? { info: `🔒 ${gate.label}` }
         : hint.tile.x === 35 && hint.tile.y === 5
@@ -217,4 +219,16 @@ function SkillBarLive({ v, skillsRef }: { v: VillageState; skillsRef: Props['ski
     return () => clearInterval(id);
   }, [skillsRef]);
   return <SkillBar v={v} status={status} />;
+}
+
+/** "Nhựa chất nhờn 80% · Thảo dược 20%" for a monster's drop table. */
+function dropText(id: string | undefined): string {
+  const m = id ? CONTENT.combat.monsters[id] : undefined;
+  if (!m) return '';
+  return m.drops
+    .slice()
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([k, ch]) => `${CONTENT.goods.get(k)?.name ?? k} ${Math.round(ch * 100)}%`)
+    .join(' · ');
 }

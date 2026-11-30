@@ -133,7 +133,12 @@ combat skills with conditions (level, gold, items, kills, hearts); learn as
 many as you like and put up to 8 on the hotbar (keys 1–8 in the wilds).
 Gear has special effects (crit, burn, dodge, thorns, regen, heal on defeat,
 bonus gold) and a worn piece can be enhanced +1…+5 at the character sheet for
-iron bars and gold. Monsters, skills, gear and rewards are data in `content/combat.json`,
+iron bars and gold. Monsters drop items by chance (item cards list each source and its
+percentage), spawn in zones with their own rate, maximum and beacon stage, and
+random treasure chests (wood, silver, gold) appear in the wilds, more valuable
+deeper in, and vanish if left alone: open one with E when you are next to it.
+Spawn zones, drop tables and chest loot are data in `content/combat.json`.
+Monsters, skills, gear and rewards are data in `content/combat.json`,
 `goods.json`, `recipes.json` (Lò rèn).
 
 **Story.** `content/quests.json` holds chapters of steps (first day, beacon,

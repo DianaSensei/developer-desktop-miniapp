@@ -81,8 +81,6 @@ export interface World {
    */
   gates: Gate[];
   openStage: number;
-  /** Where monsters roam (game/monsters.ts). */
-  spawns: SpawnZone[];
   /** Named places the story asks you to reach (the old camp). */
   places: { id: string; x: number; y: number; r: number }[];
   /** Tiles x ≥ wildsX are the wilds (darker, monsters). */
@@ -96,15 +94,6 @@ export interface Gate {
   y1: number;
   stage: number;
   label: string;
-}
-
-export interface SpawnZone {
-  monster: string;
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-  max: number;
 }
 
 export const gateAt = (world: World, x: number, y: number): Gate | undefined =>
@@ -261,15 +250,8 @@ export function buildVillage(): World {
     { x0: 26, y0: 11, x1: 27, y1: 13, stage: 1, label: 'Cầu đá · mở khi thắp lửa ngọn đèn' },
     { x0: 39, y0: 11, x1: 39, y1: 13, stage: 2, label: 'Bụi gai đen · tan khi Gương phản chiếu sáng' },
   ];
-  const spawns: SpawnZone[] = [
-    { monster: 'slime', x0: 29, y0: 1, x1: 38, y1: 24, max: 6 },
-    { monster: 'wolf', x0: 32, y0: 14, x1: 38, y1: 24, max: 2 },
-    { monster: 'wolf', x0: 40, y0: 1, x1: 46, y1: 24, max: 3 },
-    { monster: 'wraith', x0: 29, y0: 1, x1: 46, y1: 24, max: 4 },
-    { monster: 'ember_eater', x0: 43, y0: 11, x1: 44, y1: 13, max: 1 },
-  ];
 
-  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 }, ponds, gates, openStage: 0, spawns, places: [{ id: 'camp', x: 35.5, y: 6, r: 2.2 }], wildsX: 28 };
+  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 }, ponds, gates, openStage: 0, places: [{ id: 'camp', x: 35.5, y: 6, r: 2.2 }], wildsX: 28 };
 }
 
 export function walkable(world: World, x: number, y: number): boolean {

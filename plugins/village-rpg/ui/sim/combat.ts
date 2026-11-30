@@ -20,6 +20,8 @@ export interface CombatState {
   learned: string[];
   /** Enhancement level by gear item (0–enhance.max). */
   upgrades: Record<string, number>;
+  /** Treasure chests opened, by tier. */
+  chests: Record<string, number>;
   /** Skills on the hotbar (keys 1–8 in the wilds); null = empty slot. */
   hotbar: (string | null)[];
 }
@@ -33,6 +35,7 @@ export type CombatAction =
   | { kind: 'heal' }
   | { kind: 'learnSkill'; skill: string }
   | { kind: 'enhance'; item: string }
+  | { kind: 'openChest'; tier: string }
   | { kind: 'setHotbar'; slot: number; skill: string | null }
   /** Pays a skill's stamina (and applies its heal); the client plays out the rest. */
   | { kind: 'useSkill'; skill: string };
@@ -44,6 +47,7 @@ export const emptyCombat = (content: Content): CombatState => ({
   bossDay: {},
   learned: [],
   upgrades: {},
+  chests: {},
   hotbar: Array.from({ length: content.combat.hotbarSize }, () => null),
 });
 
@@ -63,6 +67,9 @@ export function skillConditions(s: VillageState, id: string, content: Content): 
   if (n.gold) out.push({ text: `${n.gold} vàng`, ok: s.gold >= n.gold });
   return out;
 }
+
+/** A quantity between `min` and `max` (inclusive) from one roll in [0, 1). */
+export const rollQty = (min: number, max: number | undefined, r: number) => (max && max > min ? min + Math.floor(r * (max - min + 1)) : min);
 
 const levelOf = (xp: number, content: Content) => Math.floor(Math.sqrt(xp / content.skills.base)) + 1;
 
@@ -169,8 +176,8 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
       const kh = effectSum(s, 'killHeal', content);
       if (kh) s.combat = { ...s.combat, hp: Math.min(maxHp(s, content), s.combat.hp + kh) };
       const drops: Record<string, number> = {};
-      m.drops.forEach(([k, chance, qty], i) => {
-        if (roll(10 + i) < chance) drops[k] = (drops[k] ?? 0) + qty;
+      m.drops.forEach(([k, chance, qty, qmax], i) => {
+        if (roll(10 + i) < chance) drops[k] = (drops[k] ?? 0) + rollQty(qty, qmax, roll(40 + i));
       });
       s.gold += gold;
       for (const [k, n] of Object.entries(drops)) s.items[k] = (s.items[k] ?? 0) + n;
@@ -198,6 +205,21 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
       s.gold -= lost;
       s.combat = { ...s.combat, hp: Math.ceil(maxHp(s, content) / 2) };
       events.push({ type: 'fainted', monster: action.monster, goldLost: lost });
+      return null;
+    }
+    case 'openChest': {
+      const t = content.combat.chests.tiers[action.tier];
+      if (!t) return 'Không có loại rương này.';
+      const roll = (salt: number) => hash01(s.seed, s.actions, salt, 37);
+      const gold = Math.round((t.gold[0] + (t.gold[1] - t.gold[0]) * roll(1)) * (1 + effectSum(s, 'loot', content)));
+      const items: Record<string, number> = {};
+      t.loot.forEach(([k, chance, qty, qmax], i) => {
+        if (roll(10 + i) < chance) items[k] = (items[k] ?? 0) + rollQty(qty, qmax, roll(60 + i));
+      });
+      s.gold += gold;
+      for (const [k, n] of Object.entries(items)) s.items[k] = (s.items[k] ?? 0) + n;
+      s.combat = { ...s.combat, chests: { ...s.combat.chests, [action.tier]: (s.combat.chests[action.tier] ?? 0) + 1 } };
+      events.push({ type: 'chestOpened', tier: action.tier, gold, items });
       return null;
     }
     case 'enhance': {

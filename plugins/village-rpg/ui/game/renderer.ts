@@ -1,4 +1,5 @@
 import type { Monster } from './monsters';
+import type { Chest } from './chests';
 import type { Vec2 } from '../data/model';
 import { GAME_MONO } from '../fonts';
 import { advanceTweens, easeInQuad, easeOutBack, easeOutCubic, lerp, progress, type Tween } from './anim/easing';
@@ -31,6 +32,7 @@ import {
   chickenSprite,
   monsterSprite,
   gateSprite,
+  chestSprite,
   cowSprite,
   mirror,
   readySprite,
@@ -90,6 +92,9 @@ export interface FrameState {
   farm?: { village: VillageState; content: Content };
   /** Monsters in the wilds (game/monsters.ts). */
   monsters?: readonly Monster[];
+  /** Treasure chests in the wilds (game/chests.ts). */
+  chests?: readonly Chest[];
+  focusChest?: Chest | null;
   /** The monster the keyboard target points at. */
   focusMonster?: Monster | null;
 }
@@ -151,7 +156,7 @@ const NOTICE_RANGE = 3.5;
 
 interface Drawable {
   depth: number;
-  kind: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; // prop, wheat, npc, loot, player, crop, animal, monster, gate
+  kind: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9; // prop, wheat, npc, loot, player, crop, animal, monster, gate, chest
   index: number;
 }
 
@@ -237,6 +242,7 @@ export class Renderer {
     animals: Record<string, [Sprite, Sprite]>;
     monsters: Record<string, { frames: [Sprite, Sprite][]; flash: [Sprite, Sprite] }>;
     gates: { bridge: Sprite; thorns: Sprite };
+    chests: Record<string, Sprite>;
   };
   private drawables: Drawable[] = [];
   private emit = { smoke: 0, spark: 0, dust: 0, sparkle: 0, beacon: 0 };
@@ -547,6 +553,7 @@ export class Renderer {
         }),
       ),
       gates: { bridge: gateSprite(s, 'bridge'), thorns: gateSprite(s, 'thorns') },
+      chests: { wood: chestSprite(s, 'wood'), silver: chestSprite(s, 'silver'), gold: chestSprite(s, 'gold') },
       animals: (() => {
         const c = chickenSprite(s);
         const w = cowSprite(s);
@@ -861,6 +868,7 @@ export class Renderer {
       });
     }
     st.monsters?.forEach((m, i) => list.push({ depth: m.x + m.y + 0.03, kind: 7, index: i }));
+    st.chests?.forEach((c, i) => list.push({ depth: c.x + c.y + 0.02, kind: 9, index: i }));
     st.world.gates.forEach((g, i) => {
       if (st.world.openStage < g.stage) for (let y = g.y0; y <= g.y1; y++) list.push({ depth: g.x0 + y + 0.5, kind: 8, index: i * 100 + (y - g.y0) });
     });
@@ -1022,6 +1030,22 @@ export class Renderer {
             ctx.fillStyle = '#ff5a4a';
             ctx.fillText('!', X(sp.x), Y(sp.y) - top - 6 * S);
           }
+          break;
+        }
+        case 9: {
+          const c = st.chests![d.index];
+          const art = this.fx.chests[c.tier] ?? this.fx.chests.wood;
+          const sp = tileToScreen(c.x, c.y);
+          const pop = Math.min(1, c.age / 0.3);
+          // Fade out in the last seconds; a glint now and then says "take me".
+          ctx.globalAlpha = Math.min(1, c.life / 5);
+          this.blit(ctx, art, X(sp.x), Y(sp.y) - Math.round((1 - pop) * 8 * S));
+          ctx.globalAlpha = 1;
+          if (Math.sin(st.time * 3 + c.id) > 0.85) {
+            ctx.fillStyle = 'rgba(255,245,200,0.9)';
+            ctx.fillRect(X(sp.x) + 8 * S, Y(sp.y) - 24 * S, 2 * S, 2 * S);
+          }
+          if (st.focusChest === c) this.strokeTile(ctx, X, Y, { x: Math.round(c.x), y: Math.round(c.y) }, 'rgba(255,220,120,0.95)');
           break;
         }
         case 8: {

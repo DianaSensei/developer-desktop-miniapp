@@ -7,7 +7,7 @@
  * then hits if the player is still in range — stepping away dodges.
  */
 import type { Vec2 } from '../data/model';
-import type { MonsterDef } from '../sim/content';
+import type { MonsterDef, SpawnZoneDef } from '../sim/content';
 import { walkable, type World } from './world';
 
 export interface Monster {
@@ -43,8 +43,6 @@ export interface MonsterEnv {
   onBurnKill(m: Monster): void;
 }
 
-const RESPAWN_SECONDS = 25;
-
 export class MonsterField {
   list: Monster[] = [];
   private nextId = 1;
@@ -55,10 +53,11 @@ export class MonsterField {
   constructor(
     private world: World,
     private defs: Record<string, MonsterDef>,
+    private zones: SpawnZoneDef[],
     private seed = Math.random,
   ) {
-    this.cooldown = world.spawns.map(() => 0);
-    this.alive = world.spawns.map(() => 0);
+    this.cooldown = zones.map(() => 0);
+    this.alive = zones.map(() => 0);
   }
 
   /** Monsters may roam only in the wilds, never across a closed gate or into the village. */
@@ -69,11 +68,12 @@ export class MonsterField {
   }
 
   private spawn(zone: number, player: Vec2): void {
-    const z = this.world.spawns[zone];
+    const z = this.zones[zone];
+    const [zx0, zy0, zx1, zy1] = z.area;
     const def = this.defs[z.monster];
     for (let tries = 0; tries < 12; tries++) {
-      const x = z.x0 + Math.floor(this.seed() * (z.x1 - z.x0 + 1));
-      const y = z.y0 + Math.floor(this.seed() * (z.y1 - z.y0 + 1));
+      const x = zx0 + Math.floor(this.seed() * (zx1 - zx0 + 1));
+      const y = zy0 + Math.floor(this.seed() * (zy1 - zy0 + 1));
       if (!this.free(x, y) || Math.hypot(x - player.x, y - player.y) < 6) continue;
       this.list.push({ id: this.nextId++, kind: z.monster, zone, x, y, hp: def.hp, maxHp: def.hp, state: 'idle', t: 1 + this.seed() * 2, goal: null, facing: 1, hitT: 0, phase: this.seed() * 4, stun: 0, burn: 0, burnT: 0 });
       return;
@@ -102,15 +102,15 @@ export class MonsterField {
     const aliveBy = this.alive;
     aliveBy.fill(0);
     for (const m of this.list) if (m.state !== 'dead') aliveBy[m.zone]++;
-    this.world.spawns.forEach((z, i) => {
+    this.zones.forEach((z, i) => {
       const def = this.defs[z.monster];
       if (!def) return;
       this.cooldown[i] = Math.max(0, this.cooldown[i] - dt);
       const alive = aliveBy[i];
-      const allowed = (!def.night || env.night) && (!def.boss || env.bossAvailable(z.monster)) && this.world.openStage >= this.zoneStage(z.x0);
+      const allowed = (!def.night || env.night) && (!def.boss || env.bossAvailable(z.monster)) && this.world.openStage >= z.stage;
       if (allowed && alive < z.max && this.cooldown[i] === 0) {
         this.spawn(i, player);
-        this.cooldown[i] = def.boss ? 2 : RESPAWN_SECONDS / z.max;
+        this.cooldown[i] = z.every;
       }
     });
     const inWilds = player.x >= this.world.wildsX - 0.5;
@@ -123,7 +123,7 @@ export class MonsterField {
         if (m.hp <= 0) {
           m.state = 'dead';
           m.t = 0.6;
-          this.cooldown[m.zone] = Math.max(this.cooldown[m.zone], def.boss ? 60 : RESPAWN_SECONDS);
+          this.cooldown[m.zone] = Math.max(this.cooldown[m.zone], this.zones[m.zone].every * (def.boss ? 30 : 1.5));
           env.onBurnKill(m);
           continue;
         }
@@ -155,9 +155,9 @@ export class MonsterField {
           if (m.goal) {
             if (this.moveToward(m, m.goal.x, m.goal.y, def.speed * 0.35, dt) < 0.1) m.goal = null;
           } else if (m.t <= 0) {
-            const z = this.world.spawns[m.zone];
-            const gx = Math.max(z.x0, Math.min(z.x1, m.x + (this.seed() - 0.5) * 4));
-            const gy = Math.max(z.y0, Math.min(z.y1, m.y + (this.seed() - 0.5) * 4));
+            const [ax0, ay0, ax1, ay1] = this.zones[m.zone].area;
+            const gx = Math.max(ax0, Math.min(ax1, m.x + (this.seed() - 0.5) * 4));
+            const gy = Math.max(ay0, Math.min(ay1, m.y + (this.seed() - 0.5) * 4));
             m.goal = { x: gx, y: gy };
             m.t = 2 + this.seed() * 3;
           }
@@ -219,13 +219,6 @@ export class MonsterField {
     this.list = this.list.filter((m) => m.state !== 'dead' || m.t > 0);
   }
 
-  /** The deep woods (behind the thorns) need the second beacon stage; the rest the first. */
-  private zoneStage(x0: number): number {
-    let stage = 0;
-    for (const g of this.world.gates) if (x0 > g.x1) stage = Math.max(stage, g.stage);
-    return stage;
-  }
-
   /** The closest living monster within `range` of `p`, or null. */
   nearest(p: Vec2, range: number): Monster | null {
     let best: Monster | null = null;
@@ -255,7 +248,7 @@ export class MonsterField {
     if (m.hp <= 0) {
       m.state = 'dead';
       m.t = 0.6;
-      this.cooldown[m.zone] = Math.max(this.cooldown[m.zone], this.defs[m.kind].boss ? 60 : RESPAWN_SECONDS);
+      this.cooldown[m.zone] = Math.max(this.cooldown[m.zone], this.zones[m.zone].every * (this.defs[m.kind].boss ? 30 : 1.5));
       return true;
     }
     return false;
