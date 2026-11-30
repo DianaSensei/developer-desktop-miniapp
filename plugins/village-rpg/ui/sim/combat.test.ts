@@ -64,6 +64,52 @@ describe('combat', () => {
   });
 });
 
+describe('combat skills', () => {
+  it('need all their conditions, cost gold and items, and fill the hotbar (max 8 slots)', () => {
+    let s = fresh();
+    expect(act(s, { kind: 'learnSkill', skill: 'power_strike' }, C)).toMatchObject({ ok: false });
+    s.skills.combat = 400;
+    s.gold = 5000;
+    s = must(s, { kind: 'learnSkill', skill: 'power_strike' });
+    expect(s.gold).toBe(4900);
+    expect(s.combat.hotbar[0]).toBe('power_strike');
+    expect(act(s, { kind: 'learnSkill', skill: 'power_strike' }, C)).toMatchObject({ ok: false });
+    // Kill-gated skill refuses until the kills are in.
+    expect(act(s, { kind: 'learnSkill', skill: 'whirl' }, C)).toMatchObject({ ok: false });
+    s.combat.kills.slime = 10;
+    s.npcs.guard = { ...(s.npcs.guard ?? { talkedDay: -1, giftedDay: -1, request: null }), points: 60 };
+    s = must(s, { kind: 'learnSkill', skill: 'whirl' });
+    // Items are consumed.
+    s.items['res:herb'] = 4;
+    s = must(s, { kind: 'learnSkill', skill: 'second_wind' });
+    expect(s.items['res:herb']).toBeUndefined();
+    expect(C.combat.hotbarSize).toBe(8);
+    expect(s.combat.hotbar).toHaveLength(8);
+  });
+
+  it('a skill sits in one slot only; using one pays stamina and refuses unlearned skills', () => {
+    let s = fresh();
+    s.skills.combat = 400;
+    s.gold = 5000;
+    s = must(s, { kind: 'learnSkill', skill: 'power_strike' });
+    s = must(s, { kind: 'setHotbar', slot: 3, skill: 'power_strike' });
+    expect(s.combat.hotbar[0]).toBeNull();
+    expect(s.combat.hotbar[3]).toBe('power_strike');
+    const before = s.stamina;
+    s = must(s, { kind: 'useSkill', skill: 'power_strike' });
+    expect(s.stamina).toBe(before - C.combat.skills.power_strike.stamina);
+    expect(act(s, { kind: 'useSkill', skill: 'dash' }, C)).toMatchObject({ ok: false });
+    expect(act(s, { kind: 'setHotbar', slot: 8, skill: null }, C)).toMatchObject({ ok: false });
+  });
+
+  it('guard reduces damage from a monster hit', () => {
+    const s = fresh();
+    const full = act(s, { kind: 'hurt', monster: 'wolf' }, C);
+    const guarded = act(s, { kind: 'hurt', monster: 'wolf', guard: 0.6 }, C);
+    expect(full.ok && guarded.ok && (guarded as { state: VillageState }).state.combat.hp > (full as { state: VillageState }).state.combat.hp).toBe(true);
+  });
+});
+
 describe('story', () => {
   it('chapter 2 runs from talking to Kael to defeating slimes, with step rewards', () => {
     let s = fresh();

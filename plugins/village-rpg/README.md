@@ -107,7 +107,9 @@ Everything can be done from the keyboard; the mouse is optional.
 | WASD / arrows | click the ground | walk |
 | E / Space / Enter | click it | act on the target: till, plant, water, harvest, gather, open a workshop, the beacon, the notice board; talk to a resident |
 | hold E while walking | drag across plot tiles | work a whole row, tile by tile |
-| 1–9 / Q | click a seed | choose seed (or fertilizer) |
+| 1–9 / Q | click a seed | choose seed (or fertilizer); in the wilds, once a skill is learned, 1–8 are combat skills |
+| E near a monster | click it | attack (hold E to keep swinging) |
+| R · G | 🎯 button | drink the best healing item · goals panel |
 | F | click a food | eat |
 | L · J · T · H | | land · journal · player market · key list |
 | Shift + direction | point anywhere | free cursor: E walks there and acts |
@@ -117,6 +119,25 @@ Everything can be done from the keyboard; the mouse is optional.
 | U | update pill | check for / install a new version of the game |
 | Esc | Menu button | close dialog / open menu |
 | Ctrl+S | Save button | save now |
+
+**The wilds and combat.** East of the village a river is crossed by a stone
+bridge that opens when the first beacon stage is lit; beyond it lie the
+wilds (slimes, wolves, night wraiths, ore, herbs) and, behind black thorns that
+fall when the second stage is lit, the deep woods where the Ember Eater
+(a boss, once a game day) waits. Monsters flash red and show "!" before they
+hit: step away to dodge. Health regenerates, potions (Thảo, or cook them) heal
+mid-fight; fainting carries you home with half health and costs a little gold.
+Combat level raises attack and health; gear (weapon / armour / charm, from
+Borra, the forge, or drops) is worn from the character sheet (C). Kael teaches
+combat skills with conditions (level, gold, items, kills, hearts); learn as
+many as you like and put up to 8 on the hotbar (keys 1–8 in the wilds).
+Monsters, skills, gear and rewards are data in `content/combat.json`,
+`goods.json`, `recipes.json` (Lò rèn).
+
+**Story.** `content/quests.json` holds chapters of steps (first day, beacon,
+talk, equip, defeat, visit, items); the goals panel (G) shows the current
+step and a finished chapter shows its ending and the next one. Chapters 1–2
+exist; more come as content.
 
 **Fishing.** E (or a click) at the pond opens it: fish by hand — wait for the
 float's "!" and reel in with E in time; reeling right at the bite is a
