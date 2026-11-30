@@ -1,6 +1,10 @@
 # Village RPG
 
-A 2.5D isometric RPG that runs as a DevTool plugin, with two save modes:
+A 2.5D isometric life-sim RPG that runs as a DevTool plugin. You are summoned
+to the village of Làng Rìa Sáng: farm, gather, cook and build, get to know the
+residents, and help the whole village relight its beacon.
+
+Two save modes:
 
 | Mode | Where the save lives | Needs |
 |---|---|---|
@@ -12,8 +16,7 @@ A 2.5D isometric RPG that runs as a DevTool plugin, with two save modes:
 ```
 ui/
   VillageRpg.tsx        mode menu, sign-in, offline → online upload
-  GameScreen.tsx        HUD, hotbar, bag, NPC dialog, conflict dialog
-  ItemTooltip.tsx       item card (name, rarity, DPS, stat groups)
+  GameScreen.tsx        game screen: input, dialogs, event toasts, conflict dialog
   data/
     model.ts            SaveData shape + validation (shared by both modes)
     repository.ts       SaveRepository interface + error types
@@ -22,6 +25,7 @@ ui/
     useSaveSync.ts      debounced autosave, flush on hide, conflict handling
   game/
     world.ts            village map, A* pathfinding
+    npcMotion.ts        residents walk their daily schedule
     sprites.ts          procedural art, drawn once into offscreen canvases
     renderer.ts         cached isometric renderer, depth sorting, lighting
     particles.ts        typed-array particle pool (smoke, sparks, fireflies…)
@@ -37,12 +41,14 @@ ui/
   farm/
     useVillage.ts       runs the rules engine in the game: ticks, catch-up, actions
     FarmLayer.tsx       HUD that follows the clock (re-renders alone each tick)
-    FarmHud.tsx         clock/weather/stamina bar, seed bar, hover hint, seed stall
+    FarmHud.tsx         clock/weather/stamina bar, seed bar, hover hint, shop, market, land, workshops
+    SocialHud.tsx       residents, notice board, beacon, first-day checklist, journal
   sim/                  RULES ENGINE — pure TS, no DOM; the future server runs it too
     content.ts          loads + validates content/*.json
     clock.ts            game time from one number (1 real s = 1 game min)
     weather.ts          deterministic weather per (world seed, day)
-    village.ts          state, advance(), act(): till/plant/water/harvest/buy/sell
+    village.ts          state, advance(), act(): farm, trade, gather, craft, land
+    social.ts           residents (affection, requests), beacon stages, first day, journal
     simulate.ts         scripted player for balance runs
   content/
     crops.json          crops: season, grow time, prices — edit freely
@@ -50,6 +56,9 @@ ui/
     goods.json          materials and food (sell price, stamina restored)
     recipes.json        workshops (queue size, skill) and recipes
     gathering.json      tree/rock nodes (stock, regrowth, overuse) and skills
+    npcs.json           residents: schedule, likes, requests, lines
+    beacon.json         beacon stages: needs and what each unlocks
+    story.json          journal pages and the first-day steps
 server/
   server.mjs            reference server (node:http, no dependencies)
 ```
@@ -70,6 +79,14 @@ table.
 The game only talks to `SaveRepository`. Offline and online store the same
 `SaveData` document, which is why an offline character can be uploaded to an
 account.
+
+## Playing
+
+Click or WASD to walk. Click a plot tile to till, plant, water and harvest;
+trees and rocks to gather; the stove and workbench to queue food and planks;
+a resident to talk, give a gift or deliver their request; the notice board for
+every request at once; the beacon to contribute. Keys: **Q** next seed, **F**
+eat, **L** land, **J** journal, **Esc** close, **F3** stats.
 
 ## Running the server
 
@@ -136,13 +153,13 @@ walking:
 - **No foot sliding.** The walk cycle advances by distance travelled, not
   time: one cycle per 1.15 tiles, at any speed. On stopping, the current step
   finishes instead of freezing mid-stride. 8 walk frames.
-- **Tweens:** loot hops up and flies into the player before bursting; "+XP",
-  "+HP", "LEVEL n!" float up with a pop; a ring expands where you click;
-  NPCs turn to face you and their talk bubble pops in when you come close.
-- **HUD:** dialogs, toasts, the bag and modals animate in with the Web
-  Animations API (no stylesheet needed); HP/MP/XP bars ease, with a ghost bar
-  that drains after a loss; hotbar slots pulse when used. All UI animation is
-  skipped when the OS asks for reduced motion.
+- **Tweens:** harvest, gold and skill level-ups float up with a pop; a ring
+  expands where you click; residents walk their schedule with the same
+  distance-driven walk cycle, wait when you come close, turn to face you and
+  pop their talk bubble in.
+- **HUD:** toasts and modals animate in with the Web Animations API (no
+  stylesheet needed). All UI animation is skipped when the OS asks for
+  reduced motion.
 
 ## Replacing the placeholder art
 

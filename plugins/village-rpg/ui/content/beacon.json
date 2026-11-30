@@ -1,0 +1,8 @@
+{
+  "_comment": "The beacon in the middle of the village. Each stage needs the listed contributions ('gold', item keys, 'food:*' = any food); residents also chip in daily (npcs.json contribution). unlocks: parcels that become available, journal pages granted.",
+  "spot": [12, 9],
+  "stages": [
+    { "name": "Thắp lửa", "needs": { "mat:plank": 40, "res:stone": 30, "gold": 600 }, "unlocks": { "parcels": ["east"], "pages": ["journal-2"] } },
+    { "name": "Gương phản chiếu", "needs": { "mat:plank": 80, "res:stone": 60, "food:*": 20, "gold": 1500 }, "unlocks": { "parcels": [], "pages": ["journal-3"] } }
+  ]
+}

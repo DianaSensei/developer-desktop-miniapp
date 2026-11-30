@@ -41,16 +41,22 @@ describe('balance (GDD intent)', () => {
     expect(rent / incomePerSeason).toBeLessThan(0.35);
   });
 
-  it('beacon stage 1 materials (40 planks, 30 stone, 600 gold) take about 2–4 hours with check-ins every 30 min', () => {
-    const t = by('Ghé 2 phút mỗi 30 phút').beaconReady;
-    expect(t).not.toBeNull();
-    expect(t!).toBeGreaterThanOrEqual(120);
-    expect(t!).toBeLessThanOrEqual(240);
+  it('beacon stage 1 is lit within about 2–4 hours of check-ins every 30 min, residents helping', () => {
+    const r = by('Ghé 2 phút mỗi 30 phút');
+    expect(r.beaconLit).not.toBeNull();
+    expect(r.beaconLit!).toBeGreaterThanOrEqual(120);
+    expect(r.beaconLit!).toBeLessThanOrEqual(240);
+  });
+
+  it('the player, not the residents, does most of the work on the beacon (60–90%)', () => {
+    const r = by('Ghé 2 phút mỗi 30 phút');
+    expect(r.playerShare).toBeGreaterThan(0.6);
+    expect(r.playerShare).toBeLessThan(0.9);
   });
 
   it('the market rewards variety: choosing crops by price earns ≥10% more than planting only turnips', () => {
     const day = checkIns('mỗi 30 phút', 30, 2, 540);
-    const varied = simulate(CONTENT, day, { gather: false }).netGold;
+    const varied = simulate(CONTENT, day, { gather: false }).netGold; // no beacon spending in this comparison
     const mono = simulate(CONTENT, day, { gather: false, fixedCrop: 'turnip' }).netGold;
     if (process.env.SIM_REPORT) console.log(`Đa dạng ${varied} vàng · chỉ củ cải ${mono} vàng`);
     expect(varied).toBeGreaterThan(mono * 1.1);

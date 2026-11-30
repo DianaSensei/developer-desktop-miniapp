@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screenToTile, tileToScreen } from './iso';
-import { ITEM_DEFS } from './items';
+import { CONTENT } from '../sim/content';
+import { placeAt, stepNpcs } from './npcMotion';
 import { adjacentWalkable, buildVillage, findPath, walkable } from './world';
 
 describe('isometric projection', () => {
@@ -17,21 +18,43 @@ describe('isometric projection', () => {
 describe('village', () => {
   const world = buildVillage();
 
-  it('has a walkable spawn, reachable loot and talkable NPCs', () => {
+  it('has a walkable spawn and reachable residents, workshops, beacon and board', () => {
     expect(walkable(world, world.spawn.x, world.spawn.y)).toBe(true);
-    for (const l of world.loot) {
-      expect(ITEM_DEFS[l.defId], l.defId).toBeDefined();
-      expect(findPath(world, world.spawn, l), `loot ${l.id}`).not.toBeNull();
+    for (const t of [world.beacon, world.board, ...world.stations, ...world.nodes]) {
+      const stand = adjacentWalkable(world, t, world.spawn);
+      expect(stand, JSON.stringify(t)).not.toBeNull();
+      expect(findPath(world, world.spawn, stand!)).not.toBeNull();
     }
-    for (const n of world.npcs) {
-      const stand = adjacentWalkable(world, n, world.spawn);
-      expect(stand, n.id).not.toBeNull();
-      expect(findPath(world, world.spawn, stand!), n.id).not.toBeNull();
+    expect(world.beacon).toEqual({ x: CONTENT.beacon.spot[0], y: CONTENT.beacon.spot[1] });
+  });
+
+  it('every resident place is walkable and reachable from every other', () => {
+    for (const r of CONTENT.residents) {
+      expect(world.npcs.some((n) => n.id === r.id), r.id).toBe(true);
+      const places = Object.values(r.places).map(([x, y]) => ({ x, y }));
+      for (const a of places) {
+        expect(walkable(world, a.x, a.y), `${r.id} ${a.x},${a.y}`).toBe(true);
+        for (const b of places) expect(findPath(world, a, b), `${r.id} ${a.x},${a.y} → ${b.x},${b.y}`).not.toBeNull();
+      }
     }
   });
 
+  it('residents follow their schedule and reach the place', () => {
+    const w = buildVillage();
+    const healer = CONTENT.residentById.get('healer')!;
+    const hourMs = (h: number) => (h - CONTENT.rules.time.startHour) * (CONTENT.rules.time.dayRealMinutes * 60_000) / 24;
+    stepNpcs(w, CONTENT, hourMs(8), { x: 0, y: 0 }, 0.016);
+    const n = w.npcs.find((x) => x.id === 'healer')!;
+    expect(placeAt(healer, 8)).toBe('work');
+    expect([n.x, n.y]).toEqual(healer.places.work);
+    expect(placeAt(healer, 23)).toBe('home');
+    expect(placeAt(healer, 3)).toBe('home');
+    for (let i = 0; i < 600; i++) stepNpcs(w, CONTENT, hourMs(12.5), { x: 0, y: 0 }, 0.05);
+    expect([n.x, n.y]).toEqual(healer.places.market);
+  });
+
   it('paths never step on blocked tiles or cut blocked corners', () => {
-    const target = world.loot.find((l) => l.id === 'l-vest')!;
+    const target = { x: 21, y: 20 }; // inside the fenced field
     const path = findPath(world, world.spawn, target)!;
     let prev = world.spawn;
     for (const step of path) {
@@ -45,7 +68,7 @@ describe('village', () => {
       }
       prev = step;
     }
-    expect(prev).toEqual({ x: target.x, y: target.y });
+    expect(prev).toEqual(target);
   });
 
   it('returns null for a blocked destination', () => {

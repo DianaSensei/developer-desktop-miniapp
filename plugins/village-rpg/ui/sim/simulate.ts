@@ -26,7 +26,7 @@ export interface SimReport {
   gold: number;
   /** Sales revenue over the run. */
   revenue: number;
-  /** Gold held at the end minus starting gold (revenue minus seeds bought). */
+  /** Gold gained over the run: held at the end minus starting gold, plus gold put into the beacon. */
   netGold: number;
   harvests: number;
   /** First real minute at which net gold reached each target (or null). */
@@ -35,6 +35,10 @@ export interface SimReport {
   staminaBlocked: number;
   /** First real minute holding everything beacon stage 1 needs (or null). */
   beaconReady: number | null;
+  /** First real minute beacon stage 1 was lit, residents' help included (or null). */
+  beaconLit: number | null;
+  /** Share of stage-1 contributions that came from the player. */
+  playerShare: number;
   /** First minute each beacon-1 material target was met on its own. */
   firstAt: Record<string, number | null>;
   planks: number;
@@ -74,6 +78,8 @@ function bestSeed(s: VillageState, content: Content, fixed?: string, pending: Re
 }
 
 interface Stats {
+  /** Gold put into the beacon: still counts as earned. */
+  donated: number;
   blockedNow: boolean;
   blockedSteps: number;
   harvests: number;
@@ -84,6 +90,7 @@ function tryAct(s: VillageState, a: Action, content: Content, stats: Stats): Vil
   const r = act(s, a, content);
   if (r.ok) {
     if (a.kind === 'sell') stats.revenue += r.state.gold - s.gold;
+    if (a.kind === 'contribute' && a.key === 'gold') stats.donated += s.gold - r.state.gold;
     return r.state;
   }
   if (r.reason.startsWith('Hết thể lực')) stats.blockedNow = true;
@@ -104,6 +111,11 @@ function play(s: VillageState, content: Content, stats: Stats, gather: boolean, 
   }
   // Pay any rent owed (a real player gets a warning and pays).
   for (const p of s.plots) if (p.locked) s = tryAct(s, { kind: 'payRent', plot: p.id }, content, stats);
+  // Put materials into the beacon; keep a gold reserve for rent and seeds.
+  if (gather && s.beacon.stage === 0) {
+    for (const key of ['mat:plank', 'res:stone']) if ((s.items[key] ?? 0) > 0) s = tryAct(s, { kind: 'contribute', key, qty: s.items[key] }, content, stats);
+    if (s.gold > 200) s = tryAct(s, { kind: 'contribute', key: 'gold', qty: s.gold - 200 }, content, stats);
+  }
   // Every plot the player holds, locked or not: locked plots can still be harvested.
   const spots = s.plots.filter((p) => p.tenure !== 'none').flatMap((p) => p.tiles.map((_, i) => ({ x: p.x0 + (i % p.w), y: p.y0 + Math.floor(i / p.w) })));
   const tile = (x: number, y: number) => {
@@ -168,9 +180,11 @@ export function simulate(content: Content, schedule: Schedule, opts: SimOptions 
   const { parcels = [{ id: 'home', x0: 0, y0: 0, w: 4, h: 4, starter: true }], seed = 12345, gather = true, fixedCrop } = opts;
   let s = newVillage(content, parcels, seed, 0, buildVillage().nodes);
   let beaconReady: number | null = null;
+  let beaconLit: number | null = null;
+  let playerShare = 0;
   const firstAt: Record<string, number | null> = { planks: null, stone: null, gold: null };
   const startGold = s.gold;
-  const stats: Stats = { blockedNow: false, blockedSteps: 0, harvests: 0, revenue: 0 };
+  const stats: Stats = { donated: 0, blockedNow: false, blockedSteps: 0, harvests: 0, revenue: 0 };
   let steps = 0;
   let useSum = 0;
   let samples = 0;
@@ -187,10 +201,16 @@ export function simulate(content: Content, schedule: Schedule, opts: SimOptions 
       steps++;
       if (stats.blockedNow) stats.blockedSteps++;
     }
-    for (const target of targets) if (milestones[target] === null && s.gold - startGold >= target) milestones[target] = Math.round(minute);
+    const earned = s.gold - startGold + stats.donated;
+    for (const target of targets) if (milestones[target] === null && earned >= target) milestones[target] = Math.round(minute);
     if (firstAt.planks === null && (s.items['mat:plank'] ?? 0) >= BEACON_1.planks) firstAt.planks = Math.round(minute);
     if (firstAt.stone === null && (s.items['res:stone'] ?? 0) >= BEACON_1.stone) firstAt.stone = Math.round(minute);
     if (firstAt.gold === null && s.gold >= BEACON_1.gold) firstAt.gold = Math.round(minute);
+    if (beaconLit === null && s.beacon.stage >= 1) beaconLit = Math.round(minute);
+    if (s.beacon.stage === 0) {
+      const total = Object.values(s.beacon.byWho).reduce((a, n) => a + n, 0);
+      playerShare = total ? (s.beacon.byWho.player ?? 0) / total : 0;
+    }
     if (beaconReady === null && (s.items['mat:plank'] ?? 0) >= BEACON_1.planks && (s.items['res:stone'] ?? 0) >= BEACON_1.stone && s.gold >= BEACON_1.gold) {
       beaconReady = Math.round(minute);
     }
@@ -204,10 +224,12 @@ export function simulate(content: Content, schedule: Schedule, opts: SimOptions 
     minutesPlayed: schedule.sessions.reduce((a, [, len]) => a + len, 0),
     gold: s.gold,
     revenue: stats.revenue,
-    netGold: s.gold - startGold,
+    netGold: s.gold - startGold + stats.donated,
     harvests: stats.harvests,
     goldMilestones: milestones,
     beaconReady,
+    beaconLit,
+    playerShare,
     firstAt,
     planks: s.items['mat:plank'] ?? 0,
     stone: s.items['res:stone'] ?? 0,
@@ -236,12 +258,12 @@ export const SCHEDULES: Schedule[] = [
 export function formatReport(reports: SimReport[]): string {
   const rows = reports.map((r) => {
     const ms = (t: number) => (r.goldMilestones[t] === null ? '—' : `${r.goldMilestones[t]} ph`);
-    const beacon = r.beaconReady === null ? '—' : `${r.beaconReady} ph`;
-    return `| ${r.schedule} | ${r.minutesPlayed} | ${r.harvests} | ${r.netGold} | ${ms(600)} | ${beacon} | ${r.planks} / ${r.stone} | ${(r.plotUse * 100).toFixed(0)}% | ${(r.staminaBlocked * 100).toFixed(0)}% |`;
+    const lit = r.beaconLit === null ? '—' : `${r.beaconLit} ph (bạn góp ${Math.round(r.playerShare * 100)}%)`;
+    return `| ${r.schedule} | ${r.minutesPlayed} | ${r.harvests} | ${r.netGold} | ${ms(600)} | ${lit} | ${(r.plotUse * 100).toFixed(0)}% | ${(r.staminaBlocked * 100).toFixed(0)}% |`;
   });
   return [
-    '| Kiểu chơi (9 giờ thật) | Phút chơi | Thu hoạch | Vàng ròng | +600 vàng | Đủ vật liệu đèn GĐ1 | Ván / đá cuối ngày | Ruộng có cây | Lượt bị chặn vì thể lực |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Kiểu chơi (9 giờ thật) | Phút chơi | Thu hoạch | Vàng ròng | +600 vàng | Đèn GĐ1 sáng sau | Ruộng có cây | Lượt bị chặn vì thể lực |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
     ...rows,
   ].join('\n');
 }

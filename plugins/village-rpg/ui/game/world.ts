@@ -9,7 +9,7 @@ import type { NodeSpot, ParcelSpot } from '../sim/village';
 
 export type Ground = 'grass' | 'stone' | 'dirt' | 'field';
 
-export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench';
+export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board';
 
 export interface Prop {
   kind: PropKind;
@@ -32,16 +32,21 @@ export interface StationSpot {
 }
 
 export interface Npc {
+  /** Matches a resident in content/npcs.json (schedule, affection, requests). */
   id: string;
   name: string;
+  /** Live position (fractional while walking); NPCs walk their daily schedule. */
   x: number;
   y: number;
   /** Body / hair colors for the placeholder sprite. */
   body: string;
   hair: string;
-  lines: string[];
-  /** Restores the player's health and mana when talked to. */
-  heals?: boolean;
+  /** Runtime walk state, owned by game/npcMotion.ts. */
+  path?: Vec2[];
+  goal?: string;
+  moving?: boolean;
+  phase?: number;
+  facing?: 1 | -1;
 }
 
 export interface LootSpot {
@@ -59,12 +64,15 @@ export interface World {
   npcs: Npc[];
   loot: LootSpot[];
   spawn: Vec2;
-  /** blocked[y][x] — props and NPCs. */
+  /** blocked[y][x] — props. NPCs walk around and do not block. */
   blocked: boolean[][];
   /** Shared resource nodes (trees, rocks); their stock lives in the village state. */
   nodes: NodeSpot[];
   stations: StationSpot[];
   parcels: ParcelSpot[];
+  /** The village beacon (communal project) and the notice board. */
+  beacon: Vec2;
+  board: Vec2;
 }
 
 /**
@@ -116,6 +124,9 @@ export function buildVillage(): World {
     // The player's outdoor workshops, just south of the plot.
     { kind: 'stove', x: 7, y: 19, w: 1, h: 1, id: 'kitchen' },
     { kind: 'workbench', x: 9, y: 19, w: 1, h: 1, id: 'carpenter' },
+    // The beacon on the north road and the notice board by the player's plot.
+    { kind: 'beacon', x: 12, y: 9, w: 1, h: 1, id: 'beacon' },
+    { kind: 'board', x: 10, y: 15, w: 1, h: 1, id: 'board' },
   ];
   // Fence around the field, with a gap facing the road.
   for (let x = 15; x <= 24; x++) {
@@ -127,54 +138,15 @@ export function buildVillage(): World {
     props.push({ kind: 'fence', x: 24, y, w: 1, h: 1 });
   }
 
+  // Start positions; the schedule moves them from the first frame on.
   const npcs: Npc[] = [
-    {
-      id: 'smith',
-      name: 'Borra the Smith',
-      x: 7,
-      y: 8,
-      body: '#7b4a2a',
-      hair: '#c4532b',
-      lines: ['Steel remembers every hammer blow.', 'Find better gear out there and I will tell you what it is worth.'],
-    },
-    {
-      id: 'healer',
-      name: 'Sister Ilva',
-      x: 14,
-      y: 7,
-      body: '#e8e4da',
-      hair: '#e9c46a',
-      lines: ['Rest a moment, traveller. Your wounds are mended.'],
-      heals: true,
-    },
-    {
-      id: 'merchant',
-      name: 'Mira',
-      x: 14,
-      y: 13,
-      body: '#7a3e6a',
-      hair: '#2b1d14',
-      lines: ['Giá hôm nay tuỳ người mua người bán. Bán nhiều một món thì giá xuống đấy.'],
-    },
-    {
-      id: 'farmer',
-      name: 'Old Pell',
-      x: 19,
-      y: 19,
-      body: '#b39b72',
-      hair: '#d9c28a',
-      lines: ['Wheat does not grow faster if you stare at it.', 'Someone dropped something shiny near the east road.'],
-    },
+    { id: 'smith', name: 'Borra', x: 7, y: 7, body: '#7b4a2a', hair: '#c4532b' },
+    { id: 'healer', name: 'Sơ Ilva', x: 13, y: 10, body: '#e8e4da', hair: '#e9c46a' },
+    { id: 'merchant', name: 'Mira', x: 14, y: 13, body: '#7a3e6a', hair: '#2b1d14' },
+    { id: 'farmer', name: 'Già Pell', x: 20, y: 21, body: '#b39b72', hair: '#d9c28a' },
   ];
 
-  const loot: LootSpot[] = [
-    { id: 'l-tonic-1', defId: 'red-tonic', x: 9, y: 12 },
-    { id: 'l-tonic-2', defId: 'red-tonic', x: 2, y: 12 },
-    { id: 'l-dagger', defId: 'mossbite-dagger', x: 4, y: 7 },
-    { id: 'l-vest', defId: 'ironbark-vest', x: 21, y: 20 },
-    { id: 'l-cleaver', defId: 'emberfang-cleaver', x: 24, y: 12 },
-    { id: 'l-blade', defId: 'starwoven-blade', x: 12, y: 24 },
-  ];
+  const loot: LootSpot[] = [];
 
   const nodes: NodeSpot[] = props
     .filter((p) => p.id && (p.kind === 'tree' || p.kind === 'rock'))
@@ -185,9 +157,8 @@ export function buildVillage(): World {
   for (const p of props) {
     for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) blocked[y][x] = true;
   }
-  for (const n of npcs) blocked[n.y][n.x] = true;
 
-  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS };
+  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 } };
 }
 
 export function walkable(world: World, x: number, y: number): boolean {

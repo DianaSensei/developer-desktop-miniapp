@@ -1,7 +1,27 @@
 import type { Vec2 } from '../data/model';
 import { ClockBar, hoverHint, HoverHint, LandDialog, MarketDialog, SeedBar, ShopDialog, WorkshopDialog } from './FarmHud';
 import type { World } from '../game/world';
+import { CONTENT } from '../sim/content';
 import { useVillageState, type VillageApi } from './useVillage';
+import { BeaconDialog, BoardDialog, JournalDialog, NpcDialog, PlayerPanel } from './SocialHud';
+
+/** Village life dialogs (residents, notice board, beacon, journal). */
+export interface SocialProps {
+  playerName: string;
+  npc: { id: string; line: string } | null;
+  onGift(npc: string, key: string): void;
+  onDeliver(npc: string): void;
+  onCloseNpc(): void;
+  onOpenShop(): void;
+  onOpenMarket(): void;
+  boardOpen: boolean;
+  onCloseBoard(): void;
+  beaconOpen: boolean;
+  onContribute(key: string, qty: number): void;
+  onCloseBeacon(): void;
+  journalOpen: boolean;
+  onCloseJournal(): void;
+}
 
 interface Props {
   api: VillageApi;
@@ -23,6 +43,7 @@ interface Props {
   onCollect(): void;
   onCloseWorkshop(): void;
   onEat(key: string): void;
+  social: SocialProps;
 }
 
 /**
@@ -30,19 +51,44 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social }: Props) {
   const v = useVillageState(api);
   if (!v) return null;
-  const text = hint ? hoverHint(v, hint.tile.x, hint.tile.y, selectedSeed, world.nodes, world.stations) : null;
+  const at = (p: { x: number; y: number }) => !!hint && hint.tile.x === p.x && hint.tile.y === p.y;
+  const text = !hint
+    ? null
+    : at(world.beacon)
+      ? v.beacon.stage >= CONTENT.beacon.stages.length
+        ? 'Ngọn đèn canh · đã sáng trọn vẹn'
+        : `Ngọn đèn canh · ${CONTENT.beacon.stages[v.beacon.stage].name} · click để góp`
+      : at(world.board)
+        ? `Bảng tin · ${CONTENT.residents.filter((r) => v.npcs[r.id]?.request).length} việc nhờ hôm nay`
+        : hoverHint(v, hint.tile.x, hint.tile.y, selectedSeed, world.nodes, world.stations);
   return (
     <>
       <ClockBar v={v} />
+      <PlayerPanel v={v} name={social.playerName} />
       <SeedBar v={v} selected={selectedSeed} onSelect={onSelectSeed} onEat={onEat} />
       {hint && text && <HoverHint text={text} x={hint.x} y={hint.y} />}
       {shopOpen && <ShopDialog v={v} onBuy={onBuy} onClose={onCloseShop} />}
       {marketOpen && <MarketDialog v={v} onSell={onSell} onClose={onCloseMarket} />}
       {landPlot && <LandDialog v={v} plotId={landPlot} onAction={onLand} onClose={onCloseLand} />}
       {workshop && <WorkshopDialog v={v} station={workshop} onQueue={onQueue} onCollect={onCollect} onClose={onCloseWorkshop} />}
+      {social.npc && (
+        <NpcDialog
+          v={v}
+          npc={social.npc.id}
+          line={social.npc.line}
+          onGift={(key) => social.onGift(social.npc!.id, key)}
+          onDeliver={() => social.onDeliver(social.npc!.id)}
+          onShop={social.npc.id === 'farmer' ? social.onOpenShop : undefined}
+          onMarket={social.npc.id === 'merchant' ? social.onOpenMarket : undefined}
+          onClose={social.onCloseNpc}
+        />
+      )}
+      {social.boardOpen && <BoardDialog v={v} onDeliver={social.onDeliver} onClose={social.onCloseBoard} />}
+      {social.beaconOpen && <BeaconDialog v={v} onContribute={social.onContribute} onClose={social.onCloseBeacon} />}
+      {social.journalOpen && <JournalDialog v={v} onClose={social.onCloseJournal} />}
     </>
   );
 }

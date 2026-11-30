@@ -1,0 +1,344 @@
+{
+  "_comment": "Village residents. places: tiles the resident walks between; schedule: hour ranges (game time) → place. loves/likes: gift item keys ('crop:<id>' = any quality). requests: one is picked each day; the player delivers it at the notice board or to the resident. dailySales: what the resident sells to the market each game day (pushes those prices down a little). contribution: what the resident puts into the beacon each game day while a stage is open. stamina: talking to this resident once a day restores stamina.",
+  "pointsPerHeart": 10,
+  "maxHearts": 10,
+  "talkPoints": 2,
+  "giftPoints": {
+    "loved": 8,
+    "liked": 4,
+    "other": 1
+  },
+  "requestPoints": 6,
+  "residents": [
+    {
+      "id": "healer",
+      "name": "Sơ Ilva",
+      "job": "Người giữ đèn",
+      "places": {
+        "home": [
+          14,
+          7
+        ],
+        "work": [
+          13,
+          10
+        ],
+        "market": [
+          15,
+          10
+        ]
+      },
+      "schedule": [
+        [
+          6,
+          12,
+          "work"
+        ],
+        [
+          12,
+          14,
+          "market"
+        ],
+        [
+          14,
+          19,
+          "work"
+        ],
+        [
+          19,
+          6,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:pumpkin_pie",
+        "food:tomato_soup"
+      ],
+      "likes": [
+        "food:bread",
+        "crop:turnip"
+      ],
+      "stamina": 15,
+      "requests": [
+        {
+          "item": "food:bread",
+          "qty": 1,
+          "gold": 70
+        },
+        {
+          "item": "mat:plank",
+          "qty": 4,
+          "gold": 70
+        },
+        {
+          "item": "crop:turnip",
+          "qty": 4,
+          "gold": 70
+        }
+      ],
+      "dailySales": {},
+      "contribution": {
+        "gold": 10
+      },
+      "lines": {
+        "0": [
+          "Ngọn đèn đã tắt từ mùa đông năm ngoái. Từ đó bóng tối bò sát bìa rừng.",
+          "Bạn không phải người đầu tiên bị gọi tới đây, nhưng mong bạn là người ở lại."
+        ],
+        "3": [
+          "Nhờ bạn mà dân làng dám ra đồng lúc chạng vạng.",
+          "Tôi giữ mấy trang nhật ký của những người đến trước. Hãy đọc khi bạn sẵn sàng."
+        ],
+        "6": [
+          "Ngày xưa ánh đèn chạm tới tận cây cầu đá. Biết đâu ta làm lại được."
+        ]
+      }
+    },
+    {
+      "id": "farmer",
+      "name": "Già Pell",
+      "job": "Nông dân",
+      "places": {
+        "home": [
+          19,
+          19
+        ],
+        "work": [
+          20,
+          21
+        ],
+        "market": [
+          16,
+          12
+        ]
+      },
+      "schedule": [
+        [
+          5,
+          11,
+          "work"
+        ],
+        [
+          11,
+          13,
+          "market"
+        ],
+        [
+          13,
+          18,
+          "work"
+        ],
+        [
+          18,
+          5,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:turnip_stew",
+        "crop:pumpkin"
+      ],
+      "likes": [
+        "crop:wheat",
+        "food:bread"
+      ],
+      "requests": [
+        {
+          "item": "crop:wheat",
+          "qty": 5,
+          "gold": 80
+        },
+        {
+          "item": "mat:fence",
+          "qty": 1,
+          "gold": 60
+        },
+        {
+          "item": "res:log",
+          "qty": 6,
+          "gold": 45
+        }
+      ],
+      "dailySales": {
+        "crop:wheat": 4,
+        "crop:turnip": 3
+      },
+      "contribution": {
+        "mat:plank": 1
+      },
+      "lines": {
+        "0": [
+          "Lúa không lớn nhanh hơn chỉ vì cậu nhìn nó.",
+          "Hạt giống thì ta bán, còn muốn bán nông sản thì tìm Mira."
+        ],
+        "3": [
+          "Ruộng nhà cậu dạo này được đấy. Tưới đều tay vào.",
+          "Đất phía nam bỏ hoang lâu rồi, thuê đi cho nó có hơi người."
+        ],
+        "6": [
+          "Ta từng thấy ánh đèn xanh một lần, lúc còn bé. Lạnh mà ấm, khó tả lắm."
+        ]
+      }
+    },
+    {
+      "id": "smith",
+      "name": "Borra",
+      "job": "Thợ rèn",
+      "places": {
+        "home": [
+          7,
+          8
+        ],
+        "work": [
+          7,
+          7
+        ],
+        "market": [
+          15,
+          11
+        ]
+      },
+      "schedule": [
+        [
+          7,
+          12,
+          "work"
+        ],
+        [
+          12,
+          13,
+          "market"
+        ],
+        [
+          13,
+          20,
+          "work"
+        ],
+        [
+          20,
+          7,
+          "home"
+        ]
+      ],
+      "loves": [
+        "res:stone",
+        "food:pumpkin_pie"
+      ],
+      "likes": [
+        "food:bread",
+        "mat:plank"
+      ],
+      "requests": [
+        {
+          "item": "res:stone",
+          "qty": 6,
+          "gold": 60
+        },
+        {
+          "item": "res:log",
+          "qty": 8,
+          "gold": 55
+        },
+        {
+          "item": "food:turnip_stew",
+          "qty": 2,
+          "gold": 80
+        }
+      ],
+      "dailySales": {
+        "res:stone": 3
+      },
+      "contribution": {
+        "res:stone": 1
+      },
+      "lines": {
+        "0": [
+          "Lò rèn chưa đỏ lại được. Thiếu đá, thiếu than, thiếu cả người.",
+          "Gom đá cho ta, rồi ta rèn cho cậu cái cuốc ra hồn."
+        ],
+        "3": [
+          "Đá cậu mang về tốt đấy. Mùa sau lò rèn sẽ mở.",
+          "Cẩn thận vùng hoang. Ở đó sắt cũng gỉ nhanh hơn."
+        ],
+        "6": [
+          "Búa của ta nhớ từng nhát gõ. Cậu thì nhớ gì từ nơi cậu đến?"
+        ]
+      }
+    },
+    {
+      "id": "merchant",
+      "name": "Mira",
+      "job": "Thương nhân",
+      "places": {
+        "home": [
+          16,
+          13
+        ],
+        "work": [
+          14,
+          13
+        ],
+        "market": [
+          14,
+          13
+        ]
+      },
+      "schedule": [
+        [
+          7,
+          20,
+          "work"
+        ],
+        [
+          20,
+          7,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:tomato_soup",
+        "mat:fence"
+      ],
+      "likes": [
+        "crop:tomato",
+        "food:bread"
+      ],
+      "requests": [
+        {
+          "item": "food:bread",
+          "qty": 2,
+          "gold": 130
+        },
+        {
+          "item": "mat:plank",
+          "qty": 3,
+          "gold": 55
+        },
+        {
+          "item": "crop:turnip",
+          "qty": 6,
+          "gold": 110
+        }
+      ],
+      "dailySales": {
+        "food:bread": 1
+      },
+      "contribution": {
+        "gold": 15
+      },
+      "lines": {
+        "0": [
+          "Giá hôm nay tuỳ người mua người bán. Bán nhiều một món thì giá xuống đấy.",
+          "Đồ nấu sẵn bán được giá hơn nông sản thô."
+        ],
+        "3": [
+          "Có khách lạ hỏi mua ván gỗ. Làng mình làm ăn được rồi đấy.",
+          "Đừng bán dồn một món, xen kẽ mới lời."
+        ],
+        "6": [
+          "Tôi đi buôn qua nhiều làng, chưa thấy làng nào giữ lửa giỏi như ở đây."
+        ]
+      }
+    }
+  ]
+}

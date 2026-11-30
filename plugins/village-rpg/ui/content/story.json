@@ -1,0 +1,28 @@
+{
+  "_comment": "Journal pages from people summoned before you, and the scripted first day. tutorial steps advance on the named event.",
+  "pages": [
+    {
+      "id": "journal-1",
+      "title": "Trang nhật ký, không đề tên",
+      "text": "Ngày thứ ba ở đây. Họ gọi tôi là 'người được gọi tới', như thể tôi tự chọn đến. Đèn ở giữa làng vẫn còn sáng, nhưng ngọn lửa nhỏ dần mỗi đêm. Bà giữ đèn bảo lửa sống nhờ những gì người ta góp vào. Tôi đã góp tấm ván đầu tiên. Nghe thì ngớ ngẩn, nhưng đêm đó tôi ngủ ngon."
+    },
+    {
+      "id": "journal-2",
+      "title": "Trang nhật ký, chữ nghiêng",
+      "text": "Lửa đã cháy lại. Dân làng ra đứng quanh đèn đến tận khuya. Nhưng tôi thấy bóng tối ngoài bìa rừng không lùi đi, nó chỉ đứng chờ. Có ai đó, hay thứ gì đó, đang học cách đi vòng qua ánh sáng. Nếu bạn đọc được trang này: đừng đi về phía cây cầu đá khi trời tối."
+    },
+    {
+      "id": "journal-3",
+      "title": "Trang nhật ký, mực đã nhoè",
+      "text": "Tấm gương bắt được ánh trăng và hắt nó ra tận đồng cỏ. Tôi đã thấy vùng hoang dưới ánh sáng ấy: không phải đất chết, mà là đất đang ngủ. Tôi sẽ đi tìm người đã gọi chúng tôi tới đây. Nếu tôi không về, hãy giữ lửa thay tôi. Ngọn lửa xanh là cánh cửa — tôi tin vậy."
+    }
+  ],
+  "tutorial": [
+    { "id": "meet", "text": "Nói chuyện với Sơ Ilva cạnh ngọn đèn", "event": "talk:healer" },
+    { "id": "plant", "text": "Cuốc đất và gieo hạt ở ruộng nhà", "event": "plant" },
+    { "id": "plank", "text": "Chặt 4 gỗ rồi làm ván ở bàn mộc", "event": "queue:carpenter" },
+    { "id": "cook", "text": "Nấu một món ở bếp (thu hoạch củ cải hoặc lúa trước)", "event": "queue:kitchen" },
+    { "id": "beacon", "text": "Góp một tấm ván vào ngọn đèn", "event": "contribute:mat:plank" }
+  ],
+  "tutorialReward": { "gold": 100, "page": "journal-1" }
+}

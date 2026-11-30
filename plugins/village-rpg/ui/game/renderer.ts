@@ -7,6 +7,7 @@ import { CHARACTER_SHEETS, proceduralAnim, sheetAnim, type CharacterAnim } from 
 import { timeOf } from '../sim/clock';
 import type { Content } from '../sim/content';
 import { weatherToday, type VillageState } from '../sim/village';
+import { parcelUnlockStage } from '../sim/social';
 import { TILE_H, TILE_W, screenToTile, tileToScreen } from './iso';
 import { ITEM_DEFS, RARITY_COLOR } from './items';
 import { ParticlePool, PType } from './particles';
@@ -97,6 +98,7 @@ const NPC_PALETTES: Record<string, Palette> = {
   smith: { skin: '#e2b08a', hair: '#c4532b', tunic: '#8b5a3c', pants: '#3b2c22', boots: '#2a1a10', beard: true, apron: true },
   healer: { skin: '#f4d3b5', hair: '#e9c46a', tunic: '#ece6d6', pants: '#d8d0bc', boots: '#8a6a3a', hat: 'hood', hatColor: '#3d6fb5', staff: true },
   farmer: { skin: '#d9a77c', hair: '#6b4a2a', tunic: '#a68b5b', pants: '#5a4630', boots: '#3a2a1c', hat: 'straw' },
+  merchant: { skin: '#e8b994', hair: '#2b1d14', tunic: '#7a3e6a', pants: '#3f2a3a', boots: '#2a1a10' },
 };
 
 /** Gem flying from the ground into the player after a pickup. */
@@ -175,6 +177,8 @@ export class Renderer {
   private wheatSprites: Sprite[][] = [];
   private chimneys: Vec2[] = [];
   private forges: Vec2[] = [];
+  /** World px of the beacon's brazier (null if the map has no beacon). */
+  private beaconFlame: Vec2 | null = null;
   private lights: Light[] = [];
   private player!: CharacterAnim;
   private npcFrames = new Map<string, CharacterAnim>();
@@ -204,9 +208,10 @@ export class Renderer {
     sign: Sprite;
     ready: Sprite;
     rain: Sprite;
+    beacon: Sprite;
   };
   private drawables: Drawable[] = [];
-  private emit = { smoke: 0, spark: 0, dust: 0, sparkle: 0 };
+  private emit = { smoke: 0, spark: 0, dust: 0, sparkle: 0, beacon: 0 };
   private viewW = 0;
   private viewH = 0;
 
@@ -370,6 +375,7 @@ export class Renderer {
     this.props = [];
     this.chimneys = [];
     this.forges = [];
+    this.beaconFlame = null;
     this.lights = [];
     for (const p of world.props) {
       let dirs: { x: boolean; y: boolean } | undefined;
@@ -408,6 +414,7 @@ export class Renderer {
       });
       if (art.chimney) this.chimneys.push({ x: base.x + art.chimney.x, y: base.y + art.chimney.y });
       if (art.fire) this.forges.push({ x: base.x + art.fire.x, y: base.y + art.fire.y });
+      if (art.flame) this.beaconFlame = { x: base.x + art.flame.x, y: base.y + art.flame.y };
       for (const l of art.lights ?? []) this.lights.push({ wx: base.x + l.x, wy: base.y + l.y, kind: 'window', seed: l.x * 0.13 + l.y });
       if (art.fire) this.lights.push({ wx: base.x + art.fire.x, wy: base.y + art.fire.y, kind: 'fire', seed: 0 });
     }
@@ -500,6 +507,7 @@ export class Renderer {
       sign: signSprite(s),
       ready: readySprite(s),
       rain: rainSprite(s),
+      beacon: glowSprite(s, 150, '#ffcf7a'),
     };
   }
 
@@ -600,6 +608,17 @@ export class Renderer {
         }
       }
     }
+    // The lit beacon: a steady column of sparks, taller once the mirror is up.
+    const lit = st.farm?.village.beacon.stage ?? 0;
+    if (lit > 0 && this.beaconFlame) {
+      e.beacon += dt;
+      const every = lit > 1 ? 0.03 : 0.05;
+      while (e.beacon > every) {
+        e.beacon -= every;
+        const f = this.beaconFlame;
+        p.spawn(PType.Spark, f.x + (Math.random() - 0.5) * 14, f.y + 4, 2, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 6, 50 + Math.random() * (lit > 1 ? 90 : 50), 0.6 + Math.random() * 0.6, 1.3);
+      }
+    }
     // Ambient fireflies around the camera.
     if (p.countOf(PType.Mote) < 8 + this.env.night * 26 && Math.random() < dt * (3 + this.env.night * 10)) {
       p.spawn(
@@ -689,7 +708,7 @@ export class Renderer {
     }
 
     // 2a. The player's plot: boundary, tilled soil (dry or wet).
-    if (st.farm) this.drawPlot(ctx, X, Y, st.farm.village);
+    if (st.farm) this.drawPlot(ctx, X, Y, st.farm.village, st.farm.content);
 
     // 2. Ground-level overlays: hover tile, move target, dust.
     if (st.hover) this.strokeTile(ctx, X, Y, st.hover, st.world.blocked[st.hover.y]?.[st.hover.x] ? 'rgba(255,120,120,0.7)' : 'rgba(255,255,255,0.6)');
@@ -769,8 +788,11 @@ export class Renderer {
           const bx = X(s.x);
           const by = Y(s.y);
           this.blit(ctx, this.fx.shadow, bx, by);
-          const breathe = f.breathe ? Math.round(Math.sin(st.time * 2 + n.x) * 0.8 * S) : 0;
-          this.blit(ctx, frameAt(f.idle, st.time + n.x)[b.facing === 1 ? 0 : 1], bx, by + breathe);
+          if (!near && n.facing) b.facing = n.facing;
+          const stepping = !!n.moving || (n.phase !== undefined && n.phase !== 0 && n.phase !== 0.5 && n.phase !== 1);
+          const breathe = !stepping && f.breathe ? Math.round(Math.sin(st.time * 2 + n.id.length) * 0.8 * S) : 0;
+          const facings = stepping ? frameAt(f.walk, (n.phase ?? 0) * cycleDuration(f.walk)) : frameAt(f.idle, st.time + n.id.length);
+          this.blit(ctx, facings[b.facing === 1 ? 0 : 1], bx, by + breathe);
           // Speech bubble: small and faint at a distance, pops to full size up close.
           const k = 0.55 + 0.45 * easeOutBack(b.shown);
           const my = by - Math.round((70 + Math.sin(st.time * 3 + n.y) * 3 + b.shown * 4) * S);
@@ -856,6 +878,17 @@ export class Renderer {
       ctx.globalAlpha = Math.min(1, flicker);
       this.blit(ctx, l.kind === 'fire' ? this.fx.fire : this.fx.warm, X(l.wx), Y(l.wy));
     }
+    const lit = st.farm?.village.beacon.stage ?? 0;
+    if (lit > 0 && this.beaconFlame) {
+      // The beacon's flame and the wide warm pool of light it throws at night.
+      const f = this.beaconFlame;
+      const flick = 0.8 + 0.2 * Math.sin(st.time * 9) * Math.sin(st.time * 5.7);
+      ctx.globalAlpha = Math.min(1, flick);
+      this.blit(ctx, this.fx.fire, X(f.x), Y(f.y));
+      this.blit(ctx, this.fx.warm, X(f.x), Y(f.y) - Math.round(4 * this.scale));
+      ctx.globalAlpha = Math.min(1, (0.12 + env.night * 0.5) * (lit > 1 ? 1.4 : 1) * flick);
+      this.blitScaled(ctx, this.fx.beacon, X(f.x), Y(f.y + 70), lit > 1 ? 1.5 : 1);
+    }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
 
@@ -869,15 +902,15 @@ export class Renderer {
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  private drawPlot(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, v: VillageState): void {
-    for (const p of v.plots) this.drawOnePlot(ctx, X, Y, p);
+  private drawPlot(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, v: VillageState, content: Content): void {
+    for (const p of v.plots) this.drawOnePlot(ctx, X, Y, p, parcelUnlockStage(p.id, content) > v.beacon.stage);
   }
 
   /**
    * Outline by tenure — owned: solid gold; rented: dashed cream; free land:
    * faint dashes and a "for rent" sign; locked for unpaid rent: dashed red.
    */
-  private drawOnePlot(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, p: VillageState['plots'][number]): void {
+  private drawOnePlot(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, p: VillageState['plots'][number], sealed = false): void {
     const S = this.scale;
     const { x0, y0, w, h } = p;
     const a = tileToScreen(x0 - 0.5, y0 - 0.5);
@@ -886,7 +919,10 @@ export class Renderer {
     const d = tileToScreen(x0 - 0.5, y0 + h - 0.5);
     ctx.save();
     if (p.tenure !== 'own') ctx.setLineDash(p.tenure === 'none' ? [3 * S, 6 * S] : [6 * S, 5 * S]);
-    ctx.strokeStyle = p.locked
+    // Sealed: wild land beyond the beacon's light, opens when a beacon stage is lit.
+    ctx.strokeStyle = sealed
+      ? 'rgba(150,140,190,0.35)'
+      : p.locked
       ? 'rgba(255,110,90,0.75)'
       : p.tenure === 'own'
         ? 'rgba(255,209,102,0.7)'
@@ -902,7 +938,7 @@ export class Renderer {
     ctx.closePath();
     ctx.stroke();
     ctx.restore();
-    if (p.tenure === 'none') {
+    if (p.tenure === 'none' && !sealed) {
       // Sign at the front corner of free land.
       const sc = tileToScreen(x0 + w - 1, y0 + h - 1);
       this.blit(ctx, this.fx.sign, X(sc.x), Y(sc.y));

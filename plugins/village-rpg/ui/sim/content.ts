@@ -7,6 +7,9 @@ import cropsJson from '../content/crops.json';
 import gatheringJson from '../content/gathering.json';
 import goodsJson from '../content/goods.json';
 import recipesJson from '../content/recipes.json';
+import npcsJson from '../content/npcs.json';
+import beaconJson from '../content/beacon.json';
+import storyJson from '../content/story.json';
 import rulesJson from '../content/rules.json';
 
 export interface CropDef {
@@ -72,6 +75,53 @@ export interface NodeTypeDef {
   bonusPerLevel: number;
 }
 
+export type PlaceName = 'home' | 'work' | 'market';
+
+export interface ResidentDef {
+  id: string;
+  name: string;
+  job: string;
+  places: Record<PlaceName, [number, number]>;
+  /** [fromHour, toHour, place]; ranges may wrap midnight. */
+  schedule: [number, number, PlaceName][];
+  loves: string[];
+  likes: string[];
+  stamina?: number;
+  requests: { item: string; qty: number; gold: number }[];
+  dailySales: Record<string, number>;
+  contribution: Record<string, number>;
+  /** Lines by minimum hearts ("0", "3", "6"). */
+  lines: Record<string, string[]>;
+}
+
+export interface SocialRules {
+  pointsPerHeart: number;
+  maxHearts: number;
+  talkPoints: number;
+  giftPoints: { loved: number; liked: number; other: number };
+  requestPoints: number;
+}
+
+export interface BeaconStage {
+  name: string;
+  /** "gold", an item key, or "food:*" (any food). */
+  needs: Record<string, number>;
+  unlocks: { parcels: string[]; pages: string[] };
+}
+
+export interface StoryPage {
+  id: string;
+  title: string;
+  text: string;
+}
+
+export interface TutorialStep {
+  id: string;
+  text: string;
+  /** "talk:<npc>", "plant", "queue:<station>", "contribute:<key>". */
+  event: string;
+}
+
 export interface Content {
   crops: CropDef[];
   cropById: Map<string, CropDef>;
@@ -82,6 +132,13 @@ export interface Content {
   recipeById: Map<string, RecipeDef>;
   nodeTypes: Record<string, NodeTypeDef>;
   skills: { names: Record<SkillId, string>; base: number; characterBase: number };
+  residents: ResidentDef[];
+  residentById: Map<string, ResidentDef>;
+  social: SocialRules;
+  beacon: { spot: [number, number]; stages: BeaconStage[] };
+  pages: Map<string, StoryPage>;
+  tutorial: TutorialStep[];
+  tutorialReward: { gold: number; page: string };
 }
 
 export class ContentError extends Error {
@@ -107,6 +164,9 @@ export function buildContent(
   goods: unknown = goodsJson,
   recipes: unknown = recipesJson,
   gathering: unknown = gatheringJson,
+  npcs: unknown = npcsJson,
+  beacon: unknown = beaconJson,
+  story: unknown = storyJson,
 ): Content {
   const list = (crops as { crops?: unknown })?.crops;
   if (!Array.isArray(list) || list.length === 0) throw new ContentError('crops.json has no crops');
@@ -209,7 +269,56 @@ export function buildContent(
   num(gj.skills.base, 'skills.base', 1);
   num(gj.skills.characterBase, 'skills.characterBase', 1);
 
+  // Residents
+  const nj = npcs as SocialRules & { residents?: ResidentDef[] };
+  if (!Array.isArray(nj?.residents)) throw new ContentError('npcs.json has no residents');
+  for (const k of ['pointsPerHeart', 'maxHearts', 'talkPoints', 'requestPoints'] as const) num(nj[k], `npcs.${k}`, 1);
+  for (const k of ['loved', 'liked', 'other'] as const) num(nj.giftPoints?.[k], `npcs.giftPoints.${k}`);
+  const residentMap = new Map<string, ResidentDef>();
+  const keyOk = (k: string) => k === 'gold' || k === 'food:*' || knownItem(k);
+  for (const rd of nj.residents) {
+    const where = `resident ${String(rd?.id)}`;
+    if (typeof rd?.id !== 'string' || residentMap.has(rd.id)) throw new ContentError(`${where}: bad or duplicate id`);
+    for (const pl of ['home', 'work', 'market'] as const) {
+      const p = rd.places?.[pl];
+      if (!Array.isArray(p) || p.length !== 2) throw new ContentError(`${where}: place ${pl} must be [x, y]`);
+    }
+    if (!Array.isArray(rd.schedule) || !rd.schedule.length) throw new ContentError(`${where}: empty schedule`);
+    for (const [a, b, pl] of rd.schedule) {
+      num(a, `${where}.schedule from`);
+      num(b, `${where}.schedule to`);
+      if (!['home', 'work', 'market'].includes(pl)) throw new ContentError(`${where}: schedule place ${pl}`);
+    }
+    for (const k of [...rd.loves, ...rd.likes, ...rd.requests.map((r) => r.item), ...Object.keys(rd.dailySales), ...Object.keys(rd.contribution)]) {
+      if (!keyOk(k)) throw new ContentError(`${where}: unknown item ${k}`);
+    }
+    if (!rd.requests.length) throw new ContentError(`${where}: needs at least one request`);
+    if (!rd.lines?.['0']?.length) throw new ContentError(`${where}: needs lines for 0 hearts`);
+    residentMap.set(rd.id, rd);
+  }
+  // Beacon and story
+  const bj = beacon as { spot: [number, number]; stages: BeaconStage[] };
+  if (!Array.isArray(bj?.stages) || !bj.stages.length) throw new ContentError('beacon.json has no stages');
+  const sj = story as { pages: StoryPage[]; tutorial: TutorialStep[]; tutorialReward: { gold: number; page: string } };
+  const pageMap = new Map((sj?.pages ?? []).map((p) => [p.id, p]));
+  for (const st of bj.stages) {
+    for (const [k, n] of Object.entries(st.needs)) {
+      if (!keyOk(k)) throw new ContentError(`beacon stage ${st.name}: unknown need ${k}`);
+      num(n, `beacon stage ${st.name}.${k}`, 1);
+    }
+    for (const pg of st.unlocks.pages) if (!pageMap.has(pg)) throw new ContentError(`beacon stage ${st.name}: unknown page ${pg}`);
+  }
+  if (!Array.isArray(sj?.tutorial) || !sj.tutorial.length) throw new ContentError('story.json has no tutorial');
+  if (!pageMap.has(sj.tutorialReward?.page)) throw new ContentError('story.json tutorialReward.page is unknown');
+
   return {
+    residents: nj.residents,
+    residentById: residentMap,
+    social: { pointsPerHeart: nj.pointsPerHeart, maxHearts: nj.maxHearts, talkPoints: nj.talkPoints, giftPoints: nj.giftPoints, requestPoints: nj.requestPoints },
+    beacon: bj,
+    pages: pageMap,
+    tutorial: sj.tutorial,
+    tutorialReward: sj.tutorialReward,
     crops: out,
     cropById: new Map(out.map((c) => [c.id, c])),
     rules: r,

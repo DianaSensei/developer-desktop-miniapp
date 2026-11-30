@@ -9,13 +9,15 @@
 import { SKILLS, type Content, type CropDef, type SkillId } from './content';
 import { dayIndexOf, dayMs as dayMsOf, gameMinutesPerRealMs, timeOf } from './clock';
 import { hash01, weatherFor, type Weather } from './weather';
+import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
 
 /**
  * 2: skills (was farmXp), resource nodes, workshops.
  * 3: several plots with tenure (rent/own), market prices.
+ * 4: residents, beacon, first-day script, journal (SocialState).
  * Older data is migrated on load.
  */
-export const VILLAGE_VERSION = 3;
+export const VILLAGE_VERSION = 4;
 
 export type Tenure = 'none' | 'rent' | 'own';
 
@@ -100,7 +102,7 @@ export interface PlotRect {
   h: number;
 }
 
-export interface VillageState {
+export interface VillageState extends SocialState {
   v: number;
   seed: number;
   /** World time, real ms since the world began (see clock.ts). */
@@ -133,7 +135,15 @@ export type VillageEvent =
   | { type: 'jobDone'; station: string; recipe: string; output: string }
   | { type: 'ate'; key: string; stamina: number }
   | { type: 'rentPaid'; plot: string; amount: number }
-  | { type: 'rentUnpaid'; plot: string; owed: number };
+  | { type: 'rentUnpaid'; plot: string; owed: number }
+  | { type: 'talked'; npc: string; line: string; stamina: number }
+  | { type: 'gifted'; npc: string; reaction: 'loved' | 'liked' | 'other' }
+  | { type: 'delivered'; npc: string; gold: number }
+  | { type: 'heartUp'; npc: string; hearts: number }
+  | { type: 'contributed'; key: string; qty: number }
+  | { type: 'beaconStage'; stage: number; name: string }
+  | { type: 'page'; id: string }
+  | { type: 'tutorialStep'; step: number };
 
 export type ActionKind = 'till' | 'plant' | 'water' | 'harvest';
 
@@ -157,7 +167,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = TileAction | ShopAction | WorkAction | LandAction;
+export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction;
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -174,7 +184,7 @@ const plotFrom = (spot: ParcelSpot): Plot => ({
 });
 
 export function newVillage(content: Content, parcels: ParcelSpot[], seed: number, nowRealMs: number, nodes: NodeSpot[] = []): VillageState {
-  return ensureWorld({
+  const s = ensureWorld({
     v: VILLAGE_VERSION,
     seed: seed >>> 0,
     gameMs: 0,
@@ -189,7 +199,10 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
     market: {},
     landBought: 0,
     actions: 0,
+    ...emptySocial(content),
   }, nodes, content, parcels);
+  assignRequests(s, 0, content);
+  return s;
 }
 
 /**
@@ -208,7 +221,16 @@ export function ensureWorld(s: VillageState, spots: NodeSpot[], content: Content
   // New parcels on the map appear as free land; existing plots keep their state.
   const plots = [...s.plots];
   for (const sp of parcels) if (!plots.some((p) => p.id === sp.id)) plots.push({ ...plotFrom(sp), tenure: 'none' });
-  return { ...s, nodes, stations, plots };
+  // New residents start as strangers; each gets today's request.
+  const npcs = { ...s.npcs };
+  const day = dayIndexOf(s.gameMs, content.rules);
+  content.residents.forEach((r, i) => {
+    if (!npcs[r.id]) {
+      const pick = r.requests[Math.floor(hash01(s.seed, day, i, 9) * r.requests.length)];
+      npcs[r.id] = { points: 0, talkedDay: -1, giftedDay: -1, request: { ...pick } };
+    }
+  });
+  return { ...s, nodes, stations, plots, npcs };
 }
 
 export class InvalidVillageError extends Error {
@@ -228,22 +250,29 @@ export function parseVillage(input: unknown, content: Content): VillageState {
     // v1 → v2: farmXp becomes skills.farming; nodes/stations are filled by ensureWorld.
     if (!isNum(raw.farmXp)) throw new InvalidVillageError('bad farmXp');
     const { farmXp, ...rest } = raw;
-    raw = { ...rest, v: VILLAGE_VERSION, skills: { farming: farmXp, cooking: 0, carpentry: 0, gathering: 0 }, nodes: {}, stations: {} };
+    raw = { ...rest, v: 2, skills: { farming: farmXp, cooking: 0, carpentry: 0, gathering: 0 }, nodes: {}, stations: {} };
   }
-  if (raw.v === 2 || (raw.v === VILLAGE_VERSION && 'plot' in raw)) {
+  if (raw.v === 2) {
     // v2 → v3: the single plot becomes the rented starter plot, paid up to now.
     const { plot, tiles, ...rest } = raw as Record<string, unknown> & { plot: PlotRect; tiles: Tile[] };
     if (!isObj(plot) || !Array.isArray(tiles)) throw new InvalidVillageError('bad plot');
     const season = isNum(raw.gameMs) ? seasonIndexOf(raw.gameMs, content) : 0;
     raw = {
       ...rest,
-      v: VILLAGE_VERSION,
+      v: 3,
       plots: [{ id: 'home', ...plot, starter: true, tenure: 'rent', paidThrough: season, locked: false, tiles }],
       market: {},
       landBought: 0,
     };
   }
+  if (raw.v === 3) raw = { ...raw, v: VILLAGE_VERSION, ...emptySocial(content), npcs: {}, tutorial: content.tutorial.length };
   if (raw.v !== VILLAGE_VERSION) throw new InvalidVillageError(`unsupported version ${String(raw.v)}`);
+  if (!isObj(raw.npcs) || !Object.values(raw.npcs).every((n) => isObj(n) && isNum(n.points) && isNum(n.talkedDay) && isNum(n.giftedDay))) {
+    throw new InvalidVillageError('bad npcs');
+  }
+  const b = raw.beacon;
+  if (!isObj(b) || !isNum(b.stage) || !isObj(b.given) || !isObj(b.byWho)) throw new InvalidVillageError('bad beacon');
+  if (!isNum(raw.tutorial) || !Array.isArray(raw.pages) || !raw.pages.every((p) => typeof p === 'string')) throw new InvalidVillageError('bad story progress');
   if (!isObj(raw.market) || !Object.values(raw.market).every((m) => isObj(m) && isNum(m.factor))) throw new InvalidVillageError('bad market');
   if (!isNum(raw.landBought)) throw new InvalidVillageError('bad landBought');
   if (!isObj(raw.skills) || !SKILLS.every((k) => isNum((raw.skills as Record<string, unknown>)[k]))) throw new InvalidVillageError('bad skills');
@@ -438,6 +467,9 @@ const cloneState = (s: VillageState): VillageState => ({
   skills: { ...s.skills },
   plots: s.plots.map((p) => ({ ...p, tiles: p.tiles.map((t) => ({ ...t, crop: t.crop ? { ...t.crop } : null })) })),
   market: Object.fromEntries(Object.entries(s.market).map(([k, m]) => [k, { ...m }])),
+  npcs: Object.fromEntries(Object.entries(s.npcs).map(([k, n]) => [k, { ...n }])),
+  beacon: { stage: s.beacon.stage, given: { ...s.beacon.given }, byWho: { ...s.beacon.byWho } },
+  pages: [...s.pages],
   nodes: Object.fromEntries(Object.entries(s.nodes).map(([k, n]) => [k, { ...n }])),
   stations: Object.fromEntries(Object.entries(s.stations).map(([k, st]) => [k, { queue: st.queue.map((j) => ({ ...j })), output: { ...st.output } }])),
 });
@@ -528,6 +560,12 @@ export function advance(state: VillageState, realMs: number, content: Content): 
       const weather = weatherFor(s.seed, t.day - 1, t.season, rules);
       forEachTile(s, (tile) => (tile.watered = weather.sky === 'rain' && tile.soil === 'tilled'));
       events.push({ type: 'newDay', day: t.day, season: t.season, weather });
+      // Residents: new requests, their own market sales, beacon contributions.
+      dailySocial(s, t.day - 1, content, events, (key, qty) => {
+        const k = marketKey(key);
+        const f = s.market[k]?.factor ?? demandFactor(s, k, content);
+        s.market[k] = { factor: Math.max(rules.market.minFactor, f * (1 - rules.market.dropPerUnit) ** qty) };
+      });
       // New season: rent is due on every rented plot.
       const season = seasonIndexOf(s.gameMs, content);
       if (season !== seasonIndexOf(s.gameMs - step, content)) {
@@ -579,6 +617,29 @@ export function suggestAction(s: VillageState, x: number, y: number, selectedSee
 
 /** Applies one player action. Rejections carry a reason fit to show the player. */
 export function act(state: VillageState, action: Action, content: Content): ActResult {
+  const r = actInner(state, action, content);
+  if (!r.ok) return r;
+  // The first-day script listens to what the player just did.
+  const key =
+    action.kind === 'plant' ? 'plant' : action.kind === 'queue' ? `queue:${action.station}` : action.kind === 'talk' ? `talk:${action.npc}` : action.kind === 'contribute' ? `contribute:${action.key}` : null;
+  if (key && content.tutorial[r.state.tutorial]?.event === key) {
+    const events = [...r.events];
+    const s = { ...r.state };
+    progressTutorial(s, key, content, events);
+    return { ok: true, state: s, events };
+  }
+  return r;
+}
+
+function actInner(state: VillageState, action: Action, content: Content): ActResult {
+  if (action.kind === 'talk' || action.kind === 'gift' || action.kind === 'deliver' || action.kind === 'contribute') {
+    const s = cloneState(state);
+    const events: VillageEvent[] = [];
+    const reason = socialAct(s, action, dayIndexOf(s.gameMs, content.rules), content, events);
+    if (reason) return { ok: false, reason };
+    s.actions += 1;
+    return { ok: true, state: s, events };
+  }
   if (action.kind === 'buy' || action.kind === 'sell') return trade(state, action, content);
   if (action.kind === 'gather' || action.kind === 'queue' || action.kind === 'collect' || action.kind === 'eat') return work(state, action, content);
   if (action.kind === 'rent' || action.kind === 'buyLand' || action.kind === 'payRent') return land(state, action, content);
@@ -735,6 +796,10 @@ function land(state: VillageState, action: LandAction, content: Content): ActRes
   const events: VillageEvent[] = [];
   const season = seasonIndexOf(s.gameMs, content);
   const rent = rentOf(p, content);
+  const needStage = parcelUnlockStage(p.id, content);
+  if (needStage > s.beacon.stage && p.tenure === 'none') {
+    return { ok: false, reason: `Mảnh đất này mở khi ngọn đèn sáng giai đoạn ${needStage}.` };
+  }
   switch (action.kind) {
     case 'rent':
       if (p.tenure !== 'none') return { ok: false, reason: 'Mảnh đất này đã có người dùng.' };

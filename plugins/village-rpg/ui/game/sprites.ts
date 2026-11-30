@@ -251,6 +251,8 @@ export interface PropArt {
   chimney?: P;
   lights?: P[];
   fire?: P;
+  /** Beacon: where its flame burns once lit. */
+  flame?: P;
 }
 
 const OUTLINE = 'rgba(24,16,10,0.6)';
@@ -781,6 +783,97 @@ function workbenchArt(scale: number): PropArt {
   return { sprite };
 }
 
+function beaconArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 40, right: 40, top: 112, bottom: 18 }, (ctx) => {
+    // Stepped stone plinth, a tall pillar, an iron brazier bowl on top.
+    box(ctx, 0, 0, 0.95, 0.95, 0, 7, '#6f6a62');
+    box(ctx, 0, 0, 0.72, 0.72, 7, 14, '#87817a');
+    box(ctx, 0, 0, 0.36, 0.36, 14, 74, '#9a948b');
+    ctx.strokeStyle = 'rgba(30,24,20,0.4)';
+    ctx.lineWidth = 1;
+    for (let z = 24; z < 74; z += 12) {
+      const a = iso(-0.18, 0.18, z);
+      const b = iso(0.18, 0.18, z);
+      const c = iso(0.18, -0.18, z);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(c.x, c.y);
+      ctx.stroke();
+    }
+    // Carved rune on the front face.
+    const r = iso(0, 0.18, 44);
+    ctx.strokeStyle = '#c9b98a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(r.x - 3, r.y - 6);
+    ctx.lineTo(r.x, r.y + 2);
+    ctx.lineTo(r.x + 3, r.y - 6);
+    ctx.moveTo(r.x - 4, r.y - 1);
+    ctx.lineTo(r.x + 4, r.y - 1);
+    ctx.stroke();
+    // Brazier bowl.
+    ctx.fillStyle = '#3a3532';
+    ctx.strokeStyle = OUTLINE;
+    ctx.beginPath();
+    ctx.ellipse(0, -76, 16, 6, 0, 0, Math.PI);
+    ctx.lineTo(-11, -88);
+    ctx.ellipse(0, -88, 18, 6.5, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1c1816';
+    ctx.beginPath();
+    ctx.ellipse(0, -88, 15, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Unlit kindling.
+    ctx.strokeStyle = '#6b4a2a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-8, -87);
+    ctx.lineTo(6, -91);
+    ctx.moveTo(-5, -91);
+    ctx.lineTo(8, -86);
+    ctx.stroke();
+  });
+  return { sprite, flame: { x: 0, y: -92 } };
+}
+
+function boardArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 34, right: 34, top: 70, bottom: 14 }, (ctx) => {
+    // Two posts, a plank board under a little roof, pinned notes.
+    for (const x of [-18, 18]) {
+      ctx.fillStyle = '#5a3a22';
+      ctx.fillRect(x - 2, -52, 4, 52);
+    }
+    poly(ctx, [{ x: -22, y: -50 }, { x: 22, y: -50 }, { x: 22, y: -20 }, { x: -22, y: -20 }], '#a57c48', OUTLINE, 1.4);
+    ctx.strokeStyle = 'rgba(60,36,18,0.45)';
+    ctx.lineWidth = 1;
+    for (const y of [-40, -30]) {
+      ctx.beginPath();
+      ctx.moveTo(-22, y);
+      ctx.lineTo(22, y);
+      ctx.stroke();
+    }
+    const notes: [number, number, number][] = [[-16, -47, -0.08], [-2, -45, 0.06], [9, -48, -0.04], [-10, -34, 0.05]];
+    for (const [x, y, a] of notes) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a);
+      ctx.fillStyle = '#f1e6c8';
+      ctx.fillRect(0, 0, 10, 12);
+      ctx.fillStyle = 'rgba(70,50,30,0.6)';
+      ctx.fillRect(2, 3, 6, 1);
+      ctx.fillRect(2, 6, 5, 1);
+      ctx.fillStyle = '#c4532b';
+      ctx.fillRect(4, -1, 2, 2);
+      ctx.restore();
+    }
+    poly(ctx, [{ x: -27, y: -50 }, { x: 27, y: -50 }, { x: 20, y: -60 }, { x: -20, y: -60 }], '#6e2f2f', OUTLINE, 1.2);
+  });
+  return { sprite };
+}
+
 export function propArt(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boolean }): PropArt {
   switch (p.kind) {
     case 'house':
@@ -805,6 +898,10 @@ export function propArt(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boo
       return stoveArt(scale);
     case 'workbench':
       return workbenchArt(scale);
+    case 'beacon':
+      return beaconArt(scale);
+    case 'board':
+      return boardArt(scale);
   }
 }
 

@@ -250,7 +250,7 @@ export function ShopDialog({ v, onBuy, onClose }: { v: VillageState; onBuy(crop:
   );
 }
 
-function SmallButton({ children, onClick, disabled }: { children: ReactNode; onClick(): void; disabled?: boolean }) {
+export function SmallButton({ children, onClick, disabled }: { children: ReactNode; onClick(): void; disabled?: boolean }) {
   return (
     <button
       type="button"

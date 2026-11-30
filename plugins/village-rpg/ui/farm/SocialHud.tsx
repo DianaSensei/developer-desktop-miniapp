@@ -1,0 +1,282 @@
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { GAME_MONO } from '../fonts';
+import { panel } from '../ItemTooltip';
+import { dayIndexOf } from '../sim/clock';
+import { CONTENT } from '../sim/content';
+import { beaconRemaining, hearts, holdingFor } from '../sim/social';
+import { characterLevel, itemName, type VillageState } from '../sim/village';
+import { sellable, SmallButton, STAR_COLOR } from './FarmHud';
+
+const C = CONTENT;
+const mono = GAME_MONO;
+const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
+const muted: CSSProperties = { color: '#9a917f', fontSize: 11 };
+
+/** Name of a beacon need key ("gold", "food:*", item keys). */
+export function needName(key: string): string {
+  if (key === 'gold') return 'Vàng';
+  if (key === 'food:*') return 'Món ăn (bất kỳ)';
+  return itemName(key, C);
+}
+
+const whoName = (who: string) => (who === 'player' ? 'Bạn' : (C.residentById.get(who)?.name ?? who));
+
+function Dialog({ title, right, width = 400, children, onClose }: { title: ReactNode; right?: ReactNode; width?: number; children: ReactNode; onClose(): void }) {
+  return (
+    <div style={{ ...panel, position: 'absolute', left: '50%', top: 70, transform: 'translateX(-50%)', padding: 14, width, maxWidth: 'calc(100% - 32px)', zIndex: 6 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8, gap: 8 }}>
+        <span style={{ color: '#ffd166', fontSize: 14 }}>{title}</span>
+        {right}
+      </div>
+      {children}
+      <div style={{ textAlign: 'right', marginTop: 10 }}>
+        <SmallButton onClick={onClose}>Đóng</SmallButton>
+      </div>
+    </div>
+  );
+}
+
+export function Hearts({ points }: { points: number }) {
+  const h = hearts(points, C);
+  const into = points - h * C.social.pointsPerHeart;
+  return (
+    <span title={`${h}/${C.social.maxHearts} tim · ${into}/${C.social.pointsPerHeart} tới tim kế`} style={{ letterSpacing: 1, fontSize: 12 }}>
+      {Array.from({ length: C.social.maxHearts }, (_, i) => (
+        <span key={i} style={{ color: i < h ? '#ff6b8a' : '#4a4237' }}>
+          ♥
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Talking to a resident: today's line, affection, their request, a gift. */
+export function NpcDialog({
+  v,
+  npc,
+  line,
+  onGift,
+  onDeliver,
+  onShop,
+  onMarket,
+  onClose,
+}: {
+  v: VillageState;
+  npc: string;
+  line: string;
+  onGift(key: string): void;
+  onDeliver(): void;
+  onShop?(): void;
+  onMarket?(): void;
+  onClose(): void;
+}) {
+  const r = C.residentById.get(npc);
+  const st = v.npcs[npc];
+  if (!r || !st) return null;
+  const day = dayIndexOf(v.gameMs, C.rules);
+  const giftedToday = st.giftedDay === day;
+  const gifts = Object.entries(v.items).filter(([k, n]) => sellable(k) && n > 0);
+  const base = (k: string) => (k.startsWith('crop:') ? k.split(':').slice(0, 2).join(':') : k);
+  const req = st.request;
+  return (
+    <Dialog
+      title={
+        <>
+          {r.name} <span style={muted}>· {r.job}</span>
+        </>
+      }
+      right={<Hearts points={st.points} />}
+      width={440}
+      onClose={onClose}
+    >
+      <div style={{ fontSize: 14, marginBottom: 10 }}>“{line}”</div>
+      {(onShop || onMarket) && (
+        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+          {onShop && <SmallButton onClick={onShop}>Mua hạt giống</SmallButton>}
+          {onMarket && <SmallButton onClick={onMarket}>Bán hàng</SmallButton>}
+        </div>
+      )}
+      <div style={{ fontSize: 12, color: '#bfb6a3', marginBottom: 2 }}>Nhờ hôm nay</div>
+      {req ? (
+        <div style={row}>
+          <span style={{ flex: 1 }}>
+            {req.qty} {itemName(req.item, C)} <span style={muted}>(có {holdingFor(v, req.item)})</span>
+          </span>
+          <span style={{ fontFamily: mono, color: '#ffd166' }}>+{req.gold}</span>
+          <SmallButton onClick={onDeliver} disabled={holdingFor(v, req.item) < req.qty}>
+            Giao
+          </SmallButton>
+        </div>
+      ) : (
+        <div style={{ ...muted, padding: '4px 0' }}>Đã xong. Mai quay lại nhé.</div>
+      )}
+      <div style={{ fontSize: 12, color: '#bfb6a3', margin: '10px 0 2px' }}>
+        Tặng quà {giftedToday ? <span style={muted}>· đã tặng hôm nay</span> : <span style={muted}>· mỗi ngày một món</span>}
+      </div>
+      <div style={{ ...muted, marginBottom: 4 }}>
+        Rất thích: {r.loves.map((k) => itemName(k, C)).join(', ')} · Thích: {r.likes.map((k) => itemName(k, C)).join(', ')}
+      </div>
+      {gifts.length === 0 && <div style={muted}>Bạn chưa có gì để tặng.</div>}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        {gifts.map(([k, n]) => {
+          const loved = r.loves.includes(base(k));
+          const liked = r.likes.includes(base(k));
+          const stars = k.startsWith('crop:') ? Number(k.split(':')[2]) : 0;
+          return (
+            <SmallButton key={k} onClick={() => onGift(k)} disabled={giftedToday}>
+              {loved ? '♥♥ ' : liked ? '♥ ' : ''}
+              {itemName(k, C)}
+              {stars ? <span style={{ color: STAR_COLOR[stars - 1] }}> {'★'.repeat(stars)}</span> : null} ×{n}
+            </SmallButton>
+          );
+        })}
+      </div>
+    </Dialog>
+  );
+}
+
+/** The notice board: every resident's request today, delivered from here. */
+export function BoardDialog({ v, onDeliver, onClose }: { v: VillageState; onDeliver(npc: string): void; onClose(): void }) {
+  return (
+    <Dialog title="Bảng tin của làng" right={<span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>} onClose={onClose}>
+      <div style={{ ...muted, marginBottom: 6 }}>Mỗi ngày mỗi người nhờ một việc. Giao được thì có vàng và thêm tình cảm.</div>
+      {C.residents.map((r) => {
+        const req = v.npcs[r.id]?.request;
+        const have = req ? holdingFor(v, req.item) : 0;
+        return (
+          <div key={r.id} style={row}>
+            <span style={{ width: 80, color: '#e9c46a' }}>{r.name}</span>
+            {req ? (
+              <>
+                <span style={{ flex: 1 }}>
+                  {req.qty} {itemName(req.item, C)} <span style={muted}>(có {have})</span>
+                </span>
+                <span style={{ fontFamily: mono, color: '#ffd166' }}>+{req.gold}</span>
+                <SmallButton onClick={() => onDeliver(r.id)} disabled={have < req.qty}>
+                  Giao
+                </SmallButton>
+              </>
+            ) : (
+              <span style={{ flex: 1, ...muted }}>Đã giao hôm nay ✓</span>
+            )}
+          </div>
+        );
+      })}
+    </Dialog>
+  );
+}
+
+/** The beacon: what the open stage still needs, who has given, a button per need. */
+export function BeaconDialog({ v, onContribute, onClose }: { v: VillageState; onContribute(key: string, qty: number): void; onClose(): void }) {
+  const stages = C.beacon.stages;
+  const stage = stages[v.beacon.stage];
+  if (!stage) {
+    return (
+      <Dialog title="Ngọn đèn canh" onClose={onClose}>
+        <div style={{ fontSize: 13 }}>Ngọn đèn đã sáng trọn vẹn. Cả làng cảm ơn bạn.</div>
+      </Dialog>
+    );
+  }
+  const remaining = beaconRemaining(v, C);
+  const total = Object.values(v.beacon.byWho).reduce((a, n) => a + n, 0);
+  return (
+    <Dialog
+      title={
+        <>
+          Ngọn đèn canh <span style={muted}>· giai đoạn {v.beacon.stage + 1}/{stages.length}: {stage.name}</span>
+        </>
+      }
+      width={460}
+      onClose={onClose}
+    >
+      <div style={{ ...muted, marginBottom: 6 }}>
+        Cả làng cùng góp. Thắp xong sẽ mở {stage.unlocks.parcels.length ? 'đất mới phía đông và ' : ''}một trang nhật ký.
+      </div>
+      {Object.entries(stage.needs).map(([k, need]) => {
+        const given = v.beacon.given[k] ?? 0;
+        const left = remaining[k] ?? 0;
+        const have = holdingFor(v, k);
+        const step = k === 'gold' ? 50 : 1;
+        return (
+          <div key={k} style={{ ...row, flexWrap: 'wrap' }}>
+            <span style={{ width: 130 }}>{needName(k)}</span>
+            <span style={{ flex: 1, minWidth: 100 }}>
+              <span style={{ display: 'block', height: 8, background: '#1a1714', border: '1px solid #000' }}>
+                <span style={{ display: 'block', height: '100%', width: `${(given / need) * 100}%`, background: left ? '#e9a23b' : '#7bd88f', transition: 'width 300ms ease-out' }} />
+              </span>
+            </span>
+            <span style={{ fontFamily: mono, fontSize: 12, width: 78, textAlign: 'right' }}>
+              {given}/{need}
+            </span>
+            <SmallButton onClick={() => onContribute(k, step)} disabled={!left || have < 1}>
+              +{step}
+            </SmallButton>
+            <SmallButton onClick={() => onContribute(k, Math.min(left, have))} disabled={!left || have < 1}>
+              Góp {Math.min(left, have)}
+            </SmallButton>
+          </div>
+        );
+      })}
+      {total > 0 && (
+        <div style={{ ...muted, marginTop: 8 }}>
+          Đã góp:{' '}
+          {Object.entries(v.beacon.byWho)
+            .sort((a, b) => b[1] - a[1])
+            .map(([w, n]) => `${whoName(w)} ${Math.round((n / total) * 100)}%`)
+            .join(' · ')}
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
+/** Top-left: who you are, plus the first-day checklist until it is done. */
+export function PlayerPanel({ v, name }: { v: VillageState; name: string }) {
+  const steps = C.tutorial;
+  const done = v.tutorial >= steps.length;
+  return (
+    <div style={{ ...panel, position: 'absolute', left: 12, top: 12, padding: '8px 12px', width: 250, pointerEvents: 'none' }}>
+      <div style={{ fontSize: 14, fontWeight: 700, color: '#ffd166' }}>
+        {name} <span style={{ color: '#bfb6a3', fontWeight: 400 }}>· Cấp {characterLevel(v, C)}</span>
+      </div>
+      {!done && (
+        <div style={{ marginTop: 6 }}>
+          <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 2 }}>Ngày đầu tiên</div>
+          {steps.map((s, i) => (
+            <div key={s.id} style={{ fontSize: 12, lineHeight: 1.45, color: i < v.tutorial ? '#7c8a6f' : i === v.tutorial ? '#fff3c4' : '#6b6458' }}>
+              {i < v.tutorial ? '✓' : i === v.tutorial ? '▸' : '·'} {s.text}
+            </div>
+          ))}
+          <div style={{ ...muted, marginTop: 4 }}>Xong cả: +{C.tutorialReward.gold} vàng và một trang nhật ký</div>
+        </div>
+      )}
+      <div style={{ fontSize: 10.5, color: '#8a8272', marginTop: 6, lineHeight: 1.45 }}>
+        Click / WASD đi · click người, ruộng, cây, đá, bếp, bàn mộc, đèn, bảng tin · Q hạt · F ăn · L đất · J nhật ký
+      </div>
+    </div>
+  );
+}
+
+/** Journal pages found so far. */
+export function JournalDialog({ v, onClose }: { v: VillageState; onClose(): void }) {
+  const [sel, setSel] = useState(v.pages.at(-1) ?? null);
+  const page = sel ? C.pages.get(sel) : undefined;
+  return (
+    <Dialog title={`Nhật ký (${v.pages.length}/${C.pages.size})`} width={480} onClose={onClose}>
+      {v.pages.length === 0 && <div style={muted}>Chưa có trang nào. Hoàn thành ngày đầu tiên và thắp ngọn đèn để tìm thấy chúng.</div>}
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 8 }}>
+        {v.pages.map((id, i) => (
+          <SmallButton key={id} onClick={() => setSel(id)}>
+            {sel === id ? '▸ ' : ''}Trang {i + 1}
+          </SmallButton>
+        ))}
+      </div>
+      {page && (
+        <div>
+          <div style={{ color: '#e9c46a', fontSize: 13, marginBottom: 4 }}>{page.title}</div>
+          <div style={{ fontSize: 13, lineHeight: 1.6, color: '#e8e2d4', fontStyle: 'italic' }}>{page.text}</div>
+        </div>
+      )}
+    </Dialog>
+  );
+}

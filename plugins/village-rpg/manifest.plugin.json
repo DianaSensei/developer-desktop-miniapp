@@ -1,12 +1,12 @@
 {
   "kind": "plugin",
   "id": "village-rpg",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "sdk": "^1.0.0",
   "entry": "REPLACED_BY_CI",
   "integrity": "REPLACED_BY_CI",
   "label": "Village RPG",
-  "description": "2.5D isometric RPG with offline (local) and online (server) save modes.",
+  "description": "2.5D isometric village life-sim: farm, craft, befriend the residents and relight the village beacon together. Plays offline, or online with a game server.",
   "icon": "dices",
   "keywords": [
     "game",

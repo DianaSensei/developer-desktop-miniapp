@@ -216,10 +216,10 @@ describe('harvest quality', () => {
 describe('save migration', () => {
   it('upgrades a version-1 village (farmXp) to version 2 (skills, nodes, workshops)', () => {
     const v3 = fresh();
-    const { skills, nodes, stations, plots, market, landBought, ...rest } = v3;
+    const { skills, nodes, stations, plots, market, landBought, npcs, beacon, tutorial, pages, ...rest } = v3;
     const v1 = { ...rest, v: 1, farmXp: 42, plot: PLOT, tiles: plots[0].tiles };
     const parsed = ensureWorld(parseVillage(JSON.parse(JSON.stringify(v1)), C), NODES, C);
-    expect(parsed.v).toBe(3);
+    expect(parsed.v).toBe(4);
     expect(parsed.plots[0]).toMatchObject({ id: 'home', tenure: 'rent', locked: false });
     expect(parsed.skills).toEqual({ farming: 42, cooking: 0, carpentry: 0, gathering: 0 });
     expect(Object.keys(parsed.nodes).sort()).toEqual(['rock-1', 'tree-1']);
@@ -368,5 +368,97 @@ describe('market', () => {
     const after = must(s, { kind: 'sell', key: 'crop:turnip:1', qty: 20 });
     expect(priceFactor(after, 'crop:wheat:1', C)).toBe(priceFactor(s, 'crop:wheat:1', C));
     expect(mono).toBeLessThan(sellQuote(s, 'crop:turnip:1', 1, C).unit);
+  });
+});
+
+describe('residents', () => {
+  const v = () => ({ ...fresh(), gold: 0 });
+
+  it('talking once a day raises affection; the keeper also restores stamina', () => {
+    let s = { ...v(), stamina: 50 };
+    s = must(s, { kind: 'talk', npc: 'healer' });
+    expect(s.npcs.healer.points).toBe(C.social.talkPoints);
+    expect(s.stamina).toBe(50 + C.residentById.get('healer')!.stamina!);
+    s = must(s, { kind: 'talk', npc: 'healer' });
+    expect(s.npcs.healer.points).toBe(C.social.talkPoints); // same day: no more points
+  });
+
+  it('gifts: loved > liked > other, once per day', () => {
+    const base = { ...v(), items: { 'food:pumpkin_pie': 1, 'crop:wheat:1': 1, 'res:log': 2 } };
+    const loved = must(base, { kind: 'gift', npc: 'healer', key: 'food:pumpkin_pie' });
+    expect(loved.npcs.healer.points).toBe(C.social.giftPoints.loved);
+    expect(act(loved, { kind: 'gift', npc: 'healer', key: 'res:log' }, C)).toMatchObject({ ok: false });
+    expect(must(base, { kind: 'gift', npc: 'farmer', key: 'crop:wheat:1' }).npcs.farmer.points).toBe(C.social.giftPoints.liked);
+    expect(must(base, { kind: 'gift', npc: 'merchant', key: 'res:log' }).npcs.merchant.points).toBe(C.social.giftPoints.other);
+  });
+
+  it('everyone has a request each day; delivering pays gold and affection', () => {
+    let s = v();
+    const req = s.npcs.smith.request!;
+    expect(req).toBeTruthy();
+    expect(act(s, { kind: 'deliver', npc: 'smith' }, C)).toMatchObject({ ok: false });
+    s = { ...s, items: { [req.item.startsWith('crop:') ? `${req.item}:1` : req.item]: req.qty } };
+    s = must(s, { kind: 'deliver', npc: 'smith' });
+    expect(s.gold).toBe(req.gold);
+    expect(s.npcs.smith.request).toBeNull();
+    expect(s.npcs.smith.points).toBe(C.social.requestPoints);
+    // A new day brings a new request.
+    s = advance(s, dayMs(C.rules), C).state;
+    expect(s.npcs.smith.request).toBeTruthy();
+  });
+
+  it('residents chip into the beacon and sell at the market every day', () => {
+    let s = v();
+    s = advance(s, dayMs(C.rules), C).state;
+    const fromNpcs = Object.entries(s.beacon.byWho).filter(([who]) => who !== 'player');
+    expect(fromNpcs.length).toBeGreaterThan(0);
+    expect(s.market['crop:wheat']?.factor).toBeLessThan(1 + C.rules.market.dailyWobble);
+  });
+});
+
+describe('beacon', () => {
+  it('lighting stage 1 opens the east parcel and a journal page', () => {
+    const PL = [{ id: 'home', ...PLOT, starter: true }, { id: 'east', x0: 17, y0: 8, w: 3, h: 3 }];
+    let s = { ...newVillage(C, PL, SEED, 0, NODES), gold: 5000, items: { 'mat:plank': 100, 'res:stone': 100 } };
+    expect(act(s, { kind: 'rent', plot: 'east' }, C)).toMatchObject({ ok: false, reason: expect.stringContaining('ngọn đèn') });
+    const needs = C.beacon.stages[0].needs;
+    s = must(s, { kind: 'contribute', key: 'mat:plank', qty: 999 });
+    expect(s.items['mat:plank']).toBe(100 - needs['mat:plank']); // only what is still needed is taken
+    s = must(s, { kind: 'contribute', key: 'res:stone', qty: needs['res:stone'] });
+    const r = act(s, { kind: 'contribute', key: 'gold', qty: needs.gold }, C);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.events).toContainEqual(expect.objectContaining({ type: 'beaconStage', stage: 1 }));
+    expect(r.state.beacon.stage).toBe(1);
+    expect(r.state.pages).toContain(C.beacon.stages[0].unlocks.pages[0]);
+    expect(act(r.state, { kind: 'rent', plot: 'east' }, C).ok).toBe(true);
+  });
+
+  it('stage 2 accepts any food for its food need', () => {
+    let s = { ...fresh(), beacon: { stage: 1, given: {}, byWho: {} }, items: { 'food:bread': 3, 'food:turnip_stew': 2 } };
+    s = must(s, { kind: 'contribute', key: 'food:*', qty: 5 });
+    expect(s.beacon.given['food:*']).toBe(5);
+    expect(s.items).toEqual({});
+  });
+});
+
+describe('first day', () => {
+  it('walks through the five steps and rewards gold and the first journal page', () => {
+    let s = { ...fresh(), items: { ...fresh().items, 'res:log': 4, 'crop:turnip:1': 2, 'mat:plank': 1 } };
+    const steps = C.tutorial.map((t) => t.event);
+    expect(steps).toEqual(['talk:healer', 'plant', 'queue:carpenter', 'queue:kitchen', 'contribute:mat:plank']);
+    // Doing steps out of order does not skip ahead.
+    s = must(s, { kind: 'queue', station: 'carpenter', recipe: 'plank' });
+    expect(s.tutorial).toBe(0);
+    s = must(s, { kind: 'talk', npc: 'healer' });
+    s = must(must(s, { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
+    s = { ...s, items: { ...s.items, 'res:log': 4 } };
+    s = must(s, { kind: 'queue', station: 'carpenter', recipe: 'plank' });
+    s = must(s, { kind: 'queue', station: 'kitchen', recipe: 'turnip_stew' });
+    const goldBefore = s.gold;
+    s = must(s, { kind: 'contribute', key: 'mat:plank', qty: 1 });
+    expect(s.tutorial).toBe(C.tutorial.length);
+    expect(s.gold).toBe(goldBefore + C.tutorialReward.gold);
+    expect(s.pages).toEqual([C.tutorialReward.page]);
   });
 });

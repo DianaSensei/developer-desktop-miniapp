@@ -6,7 +6,8 @@ import { loadSheetImages } from './characters';
 import { initialQuality, qualityScales, stepQuality } from './quality';
 import { Renderer, type FrameState, type PlayerView } from './renderer';
 import { plotAt } from '../sim/village';
-import { adjacentWalkable, findPath, walkable, type LootSpot, type Npc, type World } from './world';
+import { adjacentWalkable, findPath, walkable, type Npc, type World } from './world';
+import { npcAtTile, stepNpcs } from './npcMotion';
 
 /** Effects the React layer can trigger in the canvas (level-up text, potion heal…). */
 export interface GameFx {
@@ -16,7 +17,6 @@ export interface GameFx {
 interface Props {
   world: World;
   initialPos: Vec2;
-  lootTaken: ReadonlySet<string>;
   /** Keys currently held (WASD / arrows), owned by the parent so it controls focus. */
   keysRef: MutableRefObject<Set<string>>;
   /** Draw the FPS / frame-time / render-scale readout (F3). */
@@ -32,7 +32,6 @@ interface Props {
   /** The tile under the mouse changed (null = left the canvas). */
   onHoverTile?(tile: Vec2 | null, screen: { x: number; y: number } | null): void;
   onMoved(pos: Vec2): void;
-  onLoot(spot: LootSpot): void;
   onTalk(npc: Npc): void;
 }
 
@@ -41,11 +40,11 @@ interface Props {
  * state is only touched on discrete events (stopped moving, picked up loot,
  * talked to someone) so a 60 fps loop never re-renders the React tree.
  */
-export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = false, fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onLoot, onTalk }: Props) {
+export function GameCanvas({ world, initialPos, keysRef, showStats = false, fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Latest props for the loop without restarting it.
-  const live = useRef({ lootTaken, onMoved, onLoot, onTalk, showStats, onFarmTile, onHoverTile, isInteractive });
-  live.current = { lootTaken, onMoved, onLoot, onTalk, showStats, onFarmTile, onHoverTile, isInteractive };
+  const live = useRef({ onMoved, onTalk, showStats, onFarmTile, onHoverTile, isInteractive });
+  live.current = { onMoved, onTalk, showStats, onFarmTile, onHoverTile, isInteractive };
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -65,6 +64,8 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
     };
     /** Close enough to work a plot tile without stepping on it. */
     const REACH = 1.5;
+    /** Close enough to talk to a resident. */
+    const TALK_RANGE = 2.2;
     const isFarmTile = (t: Vec2) =>
       (!!farmRef?.current && plotAt(farmRef.current.village, t.x, t.y) !== null) || !!live.current.isInteractive?.(t);
     /** Velocity for keyboard movement (tiles/s), eased toward the input direction. */
@@ -75,7 +76,7 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
     let raf = 0;
     let last = performance.now();
     let time = 0;
-    const pickedThisSession = new Set<string>();
+    const NO_LOOT: ReadonlySet<string> = new Set();
 
     // Render resolution steps down on slow machines (see quality.ts).
     const scales = qualityScales(window.devicePixelRatio || 1);
@@ -124,6 +125,26 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
     };
     const onClick = (e: MouseEvent) => {
       const t = tileAt(e);
+      // Residents walk around: a click near one talks to them, before anything else.
+      const npc = npcAtTile(world, t);
+      if (npc) {
+        player.farmTarget = null;
+        const at = { x: Math.round(npc.x), y: Math.round(npc.y) };
+        if (Math.hypot(npc.x - player.x, npc.y - player.y) <= TALK_RANGE) {
+          player.path = [];
+          player.talkTo = null;
+          live.current.onTalk(npc);
+          return;
+        }
+        const dest = adjacentWalkable(world, at, player);
+        const path = dest && findPath(world, player, dest);
+        if (!path) return;
+        player.path = path;
+        player.talkTo = npc;
+        target = dest;
+        renderer.clickAt(dest);
+        return;
+      }
       if (isFarmTile(t)) {
         player.talkTo = null;
         if (Math.hypot(t.x - player.x, t.y - player.y) <= REACH) {
@@ -143,19 +164,12 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
         return;
       }
       player.farmTarget = null;
-      const npc = world.npcs.find((n) => n.x === t.x && n.y === t.y) ?? null;
-      const dest = npc ? adjacentWalkable(world, npc, player) : t;
-      if (!dest) return;
-      const path = findPath(world, player, dest);
+      player.talkTo = null;
+      const path = findPath(world, player, t);
       if (!path) return;
       player.path = path;
-      player.talkTo = npc;
-      target = dest;
-      renderer.clickAt(dest);
-      if (!path.length && npc) {
-        player.talkTo = null;
-        live.current.onTalk(npc);
-      }
+      target = t;
+      renderer.clickAt(t);
     };
     canvas.addEventListener('mousemove', onMove);
     canvas.addEventListener('mouseleave', onLeave);
@@ -256,9 +270,20 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
             live.current.onFarmTile?.(player.farmTarget);
             player.farmTarget = null;
           }
-          if (player.talkTo) {
-            live.current.onTalk(player.talkTo);
-            player.talkTo = null;
+          const npc = player.talkTo;
+          player.talkTo = null;
+          if (npc) {
+            // They may have walked on while we came over: follow once more if so.
+            if (Math.hypot(npc.x - player.x, npc.y - player.y) <= TALK_RANGE) live.current.onTalk(npc);
+            else {
+              const dest = adjacentWalkable(world, { x: Math.round(npc.x), y: Math.round(npc.y) }, player);
+              const path = dest && findPath(world, player, dest);
+              if (path?.length) {
+                player.path = path;
+                player.talkTo = npc;
+                target = dest;
+              }
+            }
           }
         }
       } else {
@@ -271,15 +296,8 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
       if (player.speed <= IDLE_SPEED) player.phase = settlePhase(player.phase, dt);
       player.moving = player.speed > IDLE_SPEED;
 
-      const tx = Math.round(player.x);
-      const ty = Math.round(player.y);
-      for (const spot of world.loot) {
-        if (spot.x === tx && spot.y === ty && !live.current.lootTaken.has(spot.id) && !pickedThisSession.has(spot.id)) {
-          pickedThisSession.add(spot.id);
-          renderer.pickup(spot, spot.defId);
-          live.current.onLoot(spot);
-        }
-      }
+      const farm = farmRef?.current;
+      if (farm) stepNpcs(world, farm.content, farm.village.gameMs, player, dt);
       if (wasMoving && !player.moving) {
         live.current.onMoved({ x: Math.round(player.x * 100) / 100, y: Math.round(player.y * 100) / 100 });
       }
@@ -295,7 +313,7 @@ export function GameCanvas({ world, initialPos, lootTaken, keysRef, showStats = 
       const t0 = performance.now();
       time += dt;
       step(dt);
-      renderer.render(ctx, { world, player, lootTaken: live.current.lootTaken, hover, target, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
+      renderer.render(ctx, { world, player, lootTaken: NO_LOOT, hover, target, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
       const work = performance.now() - t0;
 
       // `canvas.dataset.forceScale` (settable from DevTools) pins the render
