@@ -27,7 +27,31 @@ export interface BarterState {
   used: Record<string, number>;
 }
 
-export type ShopAction = { kind: 'shopBuy'; shop: string; item: string; qty: number } | { kind: 'barter'; offer: string };
+export type ShopAction =
+  | { kind: 'shopBuy'; shop: string; item: string; qty: number }
+  | { kind: 'barter'; offer: string }
+  /** Player trading: goods leave the save to back an offer (or to pay for one). */
+  | { kind: 'escrow'; goods: Record<string, number> }
+  /** Player trading: goods arrive from the mailbox (a trade, a cancelled offer, a refund). */
+  | { kind: 'receive'; goods: Record<string, number> };
+
+/** Whether an item key can change hands between players (tools cannot). */
+export function tradable(key: string, content: Content): boolean {
+  if (key === 'gold') return true;
+  const m = /^(crop):([a-z0-9_]+):([123])$|^(seed):([a-z0-9_]+)$/.exec(key);
+  if (m) return content.cropById.has(m[2] ?? m[5]);
+  return /^(res|mat|food|farm):/.test(key) && content.goods.has(key);
+}
+
+function goodsProblem(goods: Record<string, number>, content: Content): string | null {
+  const entries = Object.entries(goods ?? {});
+  if (!entries.length || entries.length > 4) return 'Cần 1–4 loại hàng.';
+  for (const [k, n] of entries) {
+    if (!tradable(k, content)) return `Không trao đổi được ${k}.`;
+    if (!Number.isInteger(n) || n < 1 || n > 9999) return 'Số lượng không hợp lệ.';
+  }
+  return null;
+}
 
 export const emptyShops = (): ShopState => ({ day: -1, sold: {}, factor: {} });
 export const emptyBarter = (): BarterState => ({ day: -1, used: {} });
@@ -97,6 +121,25 @@ export function recoverShopPrices(s: VillageState, keep: number): void {
 /** Applies a shop / barter action to an already-cloned state. Returns a refusal reason, or null. */
 export function shopAct(s: VillageState, action: ShopAction, content: Content, events: VillageEvent[]): string | null {
   const day = today(s, content);
+  if (action.kind === 'escrow' || action.kind === 'receive') {
+    const problem = goodsProblem(action.goods, content);
+    if (problem) return problem;
+    const held = (k: string) => (k === 'gold' ? s.gold : (s.items[k] ?? 0));
+    if (action.kind === 'escrow') {
+      for (const [k, n] of Object.entries(action.goods)) {
+        if (held(k) < n) return `Bạn không đủ ${k === 'gold' ? 'vàng' : (content.goods.get(k)?.name ?? k)} (có ${held(k)}, cần ${n}).`;
+      }
+    }
+    const sign = action.kind === 'escrow' ? -1 : 1;
+    for (const [k, n] of Object.entries(action.goods)) {
+      if (k === 'gold') s.gold += sign * n;
+      else {
+        s.items[k] = (s.items[k] ?? 0) + sign * n;
+        if (s.items[k] === 0) delete s.items[k];
+      }
+    }
+    return null;
+  }
   if (action.kind === 'shopBuy') {
     const shop = content.shopById.get(action.shop);
     const st = shop?.stock.find((x) => x.item === action.item);

@@ -107,6 +107,14 @@ off. Each resident also offers a few trades (some need hearts), a few times a
 day. `balance.test.ts` checks that nothing bought can be resold, crafted or
 traded back into a profit.
 
+**Player market (online, T or the notice board).** Post an offer ("5 turnip
+seeds for 20 gold"); what you offer leaves your bag while it is listed.
+Whoever takes it pays, and the server drops each side's goods into their
+mailbox, which the game claims every 20 seconds. Cancelling sends your goods
+back. Goods leave the save before the server is asked and come back if it
+refuses, so a failed call never duplicates anything; a taken offer can only
+be taken once. Tools cannot be traded.
+
 The keyboard target (the tile in the direction you last walked, or a resident
 close by) is outlined in gold, with the same hint the mouse hover shows. In
 dialogs, arrows / WASD move between buttons, Enter / Space / E press, Tab
@@ -123,7 +131,9 @@ PORT=9000 DATA_FILE=/var/lib/vrpg.json node plugins/village-rpg/server/server.mj
 ```
 
 API: `POST /api/register`, `POST /api/login`, `GET /api/save`,
-`PUT /api/save {save, expectedRevision}`. Passwords are scrypt-hashed; session
+`PUT /api/save {save, expectedRevision}`; player trading: `GET /api/trades`,
+`POST /api/trades {give, want}`, `POST /api/trades/accept {id}`,
+`POST /api/trades/cancel {id}`, `POST /api/mail/claim`. Passwords are scrypt-hashed; session
 tokens are stored as SHA-256 hashes; the session token on the client lives in
 `sdk.secrets`, not plain storage.
 
@@ -135,8 +145,9 @@ and the game asks which one to keep.
 server's domain to `hosts` in `manifest.plugin.json` (the host app blocks every
 other host), put it behind HTTPS, and swap the JSON file for a real database.
 The server trusts whatever valid save the client sends. That is fine for
-syncing single-player progress, but anything competitive (leaderboards,
-trading, PvP) needs the game rules to run on the server.
+syncing progress, and trading completes on the server (an offer is taken
+once), but what a player claims to hold is still trusted: anything
+competitive (leaderboards, PvP) needs the game rules to run on the server.
 
 ## Rendering and 60 fps
 

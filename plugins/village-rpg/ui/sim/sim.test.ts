@@ -540,4 +540,17 @@ describe('shops, trades and tools', () => {
     expect(parsed.v).toBe(VILLAGE_VERSION);
     expect(parsed.shops.day).toBe(-1);
   });
+
+  it('player trade escrow takes goods out, receive brings them in; tools cannot be traded', () => {
+    let s = { ...fresh(), gold: 100, items: { ...fresh().items, 'res:log': 6, 'tool:hoe': 1 } };
+    s = must(s, { kind: 'escrow', goods: { 'res:log': 4, gold: 30 } });
+    expect(s.items['res:log']).toBe(2);
+    expect(s.gold).toBe(70);
+    expect(act(s, { kind: 'escrow', goods: { 'res:log': 3 } }, C).ok).toBe(false); // only 2 left
+    expect(act(s, { kind: 'escrow', goods: { 'tool:hoe': 1 } }, C).ok).toBe(false);
+    s = must(s, { kind: 'receive', goods: { 'res:log': 4, 'crop:turnip:3': 2 } });
+    expect(s.items['res:log']).toBe(6);
+    expect(s.items['crop:turnip:3']).toBe(2);
+  });
 });
+

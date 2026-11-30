@@ -8,7 +8,9 @@ import { panel } from './ItemTooltip';
 import { useEnter, type EnterKind } from './useEnter';
 import { STAR_COLOR } from './farm/FarmHud';
 import { FarmLayer } from './farm/FarmLayer';
-import { DialogShell, focusFirst, useInputModeTracking } from './farm/DialogShell';
+import { DialogShell, focusFirst, isFormField, useInputModeTracking } from './farm/DialogShell';
+import { useTrading } from './farm/useTrading';
+import { goodsLabel } from './farm/SocialHud';
 import { SmallButton } from './farm/FarmHud';
 import { needName } from './farm/SocialHud';
 import { useVillage } from './farm/useVillage';
@@ -56,8 +58,9 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [buyShop, setBuyShop] = useState<string | null>(null);
+  const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -78,6 +81,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     setMenuOpen(false);
     setHelpOpen(false);
     setBuyShop(null);
+    setTradeOpen(false);
   };
   const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number } | null>(null);
 
@@ -164,6 +168,10 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const village = useVillage(save, update, sync.generation, onVillageEvents, world);
+  const trading = useTrading(repo, village, (goods) => {
+    fxRef.current?.floatText('Hàng từ chợ đã về', '#e8d3a8');
+    flash(`Nhận từ chợ người chơi: ${Object.entries(goods).map(([k, n]) => `${n} ${goodsLabel(k)}`).join(', ')}`);
+  });
 
   /** Performs an action; a refusal is shown (once, even when clicked repeatedly). */
   const lastReason = useRef({ text: '', at: 0 });
@@ -284,6 +292,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
   // the host app's shortcuts while you play, and stop the moment focus leaves.
   // Every action has a key: the mouse is optional.
   const onKeyDown = (e: KeyboardEvent) => {
+    if (isFormField(e.target)) return; // typing in a field is not a game key
     const k = e.key.toLowerCase();
     const onButton = e.target instanceof HTMLButtonElement;
     if ((e.ctrlKey || e.metaKey) && k === 's') {
@@ -323,6 +332,10 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
       const open = journalOpen;
       closeDialogs();
       setJournalOpen(!open);
+    } else if (k === 't') {
+      const open = tradeOpen;
+      closeDialogs();
+      setTradeOpen(!open);
     } else if (k === 'h' || k === '?') {
       const open = helpOpen;
       closeDialogs();
@@ -469,6 +482,13 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
           onBuyItem: (item, qty) => perform({ kind: 'shopBuy', shop: buyShop!, item, qty }),
           onCloseBuy: () => setBuyShop(null),
           onBarter: (offer) => perform({ kind: 'barter', offer }),
+          tradeOpen,
+          trading,
+          onOpenTrade: () => {
+            closeDialogs();
+            setTradeOpen(true);
+          },
+          onCloseTrade: () => setTradeOpen(false),
           boardOpen,
           onCloseBoard: () => setBoardOpen(false),
           beaconOpen,
@@ -496,6 +516,7 @@ export function GameScreen({ world, repo, initial, onExit }: Props) {
             </SmallButton>
             <SmallButton onClick={() => (setMenuOpen(false), setHelpOpen(true))}>Phím tắt (H)</SmallButton>
             <SmallButton onClick={() => (setMenuOpen(false), setJournalOpen(true))}>Nhật ký (J)</SmallButton>
+            <SmallButton onClick={() => (setMenuOpen(false), setTradeOpen(true))}>Chợ người chơi (T)</SmallButton>
             <SmallButton onClick={() => (setMenuOpen(false), setShowStats((v) => !v))}>Hiện/ẩn FPS (F3)</SmallButton>
             <SmallButton onClick={onExit}>Lưu và thoát</SmallButton>
           </div>
@@ -546,6 +567,7 @@ const KEYS: [string, string][] = [
   ['F', 'Ăn món hồi thể lực tốt nhất'],
   ['L', 'Đất nhà (thuê, mua, trả nợ)'],
   ['J', 'Nhật ký'],
+  ['T', 'Chợ người chơi (online): rao bán, nhận tin rao của người khác'],
   ['H / ?', 'Bảng phím tắt này'],
   ['Esc', 'Đóng hộp thoại / mở menu'],
   ['Ctrl+S', 'Lưu ngay'],

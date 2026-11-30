@@ -1,10 +1,11 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { GAME_MONO } from '../fonts';
 import { panel } from '../ItemTooltip';
 import { dayIndexOf } from '../sim/clock';
 import { CONTENT } from '../sim/content';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
-import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft } from '../sim/shops';
+import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
+import type { Trading } from './useTrading';
 import { characterLevel, itemName, type VillageState } from '../sim/village';
 import { sellable, SmallButton, STAR_COLOR } from './FarmHud';
 import { DialogShell } from './DialogShell';
@@ -219,10 +220,15 @@ export function BuyDialog({ v, shop: shopId, onBuy, onClose }: { v: VillageState
 }
 
 /** The notice board: every resident's request today, delivered from here. */
-export function BoardDialog({ v, onDeliver, onClose }: { v: VillageState; onDeliver(npc: string): void; onClose(): void }) {
+export function BoardDialog({ v, onDeliver, onTrade, onClose }: { v: VillageState; onDeliver(npc: string): void; onTrade?(): void; onClose(): void }) {
   return (
     <Dialog title="Bảng tin của làng" right={<span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>} onClose={onClose}>
       <div style={{ ...muted, marginBottom: 6 }}>Mỗi ngày mỗi người nhờ một việc. Giao được thì có vàng và thêm tình cảm.</div>
+      {onTrade && (
+        <div style={{ marginBottom: 6 }}>
+          <SmallButton onClick={onTrade}>Chợ người chơi (T)</SmallButton>
+        </div>
+      )}
       {C.residents.map((r) => {
         const req = v.npcs[r.id]?.request;
         const have = req ? holdingFor(v, req.item) : 0;
@@ -334,7 +340,7 @@ export function PlayerPanel({ v, name }: { v: VillageState; name: string }) {
         </div>
       )}
       <div style={{ fontSize: 10.5, color: '#8a8272', marginTop: 6, lineHeight: 1.45 }}>
-        WASD / click: đi · E / click: làm việc, nói chuyện · giữ E hoặc kéo chuột: cả hàng ruộng · 1–9 hạt · F ăn · J nhật ký · H phím tắt · Esc menu
+        WASD / click: đi · E / click: làm việc, nói chuyện · giữ E hoặc kéo chuột: cả hàng ruộng · 1–9 hạt · F ăn · J nhật ký · T chợ · H phím tắt · Esc menu
       </div>
     </div>
   );
@@ -360,6 +366,120 @@ export function JournalDialog({ v, onClose }: { v: VillageState; onClose(): void
           <div style={{ fontSize: 13, lineHeight: 1.6, color: '#e8e2d4', fontStyle: 'italic' }}>{page.text}</div>
         </div>
       )}
+    </Dialog>
+  );
+}
+
+/** "crop:turnip:2" → "Củ cải ★★", "gold" → "Vàng". */
+export function goodsLabel(key: string): string {
+  if (key === 'gold') return 'Vàng';
+  const m = /^crop:[^:]+:([123])$/.exec(key);
+  return m ? `${itemName(key, C)} ${'★'.repeat(Number(m[1]))}` : itemName(key, C);
+}
+
+const goodsText = (g: Record<string, number>) =>
+  Object.entries(g)
+    .map(([k, n]) => `${n} ${goodsLabel(k)}`)
+    .join(' + ');
+
+/** Every key a player could ask for in a trade. */
+function wantKeys(): string[] {
+  const keys: string[] = [];
+  for (const c of C.crops) for (const st of [1, 2, 3]) keys.push(`crop:${c.id}:${st}`);
+  for (const c of C.crops) keys.push(`seed:${c.id}`);
+  for (const k of C.goods.keys()) if (tradable(k, C)) keys.push(k);
+  keys.push('gold');
+  return keys;
+}
+
+const field: CSSProperties = { background: '#1a1714', border: '1px solid #4a4237', color: '#e8e2d4', fontFamily: 'inherit', fontSize: 12, padding: '2px 4px' };
+
+/** Player market (online): open offers from everyone, and a form to post one. */
+export function TradeDialog({ v, trading, onClose }: { v: VillageState; trading: Trading; onClose(): void }) {
+  const holdings = [...Object.entries(v.items).filter(([k, n]) => n > 0 && tradable(k, C)), ...(v.gold > 0 ? ([['gold', v.gold]] as [string, number][]) : [])];
+  const wants = wantKeys();
+  const [giveKey, setGiveKey] = useState(holdings[0]?.[0] ?? '');
+  const [giveQty, setGiveQty] = useState(1);
+  const [wantKey, setWantKey] = useState('gold');
+  const [wantQty, setWantQty] = useState(10);
+  const { refresh } = trading;
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  if (!trading.available) {
+    return (
+      <Dialog title="Chợ người chơi" onClose={onClose}>
+        <div style={{ fontSize: 13, lineHeight: 1.6 }}>
+          Trao đổi với người chơi khác cần chơi <b>online</b> (máy chủ giữ bảng tin rao và hộp thư). Thoát ra menu và chọn Online để dùng.
+        </div>
+      </Dialog>
+    );
+  }
+  const have = (k: string) => (k === 'gold' ? v.gold : (v.items[k] ?? 0));
+  const giveOk = !!giveKey && giveQty >= 1 && have(giveKey) >= giveQty && giveQty <= 9999;
+  const wantOk = !!wantKey && wantQty >= 1 && wantQty <= 9999 && wantKey !== giveKey;
+  return (
+    <Dialog
+      title="Chợ người chơi"
+      right={
+        <SmallButton onClick={() => void trading.refresh()} disabled={trading.loading}>
+          {trading.loading ? 'Đang tải…' : 'Làm mới'}
+        </SmallButton>
+      }
+      width={520}
+      onClose={onClose}
+    >
+      <div style={{ ...muted, marginBottom: 6 }}>
+        Món bạn đem bán được giữ lại khi đăng tin; ai nhận thì hàng tự về hộp thư của cả hai. Huỷ tin thì món quay về bạn.
+      </div>
+      {trading.error && <div style={{ fontSize: 12, color: '#ff8a7a', marginBottom: 6 }}>{trading.error}</div>}
+      <div style={{ maxHeight: 220, overflowY: 'auto', marginBottom: 10 }}>
+        {trading.offers.length === 0 && <div style={muted}>Chưa có tin rao nào. Đăng tin đầu tiên bên dưới.</div>}
+        {trading.offers.map((o) => {
+          const mine = o.seller === trading.me;
+          const canPay = Object.entries(o.want).every(([k, n]) => have(k) >= n);
+          return (
+            <div key={o.id} style={row}>
+              <span style={{ width: 90, color: mine ? '#ffd166' : '#e9c46a', overflow: 'hidden', textOverflow: 'ellipsis' }}>{mine ? 'Bạn' : o.seller}</span>
+              <span style={{ flex: 1 }}>
+                bán {goodsText(o.give)} <span style={muted}>· lấy</span> {goodsText(o.want)}
+              </span>
+              {mine ? (
+                <SmallButton onClick={() => void trading.cancel(o)}>Huỷ</SmallButton>
+              ) : (
+                <SmallButton onClick={() => void trading.accept(o)} disabled={!canPay}>
+                  Nhận
+                </SmallButton>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 12, color: '#bfb6a3', marginBottom: 4 }}>Đăng tin</div>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
+        Bán
+        <input aria-label="Số lượng bán" type="number" min={1} max={9999} value={giveQty} onChange={(e) => setGiveQty(Math.floor(Number(e.target.value)) || 0)} style={{ ...field, width: 56 }} />
+        <select aria-label="Món bán" value={giveKey} onChange={(e) => setGiveKey(e.target.value)} style={field}>
+          {holdings.map(([k, n]) => (
+            <option key={k} value={k}>
+              {goodsLabel(k)} (có {n})
+            </option>
+          ))}
+        </select>
+        lấy
+        <input aria-label="Số lượng muốn" type="number" min={1} max={9999} value={wantQty} onChange={(e) => setWantQty(Math.floor(Number(e.target.value)) || 0)} style={{ ...field, width: 56 }} />
+        <select aria-label="Món muốn" value={wantKey} onChange={(e) => setWantKey(e.target.value)} style={field}>
+          {wants.map((k) => (
+            <option key={k} value={k}>
+              {goodsLabel(k)}
+            </option>
+          ))}
+        </select>
+        <SmallButton primary onClick={() => void trading.post({ [giveKey]: giveQty }, { [wantKey]: wantQty })} disabled={!giveOk || !wantOk}>
+          Đăng
+        </SmallButton>
+      </div>
     </Dialog>
   );
 }

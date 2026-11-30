@@ -669,7 +669,7 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     return { ok: true, state: s, events };
   }
   if (action.kind === 'buy' || action.kind === 'sell') return trade(state, action, content);
-  if (action.kind === 'shopBuy' || action.kind === 'barter') {
+  if (action.kind === 'shopBuy' || action.kind === 'barter' || action.kind === 'escrow' || action.kind === 'receive') {
     const s = cloneState(state);
     const events: VillageEvent[] = [];
     const reason = shopAct(s, action, content, events);

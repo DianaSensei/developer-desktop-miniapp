@@ -3,7 +3,8 @@ import { ClockBar, hoverHint, HoverHint, LandDialog, MarketDialog, SeedBar, Shop
 import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
 import { useVillageState, type VillageApi } from './useVillage';
-import { BeaconDialog, BoardDialog, BuyDialog, JournalDialog, NpcDialog, PlayerPanel } from './SocialHud';
+import { BeaconDialog, BoardDialog, BuyDialog, JournalDialog, NpcDialog, PlayerPanel, TradeDialog } from './SocialHud';
+import type { Trading } from './useTrading';
 
 /** Village life dialogs (residents, notice board, beacon, journal). */
 export interface SocialProps {
@@ -20,6 +21,10 @@ export interface SocialProps {
   onBuyItem(item: string, qty: number): void;
   onCloseBuy(): void;
   onBarter(offer: string): void;
+  tradeOpen: boolean;
+  trading: Trading;
+  onOpenTrade(): void;
+  onCloseTrade(): void;
   boardOpen: boolean;
   onCloseBoard(): void;
   beaconOpen: boolean;
@@ -99,7 +104,8 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
         />
       )}
       {social.buyShop && <BuyDialog v={v} shop={social.buyShop} onBuy={social.onBuyItem} onClose={social.onCloseBuy} />}
-      {social.boardOpen && <BoardDialog v={v} onDeliver={social.onDeliver} onClose={social.onCloseBoard} />}
+      {social.boardOpen && <BoardDialog v={v} onDeliver={social.onDeliver} onTrade={social.onOpenTrade} onClose={social.onCloseBoard} />}
+      {social.tradeOpen && <TradeDialog v={v} trading={social.trading} onClose={social.onCloseTrade} />}
       {social.beaconOpen && <BeaconDialog v={v} onContribute={social.onContribute} onClose={social.onCloseBeacon} />}
       {social.journalOpen && <JournalDialog v={v} onClose={social.onCloseJournal} />}
     </>

@@ -3,6 +3,25 @@ import { AuthError, NetworkError, SaveConflictError, type SaveRepository } from 
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
+/** Goods by item key ("crop:turnip:2", "res:log", "gold"…) → count. */
+export type Goods = Record<string, number>;
+
+export interface TradeOffer {
+  id: string;
+  seller: string;
+  give: Goods;
+  want: Goods;
+  createdAt: string;
+}
+
+/** A trade the server refused (offer gone, bad goods, too many offers). */
+export class TradeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TradeError';
+  }
+}
+
 /**
  * Small client for the game server's HTTP API (reference implementation:
  * `plugins/village-rpg/server/server.mjs`). All traffic goes through
@@ -12,6 +31,10 @@ export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
  *   POST /api/login     {username, password}            → {token, username}
  *   GET  /api/save                                       → {save} | 404
  *   PUT  /api/save      {save, expectedRevision}         → {save} | 409 {save}
+ *   GET  /api/trades                                     → {username, offers}
+ *   POST /api/trades    {give, want}                     → {offer}
+ *   POST /api/trades/accept | cancel  {id}               → {offer} | 409
+ *   POST /api/mail/claim                                 → {goods}
  */
 export class GameApi {
   readonly baseUrl: string;
@@ -70,6 +93,41 @@ export class GameApi {
     return parseSave(body.save);
   }
 
+  async listTrades(): Promise<{ username: string; offers: TradeOffer[] }> {
+    const body = await this.json(await this.request('/api/trades', { method: 'GET' }, true));
+    return { username: String(body.username), offers: (body.offers as TradeOffer[]) ?? [] };
+  }
+
+  async postTrade(give: Goods, want: Goods): Promise<TradeOffer> {
+    const res = await this.request('/api/trades', { method: 'POST', body: JSON.stringify({ give, want }) }, true);
+    return (await this.tradeJson(res)).offer as TradeOffer;
+  }
+
+  async acceptTrade(id: string): Promise<TradeOffer> {
+    const res = await this.request('/api/trades/accept', { method: 'POST', body: JSON.stringify({ id }) }, true);
+    return (await this.tradeJson(res)).offer as TradeOffer;
+  }
+
+  async cancelTrade(id: string): Promise<TradeOffer> {
+    const res = await this.request('/api/trades/cancel', { method: 'POST', body: JSON.stringify({ id }) }, true);
+    return (await this.tradeJson(res)).offer as TradeOffer;
+  }
+
+  /** Takes everything waiting in this account's mailbox (empties it on the server). */
+  async claimMail(): Promise<Goods> {
+    const body = await this.json(await this.request('/api/mail/claim', { method: 'POST' }, true));
+    return (body.goods as Goods) ?? {};
+  }
+
+  /** 4xx from a trade call is the server saying no: surface its reason as a TradeError. */
+  private async tradeJson(res: Response): Promise<Record<string, unknown>> {
+    if (res.status >= 400 && res.status < 500) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new TradeError(body.error ?? `server answered ${res.status}`);
+    }
+    return this.json(res);
+  }
+
   private async request(path: string, init: RequestInit, auth = false): Promise<Response> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (auth) {
@@ -120,8 +178,9 @@ export class RemoteSaveRepository implements SaveRepository {
   readonly label: string;
 
   constructor(
-    private readonly api: GameApi,
-    username: string,
+    /** Also used for player trading (online only). */
+    readonly api: GameApi,
+    readonly username: string,
   ) {
     this.label = `${username}@${new URL(api.baseUrl).host}`;
   }

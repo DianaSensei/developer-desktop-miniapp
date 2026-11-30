@@ -22,12 +22,14 @@ export function useInputModeTracking(): void {
   }, []);
 }
 
-const buttonsIn = (root: HTMLElement) => [...root.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];
+const buttonsIn = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled])')];
+/** Text fields and selects handle their own keys (typing, arrows to change a value). */
+export const isFormField = (t: EventTarget | null) => t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement;
 
 export function focusFirst(root: HTMLElement | null): void {
   if (!root) return;
   // The primary action, if marked, else the first enabled button.
-  const b = root.querySelector<HTMLButtonElement>('button[data-primary]:not([disabled])') ?? buttonsIn(root)[0];
+  const b = root.querySelector<HTMLElement>('button[data-primary]:not([disabled])') ?? root.querySelector<HTMLElement>('button:not([disabled])') ?? buttonsIn(root)[0];
   b?.focus({ preventScroll: true });
 }
 
@@ -37,7 +39,7 @@ type Dir = 'up' | 'down' | 'left' | 'right' | 'next' | 'prev';
 export function moveFocus(root: HTMLElement, dir: Dir): void {
   const items = buttonsIn(root);
   if (!items.length) return;
-  const cur = document.activeElement as HTMLButtonElement | null;
+  const cur = document.activeElement as HTMLElement | null;
   const i = cur ? items.indexOf(cur) : -1;
   if (i < 0) return items[0].focus();
   const n = items.length;
@@ -46,7 +48,7 @@ export function moveFocus(root: HTMLElement, dir: Dir): void {
   const r = cur!.getBoundingClientRect();
   const cx = r.left + r.width / 2;
   const cy = r.top + r.height / 2;
-  let best: HTMLButtonElement | null = null;
+  let best: HTMLElement | null = null;
   let bestScore = Infinity;
   for (const b of items) {
     if (b === cur) continue;
@@ -116,6 +118,11 @@ export function DialogShell({
   const onKeyDown = (e: KeyboardEvent) => {
     const el = ref.current!;
     const k = e.key.toLowerCase();
+    if (isFormField(e.target) && k !== 'escape' && k !== 'tab') {
+      // Typing, arrows and Enter belong to the field; only keep them from the game.
+      e.stopPropagation();
+      return;
+    }
     if (e.altKey && k.startsWith('arrow')) {
       const d = 24;
       setOff((o) => ({ x: o.x + (k === 'arrowleft' ? -d : k === 'arrowright' ? d : 0), y: o.y + (k === 'arrowup' ? -d : k === 'arrowdown' ? d : 0) }));

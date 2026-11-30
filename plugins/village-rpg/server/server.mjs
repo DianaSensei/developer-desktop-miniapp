@@ -17,7 +17,14 @@
 //
 // The game is client-authoritative: the server stores whatever valid-looking
 // save the client sends. That is fine for co-op/single-player progress sync;
-// anything competitive (leaderboards, trading) needs game logic on the server.
+// anything competitive (leaderboards) needs game logic on the server.
+//
+// Player trading is a board of offers plus a mailbox per account. The client
+// takes the offered goods out of its own save before posting (escrow), the
+// server moves goods between mailboxes when an offer is taken or cancelled,
+// and each client claims its mailbox into its save. The server is the only
+// place a trade completes, so one offer can be taken once; what a client
+// claims to hold is still trusted, like its save.
 
 import { createServer as createHttpServer } from 'node:http';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
@@ -29,6 +36,22 @@ const SAVE_SCHEMA = 2;
 const MAX_BODY_BYTES = 300 * 1024; // save cap is 256 KiB + envelope
 const TOKEN_TTL_MS = 30 * 24 * 3600 * 1000;
 const USERNAME = /^[a-zA-Z0-9_.-]{3,32}$/;
+/** Tradable goods: produce (with stars), seeds, materials, food, fertilizer, gold. Tools are not. */
+const TRADE_KEY = /^(crop:[a-z0-9_]+:[123]|(seed|res|mat|food|farm):[a-z0-9_]+|gold)$/;
+const MAX_OPEN_OFFERS = 10;
+const MAX_LISTED = 100;
+
+/** {key: count} with 1–4 tradable keys and whole counts 1–9999, or an error string. */
+function validGoods(goods, what) {
+  if (typeof goods !== 'object' || goods === null || Array.isArray(goods)) return `${what} must be an object`;
+  const entries = Object.entries(goods);
+  if (entries.length < 1 || entries.length > 4) return `${what} needs 1–4 kinds of goods`;
+  for (const [k, n] of entries) {
+    if (!TRADE_KEY.test(k)) return `${what}: "${k}" cannot be traded`;
+    if (!Number.isInteger(n) || n < 1 || n > 9999) return `${what}: ${k} count must be 1–9999`;
+  }
+  return null;
+}
 
 function hashPassword(password, salt = randomBytes(16)) {
   const hash = scryptSync(password, salt, 64);
@@ -64,6 +87,8 @@ function validSave(save) {
 export function createStore(file) {
   let db = { users: {}, sessions: {} };
   if (file && existsSync(file)) db = JSON.parse(readFileSync(file, 'utf-8'));
+  db.trades ??= [];
+  db.mail ??= {};
   const persist = () => {
     if (!file) return;
     writeFileSync(`${file}.tmp`, JSON.stringify(db));
@@ -131,6 +156,13 @@ export function createServer({ dataFile = null, now = () => Date.now() } = {}) {
       req.on('error', reject);
     });
 
+  /** Adds goods to an account's mailbox. */
+  const deliver = (username, goods) => {
+    const box = (db.mail[username] ??= {});
+    for (const [k, n] of Object.entries(goods)) box[k] = (box[k] ?? 0) + n;
+  };
+  const publicOffer = (t) => ({ id: t.id, seller: t.seller, give: t.give, want: t.want, createdAt: t.createdAt });
+
   const routes = {
     'GET /api/health': async () => [200, { ok: true }],
 
@@ -177,6 +209,66 @@ export function createServer({ dataFile = null, now = () => Date.now() } = {}) {
       db.users[username].save = stored;
       persist();
       return [200, { save: stored }];
+    },
+
+    // ── Player trading ──────────────────────────────────────────────────
+    'GET /api/trades': async (req) => {
+      const username = userFromRequest(req);
+      if (!username) return [401, { error: 'not signed in' }];
+      const open = db.trades.filter((t) => t.status === 'open');
+      return [200, { username, offers: open.slice(-MAX_LISTED).reverse().map(publicOffer) }];
+    },
+
+    'POST /api/trades': async (req) => {
+      const username = userFromRequest(req);
+      if (!username) return [401, { error: 'not signed in' }];
+      const { give, want } = await readBody(req);
+      const problem = validGoods(give, 'give') ?? validGoods(want, 'want');
+      if (problem) return [400, { error: problem }];
+      if (db.trades.filter((t) => t.status === 'open' && t.seller === username).length >= MAX_OPEN_OFFERS) {
+        return [409, { error: `at most ${MAX_OPEN_OFFERS} open offers` }];
+      }
+      const offer = { id: randomBytes(8).toString('hex'), seller: username, give, want, createdAt: new Date(now()).toISOString(), status: 'open' };
+      db.trades.push(offer);
+      persist();
+      return [201, { offer: publicOffer(offer) }];
+    },
+
+    'POST /api/trades/accept': async (req) => {
+      const username = userFromRequest(req);
+      if (!username) return [401, { error: 'not signed in' }];
+      const { id } = await readBody(req);
+      const offer = db.trades.find((t) => t.id === id);
+      if (!offer || offer.status !== 'open') return [409, { error: 'offer is no longer open' }];
+      if (offer.seller === username) return [400, { error: 'cannot take your own offer' }];
+      offer.status = 'done';
+      offer.buyer = username;
+      deliver(username, offer.give);
+      deliver(offer.seller, offer.want);
+      persist();
+      return [200, { offer: publicOffer(offer) }];
+    },
+
+    'POST /api/trades/cancel': async (req) => {
+      const username = userFromRequest(req);
+      if (!username) return [401, { error: 'not signed in' }];
+      const { id } = await readBody(req);
+      const offer = db.trades.find((t) => t.id === id);
+      if (!offer || offer.status !== 'open') return [409, { error: 'offer is no longer open' }];
+      if (offer.seller !== username) return [403, { error: 'not your offer' }];
+      offer.status = 'cancelled';
+      deliver(username, offer.give);
+      persist();
+      return [200, { offer: publicOffer(offer) }];
+    },
+
+    'POST /api/mail/claim': async (req) => {
+      const username = userFromRequest(req);
+      if (!username) return [401, { error: 'not signed in' }];
+      const goods = db.mail[username] ?? {};
+      delete db.mail[username];
+      if (Object.keys(goods).length) persist();
+      return [200, { goods }];
     },
   };
 
