@@ -118,6 +118,21 @@ export function buildVillage(): World {
     { kind: 'rock', x: 20, y: 7, w: 1, h: 1, id: 'rock-1' },
     { kind: 'rock', x: 21, y: 9, w: 1, h: 1, id: 'rock-2' },
     { kind: 'rock', x: 24, y: 6, w: 1, h: 1, id: 'rock-3' },
+    // A grove and a second quarry on the meadow south-east of the crossroads,
+    // plus a few trees around the edges: more wood and stone to share.
+    { kind: 'tree', x: 16, y: 18, w: 1, h: 1, id: 'tree-7' },
+    { kind: 'tree', x: 17, y: 22, w: 1, h: 1, id: 'tree-8' },
+    { kind: 'tree', x: 22, y: 16, w: 1, h: 1, id: 'tree-9' },
+    { kind: 'tree', x: 23, y: 21, w: 1, h: 1, id: 'tree-10' },
+    { kind: 'tree', x: 21, y: 24, w: 1, h: 1, id: 'tree-11' },
+    { kind: 'tree', x: 1, y: 4, w: 1, h: 1, id: 'tree-12' },
+    { kind: 'tree', x: 2, y: 10, w: 1, h: 1, id: 'tree-13' },
+    { kind: 'tree', x: 9, y: 1, w: 1, h: 1, id: 'tree-14' },
+    { kind: 'rock', x: 22, y: 19, w: 1, h: 1, id: 'rock-4' },
+    { kind: 'rock', x: 19, y: 23, w: 1, h: 1, id: 'rock-5' },
+    { kind: 'rock', x: 24, y: 23, w: 1, h: 1, id: 'rock-6' },
+    { kind: 'rock', x: 22, y: 5, w: 1, h: 1, id: 'rock-7' },
+    { kind: 'rock', x: 25, y: 8, w: 1, h: 1, id: 'rock-8' },
     // Mira's market stall beside the crossroads.
     { kind: 'crate', x: 15, y: 13, w: 1, h: 1 },
     // The player's outdoor workshops, just south of the plot.
