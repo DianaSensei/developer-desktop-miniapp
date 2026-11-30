@@ -53,6 +53,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [showStats, setShowStats] = useState(false);
   const [showTimers, setShowTimers] = useState(() => readPref('timers', true));
   const [showStatus, setShowStatus] = useState(() => readPref('status', true));
+  const [bagOpen, setBagOpen] = useState(() => readPref('bag', true));
+  useEffect(() => writePref('bag', bagOpen), [bagOpen]);
   const [testOpen, setTestOpen] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
   const [pondDialog, setPondDialog] = useState<{ pond: string; tile: Vec2 } | null>(null);
@@ -459,6 +461,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       closeDialogs();
       setUpdateOpen(!open);
       if (!open && !updates.checking) void updates.check();
+    } else if (k === 'b') {
+      setBagOpen((x) => !x);
     } else if (k === 'v') {
       setShowTimers((x) => !x);
     } else if (k === 'i') {
@@ -611,6 +615,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onCloseWorkshop={() => setWorkshop(null)}
         onEat={(key) => perform({ kind: 'eat', key })}
         showStatus={showStatus}
+        bagOpen={bagOpen}
+        onToggleBag={() => setBagOpen((x) => !x)}
         fishPhase={fishPhase}
         statusTop={updates.available ? 86 : 56}
         tuned={isTuned(tuning) ? (tuning.timeScale > 1 ? `x${tuning.timeScale}` : 'chờ ngắn') : undefined}
@@ -747,6 +753,7 @@ const KEYS: [string, string][] = [
   ['Giữ E khi đi', 'Làm liền cả hàng ruộng (như kéo chuột qua các ô).'],
   ['Câu cá (E ở ao)', 'Mở Ao cá: Câu tay (E lần nữa), chờ phao hiện “!” rồi nhấn E kịp lúc; kéo ngay lúc cá cắn là hoàn hảo, dễ ra cá hiếm. Hoặc Treo cần: cá tự vào giỏ theo thời gian trong lúc bạn chơi. Cấp Câu cá mở thêm loài và tăng tỉ lệ cá hiếm.'],
   ['1–9 / Q', 'Chọn hạt giống (hoặc phân bón) / đổi lần lượt.'],
+  ['B', 'Mở/đóng túi đồ (hoặc nút 🎒 góc dưới trái).'],
   ['F', 'Ăn món hồi thể lực tốt nhất.'],
   ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],
   ['V', 'Hiện/ẩn thời gian còn lại trên ô ruộng, xưởng, cây đá đang mọc lại.'],
