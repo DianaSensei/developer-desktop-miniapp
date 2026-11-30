@@ -163,8 +163,8 @@ monster, unlocked by owning the item / defeating the monster.
 
 **Story.** `content/quests.json` holds chapters of steps (first day, beacon,
 talk, equip, defeat, visit, items); the goals panel (G) shows the current
-step and a finished chapter shows its ending and the next one. Chapters 1–2
-exist; more come as content.
+step and a finished chapter shows its ending and the next one. Chapters 1–3
+exist (chapter 3 sends you to the swamp hermit, the mountain miner, the ash shrine and the swamp boss); more come as content.
 
 **Fishing.** E (or a click) at the pond opens it: fish by hand — wait for the
 float's "!" and reel in with E in time; reeling right at the bite is a

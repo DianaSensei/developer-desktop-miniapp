@@ -137,6 +137,32 @@ describe('drops, zones and chests', () => {
   });
 });
 
+describe('chapter 3', () => {
+  it('runs through the hermit, the miner, the ash shrine and the swamp boss, with rewards and pages', () => {
+    let s = fresh();
+    s.tutorial = C.tutorial.length;
+    s.beacon = { ...s.beacon, stage: 2 };
+    s.story = { chapter: 2, step: 0, count: 0, unseen: null };
+    s = must(s, { kind: 'talk', npc: 'hermit' });
+    expect(s.items['food:heal_potion']).toBe(2);
+    s = must(s, { kind: 'talk', npc: 'miner' });
+    const gold = s.gold;
+    s = must(s, { kind: 'visit', place: 'ash-shrine' });
+    expect(s.pages).toContain('journal-6');
+    expect(s.story.step).toBe(3);
+    s = must(s, { kind: 'defeat', monster: 'bog_matron' });
+    expect(s.pages).toContain('journal-7');
+    expect(s.story.chapter).toBe(3);
+    expect(s.story.unseen).toBe('ch3');
+    expect(s.gold).toBeGreaterThan(gold + 500);
+    expect(s.items['gear:thorn_mail']).toBeGreaterThanOrEqual(1);
+  });
+  it('the landmarks the story visits exist on the map', () => {
+    const w = buildVillage();
+    for (const ch of C.chapters) for (const st of ch.steps) if (st.check.visit) expect(w.places.some((p) => p.id === st.check.visit), st.check.visit).toBe(true);
+  });
+});
+
 describe('the big map', () => {
   it('is generated the same way every time, with every region inside the map and reachable once the gates are open', () => {
     const a = buildVillage();

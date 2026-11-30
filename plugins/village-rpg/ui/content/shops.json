@@ -101,6 +101,50 @@
           "daily": 6
         }
       ]
+    },
+    {
+      "id": "rue",
+      "npc": "hermit",
+      "name": "Lều của Lão Rêu",
+      "stock": [
+        {
+          "item": "food:herb_tea",
+          "price": 24,
+          "daily": 6
+        },
+        {
+          "item": "food:heal_potion",
+          "price": 42,
+          "daily": 4
+        },
+        {
+          "item": "res:herb",
+          "price": 9,
+          "daily": 10
+        }
+      ]
+    },
+    {
+      "id": "tor",
+      "npc": "miner",
+      "name": "Quầy quặng của Tor",
+      "stock": [
+        {
+          "item": "mat:iron_bar",
+          "price": 40,
+          "daily": 4
+        },
+        {
+          "item": "res:iron_ore",
+          "price": 10,
+          "daily": 10
+        },
+        {
+          "item": "res:stone",
+          "price": 7,
+          "daily": 10
+        }
+      ]
     }
   ],
   "tools": {
@@ -325,6 +369,54 @@
       },
       "get": {
         "res:herb": 4
+      },
+      "minHearts": 1,
+      "daily": 2
+    },
+    {
+      "id": "hermit-gel",
+      "npc": "hermit",
+      "give": {
+        "res:slime_gel": 4
+      },
+      "get": {
+        "res:herb": 6
+      },
+      "minHearts": 0,
+      "daily": 3
+    },
+    {
+      "id": "hermit-essence",
+      "npc": "hermit",
+      "give": {
+        "res:shadow_essence": 2
+      },
+      "get": {
+        "food:heal_potion": 3
+      },
+      "minHearts": 2,
+      "daily": 2
+    },
+    {
+      "id": "miner-ore",
+      "npc": "miner",
+      "give": {
+        "res:iron_ore": 5
+      },
+      "get": {
+        "mat:iron_bar": 2
+      },
+      "minHearts": 0,
+      "daily": 3
+    },
+    {
+      "id": "miner-pelt",
+      "npc": "miner",
+      "give": {
+        "res:wolf_pelt": 3
+      },
+      "get": {
+        "mat:iron_bar": 3
       },
       "minHearts": 1,
       "daily": 2

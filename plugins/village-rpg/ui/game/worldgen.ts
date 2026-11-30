@@ -50,6 +50,7 @@ export interface Generated {
 }
 
 export function generateRegions(ground: Ground[][], props: Prop[], rules: WorldRules): Generated {
+  const clear = (rules.landmarks ?? []).map((l) => ({ x: l.center[0], y: l.center[1], r: l.clear }));
   const { width, height } = rules;
   const rnd = mulberry(SEED);
   const n1 = noise(SEED);
@@ -103,6 +104,7 @@ export function generateRegions(ground: Ground[][], props: Prop[], rules: WorldR
         if (r.skip && inRect(x, y, r.skip)) continue;
         if (occupied.has(`${x},${y}`) || trail.has(`${x},${y}`) || water.has(`${x},${y}`) || nearTrail(x, y) || nearWater(x, y) || GATE_ROW(x, y)) continue;
         if (x === 39) continue; // the thorn wall's line
+        if (clear.some((c) => Math.hypot(x - c.x, y - c.y) <= c.r)) continue; // around a landmark
         // Groves: density follows a smooth field, lowest in the clearings.
         const grove = 0.15 + 1.7 * n1(x / 7, y / 7);
         const vein = 0.2 + 1.6 * n2(x / 5, y / 5);

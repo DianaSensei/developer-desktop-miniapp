@@ -42,9 +42,10 @@ describe('village', () => {
     for (const r of CONTENT.residents) {
       expect(world.npcs.some((n) => n.id === r.id), r.id).toBe(true);
       const places = Object.values(r.places).map(([x, y]) => ({ x, y }));
+      const open = { ...world, openStage: 9 }; // the far residents live beyond the gates
       for (const a of places) {
-        expect(walkable(world, a.x, a.y), `${r.id} ${a.x},${a.y}`).toBe(true);
-        for (const b of places) expect(findPath(world, a, b), `${r.id} ${a.x},${a.y} → ${b.x},${b.y}`).not.toBeNull();
+        expect(walkable(open, a.x, a.y), `${r.id} ${a.x},${a.y}`).toBe(true);
+        for (const b of places) expect(findPath(open, a, b), `${r.id} ${a.x},${a.y} → ${b.x},${b.y}`).not.toBeNull();
       }
     }
   });

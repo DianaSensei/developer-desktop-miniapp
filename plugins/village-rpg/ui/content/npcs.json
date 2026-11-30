@@ -526,6 +526,180 @@
           "Bạn cứ như người trong làng rồi. Tôi để dành cho bạn mấy nhánh thảo dược tốt nhất."
         ]
       }
+    },
+    {
+      "id": "hermit",
+      "name": "Lão Rêu",
+      "job": "Ẩn sĩ đầm lầy",
+      "places": {
+        "home": [
+          55,
+          63
+        ],
+        "work": [
+          54,
+          63
+        ],
+        "market": [
+          56,
+          64
+        ]
+      },
+      "schedule": [
+        [
+          6,
+          11,
+          "work"
+        ],
+        [
+          11,
+          13,
+          "market"
+        ],
+        [
+          13,
+          20,
+          "work"
+        ],
+        [
+          20,
+          6,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:herb_tea",
+        "res:shadow_essence",
+        "food:milk_pudding"
+      ],
+      "likes": [
+        "res:herb",
+        "fish:catfish",
+        "food:fish_soup"
+      ],
+      "stamina": 12,
+      "requests": [
+        {
+          "item": "res:slime_gel",
+          "qty": 4,
+          "gold": 70
+        },
+        {
+          "item": "res:herb",
+          "qty": 5,
+          "gold": 60
+        },
+        {
+          "item": "fish:catfish",
+          "qty": 1,
+          "gold": 80
+        }
+      ],
+      "dailySales": {},
+      "contribution": {
+        "res:herb": 1
+      },
+      "lines": {
+        "0": [
+          "Ít ai tới đây. Sương nuốt dấu chân, và cái thứ ở giữa đầm thì nuốt người.",
+          "Cậu có mùi của làng. Ngồi đi, tôi pha trà thảo dược."
+        ],
+        "3": [
+          "Mẹ Đầm không phải quái thường. Bà ta là cái đầm thức dậy, vì đèn làng sáng hơn mọi đêm.",
+          "Người cắm trại bên rừng từng ghé đây xin thuốc. Ông ấy nói còn một ngôi đền trên đồng tro, nơi ngọn lửa đầu tiên được thắp."
+        ],
+        "6": [
+          "Nếu cậu hạ được bà ta, đầm sẽ ngủ lại. Mang theo thuốc, và đừng đánh khi sương dày."
+        ]
+      }
+    },
+    {
+      "id": "miner",
+      "name": "Tor",
+      "job": "Thợ mỏ",
+      "places": {
+        "home": [
+          73,
+          22
+        ],
+        "work": [
+          72,
+          22
+        ],
+        "market": [
+          74,
+          23
+        ]
+      },
+      "schedule": [
+        [
+          6,
+          12,
+          "work"
+        ],
+        [
+          12,
+          14,
+          "market"
+        ],
+        [
+          14,
+          20,
+          "work"
+        ],
+        [
+          20,
+          6,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:pumpkin_pie",
+        "mat:iron_bar",
+        "gear:iron_sword"
+      ],
+      "likes": [
+        "food:bread",
+        "res:iron_ore",
+        "food:grilled_fish"
+      ],
+      "stamina": 10,
+      "requests": [
+        {
+          "item": "res:iron_ore",
+          "qty": 6,
+          "gold": 90
+        },
+        {
+          "item": "food:bread",
+          "qty": 2,
+          "gold": 110
+        },
+        {
+          "item": "res:wolf_pelt",
+          "qty": 2,
+          "gold": 100
+        }
+      ],
+      "dailySales": {
+        "mat:iron_bar": 2
+      },
+      "contribution": {
+        "res:stone": 2
+      },
+      "lines": {
+        "0": [
+          "Núi này nhiều quặng hơn cả làng cậu cần. Chỉ có sói tuyết là phiền.",
+          "Lấy được quặng thì mang tới, tôi đổi thỏi sắt cho. Đỡ phải vác về lò rèn."
+        ],
+        "3": [
+          "Phía đông là đồng tro. Đêm đến, có ánh lửa lập loè trên đền, như ai đó vẫn giữ nó cháy.",
+          "Kael gửi lời hỏi thăm? Bảo hắn dời hàng rào ra tận đây đi."
+        ],
+        "6": [
+          "Cậu mà mặc giáp sắt thì sói tuyết chỉ còn biết nhìn thôi. Tôi cho cậu giá tốt."
+        ]
+      }
     }
   ]
 }

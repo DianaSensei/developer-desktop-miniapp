@@ -33,7 +33,7 @@
       "id": "ch2",
       "title": "Chương 2 · Bên kia cây cầu đá",
       "intro": "Cây cầu đá đã mở. Kael đang chờ ở đầu cầu.",
-      "outro": "Kẻ Nuốt Lửa đã ngã xuống và rừng sâu thở ra một làn sương ấm. Trang nhật ký cuối cùng nói về những ngọn đồi phủ sương, nơi người đã gọi các bạn tới đang chờ. Chương 3 sẽ mở trong bản cập nhật sau.",
+      "outro": "Kẻ Nuốt Lửa đã ngã xuống và rừng sâu thở ra một làn sương ấm. Trang nhật ký cuối cùng nhắc tới ba ngọn lửa xa: đầm, núi và tro, mỗi nơi có một người giữ lửa. Phía nam và phía đông, những vùng đất mới đang chờ.",
       "reward": {
         "gold": 300,
         "items": {
@@ -101,6 +101,68 @@
           },
           "reward": {
             "page": "journal-5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ch3",
+      "title": "Chương 3 · Ba ngọn lửa xa",
+      "intro": "Phía nam là đầm lầy sương, phía đông là núi đá và đồng tro. Ở mỗi nơi có người đã sống sót từ lâu.",
+      "outro": "Mẹ Đầm ngã xuống, nước đầm chảy về phía đông. Ngọn lửa trên đền tro cháy lên khi bạn rời đi, và đâu đó xa hơn, ở chân những ngọn đồi phủ sương, có thứ gì đó đang nghe. Chương 4 sẽ mở trong bản cập nhật sau.",
+      "reward": {
+        "gold": 500,
+        "items": {
+          "gear:thorn_mail": 1,
+          "food:heal_potion": 4
+        }
+      },
+      "steps": [
+        {
+          "id": "hermit",
+          "text": "Tìm Lão Rêu, ẩn sĩ ở sâu trong Đầm lầy Sương (phía nam, theo đường mòn)",
+          "check": {
+            "talk": "hermit"
+          },
+          "reward": {
+            "items": {
+              "food:heal_potion": 2
+            }
+          }
+        },
+        {
+          "id": "miner",
+          "text": "Lên Núi Đá Xám tìm Tor, thợ mỏ ở tiền đồn (phía đông, sau bụi gai)",
+          "check": {
+            "talk": "miner"
+          },
+          "reward": {
+            "gold": 120
+          }
+        },
+        {
+          "id": "shrine",
+          "text": "Đến Đền tro ở Đồng Tro, xa nhất về phía đông nam",
+          "check": {
+            "visit": "ash-shrine"
+          },
+          "reward": {
+            "page": "journal-6",
+            "items": {
+              "res:ember_core": 1
+            }
+          }
+        },
+        {
+          "id": "matron",
+          "text": "Hạ Mẹ Đầm ở giữa đầm lầy",
+          "check": {
+            "defeat": "bog_matron",
+            "n": 1
+          },
+          "reward": {
+            "page": "journal-7",
+            "gold": 200
           }
         }
       ]

@@ -229,6 +229,8 @@ export function buildVillage(): World {
   ];
   // Black thorns wall off the deep woods (x 39), except the trail's gate.
   for (let y = 0; y < 40; y++) if (y < 11 || y > 13) props.push({ kind: 'deadtree', x: 39, y, w: 1, h: 1 });
+  // Landmarks of the far regions: camps and shrines, with the spot the story checks for a visit.
+  for (const l of CONTENT.world.landmarks) props.push({ kind: l.kind as PropKind, x: l.x, y: l.y, w: l.w, h: l.h, id: l.id });
   // The regions east and south (ground, trails, ponds, groves) come from content/world.json.
   const gen = generateRegions(ground, props, CONTENT.world);
   ponds.push(...gen.ponds);
@@ -240,6 +242,8 @@ export function buildVillage(): World {
     { id: 'farmer', name: 'Già Pell', x: 20, y: 21, body: '#b39b72', hair: '#d9c28a' },
     { id: 'guard', name: 'Kael', x: 24, y: 12, body: '#5a6b7d', hair: '#3b2a1e' },
     { id: 'herbalist', name: 'Thảo', x: 2, y: 11, body: '#5f8a4a', hair: '#1f1a17' },
+    { id: 'hermit', name: 'Lão Rêu', x: 55, y: 63, body: '#4f6a4a', hair: '#cfd2c4' },
+    { id: 'miner', name: 'Tor', x: 73, y: 22, body: '#7a5a3a', hair: '#8a3a1a' },
   ];
 
   const loot: LootSpot[] = [];
@@ -266,7 +270,7 @@ export function buildVillage(): World {
     ...CONTENT.world.gates,
   ];
 
-  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 }, ponds, gates, openStage: 0, places: [{ id: 'camp', x: 35.5, y: 6, r: 2.2 }], wildsX: 28, structures: [], structSig: '', regionAt: gen.regionAt, regions: CONTENT.world.regions.map((r) => ({ id: r.id, name: r.name, area: r.area, stage: r.stage })) };
+  return { width, height, ground, props, npcs, loot, spawn: { x: 12, y: 14 }, blocked, nodes, stations, parcels: PARCELS, beacon: { x: 12, y: 9 }, board: { x: 10, y: 15 }, ponds, gates, openStage: 0, places: [{ id: 'camp', x: 35.5, y: 6, r: 2.2 }, ...CONTENT.world.landmarks.map((l) => ({ id: l.id, x: l.center[0], y: l.center[1], r: l.r }))], wildsX: 28, structures: [], structSig: '', regionAt: gen.regionAt, regions: CONTENT.world.regions.map((r) => ({ id: r.id, name: r.name, area: r.area, stage: r.stage })) };
 }
 
 export function walkable(world: World, x: number, y: number): boolean {
