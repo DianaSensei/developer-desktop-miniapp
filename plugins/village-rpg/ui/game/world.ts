@@ -22,6 +22,8 @@ export interface Prop {
   tint?: string;
   /** Interactive props: a resource node id (trees, rocks) or a workshop id (stove, workbench). */
   id?: string;
+  /** A resource node that is gone for now (not drawn, not blocking). */
+  hidden?: boolean;
 }
 
 /** A workshop placed in the world; `id` matches a station in content/recipes.json. */

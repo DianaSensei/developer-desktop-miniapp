@@ -3,6 +3,7 @@ import { CONTENT as C } from './content';
 import { attackPower, damageDealt, damageTaken, effectSum, enhanceCost, maxHp } from './combat';
 import { act, advance, newVillage, parseVillage, type VillageState } from './village';
 import { buildVillage } from '../game/world';
+import { applyNodeStates, pickNodeSpot } from '../game/nodeSpots';
 
 const W = buildVillage();
 const fresh = (): VillageState => newVillage(C, W.parcels, 7, 1_000, W.nodes);
@@ -132,6 +133,32 @@ describe('drops, zones and chests', () => {
     expect(s.items['mat:iron_bar']).toBeGreaterThanOrEqual(2); // a sure drop of 2–4
     expect(s.combat.chests.gold).toBe(1);
     expect(act(s, { kind: 'openChest', tier: 'nope' }, C)).toMatchObject({ ok: false });
+  });
+});
+
+describe('vanishing nodes', () => {
+  it('a used-up tree disappears, comes back due after its time, and is placed near other trees', () => {
+    const w = buildVillage();
+    let s = newVillage(C, w.parcels, 7, 1_000, w.nodes);
+    const id = 'tree-1';
+    s.nodes[id].stock = 1;
+    s.stamina = 100;
+    s = must(s, { kind: 'gather', node: id });
+    expect(s.nodes[id].gone).toBe(true);
+    expect(act(s, { kind: 'gather', node: id }, C)).toMatchObject({ ok: false });
+    expect(applyNodeStates(w, s.nodes)).toBe(true);
+    expect(w.props.find((p) => p.id === id)!.hidden).toBe(true);
+    s = advance(s, (C.nodeTypes.wood.respawnMinutes! + 1) * 60_000, C).state;
+    expect(s.nodes[id].place).toBe(true);
+    const at = pickNodeSpot(w, s, id, { x: 12, y: 14 }, () => 0.5)!;
+    expect(at).not.toBeNull();
+    expect(at.x).toBeLessThan(w.wildsX); // stays on its own side of the river
+    expect(w.blocked[at.y][at.x]).toBe(false);
+    s = must(s, { kind: 'placeNode', node: id, x: at.x, y: at.y });
+    expect(s.nodes[id].stock).toBe(C.nodeTypes.wood.stock);
+    applyNodeStates(w, s.nodes);
+    expect(w.blocked[at.y][at.x]).toBe(true);
+    expect(w.nodes.find((n) => n.id === id)).toMatchObject(at);
   });
 });
 

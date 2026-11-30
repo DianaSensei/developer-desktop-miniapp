@@ -171,6 +171,10 @@ interface StaticProp {
   id?: string;
   /** Pre-sheared wind frames (trees). */
   frames?: Sprite[];
+  /** Resource node currently away from the map. */
+  hidden?: boolean;
+  /** Shadow drawn live (resource nodes move, so theirs is not baked). */
+  liveShadow?: boolean;
   wx: number;
   wy: number;
   depth: number;
@@ -384,6 +388,7 @@ export class Renderer {
     };
     ctx.fillStyle = 'rgba(8,12,6,0.09)';
     for (const p of world.props) {
+      if (p.id && (p.kind === 'tree' || p.kind === 'rock' || p.kind === 'ore' || p.kind === 'bush')) continue; // live shadow
       const x0 = p.x - 0.5;
       const y0 = p.y - 0.5;
       const x1 = p.x + p.w - 0.5;
@@ -400,6 +405,28 @@ export class Renderer {
         } else if (p.kind !== 'fence') shadowQuad(x0 + 0.2, y0 + 0.2, x1 + 0.2, y1 - 0.2, g * 0.6);
       }
     }
+  }
+
+  /** Moves / hides resource-node props after the map changed (see nodeSpots.ts). */
+  refreshNodes(): void {
+    const { world, scale } = this;
+    world.props.forEach((wp, i) => {
+      const p = this.props[i];
+      if (!p || !wp.id || !p.liveShadow) return;
+      p.hidden = !!wp.hidden;
+      const base = tileToScreen(wp.x, wp.y);
+      const dx = base.x - p.wx;
+      const dy = base.y - p.wy;
+      if (!dx && !dy) return;
+      p.wx = base.x;
+      p.wy = base.y;
+      p.depth = wp.x + wp.y;
+      p.minX += dx;
+      p.maxX += dx;
+      p.minY += dy;
+      p.maxY += dy;
+      void scale;
+    });
   }
 
   private buildProps(): void {
@@ -441,6 +468,7 @@ export class Renderer {
         wy: base.y,
         depth: p.x + p.w - 1 + p.y + p.h - 1,
         sway: p.kind === 'tree',
+        liveShadow: !!p.id && (p.kind === 'tree' || p.kind === 'rock' || p.kind === 'ore' || p.kind === 'bush'),
         minX: base.x - s.ax / scale - 8,
         minY: base.y - s.ay / scale,
         maxX: base.x + (s.canvas.width - s.ax) / scale + 8,
@@ -838,7 +866,7 @@ export class Renderer {
     list.length = 0;
     for (let i = 0; i < this.props.length; i++) {
       const p = this.props[i];
-      if (p.maxX < view.minX || p.minX > view.maxX || p.maxY < view.minY || p.minY > view.maxY) continue;
+      if (p.hidden || p.maxX < view.minX || p.minX > view.maxX || p.maxY < view.minY || p.minY > view.maxY) continue;
       list.push({ depth: p.depth, kind: 0, index: i });
     }
     for (let i = 0; i < this.wheat.length; i++) {
@@ -884,6 +912,13 @@ export class Renderer {
           if (node && node.stock < 1) ctx.globalAlpha = 0.45;
           const pen = p.id && st.farm ? st.farm.village.pens?.[p.id] : undefined;
           if (pen && !pen.built) ctx.globalAlpha = 0.3;
+          if (p.liveShadow) {
+            ctx.fillStyle = 'rgba(8,12,6,0.16)';
+            ctx.beginPath();
+            const big = p.sway;
+            ctx.ellipse(X(p.wx + (big ? 22 : 8)), Y(p.wy + (big ? 3 : 2)), (big ? 34 : 18) * S, (big ? 14 : 7) * S, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
           if (p.frames) {
             // Trees lean gently in the wind.
             this.blit(ctx, p.frames[swayIndex(Math.sin(st.time * 1.3 + p.wx * 0.05))], X(p.wx), Y(p.wy));

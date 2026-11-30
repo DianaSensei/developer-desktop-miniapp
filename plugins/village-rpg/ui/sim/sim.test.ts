@@ -264,8 +264,10 @@ describe('gathering', () => {
     expect(s.skills.gathering).toBe(def.xp);
   });
 
-  it('a bare node regrows at half speed until half full (overuse)', () => {
+  it('a bare node (one that does not vanish) regrows at half speed until half full (overuse)', () => {
     const def = C.nodeTypes.stone;
+    const vanishes = def.vanishes;
+    def.vanishes = false;
     let s = { ...fresh(), stamina: 1e6 };
     for (let i = 0; i < def.stock; i++) s = must(s, { kind: 'gather', node: 'rock-1' });
     expect(s.nodes['rock-1']).toMatchObject({ stock: 0, exhausted: true });
@@ -278,6 +280,7 @@ describe('gathering', () => {
     expect(s.nodes['rock-1']).toMatchObject({ stock: def.stock / 2, exhausted: false });
     s = advance(s, def.regenMinutes * MIN, C).state;
     expect(s.nodes['rock-1'].stock).toBe(def.stock / 2 + 1);
+    def.vanishes = vanishes;
   });
 });
 

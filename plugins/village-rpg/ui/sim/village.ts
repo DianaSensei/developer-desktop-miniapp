@@ -89,6 +89,15 @@ export interface NodeState {
   regenMs: number;
   /** Fully used up: regrows at half speed until back to half stock (overuse rule). */
   exhausted: boolean;
+  /** Used up and gone from the map (nodes that `vanish`). */
+  gone?: boolean;
+  /** Real ms until a gone node is due back. */
+  respawnMs?: number;
+  /** Due back: waiting for the game to pick a spot (`placeNode`). */
+  place?: boolean;
+  /** Where it stands now, when it has moved from its spot on the map. */
+  x?: number;
+  y?: number;
 }
 
 export interface Job {
@@ -198,6 +207,8 @@ export type VillageEvent =
   | { type: 'chapterDone'; chapter: string }
   | { type: 'skillLearned'; skill: string; slot: number }
   | { type: 'enhanced'; item: string; level: number }
+  | { type: 'nodeGone'; node: string; name: string; minutes: number }
+  | { type: 'nodeBack'; node: string; name: string }
   | { type: 'chestOpened'; tier: string; gold: number; items: Record<string, number> };
 
 export type ActionKind = 'till' | 'plant' | 'water' | 'harvest' | 'fertilize';
@@ -219,7 +230,9 @@ export type WorkAction =
   | { kind: 'gather'; node: string }
   | { kind: 'queue'; station: string; recipe: string; qty?: number }
   | { kind: 'collect'; station: string }
-  | { kind: 'eat'; key: string };
+  | { kind: 'eat'; key: string }
+  /** A gone node returns at (x, y), chosen by the game (free, near its kind). */
+  | { kind: 'placeNode'; node: string; x: number; y: number };
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
@@ -593,6 +606,13 @@ function advanceWork(s: VillageState, ms: number, content: Content, events: Vill
   for (const n of Object.values(s.nodes)) {
     const def = content.nodeTypes[n.type];
     if (!def) continue;
+    if (n.gone) {
+      if (!n.place) {
+        n.respawnMs = (n.respawnMs ?? 0) - ms;
+        if (n.respawnMs <= 0) n.place = true;
+      }
+      continue;
+    }
     let t = ms;
     while (t > 0 && n.stock < def.stock) {
       const per = def.regenMinutes * 60_000 * (n.exhausted ? 2 : 1);
@@ -814,7 +834,7 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     s.actions += 1;
     return { ok: true, state: s, events };
   }
-  if (action.kind === 'gather' || action.kind === 'queue' || action.kind === 'collect' || action.kind === 'eat' || action.kind === 'fish' || action.kind === 'autoFishStart' || action.kind === 'autoFishCollect' || action.kind === 'autoFishStop') return work(state, action, content);
+  if (action.kind === 'gather' || action.kind === 'queue' || action.kind === 'placeNode' || action.kind === 'collect' || action.kind === 'eat' || action.kind === 'fish' || action.kind === 'autoFishStart' || action.kind === 'autoFishCollect' || action.kind === 'autoFishStop') return work(state, action, content);
   if (action.kind === 'rent' || action.kind === 'buyLand' || action.kind === 'payRent') return land(state, action, content);
   const t = tileAt(state, action.x, action.y);
   const plot = plotAt(state, action.x, action.y);
@@ -963,6 +983,7 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       const n = s.nodes[action.node];
       const def = n && content.nodeTypes[n.type];
       if (!n || !def || n.type === 'pond') return { ok: false, reason: 'Không có gì để khai thác ở đây.' };
+      if (n.gone) return { ok: false, reason: `${def.name} đã hết, sẽ mọc lại ở chỗ khác sau khoảng ${Math.ceil((n.respawnMs ?? 0) / 60_000)} phút.` };
       if (n.stock < 1) {
         const mins = Math.ceil(nodeRegenLeftMs(n, content) / 60_000);
         return { ok: false, reason: `${def.name} đã cạn, mọc lại sau khoảng ${mins} phút.` };
@@ -972,11 +993,26 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       const level = skillLevel(s.skills.gathering, content);
       const qty = hash01(s.seed, s.actions, 11) < def.bonusChance + def.bonusPerLevel * (level - 1) ? 2 : 1;
       n.stock -= 1;
-      if (n.stock === 0) n.exhausted = true;
+      if (n.stock === 0) {
+        if (def.vanishes) {
+          n.gone = true;
+          n.respawnMs = (def.respawnMinutes ?? 10) * 60_000;
+          events.push({ type: 'nodeGone', node: action.node, name: def.name, minutes: def.respawnMinutes ?? 10 });
+        } else n.exhausted = true;
+      }
       s.stamina -= cost;
       addItem(s.items, def.item, qty);
       events.push({ type: 'gathered', node: action.node, item: def.item, qty });
       gainSkill(s, 'gathering', def.xp, content, events);
+      break;
+    }
+    case 'placeNode': {
+      const n = s.nodes[action.node];
+      const def = n && content.nodeTypes[n.type];
+      if (!n || !def || !n.place) return { ok: false, reason: 'Không có gì cần đặt lại.' };
+      if (![action.x, action.y].every((v) => Number.isInteger(v) && v >= 0 && v < 200)) return { ok: false, reason: 'Vị trí không hợp lệ.' };
+      s.nodes[action.node] = { ...n, x: action.x, y: action.y, gone: false, place: false, respawnMs: 0, stock: def.stock, regenMs: 0, exhausted: false };
+      events.push({ type: 'nodeBack', node: action.node, name: def.name });
       break;
     }
     case 'queue': {

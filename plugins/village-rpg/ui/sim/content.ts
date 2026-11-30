@@ -288,6 +288,9 @@ export interface NodeTypeDef {
   xp: number;
   bonusChance: number;
   bonusPerLevel: number;
+  /** Disappears when used up and comes back elsewhere after `respawnMinutes`. */
+  vanishes?: boolean;
+  respawnMinutes?: number;
 }
 
 export type PlaceName = 'home' | 'work' | 'market';
@@ -506,6 +509,7 @@ export function buildContent(
   for (const [id, n] of Object.entries(gj.nodes)) {
     if (!goodMap.has(n.item)) throw new ContentError(`node ${id}: item ${n.item} is not in goods.json`);
     for (const k of ['stock', 'regenMinutes', 'stamina', 'xp', 'bonusChance', 'bonusPerLevel'] as const) num(n[k], `node ${id}.${k}`);
+    if (n.vanishes) num(n.respawnMinutes, `node ${id}.respawnMinutes`, 0.1);
   }
   if (!gj.skills || SKILLS.some((k) => typeof gj.skills!.names?.[k] !== 'string')) throw new ContentError('gathering.json skills.names must name every skill');
   num(gj.skills.base, 'skills.base', 1);

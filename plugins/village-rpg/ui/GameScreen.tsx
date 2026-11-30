@@ -231,6 +231,10 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         flash(`Bạn ngất đi và được Kael cõng về làng.${e.goldLost ? ` Rơi mất ${e.goldLost} vàng.` : ''} Uống thuốc (R) trước khi máu cạn.`);
       } else if (e.type === 'healed') {
         fxRef.current?.floatText(`+${Math.round(e.hp)} máu`, '#ff8a8a');
+      } else if (e.type === 'nodeGone') {
+        flash(`${e.name} đã hết và biến mất. Sẽ mọc lại ở chỗ khác sau khoảng ${e.minutes} phút chơi.`);
+      } else if (e.type === 'nodeBack') {
+        fxRef.current?.floatText(`${e.name} mới mọc!`, '#9fe39a');
       } else if (e.type === 'chestOpened') {
         const got = Object.entries(e.items).map(([k, n]) => `+${n} ${itemName(k, C)}`);
         fxRef.current?.floatText([`+${e.gold} vàng`, ...got].join(' '), '#ffd166');
@@ -613,6 +617,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onHurt={(monster, guard) => perform({ kind: 'hurt', monster, guard })}
         onSkill={(skill) => perform({ kind: 'useSkill', skill }).ok}
         onChest={(tier) => perform({ kind: 'openChest', tier })}
+        onPlaceNode={(node, x, y) => village.perform({ kind: 'placeNode', node, x, y })}
         onDefeat={(monster) => perform({ kind: 'defeat', monster })}
         onVisit={(place) => perform({ kind: 'visit', place })}
       />

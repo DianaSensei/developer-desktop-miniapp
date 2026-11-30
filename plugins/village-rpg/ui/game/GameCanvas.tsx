@@ -4,6 +4,7 @@ import type { Vec2 } from '../data/model';
 import { ACCEL, advancePhase, approachSpeed, arrivalSpeed, DECEL, IDLE_SPEED, MAX_SPEED, settlePhase } from './anim/motion';
 import { loadSheetImages } from './characters';
 import { MonsterField, type Monster } from './monsters';
+import { applyNodeStates, pickNodeSpot } from './nodeSpots';
 import { ChestField, type Chest } from './chests';
 import { CONTENT } from '../sim/content';
 import { bossAvailable, damageDealt, damageTaken, effectSum } from '../sim/combat';
@@ -65,6 +66,8 @@ interface Props {
   onHurt?(monster: string, guard: number): void;
   /** A combat skill was triggered: pay for it in the engine; false = refused. */
   onSkill?(skill: string): boolean;
+  /** A node that is due back has a new spot. */
+  onPlaceNode?(node: string, x: number, y: number): void;
   /** A chest was opened (tier). */
   onChest?(tier: string): void;
   /** A monster was defeated by the player. */
@@ -80,11 +83,11 @@ interface Props {
  * state is only touched on discrete events (stopped moving, picked up loot,
  * talked to someone) so a 60 fps loop never re-renders the React tree.
  */
-export function GameCanvas({ world, initialPos, keysRef, showStats = false, showTimers = true, quality: qualityMode = 'sharp', fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk, onHurt, onDefeat, onVisit, onSkill, onChest }: Props) {
+export function GameCanvas({ world, initialPos, keysRef, showStats = false, showTimers = true, quality: qualityMode = 'sharp', fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Latest props for the loop without restarting it.
-  const live = useRef({ onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest });
-  live.current = { onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest };
+  const live = useRef({ onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode });
+  live.current = { onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode };
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -692,6 +695,15 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       player.moving = player.speed > IDLE_SPEED;
 
       const farm = farmRef?.current;
+      if (farm) {
+        // Resource nodes that vanished / came back: keep the map in step, and place the ones due back.
+        if (applyNodeStates(world, farm.village.nodes)) renderer.refreshNodes();
+        for (const [id, n] of Object.entries(farm.village.nodes)) {
+          if (!n.place) continue;
+          const at = pickNodeSpot(world, farm.village, id, player);
+          if (at) live.current.onPlaceNode?.(id, at.x, at.y);
+        }
+      }
       if (farm) stepNpcs(world, farm.content, farm.village.gameMs, player, dt);
       if (farm) {
         const v = farm.village;
