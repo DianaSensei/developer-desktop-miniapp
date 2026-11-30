@@ -9,15 +9,17 @@
 import { SKILLS, type Content, type CropDef, type SkillId } from './content';
 import { dayIndexOf, dayMs as dayMsOf, gameMinutesPerRealMs, timeOf } from './clock';
 import { hash01, weatherFor, type Weather } from './weather';
+import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
 import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
 
 /**
  * 2: skills (was farmXp), resource nodes, workshops.
  * 3: several plots with tenure (rent/own), market prices.
  * 4: residents, beacon, first-day script, journal (SocialState).
+ * 5: residents' shops, trade offers, tools, fertilizer.
  * Older data is migrated on load.
  */
-export const VILLAGE_VERSION = 4;
+export const VILLAGE_VERSION = 5;
 
 export type Tenure = 'none' | 'rent' | 'own';
 
@@ -93,6 +95,8 @@ export interface Tile {
   /** Watered for the current game day (rain sets it for every tile). */
   watered: boolean;
   crop: Crop | null;
+  /** Fertilized: faster growth and better quality until the next harvest. */
+  fert?: boolean;
 }
 
 export interface PlotRect {
@@ -124,6 +128,8 @@ export interface VillageState extends SocialState {
   landBought: number;
   /** Action counter; feeds the deterministic quality roll. */
   actions: number;
+  shops: ShopState;
+  barter: BarterState;
 }
 
 export type VillageEvent =
@@ -143,15 +149,18 @@ export type VillageEvent =
   | { type: 'contributed'; key: string; qty: number }
   | { type: 'beaconStage'; stage: number; name: string }
   | { type: 'page'; id: string }
-  | { type: 'tutorialStep'; step: number };
+  | { type: 'tutorialStep'; step: number }
+  | { type: 'bought'; shop: string; item: string; qty: number; gold: number }
+  | { type: 'bartered'; npc: string; offer: string };
 
-export type ActionKind = 'till' | 'plant' | 'water' | 'harvest';
+export type ActionKind = 'till' | 'plant' | 'water' | 'harvest' | 'fertilize';
 
 export type TileAction =
   | { kind: 'till'; x: number; y: number }
   | { kind: 'plant'; x: number; y: number; crop: string }
   | { kind: 'water'; x: number; y: number }
-  | { kind: 'harvest'; x: number; y: number };
+  | { kind: 'harvest'; x: number; y: number }
+  | { kind: 'fertilize'; x: number; y: number };
 
 /**
  * Trading with Old Pell at fixed base prices. Interim: the market piece
@@ -167,7 +176,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction;
+export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction;
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -199,6 +208,8 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
     market: {},
     landBought: 0,
     actions: 0,
+    shops: emptyShops(),
+    barter: emptyBarter(),
     ...emptySocial(content),
   }, nodes, content, parcels);
   assignRequests(s, 0, content);
@@ -265,7 +276,8 @@ export function parseVillage(input: unknown, content: Content): VillageState {
       landBought: 0,
     };
   }
-  if (raw.v === 3) raw = { ...raw, v: VILLAGE_VERSION, ...emptySocial(content), npcs: {}, tutorial: content.tutorial.length };
+  if (raw.v === 3) raw = { ...raw, v: 4, ...emptySocial(content), npcs: {}, tutorial: content.tutorial.length };
+  if (raw.v === 4) raw = { ...raw, v: 5, shops: emptyShops(), barter: emptyBarter() };
   if (raw.v !== VILLAGE_VERSION) throw new InvalidVillageError(`unsupported version ${String(raw.v)}`);
   if (!isObj(raw.npcs) || !Object.values(raw.npcs).every((n) => isObj(n) && isNum(n.points) && isNum(n.talkedDay) && isNum(n.giftedDay))) {
     throw new InvalidVillageError('bad npcs');
@@ -275,6 +287,10 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   if (!isNum(raw.tutorial) || !Array.isArray(raw.pages) || !raw.pages.every((p) => typeof p === 'string')) throw new InvalidVillageError('bad story progress');
   if (!isObj(raw.market) || !Object.values(raw.market).every((m) => isObj(m) && isNum(m.factor))) throw new InvalidVillageError('bad market');
   if (!isNum(raw.landBought)) throw new InvalidVillageError('bad landBought');
+  const sh = raw.shops;
+  if (!isObj(sh) || !isNum(sh.day) || !isObj(sh.sold) || !isObj(sh.factor) || !Object.values(sh.factor).every((f) => isNum(f) && f >= 1)) throw new InvalidVillageError('bad shops');
+  const bt = raw.barter;
+  if (!isObj(bt) || !isNum(bt.day) || !isObj(bt.used)) throw new InvalidVillageError('bad barter');
   if (!isObj(raw.skills) || !SKILLS.every((k) => isNum((raw.skills as Record<string, unknown>)[k]))) throw new InvalidVillageError('bad skills');
   if (!isObj(raw.nodes) || !Object.values(raw.nodes).every((n) => isObj(n) && typeof n.type === 'string' && isNum(n.stock) && isNum(n.regenMs) && typeof n.exhausted === 'boolean')) {
     throw new InvalidVillageError('bad nodes');
@@ -470,6 +486,8 @@ const cloneState = (s: VillageState): VillageState => ({
   npcs: Object.fromEntries(Object.entries(s.npcs).map(([k, n]) => [k, { ...n }])),
   beacon: { stage: s.beacon.stage, given: { ...s.beacon.given }, byWho: { ...s.beacon.byWho } },
   pages: [...s.pages],
+  shops: { day: s.shops.day, sold: { ...s.shops.sold }, factor: { ...s.shops.factor } },
+  barter: { day: s.barter.day, used: { ...s.barter.used } },
   nodes: Object.fromEntries(Object.entries(s.nodes).map(([k, n]) => [k, { ...n }])),
   stations: Object.fromEntries(Object.entries(s.stations).map(([k, st]) => [k, { queue: st.queue.map((j) => ({ ...j })), output: { ...st.output } }])),
 });
@@ -538,7 +556,7 @@ export function advance(state: VillageState, realMs: number, content: Content): 
       if (!t.crop || t.crop.growth >= 1) return;
       const def = content.cropById.get(t.crop.id)!;
       const minutes = t.crop.regrowing && def.regrowMinutes ? def.regrowMinutes : def.growMinutes;
-      const speed = t.watered ? 1 + rules.farming.waterSpeedBonus : 1;
+      const speed = (t.watered ? 1 + rules.farming.waterSpeedBonus : 1) * (t.fert ? 1 + content.shopRules.fertilizer.speedBonus : 1);
       t.crop.growth = Math.min(1, t.crop.growth + (step / (minutes * 60_000)) * speed);
       if (t.crop.growth >= 1) events.push({ type: 'cropReady', x, y, crop: t.crop.id });
     });
@@ -549,6 +567,7 @@ export function advance(state: VillageState, realMs: number, content: Content): 
       m.factor = target + (m.factor - target) * keep;
       if (Math.abs(m.factor - target) < 0.001) delete s.market[k]; // back to plain demand
     }
+    recoverShopPrices(s, keep);
     s.stamina = Math.min(rules.stamina.max, s.stamina + rules.stamina.regenPerGameHour * ((step * perMs) / 60));
     advanceWork(s, step, content, events);
 
@@ -600,16 +619,25 @@ export function catchUp(state: VillageState, nowRealMs: number, content: Content
 
 // ── Actions ───────────────────────────────────────────────────────────────
 
-export function staminaCost(kind: ActionKind, content: Content): number {
-  return content.rules.stamina[kind];
+/** Stamina for a farm job; tools the player owns make some cheaper. */
+export function staminaCost(kind: ActionKind, content: Content, s?: VillageState): number {
+  const base = kind === 'fertilize' ? content.shopRules.fertilizer.stamina : content.rules.stamina[kind];
+  return s ? toolStamina(s, kind, base, content) : base;
 }
+
+/** "Seed" slot value that means fertilizer instead of a crop. */
+export const FERTILIZE = 'fertilizer';
 
 /** What a click on this tile would do, for the hover hint and the smart action. */
 export function suggestAction(s: VillageState, x: number, y: number, selectedSeed: string | null, content: Content): TileAction | null {
   const t = tileAt(s, x, y);
   if (!t) return null;
   if (t.soil === 'wild') return { kind: 'till', x, y };
-  if (!t.crop) return selectedSeed ? { kind: 'plant', x, y, crop: selectedSeed } : null;
+  if (selectedSeed === FERTILIZE) {
+    if (!t.fert) return { kind: 'fertilize', x, y };
+    if (!t.crop) return null;
+  }
+  if (!t.crop) return selectedSeed && selectedSeed !== FERTILIZE ? { kind: 'plant', x, y, crop: selectedSeed } : null;
   if (t.crop.growth >= 1) return { kind: 'harvest', x, y };
   if (!t.watered) return { kind: 'water', x, y };
   return null;
@@ -641,6 +669,14 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     return { ok: true, state: s, events };
   }
   if (action.kind === 'buy' || action.kind === 'sell') return trade(state, action, content);
+  if (action.kind === 'shopBuy' || action.kind === 'barter') {
+    const s = cloneState(state);
+    const events: VillageEvent[] = [];
+    const reason = shopAct(s, action, content, events);
+    if (reason) return { ok: false, reason };
+    s.actions += 1;
+    return { ok: true, state: s, events };
+  }
   if (action.kind === 'gather' || action.kind === 'queue' || action.kind === 'collect' || action.kind === 'eat') return work(state, action, content);
   if (action.kind === 'rent' || action.kind === 'buyLand' || action.kind === 'payRent') return land(state, action, content);
   const t = tileAt(state, action.x, action.y);
@@ -649,7 +685,7 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
   if (plot.locked && action.kind !== 'harvest') {
     return { ok: false, reason: `Đất bị khoá vì nợ ${rentOwed(state, plot, content)} vàng tiền thuê (vẫn thu hoạch được).` };
   }
-  const cost = staminaCost(action.kind, content);
+  const cost = staminaCost(action.kind, content, state);
   if (state.stamina < cost) return { ok: false, reason: 'Hết thể lực. Nghỉ một lát (thể lực hồi theo thời gian).' };
 
   const s = cloneState(state);
@@ -678,6 +714,16 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
       tile.crop = { id: def.id, growth: 0, regrowing: false };
       break;
     }
+    case 'fertilize': {
+      const item = content.shopRules.fertilizer.item;
+      if (tile.soil !== 'tilled') return { ok: false, reason: 'Cần cuốc đất trước khi bón phân.' };
+      if (tile.fert) return { ok: false, reason: 'Ô này đã bón phân rồi.' };
+      if ((s.items[item] ?? 0) < 1) return { ok: false, reason: 'Hết phân bón. Mua ở chỗ Sơ Ilva.' };
+      s.items[item] -= 1;
+      if (s.items[item] === 0) delete s.items[item];
+      tile.fert = true;
+      break;
+    }
     case 'water':
       if (!tile.crop) return { ok: false, reason: 'Chưa có cây để tưới.' };
       if (tile.watered) return { ok: false, reason: 'Hôm nay đã tưới rồi.' };
@@ -688,13 +734,14 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
       const def = content.cropById.get(tile.crop.id)!;
       const f = content.rules.farming;
       const roll = hash01(s.seed, s.actions, 7);
-      const bonus = tile.watered ? f.wateredQualityBonus : 0;
+      const bonus = (tile.watered ? f.wateredQualityBonus : 0) + (tile.fert ? content.shopRules.fertilizer.qualityBonus : 0);
       const stars = roll < f.qualityThreeStar + bonus / 2 ? 3 : roll < f.qualityThreeStar + f.qualityTwoStar + bonus ? 2 : 1;
       const key = cropKey(def.id, stars);
       s.items[key] = (s.items[key] ?? 0) + 1;
       events.push({ type: 'harvest', x: action.x, y: action.y, crop: def.id, stars, xp: def.xp });
       gainSkill(s, 'farming', def.xp, content, events);
       tile.crop = def.regrowMinutes ? { id: def.id, growth: 0, regrowing: true } : null;
+      tile.fert = false;
       break;
     }
   }
@@ -739,12 +786,13 @@ function work(state: VillageState, action: WorkAction, content: Content): ActRes
         const mins = Math.ceil(nodeRegenLeftMs(n, content) / 60_000);
         return { ok: false, reason: `${def.name} đã cạn, mọc lại sau khoảng ${mins} phút.` };
       }
-      if (s.stamina < def.stamina) return { ok: false, reason: 'Hết thể lực. Ăn gì đó hoặc nghỉ một lát.' };
+      const cost = toolStamina(s, `gather:${n.type}`, def.stamina, content);
+      if (s.stamina < cost) return { ok: false, reason: 'Hết thể lực. Ăn gì đó hoặc nghỉ một lát.' };
       const level = skillLevel(s.skills.gathering, content);
       const qty = hash01(s.seed, s.actions, 11) < def.bonusChance + def.bonusPerLevel * (level - 1) ? 2 : 1;
       n.stock -= 1;
       if (n.stock === 0) n.exhausted = true;
-      s.stamina -= def.stamina;
+      s.stamina -= cost;
       addItem(s.items, def.item, qty);
       events.push({ type: 'gathered', node: action.node, item: def.item, qty });
       gainSkill(s, 'gathering', def.xp, content, events);

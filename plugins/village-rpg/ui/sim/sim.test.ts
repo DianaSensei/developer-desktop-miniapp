@@ -4,7 +4,8 @@ import rulesJson from '../content/rules.json';
 import { dayMs, nightAt, timeOf } from './clock';
 import { buildContent, CONTENT, ContentError } from './content';
 import { weatherFor } from './weather';
-import { act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, suggestAction, tileAt, type VillageState } from './village';
+import { act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, staminaCost, suggestAction, tileAt, VILLAGE_VERSION, FERTILIZE, type VillageState } from './village';
+import { barterLeft, buyQuote, stockLeft } from './shops';
 
 const C = CONTENT;
 const PLOT = { x0: 6, y0: 14, w: 4, h: 4 };
@@ -219,7 +220,7 @@ describe('save migration', () => {
     const { skills, nodes, stations, plots, market, landBought, npcs, beacon, tutorial, pages, ...rest } = v3;
     const v1 = { ...rest, v: 1, farmXp: 42, plot: PLOT, tiles: plots[0].tiles };
     const parsed = ensureWorld(parseVillage(JSON.parse(JSON.stringify(v1)), C), NODES, C);
-    expect(parsed.v).toBe(4);
+    expect(parsed.v).toBe(VILLAGE_VERSION);
     expect(parsed.plots[0]).toMatchObject({ id: 'home', tenure: 'rent', locked: false });
     expect(parsed.skills).toEqual({ farming: 42, cooking: 0, carpentry: 0, gathering: 0 });
     expect(Object.keys(parsed.nodes).sort()).toEqual(['rock-1', 'tree-1']);
@@ -460,5 +461,83 @@ describe('first day', () => {
     expect(s.tutorial).toBe(C.tutorial.length);
     expect(s.gold).toBe(goldBefore + C.tutorialReward.gold);
     expect(s.pages).toEqual([C.tutorialReward.page]);
+  });
+});
+
+describe('shops, trades and tools', () => {
+  const mira = C.shopById.get('mira')!;
+  const withGold = (gold: number): VillageState => ({ ...fresh(), gold });
+
+  it('sells from daily stock, prices rise as you buy, the shelf refills next morning', () => {
+    let s = withGold(1000);
+    const first = buyQuote(s, mira, 'res:log', 1, C).unit;
+    s = must(s, { kind: 'shopBuy', shop: 'mira', item: 'res:log', qty: 5 });
+    expect(s.items['res:log']).toBe(5);
+    expect(stockLeft(s, mira, 'res:log', C)).toBe(mira.stock[0].daily - 5);
+    expect(buyQuote(s, mira, 'res:log', 1, C).unit).toBeGreaterThanOrEqual(first);
+    const r = act(s, { kind: 'shopBuy', shop: 'mira', item: 'res:log', qty: 99 }, C);
+    expect(r.ok).toBe(false);
+    const raised = s.shops.factor['res:log'];
+    expect(raised).toBeGreaterThan(1);
+    s = advance(s, dayMs(C.rules), C).state;
+    expect(stockLeft(s, mira, 'res:log', C)).toBe(mira.stock[0].daily);
+    // The price eases back (60% of the gap per game day).
+    expect(s.shops.factor['res:log'] - 1).toBeCloseTo((raised - 1) * (1 - C.rules.market.recoverPerDay), 3);
+  });
+
+  it('gives a discount for hearts with the shopkeeper', () => {
+    const s = withGold(1000);
+    const friend = { ...s, npcs: { ...s.npcs, merchant: { ...s.npcs.merchant, points: 100 } } };
+    expect(buyQuote(friend, mira, 'mat:plank', 1, C).unit).toBeLessThan(buyQuote(s, mira, 'mat:plank', 1, C).unit);
+  });
+
+  it('a tool is bought once and makes its job cheaper', () => {
+    let s = withGold(1000);
+    expect(staminaCost('till', C, s)).toBe(C.rules.stamina.till);
+    s = must(s, { kind: 'shopBuy', shop: 'borra', item: 'tool:hoe', qty: 1 });
+    expect(staminaCost('till', C, s)).toBe(C.shopRules.tools['tool:hoe'].stamina.till);
+    expect(act(s, { kind: 'shopBuy', shop: 'borra', item: 'tool:hoe', qty: 1 }, C).ok).toBe(false);
+  });
+
+  it('fertilizer speeds growth until harvest', () => {
+    let s = withGold(1000);
+    s = must(s, { kind: 'shopBuy', shop: 'ilva', item: 'farm:fertilizer', qty: 1 });
+    s = must(s, { kind: 'till', x: 6, y: 14 });
+    s = must(s, { kind: 'till', x: 7, y: 14 });
+    expect(suggestAction(s, 6, 14, FERTILIZE, C)).toEqual({ kind: 'fertilize', x: 6, y: 14 });
+    s = must(s, { kind: 'fertilize', x: 6, y: 14 });
+    expect(s.items['farm:fertilizer']).toBeUndefined();
+    s = must(s, { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
+    s = must(s, { kind: 'plant', x: 7, y: 14, crop: 'turnip' });
+    s = advance(s, 5 * MIN, C).state;
+    expect(tileAt(s, 6, 14)!.crop!.growth).toBeGreaterThan(tileAt(s, 7, 14)!.crop!.growth);
+    s = advance(s, 20 * MIN, C).state;
+    s = must(s, { kind: 'harvest', x: 6, y: 14 });
+    expect(tileAt(s, 6, 14)!.fert).toBe(false);
+  });
+
+  it('barters need the items, the hearts, and respect the daily limit', () => {
+    let s = fresh();
+    expect(act(s, { kind: 'barter', offer: 'merchant-log' }, C).ok).toBe(false); // no logs
+    s = { ...s, items: { ...s.items, 'res:log': 20 } };
+    s = must(s, { kind: 'barter', offer: 'merchant-log' });
+    expect(s.items['mat:plank']).toBe(2);
+    expect(s.items['res:log']).toBe(15);
+    s = must(s, { kind: 'barter', offer: 'merchant-log' });
+    expect(barterLeft(s, 'merchant-log', C)).toBe(0);
+    expect(act(s, { kind: 'barter', offer: 'merchant-log' }, C).ok).toBe(false);
+    s = { ...s, items: { ...s.items, 'res:stone': 20 } };
+    expect(act(s, { kind: 'barter', offer: 'merchant-stone' }, C).ok).toBe(false); // needs hearts
+    s = advance(s, dayMs(C.rules), C).state;
+    expect(barterLeft(s, 'merchant-log', C)).toBe(2);
+  });
+
+  it('migrates a version-4 save', () => {
+    const { shops, barter, ...v4 } = fresh();
+    void shops;
+    void barter;
+    const parsed = parseVillage({ ...v4, v: 4 }, C);
+    expect(parsed.v).toBe(VILLAGE_VERSION);
+    expect(parsed.shops.day).toBe(-1);
   });
 });

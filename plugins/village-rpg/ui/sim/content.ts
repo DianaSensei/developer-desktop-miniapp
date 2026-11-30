@@ -11,6 +11,7 @@ import npcsJson from '../content/npcs.json';
 import beaconJson from '../content/beacon.json';
 import storyJson from '../content/story.json';
 import rulesJson from '../content/rules.json';
+import shopsJson from '../content/shops.json';
 
 export interface CropDef {
   id: string;
@@ -43,6 +44,32 @@ export interface GoodDef {
   name: string;
   sellPrice: number;
   stamina?: number;
+}
+
+export interface ShopDef {
+  id: string;
+  /** Resident who runs it (shop button in their dialog, heart discount). */
+  npc: string;
+  name: string;
+  stock: { item: string; price: number; daily: number }[];
+}
+
+export interface BarterDef {
+  id: string;
+  npc: string;
+  give: Record<string, number>;
+  get: Record<string, number>;
+  minHearts: number;
+  daily: number;
+}
+
+export interface ShopRules {
+  buyRisePerUnit: number;
+  buyMaxFactor: number;
+  heartDiscount: number;
+  /** Tool item → description and stamina overrides ("till", "water", "gather:<node type>"). */
+  tools: Record<string, { text: string; stamina: Record<string, number> }>;
+  fertilizer: { item: string; stamina: number; speedBonus: number; qualityBonus: number; text: string };
 }
 
 export interface StationDef {
@@ -139,6 +166,11 @@ export interface Content {
   pages: Map<string, StoryPage>;
   tutorial: TutorialStep[];
   tutorialReward: { gold: number; page: string };
+  shops: ShopDef[];
+  shopById: Map<string, ShopDef>;
+  barters: BarterDef[];
+  barterById: Map<string, BarterDef>;
+  shopRules: ShopRules;
 }
 
 export class ContentError extends Error {
@@ -167,6 +199,7 @@ export function buildContent(
   npcs: unknown = npcsJson,
   beacon: unknown = beaconJson,
   story: unknown = storyJson,
+  shops: unknown = shopsJson,
 ): Content {
   const list = (crops as { crops?: unknown })?.crops;
   if (!Array.isArray(list) || list.length === 0) throw new ContentError('crops.json has no crops');
@@ -221,7 +254,7 @@ export function buildContent(
   if (!Array.isArray(goodsList)) throw new ContentError('goods.json has no goods');
   const goodMap = new Map<string, GoodDef>();
   for (const g of goodsList as GoodDef[]) {
-    if (typeof g?.key !== 'string' || !/^(res|mat|food):[a-z0-9_]+$/.test(g.key)) throw new ContentError(`good ${String(g?.key)}: key must be res:/mat:/food:<id>`);
+    if (typeof g?.key !== 'string' || !/^(res|mat|food|tool|farm):[a-z0-9_]+$/.test(g.key)) throw new ContentError(`good ${String(g?.key)}: key must be res:/mat:/food:/tool:/farm:<id>`);
     if (goodMap.has(g.key)) throw new ContentError(`good ${g.key}: duplicate`);
     if (typeof g.name !== 'string' || !g.name) throw new ContentError(`good ${g.key}: missing name`);
     num(g.sellPrice, `good ${g.key}.sellPrice`);
@@ -311,7 +344,57 @@ export function buildContent(
   if (!Array.isArray(sj?.tutorial) || !sj.tutorial.length) throw new ContentError('story.json has no tutorial');
   if (!pageMap.has(sj.tutorialReward?.page)) throw new ContentError('story.json tutorialReward.page is unknown');
 
+  // Shops, tools, trades
+  const shj = shops as Partial<ShopRules> & { shops?: ShopDef[]; barters?: BarterDef[] };
+  if (!Array.isArray(shj?.shops) || !Array.isArray(shj.barters)) throw new ContentError('shops.json needs shops and barters');
+  num(shj.buyRisePerUnit, 'shops.buyRisePerUnit');
+  num(shj.buyMaxFactor, 'shops.buyMaxFactor', 1);
+  num(shj.heartDiscount, 'shops.heartDiscount');
+  if ((shj.heartDiscount as number) * nj.maxHearts >= 0.5) throw new ContentError('shops.heartDiscount × maxHearts must stay under 50%');
+  const shopMap = new Map<string, ShopDef>();
+  for (const sh of shj.shops) {
+    const where = `shop ${String(sh?.id)}`;
+    if (typeof sh?.id !== 'string' || shopMap.has(sh.id)) throw new ContentError(`${where}: bad or duplicate id`);
+    if (!residentMap.has(sh.npc)) throw new ContentError(`${where}: unknown resident ${sh.npc}`);
+    for (const st of sh.stock) {
+      if (!goodMap.has(st.item)) throw new ContentError(`${where}: ${st.item} is not in goods.json`);
+      num(st.price, `${where}.${st.item}.price`, 1);
+      num(st.daily, `${where}.${st.item}.daily`, 1);
+    }
+    shopMap.set(sh.id, sh);
+  }
+  for (const [k, t] of Object.entries(shj.tools ?? {})) {
+    if (!goodMap.has(k) || !k.startsWith('tool:')) throw new ContentError(`tool ${k}: must be a tool: good`);
+    for (const [job, n] of Object.entries(t.stamina)) {
+      if (!['till', 'water', 'plant', 'harvest'].includes(job) && !(job.startsWith('gather:') && gj.nodes[job.slice(7)])) throw new ContentError(`tool ${k}: unknown job ${job}`);
+      num(n, `tool ${k}.stamina.${job}`);
+    }
+  }
+  const fz = shj.fertilizer;
+  if (!fz || !goodMap.has(fz.item)) throw new ContentError('shops.fertilizer.item is not in goods.json');
+  num(fz.speedBonus, 'fertilizer.speedBonus');
+  num(fz.qualityBonus, 'fertilizer.qualityBonus');
+  num(fz.stamina, 'fertilizer.stamina');
+  const barterMap = new Map<string, BarterDef>();
+  for (const b of shj.barters) {
+    const where = `barter ${String(b?.id)}`;
+    if (typeof b?.id !== 'string' || barterMap.has(b.id)) throw new ContentError(`${where}: bad or duplicate id`);
+    if (!residentMap.has(b.npc)) throw new ContentError(`${where}: unknown resident ${b.npc}`);
+    for (const [k, n] of [...Object.entries(b.give), ...Object.entries(b.get)]) {
+      if (!knownItem(k)) throw new ContentError(`${where}: unknown item ${k}`);
+      num(n, `${where}.${k}`, 1);
+    }
+    num(b.minHearts, `${where}.minHearts`);
+    num(b.daily, `${where}.daily`, 1);
+    barterMap.set(b.id, b);
+  }
+
   return {
+    shops: shj.shops,
+    shopById: shopMap,
+    barters: shj.barters,
+    barterById: barterMap,
+    shopRules: { buyRisePerUnit: shj.buyRisePerUnit!, buyMaxFactor: shj.buyMaxFactor!, heartDiscount: shj.heartDiscount!, tools: shj.tools ?? {}, fertilizer: fz },
     residents: nj.residents,
     residentById: residentMap,
     social: { pointsPerHeart: nj.pointsPerHeart, maxHearts: nj.maxHearts, talkPoints: nj.talkPoints, giftPoints: nj.giftPoints, requestPoints: nj.requestPoints },

@@ -92,7 +92,7 @@ export function holdingFor(s: VillageState, key: string): number {
   return s.items[key] ?? 0;
 }
 
-function take(s: VillageState, key: string, n: number): void {
+export function take(s: VillageState, key: string, n: number): void {
   if (key === 'gold') {
     s.gold -= n;
     return;

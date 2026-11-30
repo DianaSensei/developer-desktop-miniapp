@@ -1,0 +1,210 @@
+{
+  "_comment": "Residents' shops and trades. stock: what each shop sells, its base price and how many a day (restocked every game morning). Buying pushes that item's price up (buyRisePerUnit, capped at buyMaxFactor); it eases back like market prices. Each heart with the shopkeeper takes heartDiscount off. tools: owned once, make a job cheaper in stamina. fertilizer: put on a tilled tile, lasts until harvest. barters: a resident's trade offers, minHearts to unlock, daily = times per game day. Prices are checked by balance.test.ts so nothing bought can be resold (or crafted and resold) at a profit.",
+  "buyRisePerUnit": 0.03,
+  "buyMaxFactor": 1.6,
+  "heartDiscount": 0.01,
+  "shops": [
+    {
+      "id": "mira",
+      "npc": "merchant",
+      "name": "Quầy hàng của Mira",
+      "stock": [
+        {
+          "item": "res:log",
+          "price": 8,
+          "daily": 12
+        },
+        {
+          "item": "res:stone",
+          "price": 9,
+          "daily": 10
+        },
+        {
+          "item": "mat:plank",
+          "price": 22,
+          "daily": 6
+        },
+        {
+          "item": "food:turnip_stew",
+          "price": 55,
+          "daily": 2
+        },
+        {
+          "item": "food:bread",
+          "price": 90,
+          "daily": 3
+        }
+      ]
+    },
+    {
+      "id": "borra",
+      "npc": "smith",
+      "name": "Lò rèn của Borra",
+      "stock": [
+        {
+          "item": "tool:hoe",
+          "price": 250,
+          "daily": 1
+        },
+        {
+          "item": "tool:can",
+          "price": 220,
+          "daily": 1
+        },
+        {
+          "item": "tool:axe",
+          "price": 350,
+          "daily": 1
+        },
+        {
+          "item": "tool:pick",
+          "price": 350,
+          "daily": 1
+        }
+      ]
+    },
+    {
+      "id": "ilva",
+      "npc": "healer",
+      "name": "Vườn thuốc của Sơ Ilva",
+      "stock": [
+        {
+          "item": "farm:fertilizer",
+          "price": 15,
+          "daily": 8
+        }
+      ]
+    }
+  ],
+  "tools": {
+    "tool:hoe": {
+      "text": "Cuốc đất chỉ tốn 1 thể lực (thay vì 2)",
+      "stamina": {
+        "till": 1
+      }
+    },
+    "tool:can": {
+      "text": "Tưới cây không tốn thể lực",
+      "stamina": {
+        "water": 0
+      }
+    },
+    "tool:axe": {
+      "text": "Chặt cây chỉ tốn 2 thể lực (thay vì 4)",
+      "stamina": {
+        "gather:wood": 2
+      }
+    },
+    "tool:pick": {
+      "text": "Đập đá chỉ tốn 2 thể lực (thay vì 4)",
+      "stamina": {
+        "gather:stone": 2
+      }
+    }
+  },
+  "fertilizer": {
+    "item": "farm:fertilizer",
+    "stamina": 1,
+    "speedBonus": 0.3,
+    "qualityBonus": 0.1,
+    "text": "Bón vào ô đã cuốc: cây lớn nhanh hơn 30% và dễ ra sao hơn, tới lúc thu hoạch"
+  },
+  "barters": [
+    {
+      "id": "smith-bread",
+      "npc": "smith",
+      "give": {
+        "food:bread": 1
+      },
+      "get": {
+        "res:stone": 6
+      },
+      "minHearts": 0,
+      "daily": 2
+    },
+    {
+      "id": "smith-pie",
+      "npc": "smith",
+      "give": {
+        "food:pumpkin_pie": 1
+      },
+      "get": {
+        "res:stone": 25
+      },
+      "minHearts": 4,
+      "daily": 1
+    },
+    {
+      "id": "farmer-plank",
+      "npc": "farmer",
+      "give": {
+        "mat:plank": 2
+      },
+      "get": {
+        "seed:tomato": 3
+      },
+      "minHearts": 0,
+      "daily": 2
+    },
+    {
+      "id": "farmer-bread",
+      "npc": "farmer",
+      "give": {
+        "food:bread": 1
+      },
+      "get": {
+        "seed:pumpkin": 2
+      },
+      "minHearts": 3,
+      "daily": 1
+    },
+    {
+      "id": "healer-turnip",
+      "npc": "healer",
+      "give": {
+        "crop:turnip": 4
+      },
+      "get": {
+        "farm:fertilizer": 3
+      },
+      "minHearts": 0,
+      "daily": 2
+    },
+    {
+      "id": "healer-tomato",
+      "npc": "healer",
+      "give": {
+        "crop:tomato": 3
+      },
+      "get": {
+        "food:tomato_soup": 1
+      },
+      "minHearts": 4,
+      "daily": 1
+    },
+    {
+      "id": "merchant-log",
+      "npc": "merchant",
+      "give": {
+        "res:log": 5
+      },
+      "get": {
+        "mat:plank": 2
+      },
+      "minHearts": 0,
+      "daily": 2
+    },
+    {
+      "id": "merchant-stone",
+      "npc": "merchant",
+      "give": {
+        "res:stone": 10
+      },
+      "get": {
+        "mat:fence": 1
+      },
+      "minHearts": 3,
+      "daily": 1
+    }
+  ]
+}
