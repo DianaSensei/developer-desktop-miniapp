@@ -161,6 +161,7 @@ export function SeedBar({
                 return (
                   <ItemSlot
                     key={p.id}
+                    itemKey={p.key}
                     title={p.title}
                     selected={selected === p.id}
                     dim={!usable}
@@ -196,6 +197,7 @@ export function SeedBar({
                     return (
                       <ItemSlot
                         key={k}
+                        itemKey={k}
                         title={`${itemName(k, C)}${stars ? ` ${'★'.repeat(stars)}` : ''}${food ? ` · bấm để ăn: +${food} thể lực` : ''}${sellable(k) ? ` · bán ~${itemValue(k, C)}` : ''}${C.shopRules.tools[k] ? ` · ${C.shopRules.tools[k].text}` : ''}`}
                         count={n}
                         corner={stars ? '★'.repeat(stars) : ''}
@@ -354,7 +356,7 @@ export function ShopDialog({ v, onBuy, onClose }: { v: VillageState; onBuy(crop:
           <div key={c.id} style={row}>
             <Dot c={c} />
             <span style={{ flex: 1 }}>
-              Hạt {c.name} <span style={{ color: '#9a917f', fontSize: 11 }}>· {c.growMinutes} phút · bán {c.sellPrice}</span>
+              <ItemIcon k={`seed:${c.id}`} size={14} tip /> Hạt {c.name} <span style={{ color: '#9a917f', fontSize: 11 }}>· {c.growMinutes} phút · bán {c.sellPrice}</span>
             </span>
             <span style={{ fontFamily: mono, color: '#ffd166' }}>{c.seedPrice}</span>
             <SmallButton onClick={() => onBuy(c.id, 1)} disabled={v.gold < c.seedPrice}>
@@ -459,7 +461,7 @@ export function WorkshopDialog({
           return (
             <div key={rc.id} style={row}>
               <span style={{ flex: 1 }}>
-                {out?.name}
+                <ItemIcon k={rc.output} size={14} tip /> {out?.name}
                 {rc.outputQty && rc.outputQty > 1 ? ` ×${rc.outputQty}` : ''}
                 <span style={{ fontSize: 11, color: '#9a917f' }}>
                   {' · '}
@@ -468,7 +470,7 @@ export function WorkshopDialog({
                     return (
                       <span key={k} style={{ color: have >= n ? '#9fe39a' : '#ff8a7a' }}>
                         {j ? ' + ' : ''}
-                        {itemName(k, C)} {have}/{n}
+                        <ItemIcon k={k} size={12} tip /> {itemName(k, C)} {have}/{n}
                       </span>
                     );
                   })}
@@ -511,7 +513,7 @@ export function MarketDialog({ v, onSell, onClose }: { v: VillageState; onSell(k
         return (
           <div key={k} style={row}>
             <span style={{ flex: 1 }}>
-              {itemName(k, C)}
+              <ItemIcon k={k} size={14} tip /> {itemName(k, C)}
               {stars ? <span style={{ color: STAR_COLOR[stars - 1] }}> {'★'.repeat(stars)}</span> : null}
               <span style={{ color: '#9a917f', fontSize: 11 }}> ×{n}</span>
             </span>

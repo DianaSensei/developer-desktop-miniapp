@@ -7,6 +7,7 @@ import { dayIndexOf } from '../sim/clock';
 import { useVillageState, type VillageApi } from './useVillage';
 import { BeaconDialog, BoardDialog, BuyDialog, CharacterSheet, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
+import { ItemCardLayer } from './ui';
 
 /** Village life dialogs (residents, notice board, beacon, journal). */
 export interface SocialProps {
@@ -126,6 +127,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
   return (
     <>
       <ClockBar v={v} tuned={tuned} />
+      <ItemCardLayer v={v} />
       {showStatus && <StatusPanel v={v} top={statusTop} />}
       <PlayerPanel v={v} name={social.playerName} />
       <SeedBar v={v} selected={selectedSeed} onSelect={onSelectSeed} onEat={onEat} open={bagOpen} onToggle={onToggleBag} />

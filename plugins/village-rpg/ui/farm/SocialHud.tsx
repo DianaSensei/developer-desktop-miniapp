@@ -97,7 +97,7 @@ export function NpcDialog({
     <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
       {Object.entries(m).map(([k, n]) => (
         <span key={k} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-          <ItemIcon k={k} size={14} />
+          <ItemIcon k={k} size={14} tip />
           {n} {itemName(k, C)}
         </span>
       ))}
@@ -182,6 +182,7 @@ export function NpcDialog({
               return (
                 <ItemSlot
                   key={k}
+                  itemKey={k}
                   height={36}
                   title={`Tặng ${itemName(k, C)}${stars ? ` ${'★'.repeat(stars)}` : ''}${loved ? ' · rất thích (+' + C.social.giftPoints.loved + ')' : liked ? ' · thích (+' + C.social.giftPoints.liked + ')' : ' · (+' + C.social.giftPoints.other + ')'}`}
                   count={n}
@@ -227,7 +228,7 @@ export function BuyDialog({ v, shop: shopId, onBuy, onClose }: { v: VillageState
         return (
           <div key={st.item} style={{ ...row, alignItems: 'flex-start' }}>
             <span style={{ flex: 1 }}>
-              {itemName(st.item, C)}
+              <ItemIcon k={st.item} size={14} tip /> {itemName(st.item, C)}
               <span style={muted}> {owned ? '· đã có' : `· còn ${left}`}</span>
               {(tool || fert) && <div style={muted}>{tool ? tool.text : C.shopRules.fertilizer.text}</div>}
               {!tool && !fert && (v.items[st.item] ?? 0) > 0 && <span style={muted}> · đang có {v.items[st.item]}</span>}
@@ -272,7 +273,7 @@ export function BoardDialog({ v, onDeliver, onTrade, onClose }: { v: VillageStat
             {req ? (
               <>
                 <span style={{ flex: 1 }}>
-                  {req.qty} {itemName(req.item, C)} <span style={muted}>(có {have})</span>
+                  <ItemIcon k={req.item} size={14} tip /> {req.qty} {itemName(req.item, C)} <span style={muted}>(có {have})</span>
                 </span>
                 <span style={{ fontFamily: mono, color: '#ffd166' }}>+{req.gold}</span>
                 <SmallButton onClick={() => onDeliver(r.id)} disabled={have < req.qty}>
@@ -322,7 +323,9 @@ export function BeaconDialog({ v, onContribute, onClose }: { v: VillageState; on
         const step = k === 'gold' ? 50 : 1;
         return (
           <div key={k} style={{ ...row, flexWrap: 'wrap' }}>
-            <span style={{ width: 130 }}>{needName(k)}</span>
+            <span style={{ width: 130, display: 'flex', gap: 4, alignItems: 'center' }}>
+              {k === 'gold' ? '●' : k === 'food:*' ? '🍽️' : <ItemIcon k={k} size={14} tip />} {needName(k)}
+            </span>
             <span style={{ flex: 1, minWidth: 100 }}>
               <span style={{ display: 'block', height: 8, background: '#1a1714', border: '1px solid #000' }}>
                 <span style={{ display: 'block', height: '100%', width: `${(given / need) * 100}%`, background: left ? '#e9a23b' : '#7bd88f', transition: 'width 300ms ease-out' }} />
@@ -696,7 +699,7 @@ export function PondDialog({
           <div key={f.item} style={{ display: 'flex', gap: 8, fontSize: 12, lineHeight: 1.6, color: locked ? '#6b6458' : biting ? '#e8e2d4' : '#9a917f' }}>
             <span style={{ width: 14 }}>{locked ? '🔒' : biting ? '🐟' : '·'}</span>
             <span style={{ flex: 1 }}>
-              {itemName(f.item, C)}
+              <ItemIcon k={f.item} size={13} tip /> {itemName(f.item, C)}
               {f.rare ? ' ★ hiếm' : ''}
             </span>
             <span>
@@ -827,7 +830,7 @@ export function CharacterSheet({ v, name, onClose }: { v: VillageState; name: st
       ) : (
         tools.map((k) => (
           <div key={k} style={{ fontSize: 12, lineHeight: 1.6 }}>
-            {itemGlyph(k)} {itemName(k, C)} <span style={muted}>· {C.shopRules.tools[k].text}</span>
+            <ItemIcon k={k} size={14} tip /> {itemName(k, C)} <span style={muted}>· {C.shopRules.tools[k].text}</span>
           </div>
         ))
       )}
@@ -888,7 +891,7 @@ export function PenDialog({
         <Section icon="🔨" title="Xây chuồng" right="xây một lần, dùng mãi">
           {Object.entries(def.build).map(([k, n]) => (
             <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, padding: '2px 0' }}>
-              {k === 'gold' ? <span style={{ fontSize: 14 }}>●</span> : <ItemIcon k={k} size={14} />}
+              {k === 'gold' ? <span style={{ fontSize: 14 }}>●</span> : <ItemIcon k={k} size={14} tip />}
               <span style={{ flex: 1 }}>{k === 'gold' ? 'Vàng' : itemName(k, C)}</span>
               <span style={{ fontFamily: mono, color: have(k) >= n ? '#9fe39a' : '#ff8a7a' }}>
                 {have(k)}/{n}
@@ -937,7 +940,7 @@ export function PenDialog({
           <Section icon="🧺" title="Sản phẩm" right="cho ăn hôm nay → sáng mai có">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 }}>
               <span style={{ flex: 1, display: 'flex', gap: 6, alignItems: 'center' }}>
-                <ItemIcon k={kind.product} /> {waiting} {productName} đang chờ
+                <ItemIcon k={kind.product} tip /> {waiting} {productName} đang chờ
               </span>
               <SmallButton onClick={() => onAction({ kind: 'collectPen', pen: penId })} disabled={!waiting}>
                 Lấy
