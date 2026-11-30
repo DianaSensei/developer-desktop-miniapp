@@ -9,6 +9,7 @@ import type { NodeSpot } from '../sim/village';
 import type { StationSpot } from '../game/world';
 import {
   canPlantNow,
+  characterLevel,
   countInput,
   landPrice,
   plotAt,
@@ -38,14 +39,12 @@ const mono = GAME_MONO;
 const SKY: Record<string, [string, string]> = { sun: ['☀', 'Nắng'], cloudy: ['☁', 'Nhiều mây'], rain: ['☂', 'Mưa'] };
 export const STAR_COLOR = ['#d6d3cb', '#7cc4ff', '#ffd166'];
 
-/** Clock, weather, stamina and gold, top centre. */
+/** Day, clock and weather, top centre. Health, stamina and gold are in the vitals panel (top left). */
 /** `tuned`: test speed-up label, shown while any tuning is on. */
 export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: string; compact?: boolean }) {
   const t = timeOf(v.gameMs, C.rules);
   const w = weatherToday(v, C);
   const [icon, label] = SKY[w.sky];
-  const max = C.rules.stamina.max;
-  const hpMax = maxHp(v, C);
   return (
     <div
       style={{ ...panel, position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', padding: '6px 12px', display: 'flex', gap: compact ? 9 : 14, alignItems: 'center', fontSize: 12, whiteSpace: 'nowrap' }}
@@ -60,26 +59,44 @@ export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: strin
         {icon}
         {!compact && ` ${label}${w.fogNight ? ' · sương đêm' : ''}`}
       </span>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }} title="Thể lực: hồi dần theo thời gian">
-        ⚡
-        <span style={{ width: compact ? 44 : 70, height: 8, background: '#1a1714', border: '1px solid #000', display: 'inline-block' }}>
-          <span style={{ display: 'block', height: '100%', width: `${(v.stamina / max) * 100}%`, background: '#7bd88f', transition: 'width 300ms ease-out' }} />
-        </span>
-        <span style={{ fontFamily: mono }}>{Math.floor(v.stamina)}</span>
-      </span>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }} title="Máu: hồi dần; R uống thuốc">
-        ❤️
-        <span style={{ width: compact ? 40 : 56, height: 8, background: '#1a1714', border: '1px solid #000', display: 'inline-block' }}>
-          <span style={{ display: 'block', height: '100%', width: `${(v.combat.hp / hpMax) * 100}%`, background: v.combat.hp / hpMax < 0.3 ? '#ff4a4a' : '#e05d5d', transition: 'width 200ms ease-out' }} />
-        </span>
-        <span style={{ fontFamily: mono }}>{Math.ceil(v.combat.hp)}</span>
-      </span>
-      <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
       {tuned && (
         <span style={{ color: '#7cc4ff', fontFamily: mono, border: '1px solid #7cc4ff', padding: '0 4px' }} title="Đang bật chế độ thử nghiệm (P)">
           » {tuned}
         </span>
       )}
+    </div>
+  );
+}
+
+/** One thin bar with its numbers inside. */
+function VitalBar({ icon, value, max, color, warn, title }: { icon: string; value: number; max: number; color: string; warn?: string; title: string }) {
+  const frac = Math.max(0, Math.min(1, value / max));
+  return (
+    <div title={title} style={{ display: 'grid', gridTemplateColumns: '16px 1fr', gap: 5, alignItems: 'center' }}>
+      <span style={{ fontSize: 11, textAlign: 'center' }}>{icon}</span>
+      <span style={{ position: 'relative', height: 13, background: '#1a1714', border: '1px solid #000', display: 'block' }}>
+        <span style={{ display: 'block', height: '100%', width: `${frac * 100}%`, background: frac < 0.3 && warn ? warn : color, transition: 'width 250ms ease-out' }} />
+        <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 10, color: '#fff', textShadow: '0 1px 2px #000, 0 0 3px #000' }}>
+          {Math.floor(value)}/{max}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/** Name, level, health, stamina and gold in one compact block, top left. */
+export function VitalsPanel({ v, name, compact }: { v: VillageState; name: string; compact?: boolean }) {
+  const hpMax = maxHp(v, C);
+  return (
+    <div style={{ ...panel, position: 'absolute', left: 12, top: 12, padding: '5px 9px 6px', width: compact ? 176 : 214, pointerEvents: 'none', display: 'grid', gap: 3 }} data-hud="vitals">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 12, whiteSpace: 'nowrap' }}>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <b style={{ color: '#ffd166' }}>{name}</b> <span style={{ color: '#bfb6a3' }}>Cấp {characterLevel(v, C)}</span>
+        </span>
+        <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
+      </div>
+      <VitalBar icon="❤️" value={v.combat.hp} max={hpMax} color="#d9534f" warn="#ff3b3b" title="Máu: hồi dần; R uống thuốc" />
+      <VitalBar icon="⚡" value={v.stamina} max={C.rules.stamina.max} color="#4fb36a" title="Thể lực: hồi dần; ăn để hồi nhanh (F)" />
     </div>
   );
 }
@@ -95,6 +112,7 @@ export function SeedBar({
   selected,
   onSelect,
   onEat,
+  onEquip,
   open,
   onToggle,
 }: {
@@ -102,6 +120,7 @@ export function SeedBar({
   selected: string | null;
   onSelect(id: string): void;
   onEat(key: string): void;
+  onEquip(key: string): void;
   open: boolean;
   onToggle(): void;
 }) {
@@ -128,6 +147,28 @@ export function SeedBar({
     .sort(([a], [b]) => a.localeCompare(b));
   const sel = plantables.find((p) => p.id === selected);
   const offSeason = C.crops.filter((c) => (v.items[seedKey(c.id)] ?? 0) > 0 && !canPlantNow(v, c, C));
+  const [tab, setTab] = useState<string>('all');
+  /** One item of the bag: eats food, equips gear (one click), shows its card on hover. */
+  const slot = (k: string, n: number) => {
+    const g = C.goods.get(k);
+    const food = g?.stamina;
+    const stars = k.startsWith('crop:') ? Number(k.split(':')[2]) : 0;
+    return (
+      <ItemSlot
+        height={36}
+        key={k}
+        itemKey={k}
+        title={`${itemName(k, C)}${stars ? ` ${'★'.repeat(stars)}` : ''}${food ? ` · bấm để ăn: +${food} thể lực${g?.hp ? ` +${g.hp} máu` : ''}` : ''}${g?.gear ? ' · bấm để mặc / cầm' : ''}${sellable(k) ? ` · bán ~${itemValue(k, C)}` : ''}${C.shopRules.tools[k] ? ` · ${C.shopRules.tools[k].text}` : ''}`}
+        count={n}
+        corner={stars ? '★'.repeat(stars) : ''}
+        cornerColor={stars ? STAR_COLOR[stars - 1] : undefined}
+        tint={food ? '#5c7a3a' : g?.gear ? '#6a5a8a' : undefined}
+        onClick={food ? () => onEat(k) : g?.gear ? () => onEquip(k) : undefined}
+      >
+        <ItemIcon k={k} size={18} />
+      </ItemSlot>
+    );
+  };
 
   return (
     <>
@@ -162,67 +203,60 @@ export function SeedBar({
         </div>
       )}
       {open && (
-        <div style={{ ...panel, position: 'absolute', left: 12, bottom: 66, padding: '2px 8px 8px', width: 272, zIndex: 4, maxHeight: 'min(430px, calc(100% - 190px))', overflowY: 'auto' }} data-hud="bag">
-          <Section icon="🌱" title="Gieo trồng" right={<><KeyCap>1–9</KeyCap> chọn <KeyCap>Q</KeyCap> đổi</>}>
-            <div style={BAG_GRID}>
-              {plantables.map((p) => {
-                const usable = p.id === FERTILIZE || inSeason.some((c) => c.id === p.id);
-                return (
-                  <ItemSlot
- height={36}
-                    key={p.id}
-                    itemKey={p.key}
-                    title={p.title}
-                    selected={selected === p.id}
-                    dim={!usable}
-                    corner={usable ? hotkey(p.id) : '🔒'}
-                    count={p.count}
-                    onClick={usable ? () => onSelect(p.id) : undefined}
-                  >
-                    <ItemIcon k={p.key} size={18} />
-                  </ItemSlot>
-                );
-              })}
-            </div>
-            {offSeason.length > 0 && (
-              <div style={{ fontSize: 10.5, color: '#8a8272', marginTop: 4 }}>
-                🔒 Trái mùa: {offSeason.map((c) => `${c.name} (mùa ${c.seasons.map((x) => C.rules.time.seasonNames[x]).join(', ')})`).join(' · ')}
+        <div style={{ ...panel, position: 'absolute', left: 12, bottom: 66, padding: '4px 8px 8px', width: 296, zIndex: 4, maxHeight: 'min(440px, calc(100% - 190px))', overflowY: 'auto' }} data-hud="bag">
+          <div role="tablist" style={{ display: 'flex', gap: 2, borderBottom: '1px solid #3a342c', marginBottom: 6, position: 'sticky', top: -4, background: '#14110e', paddingTop: 2, zIndex: 1 }}>
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                title={t.title}
+                onClick={() => setTab(t.id)}
+                style={{ background: tab === t.id ? '#2a2418' : 'transparent', border: 'none', borderBottom: `2px solid ${tab === t.id ? '#ffd166' : 'transparent'}`, color: tab === t.id ? '#ffd166' : '#bfb6a3', padding: '3px 7px', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}
+              >
+                {t.icon}
+              </button>
+            ))}
+            <span style={{ marginLeft: 'auto', fontSize: 10.5, color: '#8a8272', alignSelf: 'center', whiteSpace: 'nowrap' }}>
+              {TABS.find((t) => t.id === tab)?.title}
+            </span>
+          </div>
+          {(tab === 'all' || tab === 'seed') && (
+            <>
+              <div style={BAG_GRID}>
+                {plantables.map((p) => {
+                  const usable = p.id === FERTILIZE || inSeason.some((c) => c.id === p.id);
+                  return (
+                    <ItemSlot
+                      height={36}
+                      key={p.id}
+                      itemKey={p.key}
+                      title={p.title}
+                      selected={selected === p.id}
+                      dim={!usable}
+                      corner={usable ? hotkey(p.id) : '🔒'}
+                      count={p.count}
+                      onClick={usable ? () => onSelect(p.id) : undefined}
+                    >
+                      <ItemIcon k={p.key} size={18} />
+                    </ItemSlot>
+                  );
+                })}
+                {tab === 'all' && goods.map(([k, n]) => slot(k, n))}
               </div>
-            )}
-          </Section>
-          {goods.length === 0 && (
-            <Section icon="🎒" title="Đồ">
-              <div style={{ fontSize: 11, color: '#8a8272' }}>Chưa có gì. Thu hoạch, chặt cây, đập đá, câu cá để có đồ.</div>
-            </Section>
-          )}
-          {GROUPS.map((g) => {
-            const items = goods.filter(([k]) => g.match(k));
-            if (!items.length) return null;
-            return (
-              <Section key={g.title} icon={g.icon} title={g.title} right={g.hint}>
-                <div style={BAG_GRID}>
-                  {items.map(([k, n]) => {
-                    const food = C.goods.get(k)?.stamina;
-                    const stars = k.startsWith('crop:') ? Number(k.split(':')[2]) : 0;
-                    return (
-                      <ItemSlot
- height={36}
-                        key={k}
-                        itemKey={k}
-                        title={`${itemName(k, C)}${stars ? ` ${'★'.repeat(stars)}` : ''}${food ? ` · bấm để ăn: +${food} thể lực` : ''}${sellable(k) ? ` · bán ~${itemValue(k, C)}` : ''}${C.shopRules.tools[k] ? ` · ${C.shopRules.tools[k].text}` : ''}`}
-                        count={n}
-                        corner={stars ? '★'.repeat(stars) : ''}
-                        cornerColor={stars ? STAR_COLOR[stars - 1] : undefined}
-                        tint={food ? '#5c7a3a' : undefined}
-                        onClick={food ? () => onEat(k) : undefined}
-                      >
-                        <ItemIcon k={k} size={18} />
-                      </ItemSlot>
-                    );
-                  })}
+              {tab === 'seed' && (
+                <div style={{ fontSize: 10.5, color: '#8a8272', marginTop: 4 }}>
+                  <KeyCap>1–9</KeyCap> chọn · <KeyCap>Q</KeyCap> đổi
+                  {offSeason.length > 0 && ` · 🔒 trái mùa: ${offSeason.map((c) => c.name).join(', ')}`}
                 </div>
-              </Section>
-            );
+              )}
+              {tab === 'all' && plantables.length + goods.length === 0 && <div style={{ fontSize: 11, color: '#8a8272' }}>Chưa có gì. Thu hoạch, chặt cây, đập đá, câu cá để có đồ.</div>}
+            </>
+          )}
+          {GROUPS.filter((g) => tab === g.id).map((g) => {
+            const items = goods.filter(([k]) => g.match(k));
+            return items.length ? <div key={g.id} style={BAG_GRID}>{items.map(([k, n]) => slot(k, n))}</div> : <div key={g.id} style={{ fontSize: 11, color: '#8a8272' }}>Chưa có món nào.</div>;
           })}
         </div>
       )}
@@ -231,12 +265,13 @@ export function SeedBar({
 }
 
 /** Bag groups, in order; the first whose `match` fits an item takes it. */
-const GROUPS: { icon: string; title: string; hint?: ReactNode; match(k: string): boolean }[] = [
-  { icon: '🧺', title: 'Sản vật', hint: 'nông sản · cá · trứng sữa', match: (k) => k.startsWith('crop:') || k.startsWith('fish:') || k.startsWith('animal:') },
-  { icon: '🍲', title: 'Món ăn', hint: <>bấm để ăn · <KeyCap>F</KeyCap></>, match: (k) => k.startsWith('food:') },
-  { icon: '🪵', title: 'Vật liệu & dụng cụ', match: (k) => k.startsWith('res:') || k.startsWith('mat:') || k.startsWith('farm:') || k.startsWith('tool:') },
-  { icon: '⚔️', title: 'Trang bị', hint: 'mặc ở bảng Nhân vật (C)', match: (k) => k.startsWith('gear:') },
+const GROUPS: { id: string; icon: string; title: string; match(k: string): boolean }[] = [
+  { id: 'prod', icon: '🧺', title: 'Sản vật: nông sản, cá, trứng sữa', match: (k) => k.startsWith('crop:') || k.startsWith('fish:') || k.startsWith('animal:') },
+  { id: 'food', icon: '🍲', title: 'Món ăn: bấm để ăn (F)', match: (k) => k.startsWith('food:') },
+  { id: 'mat', icon: '🪵', title: 'Vật liệu & dụng cụ', match: (k) => k.startsWith('res:') || k.startsWith('mat:') || k.startsWith('farm:') || k.startsWith('tool:') },
+  { id: 'gear', icon: '⚔️', title: 'Trang bị: bấm để mặc / cầm', match: (k) => k.startsWith('gear:') },
 ];
+const TABS = [{ id: 'all', icon: '🎒', title: 'Tất cả' }, { id: 'seed', icon: '🌱', title: 'Hạt giống & phân bón' }, ...GROUPS.map((g) => ({ id: g.id, icon: g.icon, title: g.title }))];
 const BAG_GRID: CSSProperties = { ...SLOT_GRID, gridTemplateColumns: 'repeat(6, 1fr)', gap: 3 };
 
 function Dot({ c, size = 10 }: { c: CropDef; size?: number }) {

@@ -106,9 +106,24 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if (burn && !killed) (m.burn = burn), (m.burnT = 4);
       if (killed) live.current.onDefeat?.(m.kind);
     };
+    /** An attack pressed during the cooldown fires the moment it ends (input buffer). */
+    let buffered = 0;
     const attack = (m: Monster) => {
-      if (attackCd > 0 || m.state === 'dead') return;
+      if (m.state === 'dead') return;
+      if (attackCd > 0) {
+        if (attackCd < 0.25) buffered = 0.25; // pressed just before ready: keep it
+        return;
+      }
       attackCd = CONTENT.combat.attackCooldown;
+      // A short lunge toward the target so a swing feels connected.
+      const lx = m.x - player.x;
+      const ly = m.y - player.y;
+      const ld = Math.hypot(lx, ly);
+      if (ld > 1.1) {
+        const nx = player.x + (lx / ld) * Math.min(0.35, ld - 1.1);
+        const ny = player.y + (ly / ld) * Math.min(0.35, ld - 1.1);
+        if (ok(nx, ny)) (player.x = nx), (player.y = ny);
+      }
       face(m.x - player.x, m.y - player.y);
       renderer.slash({ x: (m.x + player.x) / 2, y: (m.y + player.y) / 2 });
       strike(m, 1);
@@ -520,6 +535,14 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       const fv = farmRef?.current?.village;
       world.openStage = fv?.beacon.stage ?? 0;
       attackCd = Math.max(0, attackCd - dt);
+      if (buffered > 0) {
+        buffered -= dt;
+        if (attackCd === 0) {
+          buffered = 0;
+          const t = focusMonster ?? field.nearest(player, HIT_RANGE);
+          if (t) attack(t);
+        }
+      }
       for (const k of Object.keys(cd)) cd[k] = Math.max(0, cd[k] - dt);
       buff.guard = Math.max(0, buff.guard - dt);
       buff.rally = Math.max(0, buff.rally - dt);

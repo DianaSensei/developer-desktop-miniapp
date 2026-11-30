@@ -586,27 +586,37 @@ export class Renderer {
   }
 
   /** Floating text over the player. Pre-rendered once, then just blitted. */
+  /** Pre-rendered float-text sprites by text + colour (damage numbers repeat a lot). */
+  private floatCache = new Map<string, { canvas: HTMLCanvasElement; ax: number; ay: number }>();
+
   floatText(text: string, color: string, at: Vec2): void {
     const S = this.scale;
-    const font = `bold 14px ${GAME_MONO}`;
-    const probe = makeCanvas(1, 1).getContext('2d')!;
-    probe.font = font;
-    const w = Math.ceil(probe.measureText(text).width) + 8;
-    const c = makeCanvas(w * S, 22 * S);
-    const ctx = c.getContext('2d')!;
-    ctx.scale(S, S);
-    ctx.font = font;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(10,8,6,0.9)';
-    ctx.strokeText(text, w / 2, 11);
-    ctx.fillStyle = color;
-    ctx.fillText(text, w / 2, 11);
+    const ck = `${S}|${color}|${text}`;
+    let sprite = this.floatCache.get(ck);
+    if (!sprite) {
+      const font = `bold 14px ${GAME_MONO}`;
+      const probe = makeCanvas(1, 1).getContext('2d')!;
+      probe.font = font;
+      const w = Math.ceil(probe.measureText(text).width) + 8;
+      const c = makeCanvas(w * S, 22 * S);
+      const ctx = c.getContext('2d')!;
+      ctx.scale(S, S);
+      ctx.font = font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(10,8,6,0.9)';
+      ctx.strokeText(text, w / 2, 11);
+      ctx.fillStyle = color;
+      ctx.fillText(text, w / 2, 11);
+      sprite = { canvas: c, ax: Math.round((w / 2) * S), ay: Math.round(11 * S) };
+      if (this.floatCache.size > 120) this.floatCache.clear();
+      this.floatCache.set(ck, sprite);
+    }
     const s = tileToScreen(at.x, at.y);
     // Stack texts that arrive together instead of overlapping.
     const stack = this.floats.filter((f) => f.t < 0.25).length;
-    this.floats.push({ t: -stack * 0.18, duration: 1.3, data: { sprite: { canvas: c, ax: Math.round((w / 2) * S), ay: Math.round(11 * S) }, wx: s.x, wy: s.y - 74 } });
+    this.floats.push({ t: -stack * 0.18, duration: 1.3, data: { sprite, wx: s.x, wy: s.y - 74 } });
   }
 
   /** Expanding ring where the player clicked to move. */
@@ -970,6 +980,25 @@ export class Renderer {
           const side = m.facing === 1 ? 0 : 1;
           const fr = m.state === 'windup' && Math.floor(st.time * 10) % 2 === 0 ? art.flash[side] : art.frames[Math.floor(m.phase) % 4][side];
           ctx.globalAlpha = m.state === 'dead' ? Math.max(0, m.t / 0.6) : m.hitT > 0 ? 0.55 : 1;
+          if (m.state === 'windup') {
+            // Ground telegraph: the danger area fills as the swing nears.
+            const mdef = st.farm?.content.combat.monsters[m.kind];
+            if (mdef) {
+              const k = 1 - Math.max(0, m.t) / mdef.windup;
+              const rx = (mdef.range + 0.35) * (TILE_W / 2) * 1.414 * S;
+              const ry = (mdef.range + 0.35) * (TILE_H / 2) * 1.414 * S;
+              ctx.fillStyle = `rgba(255,60,40,${0.12 + 0.25 * k})`;
+              ctx.strokeStyle = 'rgba(255,90,70,0.8)';
+              ctx.lineWidth = 1.5 * S;
+              ctx.beginPath();
+              ctx.ellipse(X(sp.x), Y(sp.y), rx, ry, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.ellipse(X(sp.x), Y(sp.y), rx * k, ry * k, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
           this.blit(ctx, this.fx.shadowSmall, X(sp.x), Y(sp.y));
           this.blit(ctx, fr, X(sp.x), Y(sp.y));
           ctx.globalAlpha = 1;

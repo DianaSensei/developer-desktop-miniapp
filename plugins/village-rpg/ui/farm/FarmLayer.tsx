@@ -4,7 +4,7 @@ import type { VillageState } from '../sim/village';
 import { gateAt } from '../game/world';
 import type { Vec2 } from '../data/model';
 import { panel } from '../ItemTooltip';
-import { ClockBar, hoverHint, HoverHint, KeyCap, type Hint, LandDialog, MarketDialog, SeedBar, ShopDialog, WorkshopDialog } from './FarmHud';
+import { VitalsPanel, ClockBar, hoverHint, HoverHint, KeyCap, type Hint, LandDialog, MarketDialog, SeedBar, ShopDialog, WorkshopDialog } from './FarmHud';
 import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
 import { dayIndexOf } from '../sim/clock';
@@ -148,12 +148,13 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
           : (hoverHint(v, hint.tile.x, hint.tile.y, selectedSeed, world.nodes.filter((n) => n.type !== 'pond'), world.stations) ?? (hint.keyboard ? { act: 'Đi tới đây' } : null));
   return (
     <>
+      <VitalsPanel v={v} name={social.playerName} compact={compact} />
       <ClockBar v={v} tuned={tuned} compact={compact} />
       <ItemCardLayer v={v} />
       <SkillBarLive v={v} skillsRef={skillsRef} />
       {showStatus && <StatusPanel v={v} top={statusTop} compact={compact} />}
       {showGoals && <PlayerPanel v={v} name={social.playerName} compact={compact} />}
-      <SeedBar v={v} selected={selectedSeed} onSelect={onSelectSeed} onEat={onEat} open={bagOpen} onToggle={onToggleBag} />
+      <SeedBar v={v} selected={selectedSeed} onSelect={onSelectSeed} onEat={onEat} onEquip={onEquip} open={bagOpen} onToggle={onToggleBag} />
       {hint && text && <HoverHint hint={text} x={hint.x} y={hint.y} keyboard={!!hint.keyboard} />}
       {shopOpen && <ShopDialog v={v} onBuy={onBuy} onClose={onCloseShop} />}
       {marketOpen && <MarketDialog v={v} onSell={onSell} onClose={onCloseMarket} />}

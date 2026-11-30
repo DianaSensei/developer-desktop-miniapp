@@ -50,6 +50,7 @@ export class MonsterField {
   private nextId = 1;
   /** Per zone: seconds until it may spawn again. */
   private cooldown: number[];
+  private alive: number[];
 
   constructor(
     private world: World,
@@ -57,6 +58,7 @@ export class MonsterField {
     private seed = Math.random,
   ) {
     this.cooldown = world.spawns.map(() => 0);
+    this.alive = world.spawns.map(() => 0);
   }
 
   /** Monsters may roam only in the wilds, never across a closed gate or into the village. */
@@ -97,11 +99,14 @@ export class MonsterField {
 
   update(dt: number, player: Vec2, env: MonsterEnv): void {
     // Spawning: each zone keeps up to `max` alive (night monsters only at night, bosses once a day).
+    const aliveBy = this.alive;
+    aliveBy.fill(0);
+    for (const m of this.list) if (m.state !== 'dead') aliveBy[m.zone]++;
     this.world.spawns.forEach((z, i) => {
       const def = this.defs[z.monster];
       if (!def) return;
       this.cooldown[i] = Math.max(0, this.cooldown[i] - dt);
-      const alive = this.list.filter((m) => m.zone === i && m.state !== 'dead').length;
+      const alive = aliveBy[i];
       const allowed = (!def.night || env.night) && (!def.boss || env.bossAvailable(z.monster)) && this.world.openStage >= this.zoneStage(z.x0);
       if (allowed && alive < z.max && this.cooldown[i] === 0) {
         this.spawn(i, player);
@@ -187,6 +192,27 @@ export class MonsterField {
           if (d < def.range * 0.8) this.moveToward(m, m.x + (m.x - player.x), m.y + (m.y - player.y), def.speed * 0.4, dt);
           if (m.t <= 0) m.state = 'chase';
           break;
+        }
+      }
+    }
+    // Chasers do not stack on one tile: push overlapping ones apart.
+    const L = this.list;
+    for (let i = 0; i < L.length; i++) {
+      const a = L[i];
+      if (a.state === 'dead' || a.state === 'idle') continue;
+      for (let j = i + 1; j < L.length; j++) {
+        const b = L[j];
+        if (b.state === 'dead') continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 0.0001 && d2 < 0.36) {
+          const d = Math.sqrt(d2);
+          const push = ((0.6 - d) / 2) * Math.min(1, dt * 8);
+          const px = (dx / d) * push;
+          const py = (dy / d) * push;
+          if (this.free(b.x + px, b.y + py)) (b.x += px), (b.y += py);
+          if (this.free(a.x - px, a.y - py)) (a.x -= px), (a.y -= py);
         }
       }
     }
