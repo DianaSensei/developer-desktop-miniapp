@@ -7,8 +7,8 @@
  * is 32 px right and 16 px down), so picking, effects, floating text and
  * health bars keep working in the same screen coordinates on a canvas above.
  */
-import { Container3D, CubeGeometry, CylinderGeometry, DirectionalLight, Material3D, Mesh3D, PlaneGeometry, PointLight, Sprite3D, View3D } from '@pixi/3d';
-import { BloomEffect } from '@pixi/3d/extras';
+import { ConeGeometry, Container3D, CubeGeometry, SphereGeometry, CylinderGeometry, DirectionalLight, Material3D, Mesh3D, PlaneGeometry, PointLight, Sprite3D, View3D } from '@pixi/3d';
+import { BloomEffect, FxaaEffect, SsaoEffect } from '@pixi/3d/extras';
 import { Application, Matrix, Texture } from 'pixi.js';
 import type { VillageState } from '../sim/village';
 import { paintGround, TEX_PER_TILE } from './ground3d';
@@ -56,7 +56,7 @@ export class Scene3D {
   ) {
     this.view = view;
     view.root.addChild(this.worldRoot, this.structRoot);
-    this.sun = new DirectionalLight({ color: 0xffe6c0, intensity: 3, castShadow: true, shadow: { cascades: 3, maxDistance: 50 } });
+    this.sun = new DirectionalLight({ color: 0xffe2b0, intensity: 3.4, castShadow: true, shadow: { cascades: 3, maxDistance: 50 } });
     this.sun.rotation.set(-1.0, 0.75, 0);
     view.root.addChild(this.sun);
     for (let i = 0; i < MAX_LIGHTS; i++) {
@@ -74,13 +74,18 @@ export class Scene3D {
     app.ticker.stop(); // we render in step with the 2D canvas
     host.appendChild(app.canvas);
     app.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none';
-    const bloom = new BloomEffect({ intensity: 0.75, radius: 0.6, threshold: 0.95 });
+    // Contact shadows (SSAO), glow (bloom) and smooth edges (FXAA), then an ACES curve for a filmic, less flat picture.
+    const ssao = new SsaoEffect({ radius: 0.9, intensity: 1.5, samples: 12 });
+    const bloom = new BloomEffect({ intensity: 0.7, radius: 0.6, threshold: 1.0 });
     const view = new View3D({
       autoResize: true,
-      shadowQuality: 'high',
-      environment: { skyColor: 0xcfdcff, groundColor: 0x4a3d33, intensity: 0.6 },
+      shadowQuality: 'ultra',
+      shadowFilter: 'pcf-high',
+      toneMapping: 'aces',
+      exposure: 1.02,
+      environment: { skyColor: 0xdfe8ff, groundColor: 0x6a5a40, intensity: 0.9 },
       background: 0x1a2716,
-      passes: [bloom],
+      passes: [ssao, bloom, new FxaaEffect()],
     });
     view.camera.mode = 'orthographic';
     view.camera.near = 1;
@@ -89,13 +94,14 @@ export class Scene3D {
     const s = new Scene3D(app, view, world);
     s.buildGround();
     s.buildProps();
+    s.scatter();
     return s;
   }
 
   private buildGround(): void {
     const w = this.world;
     const tex = Texture.from(paintGround(w));
-    tex.source.style.scaleMode = 'nearest';
+    tex.source.style.scaleMode = 'linear';
     tex.source.style.update();
     const plane = new Mesh3D({
       geometry: new PlaneGeometry({ width: w.width, height: w.height }),
@@ -127,6 +133,39 @@ export class Scene3D {
     const e: Entry = { prop: p, built, x: p.x, y: p.y, scale: 1 };
     list.push(e);
     for (const g of built.glows) this.glows.push({ g, e });
+  }
+
+  /** Grass tufts and wildflowers scattered over open grass, so the ground is not a flat sheet. */
+  private scatter(): void {
+    const w = this.world;
+    const blade = new ConeGeometry({ radius: 0.05, height: 0.34, radialSegments: 4 });
+    const greens = [0x5aa04a, 0x6bb356, 0x4a8a40, 0x7cc060].map((c) => new Material3D({ baseColor: c, roughness: 1, metallic: 0 }));
+    const petals = [0xe86a8a, 0xf4d35e, 0xffffff, 0xb992ff].map((c) => new Material3D({ baseColor: c, roughness: 0.8, metallic: 0 }));
+    const dot = new SphereGeometry({ radius: 0.05 });
+    const root = new Container3D();
+    this.worldRoot.addChild(root);
+    for (let y = 1; y < w.height - 1; y++) {
+      for (let x = 1; x < w.width - 1; x++) {
+        const k = w.ground[y][x];
+        if ((k !== 'grass' && k !== 'wild') || w.blocked[y][x]) continue;
+        const h1 = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+        const r = (h1 % 1000) / 1000;
+        if (r > 0.3) continue;
+        const ox = (((h1 >> 3) % 100) / 100 - 0.5) * 0.8;
+        const oy = (((h1 >> 9) % 100) / 100 - 0.5) * 0.8;
+        for (let i = 0; i < 3; i++) {
+          const m = new Mesh3D({ geometry: blade, material: greens[(h1 >> (i + 2)) % 4], castShadow: false, receiveShadow: false });
+          m.position.set(x + ox + (i - 1) * 0.07, 0.15, y + oy + (i % 2) * 0.05);
+          m.rotation.set(((i - 1) * 0.25), (h1 % 7), ((i - 1) * 0.2));
+          root.addChild(m);
+        }
+        if (r < 0.03 && k === 'grass') {
+          const f = new Mesh3D({ geometry: dot, material: petals[h1 % 4], castShadow: false, receiveShadow: false });
+          f.position.set(x + oy, 0.2, y + ox);
+          root.addChild(f);
+        }
+      }
+    }
   }
 
   private buildProps(): void {
@@ -240,10 +279,10 @@ export class Scene3D {
     // Day and night: the sun dims and cools, the sky and ground fill follow, warm lights take over.
     const dim = 1 - night * 0.86;
     const gray = rain > 0 ? 0.78 : 1;
-    this.sun.intensity = 3 * dim * gray;
+    this.sun.intensity = 3.4 * dim * gray;
     this.sun.color = night > 0.4 ? 0x9fb4ff : 0xffe6c0;
     const env = this.view.environment as { skyColor: number; groundColor: number; intensity: number };
-    env.intensity = (0.62 - night * 0.38) * (rain > 0 ? 0.9 : 1);
+    env.intensity = (0.95 - night * 0.6) * (rain > 0 ? 0.9 : 1);
     env.skyColor = night > 0.4 ? 0x5a6a9a : 0xcfdcff;
     // Warm point lights: the nearest few, brighter after dark.
     const boost = 0.45 + night * 1.2;

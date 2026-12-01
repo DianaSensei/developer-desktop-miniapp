@@ -136,55 +136,104 @@ export interface Built {
 function house(p: Prop, root: Container3D, glows: Glow[]): void {
   const w = p.w;
   const d = p.h;
-  const WH = 1.5;
+  const WH = 1.55;
   const brick = p.style === 'brick';
-  const wall = brick ? textured(T.bricks, 'b', Math.max(w, d) * 0.9) : textured(T.planks, 'p', Math.max(w, d) * 0.9);
-  put(root, box(w, WH, d), wall, 0, WH / 2 + 0.2, 0);
-  put(root, box(w + 0.2, 0.4, d + 0.2), textured(T.stone, 's', 3), 0, 0.2, 0);
-  const roofCol = p.tint ? Number.parseInt(p.tint.replace('#', ''), 16) : 0xc4623a;
-  const r = Math.max(w, d) * 0.74;
-  const roof = put(root, cone(r, 1.5, 4), textured(T.tiles, 'r', 3, roofCol === 0xc4623a ? 0xffffff : roofCol), 0, WH + 0.2 + 0.75, 0, { ry: Math.PI / 4 });
-  roof.scale.set(((w + 0.5) / (r * 1.414)), 1, ((d + 0.5) / (r * 1.414)));
-  put(root, box(0.35, 1.0, 0.35), flat(0x8a8278), w * 0.22, WH + 0.2 + 0.7, -d * 0.18);
-  // door on the +z face, windows either side
-  put(root, box(0.6, 1.05, 0.1), flat(0x4a3020), 0, 0.2 + 0.52, d / 2 + 0.03);
-  put(root, box(0.8, 0.12, 0.2), flat(0x6a4a2a), 0, 0.2 + 1.1, d / 2 + 0.06);
-  for (const wx of [-w * 0.3, w * 0.3]) {
-    put(root, box(0.5, 0.5, 0.1), glow(0xffc060, 1.4), wx, 1.0, d / 2 + 0.03);
-    put(root, box(0.1, 0.5, 0.16), flat(0x3f6a5a), wx - 0.32, 1.0, d / 2 + 0.04);
-    put(root, box(0.1, 0.5, 0.16), flat(0x3f6a5a), wx + 0.32, 1.0, d / 2 + 0.04);
+  const wall = brick ? textured(T.bricks, 'b', Math.max(w, d) * 0.9, 0xffffff, 0.92) : textured(T.planks, 'p', Math.max(w, d) * 0.9, 0xffffff, 0.85);
+  const base = 0.3;
+  // stone plinth with a darker course on top
+  put(root, box(w + 0.16, base, d + 0.16), textured(T.stone, 's', 3), 0, base / 2, 0);
+  put(root, box(w + 0.1, 0.06, d + 0.1), flat(0x56524a), 0, base + 0.02, 0);
+  put(root, box(w, WH, d), wall, 0, base + WH / 2, 0);
+  const top = base + WH;
+  // timber frame: corner posts, a rail under the roof and one at mid height (wooden houses carry it dark, brick houses light stone quoins)
+  const beam = brick ? flat(0xcfd4dc, 0.7) : flat(0x4a2e1a, 0.9);
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) put(root, box(0.16, WH, 0.16), beam, (sx * w) / 2, base + WH / 2, (sz * d) / 2);
+  put(root, box(w + 0.1, 0.14, d + 0.1), beam, 0, top - 0.05, 0);
+  if (!brick) {
+    put(root, box(w, 0.08, 0.1), beam, 0, base + WH * 0.5, d / 2 + 0.01);
+    for (let i = 1; i < Math.round(w); i++) put(root, box(0.09, WH - 0.1, 0.1), beam, -w / 2 + (i * w) / Math.round(w), base + WH / 2, d / 2 + 0.01);
   }
-  glows.push({ x: 0, y: 1, z: d / 2 + 0.7, color: 0xffb060, intensity: 3.5, range: 4.5 });
+  // hip roof with a deep eave, a ridge cap and a row of lighter tiles at the edge
+  const roofCol = p.tint ? Number.parseInt(p.tint.replace('#', ''), 16) : 0xc4623a;
+  const r = Math.max(w, d) * 0.78;
+  const roof = put(root, cone(r, 1.6, 4), textured(T.tiles, 'r', 4, roofCol === 0xc4623a ? 0xffffff : roofCol, 0.65), 0, top + 0.8, 0, { ry: Math.PI / 4 });
+  roof.scale.set((w + 0.9) / (r * 1.414), 1, (d + 0.9) / (r * 1.414));
+  put(root, box(0.1, 0.1, 0.1), flat(0x3a1e12), 0, top + 1.62, 0);
+  // chimney with a cap
+  put(root, box(0.42, 1.1, 0.42), textured(T.stone, 'c', 2), w * 0.22, top + 0.75, -d * 0.2);
+  put(root, box(0.56, 0.1, 0.56), flat(0x4a463e), w * 0.22, top + 1.34, -d * 0.2);
+  // door with a frame, a lintel, a step and a lantern
+  put(root, box(0.78, 0.1, 0.16), flat(0x4a2e1a), 0, base + 1.18, d / 2 + 0.05);
+  put(root, box(0.1, 1.1, 0.16), flat(0x4a2e1a), -0.36, base + 0.55, d / 2 + 0.05);
+  put(root, box(0.1, 1.1, 0.16), flat(0x4a2e1a), 0.36, base + 0.55, d / 2 + 0.05);
+  put(root, box(0.62, 1.05, 0.08), flat(0x5a3a22, 0.7), 0, base + 0.52, d / 2 + 0.03);
+  put(root, new SphereGeometry({ radius: 0.04 }), flat(0xe0b04a, 0.3), 0.2, base + 0.5, d / 2 + 0.09, { shadow: false });
+  put(root, box(1.0, 0.1, 0.4), textured(T.stone, 'st', 1), 0, 0.05, d / 2 + 0.28);
+  put(root, box(0.1, 0.18, 0.1), glow(0xffc060, 2.5), 0.62, base + 1.0, d / 2 + 0.1, { shadow: false });
+  glows.push({ x: 0.62, y: base + 1.0, z: d / 2 + 0.5, color: 0xffb060, intensity: 4.5, range: 4.5 });
+  // windows: frame, glowing glass, mullions, shutters and a flower box
+  for (const wx of [-w * 0.3, w * 0.3]) {
+    const wy = base + 0.95;
+    put(root, box(0.62, 0.62, 0.1), flat(0xf0e8d8, 0.6), wx, wy, d / 2 + 0.03);
+    put(root, box(0.46, 0.46, 0.1), glow(0xffc866, 1.6), wx, wy, d / 2 + 0.07, { shadow: false });
+    put(root, box(0.05, 0.46, 0.12), flat(0xf0e8d8, 0.6), wx, wy, d / 2 + 0.09, { shadow: false });
+    put(root, box(0.46, 0.05, 0.12), flat(0xf0e8d8, 0.6), wx, wy, d / 2 + 0.09, { shadow: false });
+    put(root, box(0.16, 0.62, 0.06), flat(0x3f6a5a), wx - 0.4, wy, d / 2 + 0.04);
+    put(root, box(0.16, 0.62, 0.06), flat(0x3f6a5a), wx + 0.4, wy, d / 2 + 0.04);
+    put(root, box(0.7, 0.12, 0.2), flat(0x6a4a2a), wx, wy - 0.38, d / 2 + 0.12);
+    for (let i = 0; i < 4; i++) put(root, new SphereGeometry({ radius: 0.06 }), flat([0xe86a8a, 0xf4d35e, 0xffffff, 0xb992ff][i]), wx - 0.24 + i * 0.16, wy - 0.28, d / 2 + 0.14, { shadow: false });
+    glows.push({ x: wx, y: wy, z: d / 2 + 0.6, color: 0xffb860, intensity: 2, range: 3 });
+  }
+  // side windows too, so the houses read from every camera turn
+  for (const sd of [-1, 1]) put(root, box(0.1, 0.5, 0.5), glow(0xffc866, 1.4), (sd * w) / 2 + sd * 0.03, base + 0.95, 0, { shadow: false });
+  put(root, box(0.5, 0.5, 0.1), glow(0xffc866, 1.2), 0, base + 0.95, -d / 2 - 0.03, { shadow: false });
 }
 
 function tree(p: Prop, root: Container3D, dead = false): void {
   const h = hash2(p.x, p.y);
-  const s = 0.85 + h * 0.45;
-  put(root, cyl(0.12 * s, 0.17 * s, 0.9 * s, 8), textured(T.bark, 'k', 2), 0, 0.45 * s, 0);
+  const s = 0.85 + h * 0.5;
+  put(root, cyl(0.12 * s, 0.2 * s, 1.0 * s, 8), textured(T.bark, 'k', 2), 0, 0.5 * s, 0);
+  // roots flare
+  for (let i = 0; i < 3; i++) put(root, cyl(0.04, 0.09, 0.3, 5), textured(T.bark, 'k', 2), Math.cos(i * 2.1 + h * 7) * 0.14 * s, 0.08, Math.sin(i * 2.1 + h * 7) * 0.14 * s, { shadow: false });
   if (dead) {
-    put(root, cyl(0.07, 0.1, 1.1, 6), flat(0x3a2e28), 0, 1.3, 0, { sx: 1, sy: 1 });
-    for (const [rz, ry] of [[0.7, 0.4], [-0.8, 2.3], [0.6, 4.2]] as const) {
-      const b = put(root, cyl(0.03, 0.06, 0.8, 5), flat(0x3a2e28), 0, 1.5, 0);
+    put(root, cyl(0.07, 0.1, 1.2, 6), flat(0x4a3c34), 0, 1.4, 0);
+    for (const [rz, ry, hy] of [[0.8, 0.4, 1.5], [-0.9, 2.3, 1.9], [0.7, 4.2, 1.2], [-0.6, 5.2, 2.1]] as const) {
+      const b = put(root, cyl(0.025, 0.06, 0.9, 5), flat(0x4a3c34), 0, hy, 0);
       b.rotation.set(0, ry, rz);
-      b.position.set(Math.sin(ry) * 0.25, 1.4, Math.cos(ry) * 0.25);
+      b.position.set(Math.sin(ry) * 0.28, hy, Math.cos(ry) * 0.28);
     }
     return;
   }
-  const cols = h > 0.6 ? [0x2f6b3a, 0x3a7d44, 0x4a8d4c] : [0x34743f, 0x3f8448, 0x56984f];
-  for (let i = 0; i < 3; i++) put(root, cone((0.85 - i * 0.2) * s, 1.0 * s, 9), flat(cols[i], 0.95), 0, (1.1 + i * 0.55) * s, 0, { ry: h * 6 + i });
+  const pine = h > 0.45;
+  if (pine) {
+    const cols = [[0x2a6a3a, 0x347a44, 0x438a4c, 0x55a05a], [0x2f6b3e, 0x3b7f48, 0x4a9252, 0x62aa62]][h > 0.75 ? 1 : 0];
+    for (let i = 0; i < 4; i++) put(root, cone((0.95 - i * 0.2) * s, 1.0 * s, 10), flat(cols[i], 0.95), 0, (1.1 + i * 0.5) * s, 0, { ry: h * 6 + i * 0.8 });
+  } else {
+    // broadleaf: a crown of overlapping blobs in a few greens
+    const greens = [0x4a9a42, 0x58a94a, 0x3f8a3e, 0x66b552];
+    const blobs: [number, number, number, number][] = [[0, 1.75, 0, 0.78], [0.5, 1.5, 0.2, 0.55], [-0.45, 1.55, -0.2, 0.58], [0.1, 2.2, -0.1, 0.5], [-0.2, 1.4, 0.5, 0.5]];
+    blobs.forEach(([x, y, z, r], i) => put(root, new IcosahedronGeometry({ radius: r * s, detail: 1 }), flat(greens[(i + Math.floor(h * 4)) % 4], 0.95), x * s, y * s, z * s, { ry: i }));
+  }
 }
 
 function rock(p: Prop, root: Container3D, ore = false): void {
   const h = hash2(p.x, p.y);
-  const s = 0.55 + h * 0.3;
-  put(root, new IcosahedronGeometry({ radius: s, detail: 1 }), flat(ore ? 0x7a7670 : 0x8b8a86, 0.95), 0, s * 0.45, 0, { sy: 0.7, ry: h * 6 });
-  if (ore) for (let i = 0; i < 4; i++) put(root, new SphereGeometry({ radius: 0.09 }), glow(0xe08a40, 0.8), Math.cos(i * 1.7 + h * 5) * s * 0.7, s * (0.35 + (i % 2) * 0.25), Math.sin(i * 1.7 + h * 5) * s * 0.7, { shadow: false });
+  const s = 0.5 + h * 0.3;
+  const stone = ore ? 0x6e6a66 : [0x8b8a86, 0x7d7c7a, 0x9a9890][Math.floor(h * 3) % 3];
+  put(root, new IcosahedronGeometry({ radius: s, detail: 1 }), flat(stone, 0.95), 0, s * 0.42, 0, { sy: 0.72, ry: h * 6 });
+  put(root, new IcosahedronGeometry({ radius: s * 0.55, detail: 1 }), flat(stone, 0.95), s * 0.8, s * 0.2, s * 0.3, { sy: 0.75, ry: h * 3 });
+  put(root, new IcosahedronGeometry({ radius: s * 0.38, detail: 1 }), flat(stone, 0.95), -s * 0.7, s * 0.14, -s * 0.4, { sy: 0.8, ry: h * 9 });
+  // moss on top
+  put(root, new IcosahedronGeometry({ radius: s * 0.5, detail: 1 }), flat(0x5a8a48, 1), -s * 0.1, s * 0.62, s * 0.05, { sy: 0.3, ry: h * 5, shadow: false });
+  if (ore) for (let i = 0; i < 5; i++) put(root, new IcosahedronGeometry({ radius: 0.1, detail: 0 }), glow(0xe08a40, 1.2), Math.cos(i * 1.4 + h * 5) * s * 0.75, s * (0.3 + (i % 3) * 0.2), Math.sin(i * 1.4 + h * 5) * s * 0.75, { shadow: false });
 }
 
 function bush(p: Prop, root: Container3D): void {
   const h = hash2(p.x, p.y);
-  put(root, new SphereGeometry({ radius: 0.42 }), flat(0x3f7d44, 0.95), 0, 0.3, 0, { sy: 0.75 });
-  for (let i = 0; i < 4; i++) put(root, new SphereGeometry({ radius: 0.07 }), flat([0xe86a8a, 0xf4d35e, 0xffffff, 0xb992ff][(i + Math.floor(h * 4)) % 4]), Math.cos(i * 1.6 + h * 5) * 0.36, 0.42 + (i % 2) * 0.08, Math.sin(i * 1.6 + h * 5) * 0.36, { shadow: false });
+  const greens = [0x3f7d44, 0x4a8d4c, 0x58a050];
+  for (let i = 0; i < 4; i++) put(root, new SphereGeometry({ radius: 0.3 + (i % 2) * 0.08 }), flat(greens[i % 3], 0.95), Math.cos(i * 1.6 + h * 5) * 0.26, 0.26, Math.sin(i * 1.6 + h * 5) * 0.26, { sy: 0.78 });
+  for (let i = 0; i < 6; i++) put(root, new SphereGeometry({ radius: 0.06 }), flat([0xe86a8a, 0xf4d35e, 0xffffff, 0xb992ff][(i + Math.floor(h * 4)) % 4]), Math.cos(i * 1.1 + h * 5) * 0.42, 0.34 + (i % 3) * 0.06, Math.sin(i * 1.1 + h * 5) * 0.42, { shadow: false });
 }
 
 export function buildProp(p: Prop): Built | null {
