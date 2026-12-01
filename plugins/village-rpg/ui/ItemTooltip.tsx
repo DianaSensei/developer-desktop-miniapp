@@ -3,46 +3,28 @@ import { GAME_MONO } from './fonts';
 import type { Item } from './data/model';
 import { dps, RARITY_COLOR, RARITY_LABEL } from './game/items';
 
-/** Gold corner brackets (one L at each corner) over a dark gradient: the frame every panel shares. */
-const BRACKET = (pos: string, w: string, h: string) => `linear-gradient(#c9a227,#c9a227) ${pos} / ${w} ${h} no-repeat`;
+/**
+ * The frame every panel shares: flat, rounded, no outline and no shadow. Surfaces are told apart by
+ * fill alone (panel = darkest, chip = a step lighter), and "on" is a lighter fill, not a border.
+ */
 export const panel: CSSProperties = {
-  background: [
-    BRACKET('0 0', '12px', '3px'),
-    BRACKET('0 0', '3px', '12px'),
-    BRACKET('100% 0', '12px', '3px'),
-    BRACKET('100% 0', '3px', '12px'),
-    BRACKET('0 100%', '12px', '3px'),
-    BRACKET('0 100%', '3px', '12px'),
-    BRACKET('100% 100%', '12px', '3px'),
-    BRACKET('100% 100%', '3px', '12px'),
-    'linear-gradient(180deg, #211c17 0%, #14110e 100%)',
-  ].join(','),
-  border: '2px solid #080504',
-  boxShadow: 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000',
+  background: '#1b1713',
+  border: 'none',
+  borderRadius: 10,
+  boxShadow: 'none',
   color: '#e8e2d4',
   fontFamily: GAME_MONO,
 };
 
-/**
- * The small-HUD variant of `panel`: short corner brackets, and no drop shadow, so neighbouring
- * chips (clock, alerts, toolbar) do not blend into one dark band.
- */
+/** Small HUD pieces (clock, toolbar, goal line): the same flat look one fill lighter, smaller radius. */
 export const chip: CSSProperties = {
   ...panel,
-  background: [
-    BRACKET('0 0', '6px', '2px'),
-    BRACKET('0 0', '2px', '6px'),
-    BRACKET('100% 0', '6px', '2px'),
-    BRACKET('100% 0', '2px', '6px'),
-    BRACKET('0 100%', '6px', '2px'),
-    BRACKET('0 100%', '2px', '6px'),
-    BRACKET('100% 100%', '6px', '2px'),
-    BRACKET('100% 100%', '2px', '6px'),
-    'linear-gradient(180deg, #2a241d 0%, #1b1713 100%)',
-  ].join(','),
-  border: '1px solid #080504',
-  boxShadow: 'inset 0 0 0 1px #4d4128',
+  background: '#2a241c',
+  borderRadius: 8,
 };
+
+/** Fill for a toggled-on button. */
+export const ON_FILL = '#5a4a28';
 
 const section: CSSProperties = { borderTop: '1px solid #3a342c', padding: '8px 12px' };
 const heading: CSSProperties = { fontSize: 12, letterSpacing: 1, color: '#bfb6a3', marginBottom: 4 };

@@ -147,14 +147,14 @@ export function NpcDialog({
       width={460}
       onClose={onClose}
     >
-      <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>
-        <Portrait id={npc} mood={giftedToday || h >= C.social.maxHearts - 1 ? 'smile' : 'normal'} />
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <Portrait id={npc} scale={1} mood={giftedToday || h >= C.social.maxHearts - 1 ? 'smile' : 'normal'} />
         <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
           <div style={{ fontSize: 13.5, lineHeight: 1.5, fontStyle: 'italic', color: '#f1e6c8', borderLeft: '3px solid #8a7f6a', padding: '2px 0 2px 10px' }}>“{line}”</div>
         </div>
       </div>
 
-      <div role="tablist" style={{ display: 'flex', gap: 4, margin: '10px 0 6px', borderBottom: '1px solid #3a342c' }}>
+      <div role="tablist" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, margin: '8px 0 6px', borderBottom: '1px solid #3a342c' }}>
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -180,7 +180,7 @@ export function NpcDialog({
         ))}
       </div>
 
-      <div style={{ minHeight: 120 }}>
+      <div style={{ minHeight: 180 }}>
         {cur === 'request' && (
           <div>
             {req ? (
@@ -203,49 +203,75 @@ export function NpcDialog({
         {cur === 'upgrade' && onEnhance && (
           <div style={{ display: 'grid', gap: 5 }}>
             <div style={muted}>Tôi luyện bằng thỏi sắt và vàng. Chỉ thợ rèn mới làm được: công cụ làm việc nhẹ hơn và thêm sản lượng, trang bị tăng chỉ số chính.</div>
+            <div style={{ ...craftGrid, color: '#8a8272', fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.8, borderBottom: '1px solid #3a342c', paddingBottom: 2 }}>
+              <span />
+              <span>Công cụ · hiệu quả sau nâng</span>
+              <span>Chi phí</span>
+              <span />
+            </div>
             {onUpgradeTool && Object.entries(C.shopRules.tools).filter(([k, t]) => (v.items[k] ?? 0) > 0 && t.upgrades?.length).map(([k, t]) => {
               const lvl = v.toolLevels?.[k] ?? 0;
               const next = t.upgrades![lvl];
               const ok = !!next && v.gold >= next.gold && Object.entries(next.items ?? {}).every(([ik, n]) => (v.items[ik] ?? 0) >= n);
               return (
-                <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, borderBottom: '1px solid #2a2622', padding: '3px 0' }}>
-                  <ItemIcon k={k} size={20} tip />
-                  <span style={{ flex: 1, minWidth: 0 }}>
+                <div key={k} style={craftGrid}>
+                  <ItemIcon k={k} size={22} tip />
+                  <span style={{ minWidth: 0 }}>
                     {itemName(k, C)} <b style={{ color: '#ffd166' }}>cấp {lvl + 1}/{t.upgrades!.length + 1}</b>
-                    <div style={{ ...muted, fontSize: 10.5 }}>{next ? `Lên cấp: ${Object.entries(next.stamina).map(([j, n]) => `${j.replace('gather:', '')} ${n} thể lực`).join(', ')}${next.bonus ? ` · +${Math.round(next.bonus * 100)}% sản lượng` : ''}` : 'Đã tối đa'}</div>
+                    <div style={craftSub}>{next ? `${Object.entries(next.stamina).map(([j, n]) => `${GATHER_LABEL[j.replace('gather:', '')] ?? j.replace('gather:', '')} ${n} thể lực`).join(' · ')}${next.bonus ? ` · +${Math.round(next.bonus * 100)}% sản lượng` : ''}` : 'Đã tối đa'}</div>
                   </span>
                   {next ? (
                     <>
-                      <span style={{ ...muted, fontFamily: mono, fontSize: 11 }}>{next.gold}● {Object.entries(next.items ?? {}).map(([ik, n]) => `${n} ${itemName(ik, C)}`).join(' · ')}</span>
+                      <span style={craftCost}>
+                        <span style={{ color: v.gold >= next.gold ? '#e8e2d4' : '#ff8a7a' }}>{next.gold} ●</span>
+                        {Object.entries(next.items ?? {}).map(([ik, n]) => (
+                          <span key={ik} style={{ color: (v.items[ik] ?? 0) >= n ? '#e8e2d4' : '#ff8a7a' }}>{n} {itemName(ik, C)}</span>
+                        ))}
+                      </span>
                       <SmallButton primary={ok} disabled={!ok} onClick={() => onUpgradeTool(k)}>⚒ Nâng</SmallButton>
                     </>
                   ) : (
-                    <Chip color="#ffd166">tối đa</Chip>
+                    <>
+                      <span />
+                      <Chip color="#ffd166">tối đa</Chip>
+                    </>
                   )}
                 </div>
               );
             })}
+            <div style={{ ...craftGrid, color: '#8a8272', fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.8, borderBottom: '1px solid #3a342c', paddingBottom: 2, marginTop: 6 }}>
+              <span />
+              <span>Trang bị · chỉ số hiện tại</span>
+              <span>Chi phí</span>
+              <span />
+            </div>
             {[...new Set([...GEAR_SLOTS.map((sl) => v.combat.equip[sl]).filter((k): k is string => !!k), ...Object.keys(v.items).filter((k) => C.goods.get(k)?.gear && v.items[k] > 0)])].map((k) => {
               const cost = enhanceCost(v, k, C);
               const lvl = v.combat.upgrades[k] ?? 0;
+              const have = v.items['mat:iron_bar'] ?? 0;
+              const ok = !!cost && have >= cost.bars && v.gold >= cost.gold;
               return (
-                <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, borderBottom: '1px solid #2a2622', padding: '3px 0' }}>
-                  <ItemIcon k={k} size={20} tip />
-                  <span style={{ flex: 1, minWidth: 0 }}>
+                <div key={k} style={craftGrid}>
+                  <ItemIcon k={k} size={22} tip />
+                  <span style={{ minWidth: 0 }}>
                     {itemName(k, C)} {lvl > 0 && <b style={{ color: '#ffd166' }}>+{lvl}</b>}
-                    <div style={{ ...muted, fontSize: 10.5 }}>{gearText(k, lvl)}</div>
+                    <div style={craftSub}>{gearText(k, lvl)}</div>
                   </span>
                   {cost ? (
                     <>
-                      <span style={{ ...muted, fontFamily: mono, fontSize: 11 }}>
-                        {cost.bars} thỏi sắt ({v.items['mat:iron_bar'] ?? 0}) · {cost.gold}●
+                      <span style={craftCost}>
+                        <span style={{ color: v.gold >= cost.gold ? '#e8e2d4' : '#ff8a7a' }}>{cost.gold} ●</span>
+                        <span style={{ color: have >= cost.bars ? '#e8e2d4' : '#ff8a7a' }}>{cost.bars} thỏi sắt ({have})</span>
                       </span>
-                      <SmallButton primary={(v.items['mat:iron_bar'] ?? 0) >= cost.bars && v.gold >= cost.gold} disabled={(v.items['mat:iron_bar'] ?? 0) < cost.bars || v.gold < cost.gold} onClick={() => onEnhance(k)}>
+                      <SmallButton primary={ok} disabled={!ok} onClick={() => onEnhance(k)}>
                         ⚒ +{cost.level}
                       </SmallButton>
                     </>
                   ) : (
-                    <Chip color="#ffd166">tối đa</Chip>
+                    <>
+                      <span />
+                      <Chip color="#ffd166">tối đa</Chip>
+                    </>
                   )}
                 </div>
               );
@@ -656,6 +682,11 @@ function wantKeys(): string[] {
   return keys;
 }
 
+/** Craft/upgrade lists: icon | name and effect | cost | button, the same four columns in every row. */
+const craftGrid: CSSProperties = { display: 'grid', gridTemplateColumns: '26px minmax(0, 1fr) 138px 66px', gap: 8, alignItems: 'center', fontSize: 12.5, padding: '4px 4px', borderRadius: 6 };
+const craftSub: CSSProperties = { color: '#9a917f', fontSize: 10.5, lineHeight: 1.3 };
+const craftCost: CSSProperties = { display: 'flex', flexDirection: 'column', fontFamily: mono, fontSize: 11, lineHeight: 1.35, textAlign: 'right' };
+const GATHER_LABEL: Record<string, string> = { till: 'Cuốc đất', water: 'Tưới', pond: 'Câu cá', wood: 'Chặt gỗ', ash: 'Thu tro', stone: 'Đập đá', ore: 'Đào quặng' };
 const field: CSSProperties = { background: '#1a1714', border: '1px solid #4a4237', color: '#e8e2d4', fontFamily: 'inherit', fontSize: 12, padding: '2px 4px' };
 
 /** Player market (online): open offers from everyone, and a form to post one. */
@@ -748,7 +779,7 @@ export function TradeDialog({ v, trading, onClose }: { v: VillageState; trading:
   );
 }
 
-type StatusRow = { icon: string; label: string; value: ReactNode; tone?: 'good' | 'warn' | 'info' | 'mute' };
+type StatusRow = { group?: string; icon: string; label: string; value: ReactNode; tone?: 'good' | 'warn' | 'info' | 'mute' };
 
 /** Every line of the status panel; the alerts strip shows only the ones that ask for action. */
 function statusRows(v: VillageState): StatusRow[] {
@@ -775,28 +806,31 @@ function statusRows(v: VillageState): StatusRow[] {
   }
   const today = dayIndexOf(v.gameMs, C.rules);
   const rows: StatusRow[] = [];
-  rows.push({ icon: '🌾', label: 'Ruộng', value: `${ripe} chín · ${growing} đang lớn`, tone: ripe ? 'good' : undefined });
-  if (growing) rows.push({ icon: '⏱️', label: 'Chín tiếp', value: `${Math.max(1, Math.ceil(soonest))} phút` });
-  if (dry || empty) rows.push({ icon: '💧', label: 'Cần làm', value: [dry ? `${dry} chưa tưới` : '', empty ? `${empty} ô trống` : ''].filter(Boolean).join(' · '), tone: 'warn' });
+  let grp = 'Nông trại';
+  rows.push({ group: grp, icon: '🌾', label: 'Ruộng', value: `${ripe} chín · ${growing} đang lớn`, tone: ripe ? 'good' : undefined });
+  if (growing) rows.push({ group: grp, icon: '⏱️', label: 'Chín tiếp', value: `${Math.max(1, Math.ceil(soonest))} phút` });
+  if (dry || empty) rows.push({ group: grp, icon: '💧', label: 'Cần làm', value: [dry ? `${dry} chưa tưới` : '', empty ? `${empty} ô trống` : ''].filter(Boolean).join(' · '), tone: 'warn' });
+  grp = 'Xưởng';
   for (const def of C.stations.values()) {
     // A processing building that is not built yet is not a workshop to list.
     if (C.building.buildables[def.id]?.station && !v.structures.some((s) => s.kind === def.id)) continue;
     const st = v.stations[def.id];
     const out = st ? Object.keys(st.output).length > 0 : false;
     const job = st?.queue[0];
-    rows.push({
+    rows.push({ group: grp,
       icon: ({ kitchen: '🍳', forge: '🔨', carpenter: '🪚', sawmill: '🪚', kiln: '🧱', mill: '🌾', smokehouse: '🐟', dairy: '🧀' } as Record<string, string>)[def.id] ?? '🪚',
       label: def.name,
       value: out ? 'có thành phẩm' : job ? `${st!.queue.length} việc · ${Math.max(1, Math.ceil(job.leftMs / 60_000))} phút` : 'rảnh',
       tone: out ? 'good' : job ? undefined : 'mute',
     });
   }
+  grp = 'Chăn nuôi · câu cá';
   for (const d of C.animals.pens) {
     const pen = v.pens?.[d.id];
     if (!pen?.built || !pen.animals.length) continue;
     const hungry = pen.animals.filter((a) => a.fedDay !== today).length;
     const waiting = pen.animals.reduce((a, x) => a + x.waiting, 0);
-    rows.push({
+    rows.push({ group: grp,
       icon: d.id === 'coop' ? '🐔' : '🐄',
       label: d.name,
       value: [hungry ? `${hungry} đói` : '', waiting ? `${waiting} sản phẩm` : ''].filter(Boolean).join(' · ') || 'no ✓',
@@ -805,15 +839,16 @@ function statusRows(v: VillageState): StatusRow[] {
   }
   if (v.autoFish) {
     const n = Object.values(v.autoFish.basket).reduce((a, x) => a + x, 0);
-    rows.push({ icon: '🎣', label: 'Cần câu', value: `giỏ ${n}/${C.fishing.auto.basket}`, tone: n >= C.fishing.auto.basket ? 'good' : 'info' });
+    rows.push({ group: grp, icon: '🎣', label: 'Cần câu', value: `giỏ ${n}/${C.fishing.auto.basket}`, tone: n >= C.fishing.auto.basket ? 'good' : 'info' });
   }
+  grp = 'Làng';
   const requests = C.residents.filter((r) => v.npcs[r.id]?.request).length;
-  rows.push({ icon: '📋', label: 'Việc nhờ', value: requests ? `${requests} chưa giao` : 'xong hết', tone: requests ? 'warn' : 'mute' });
+  rows.push({ group: grp, icon: '📋', label: 'Việc nhờ', value: requests ? `${requests} chưa giao` : 'xong hết', tone: requests ? 'warn' : 'mute' });
   const stage = C.beacon.stages[v.beacon.stage];
   const pct = stage
     ? Math.round((Object.entries(stage.needs).reduce((a, [k, n]) => a + Math.min(n, v.beacon.given[k] ?? 0) / n, 0) / Object.keys(stage.needs).length) * 100)
     : 100;
-  rows.push({ icon: '🏮', label: 'Ngọn đèn', value: stage ? `${stage.name} ${pct}%` : 'đã sáng ✓', tone: stage ? undefined : 'good' });
+  rows.push({ group: grp, icon: '🏮', label: 'Ngọn đèn', value: stage ? `${stage.name} ${pct}%` : 'đã sáng ✓', tone: stage ? undefined : 'good' });
   return rows;
 }
 
@@ -821,21 +856,37 @@ function statusRows(v: VillageState): StatusRow[] {
 export function StatusPanel({ v, compact }: { v: VillageState; compact?: boolean }) {
   const rows = statusRows(v);
   const color = { good: '#7bd88f', warn: '#ffb347', info: '#9fd3f0', mute: '#8a8272' };
+  const groups: { name: string; rows: StatusRow[] }[] = [];
+  for (const r of rows) {
+    const g = groups.find((x) => x.name === r.group);
+    if (g) g.rows.push(r);
+    else groups.push({ name: r.group ?? '', rows: [r] });
+  }
   return (
-    <div style={{ ...panel, position: 'absolute', left: 12, top: 100, padding: '6px 10px', width: compact ? 210 : 250, pointerEvents: 'none' }} data-hud="status">
-      <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 3, display: 'flex', justifyContent: 'space-between' }}>
+    <div style={{ ...panel, position: 'absolute', left: 12, top: 100, padding: 0, width: compact ? 230 : 270, pointerEvents: 'none' }} data-hud="status">
+      <div style={{ padding: '5px 10px', background: '#0e0c09', borderBottom: '1px solid #6b5a36', fontSize: 12, color: '#ffd166', display: 'flex', justifyContent: 'space-between', alignItems: 'center', letterSpacing: 0.5, textTransform: 'uppercase' }}>
         <span>📊 Tình hình</span>
-        <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+        <span style={{ display: 'flex', gap: 4, alignItems: 'center', color: '#8a8272', textTransform: 'none', fontSize: 10.5 }}>
           <KeyCap>I</KeyCap> ẩn
         </span>
       </div>
-      {rows.map((r, i) => (
-        <div key={i} style={{ display: 'grid', gridTemplateColumns: compact ? '18px 1fr auto' : '18px 72px 1fr', gap: 4, alignItems: 'center', fontSize: 11.5, lineHeight: 1.6, whiteSpace: 'nowrap' }}>
-          <span>{r.icon}</span>
-          <span style={{ color: '#bfb6a3', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</span>
-          <span style={{ textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', color: r.tone ? color[r.tone] : '#e8e2d4', fontWeight: r.tone === 'good' || r.tone === 'warn' ? 600 : 400 }}>{r.value}</span>
-        </div>
-      ))}
+      <div style={{ padding: '2px 10px 6px' }}>
+        {groups.map((g) => (
+          <div key={g.name}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', fontSize: 9.5, color: '#8a8272', textTransform: 'uppercase', letterSpacing: 0.8, borderBottom: '1px solid #3a342c', margin: '6px 0 2px', paddingBottom: 1 }}>
+              <span>{g.name}</span>
+              <span>Trạng thái</span>
+            </div>
+            {g.rows.map((r, i) => (
+              <div key={i} style={{ display: 'grid', gridTemplateColumns: '18px 1fr auto', gap: 4, alignItems: 'center', fontSize: 11.5, lineHeight: 1.6, whiteSpace: 'nowrap' }}>
+                <span>{r.icon}</span>
+                <span style={{ color: '#bfb6a3', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</span>
+                <span style={{ textAlign: 'right', color: r.tone ? color[r.tone] : '#e8e2d4', fontWeight: r.tone === 'good' || r.tone === 'warn' ? 700 : 400 }}>{r.value}</span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

@@ -268,4 +268,4 @@ export function MiniMap({ v, world, poll, onRotate, children }: { v: VillageStat
   );
 }
 
-const rotBtn: React.CSSProperties = { width: 18, height: 16, padding: 0, fontSize: 11, lineHeight: 1, cursor: 'pointer', background: '#1a1714', color: '#e8e2d4', border: '1px solid #6b5a36' };
+const rotBtn: React.CSSProperties = { width: 18, height: 16, padding: 0, fontSize: 11, lineHeight: 1, cursor: 'pointer', background: '#3a3126', color: '#e8e2d4', border: 'none', borderRadius: 5 };

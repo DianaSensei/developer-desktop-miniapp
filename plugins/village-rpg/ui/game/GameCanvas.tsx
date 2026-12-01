@@ -7,7 +7,7 @@ import { MonsterField, type Monster, type MonsterEnv } from './monsters';
 import { screenAngle } from './combatFx';
 import type { PoseKind } from './renderer';
 import { Scene3D } from './scene3d';
-import { setElevation, setViewAngle, setViewPivot, sideOf, unrotateDelta } from './iso';
+import { ELEV_PX, setElevation, setViewAngle, setViewPivot, sideOf, unrotateDelta } from './iso';
 import { elevationAt, hasHills, slopeAlong } from './terrain';
 import { applyWorldState, canBuildAt } from './building';
 import { footprint as footprintOf } from '../sim/building';
@@ -16,7 +16,7 @@ import { ChestField, type Chest } from './chests';
 import { CONTENT } from '../sim/content';
 import { bossAvailable, damageDealt, damageTaken, effectSum } from '../sim/combat';
 import { PIXEL_SCALE, initialQuality, nativeScale, qualityScales, stepQuality, type RenderQuality } from './quality';
-import { Renderer, type FrameState, type PlayerView } from './renderer';
+import { convexHull, Renderer, type FrameState, type PlayerView } from './renderer';
 import { plotAt } from '../sim/village';
 import { adjacentWalkable, findPath, walkable, type Npc, type World } from './world';
 import { npcAtTile, stepNpcs } from './npcMotion';
@@ -723,6 +723,24 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           if (!best || v.y > best.depth) best = { x: n.x, y: n.y, depth: v.y };
         }
         if (best) return { x: best.x, y: best.y };
+        // Workshops: pointing at any part of the building (its footprint or its raised body) picks it.
+        for (const stn of world.stations) {
+          const body = [...world.props, ...world.structures].find((q) => q.x === stn.x && q.y === stn.y);
+          if (!body || body.hidden) continue;
+          const pts: Vec2[] = [];
+          for (const [cx, cy] of [[body.x - 0.5, body.y - 0.5], [body.x + body.w - 0.5, body.y - 0.5], [body.x + body.w - 0.5, body.y + body.h - 0.5], [body.x - 0.5, body.y + body.h - 0.5]]) {
+            const g = renderer.tileToView(cx, cy);
+            pts.push(g, { x: g.x, y: g.y - 1.6 * ELEV_PX });
+          }
+          const hull = convexHull(pts);
+          let inside = hull.length > 2;
+          for (let i = 0; inside && i < hull.length; i++) {
+            const a = hull[i];
+            const b = hull[(i + 1) % hull.length];
+            if ((b.x - a.x) * (my - a.y) - (b.y - a.y) * (mx - a.x) < 0) inside = false;
+          }
+          if (inside) return { x: stn.x, y: stn.y };
+        }
       }
       const t = renderer.screenToTile(mx, my);
       return { x: Math.round(t.x), y: Math.round(t.y) };

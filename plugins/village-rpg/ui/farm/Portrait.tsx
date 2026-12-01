@@ -21,7 +21,7 @@ export function Portrait({ id, mood = 'normal', scale = 2 }: { id: string; mood?
       ref={ref}
       role="img"
       aria-label={`Chân dung ${id}`}
-      style={{ width: 72 * scale, height: 84 * scale, flex: 'none', imageRendering: 'pixelated', background: 'radial-gradient(circle at 50% 35%, #3a2f1c, #1a1510)', border: '2px solid #c9a227', display: 'block' }}
+      style={{ width: 72 * scale, height: 84 * scale, flex: 'none', imageRendering: 'pixelated', background: 'radial-gradient(circle at 50% 35%, #3a2f1c, #1a1510)', border: 'none', borderRadius: 8, display: 'block' }}
     />
   );
 }

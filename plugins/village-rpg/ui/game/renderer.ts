@@ -989,7 +989,13 @@ export class Renderer {
     if (st.farm) this.drawPlot(ctx, X, Y, st.farm.village, st.farm.content);
 
     // 2. Ground-level overlays: hover tile, move target, dust.
-    if (st.hover) this.strokeTile(ctx, X, Y, st.hover, st.world.blocked[st.hover.y]?.[st.hover.x] ? 'rgba(255,120,120,0.7)' : 'rgba(255,255,255,0.6)');
+    if (st.hover) {
+      // A workshop is a whole building: show all of its footprint as the thing that will open, not one tile of it.
+      const stn = st.world.stations.find((q) => q.x === st.hover!.x && q.y === st.hover!.y);
+      const body = stn && [...st.world.props, ...st.world.structures].find((q) => q.x === stn.x && q.y === stn.y);
+      if (body) this.fillFootprint(ctx, X, Y, body, 'rgba(255,209,102,0.22)', '#ffd166');
+      else this.strokeTile(ctx, X, Y, st.hover, st.world.blocked[st.hover.y]?.[st.hover.x] ? 'rgba(255,120,120,0.7)' : 'rgba(255,255,255,0.6)');
+    }
     if (st.queue) for (const q of st.queue) this.strokeTile(ctx, X, Y, q, 'rgba(255,209,102,0.55)', 0.8);
     if (st.aim && !(st.focus && st.focus.x === st.aim.x && st.focus.y === st.aim.y)) this.strokeTile(ctx, X, Y, st.aim, 'rgba(255,255,255,0.35)', 0.85);
     if (st.cursor) {
@@ -2080,6 +2086,18 @@ export class Renderer {
     ctx.globalAlpha = 1;
   }
 
+  private fillFootprint(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, p: { x: number; y: number; w: number; h: number }, fill: string, stroke: string): void {
+    const pts = [tileToScreen(p.x - 0.5, p.y - 0.5), tileToScreen(p.x + p.w - 0.5, p.y - 0.5), tileToScreen(p.x + p.w - 0.5, p.y + p.h - 0.5), tileToScreen(p.x - 0.5, p.y + p.h - 0.5)];
+    ctx.beginPath();
+    pts.forEach((q, i) => (i ? ctx.lineTo(X(q.x), Y(q.y)) : ctx.moveTo(X(q.x), Y(q.y))));
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2 * this.scale;
+    ctx.stroke();
+  }
+
   private strokeTile(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, t: Vec2, color: string, size = 1): void {
     const s = tileToScreen(t.x, t.y);
     const cx = X(s.x);
@@ -2165,7 +2183,7 @@ function rarityIndex(defId: string): number {
 export { rarityIndex };
 
 /** Convex hull of screen points (monotone chain). */
-function convexHull(pts: Vec2[]): Vec2[] {
+export function convexHull(pts: Vec2[]): Vec2[] {
   const p = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
   const cross = (o: Vec2, a: Vec2, b: Vec2) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
   const lo: Vec2[] = [];

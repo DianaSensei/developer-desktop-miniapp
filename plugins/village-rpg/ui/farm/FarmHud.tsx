@@ -387,10 +387,9 @@ export function KeyCap({ children }: { children: ReactNode }) {
         display: 'inline-block',
         minWidth: 14,
         padding: '0 5px',
-        border: '1px solid #8a7f6a',
-        borderBottomWidth: 2,
-        borderRadius: 3,
-        background: '#2a2622',
+        border: 'none',
+        borderRadius: 5,
+        background: '#3d352a',
         color: '#ffd166',
         fontFamily: mono,
         fontSize: 11,
@@ -455,12 +454,12 @@ export function SmallButton({ children, onClick, disabled, primary, title }: { c
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       style={{
-        background: focused ? '#3a3020' : '#2a2622',
-        border: `1px solid ${focused ? '#ffd166' : '#4a4237'}`,
-        boxShadow: focused ? '0 0 0 1px #ffd166' : undefined,
+        background: focused ? '#5a4a28' : primary ? '#4a3d22' : '#372f25',
+        border: 'none',
+        borderRadius: 7,
         outline: 'none',
         color: disabled ? '#6b6458' : '#e8e2d4',
-        padding: '2px 8px',
+        padding: '3px 10px',
         fontSize: 12,
         cursor: disabled ? 'default' : 'pointer',
         fontFamily: 'inherit',
@@ -507,43 +506,41 @@ export function WorkshopDialog({
           {C.skills.names[def.skill]} Lv {skillLevel(v.skills[def.skill], C)} · {st.queue.length}/{cap} việc · {slots} ô
         </span>
       </div>
-      {/* Slots: always shown, empty or working, side by side. */}
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(slots, 3)}, 1fr)`, gap: 6 }}>
+      {/* Slots: one slim row each, always shown (empty or working), same columns top to bottom. */}
+      <div style={{ display: 'grid', gap: 3 }}>
         {Array.from({ length: slots }, (_, i) => {
           const job = st.queue[i];
           const rc = job ? C.recipeById.get(job.recipe) : undefined;
           const pct = job && rc ? (1 - job.leftMs / (rc.minutes * 60_000)) * 100 : 0;
           return (
-            <div key={i} style={{ border: `1px solid ${job ? '#6a5a30' : '#3a342c'}`, background: job ? 'rgba(255,209,102,0.06)' : 'rgba(255,255,255,0.02)', borderRadius: 4, padding: '5px 7px', minHeight: 50 }}>
-              <div style={{ fontSize: 10, color: '#8a8272' }}>Ô {i + 1}</div>
+            <div key={i} style={{ display: 'grid', gridTemplateColumns: '18px 140px 1fr 52px', gap: 8, alignItems: 'center', height: 28, padding: '0 8px', borderRadius: 7, background: job ? '#2c2618' : '#221e19', fontSize: 12.5 }}>
+              <span style={{ color: '#8a8272', fontFamily: mono, fontSize: 11 }}>{i + 1}</span>
               {job && rc ? (
                 <>
-                  <div style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    <ItemIcon k={rc.output} size={13} /> {itemName(rc.output, C)}
-                  </div>
-                  <span style={{ display: 'block', height: 6, background: '#1a1714', border: '1px solid #000', marginTop: 3 }}>
+                  <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <ItemIcon k={rc.output} size={14} /> {itemName(rc.output, C)}
+                  </span>
+                  <span style={{ display: 'block', height: 6, borderRadius: 3, background: '#15120f', overflow: 'hidden' }}>
                     <span style={{ display: 'block', height: '100%', width: `${pct}%`, background: '#ffd166', transition: 'width 900ms linear' }} />
                   </span>
-                  <div style={{ fontFamily: mono, fontSize: 10.5, color: '#9a917f', textAlign: 'right' }}>{Math.ceil(job.leftMs / 60_000)} phút</div>
+                  <span style={{ fontFamily: mono, fontSize: 11, color: '#bfb6a3', textAlign: 'right' }}>{Math.ceil(job.leftMs / 60_000)} ph</span>
                 </>
               ) : (
-                <div style={{ fontSize: 11.5, color: '#5d564a', marginTop: 6 }}>trống</div>
+                <span style={{ gridColumn: '2 / 5', color: '#5d564a', fontSize: 11.5 }}>trống</span>
               )}
             </div>
           );
         })}
       </div>
       {waiting.length > 0 && (
-        <div style={{ fontSize: 11, color: '#bfb6a3', marginTop: 5 }}>
-          <div>⏳ Đang chờ ô ({waiting.length}) — bấm ✕ để huỷ và lấy lại nguyên liệu:</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
-            {waiting.slice(0, 16).map((j, i) => (
-              <button key={i} type="button" disabled={!onCancel} onClick={() => onCancel?.(slots + i)} title="Huỷ việc này" style={{ background: '#1a1714', border: '1px solid #3a342c', color: '#d6d3cb', borderRadius: 3, fontSize: 11, padding: '1px 5px', cursor: 'pointer', fontFamily: 'inherit' }}>
-                <ItemIcon k={C.recipeById.get(j.recipe)!.output} size={11} /> ✕
-              </button>
-            ))}
-            {waiting.length > 16 && <span>+{waiting.length - 16}</span>}
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 6, fontSize: 11, color: '#bfb6a3' }}>
+          <span title="Việc đang chờ có ô trống. Bấm một mục để huỷ và lấy lại nguyên liệu.">⏳ Chờ ({waiting.length})</span>
+          {waiting.slice(0, 16).map((j, i) => (
+            <button key={i} type="button" disabled={!onCancel} onClick={() => onCancel?.(slots + i)} title={`Huỷ ${itemName(C.recipeById.get(j.recipe)!.output, C)} và lấy lại nguyên liệu`} style={{ background: '#372f25', border: 'none', color: '#d6d3cb', borderRadius: 6, fontSize: 11, padding: '1px 6px', cursor: 'pointer', fontFamily: 'inherit' }}>
+              <ItemIcon k={C.recipeById.get(j.recipe)!.output} size={11} /> ✕
+            </button>
+          ))}
+          {waiting.length > 16 && <span>+{waiting.length - 16}</span>}
         </div>
       )}
       {output.length > 0 && (

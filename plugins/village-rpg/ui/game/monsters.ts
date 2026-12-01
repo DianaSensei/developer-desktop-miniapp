@@ -193,7 +193,7 @@ export class MonsterField {
     let gy = ty;
     const total = Math.hypot(tx - m.x, ty - m.y);
     if (total < 0.05) return 0;
-    if (!this.clear(m.x, m.y, tx, ty, r * 0.6)) {
+    if (!this.clear(m.x, m.y, tx, ty, r)) {
       m.pathT -= dt;
       if ((!m.path || !m.path.length) && m.pathT <= 0 && total < 30) {
         m.pathT = 0.8;
@@ -224,16 +224,20 @@ export class MonsterField {
       const vy = ux * s + uy * c;
       const nx = m.x + vx * step;
       const ny = m.y + vy * step;
-      if (this.freeR(nx, ny, r)) {
-        m.x = nx;
-        m.y = ny;
+      // Blocked head-on: slide along the wall on whichever axis is free, so a corner or a trunk never pins it.
+      const ok = this.freeR(nx, ny, r);
+      const sx = !ok && this.freeR(nx, m.y, r) && Math.abs(vx) > 0.15;
+      const sy = !ok && !sx && this.freeR(m.x, ny, r) && Math.abs(vy) > 0.15;
+      if (ok || sx || sy) {
+        if (ok || sx) m.x = nx;
+        if (ok || sy) m.y = ny;
         moved = true;
         if (Math.abs(sideOf(vx, vy)) > 0.1) m.facing = sideOf(vx, vy) > 0 ? 1 : -1;
         break;
       }
     }
     m.stuck = moved ? Math.max(0, m.stuck - dt) : m.stuck + dt;
-    if (m.stuck > 1.2) (m.path = null), (m.pathT = 0), (m.stuck = 0.6);
+    if (m.stuck > 0.5) (m.path = null), (m.pathT = 0), (m.stuck = 0.2);
     m.phase = (m.phase + step * 3) % 4;
     return total - (moved ? step : 0);
   }
