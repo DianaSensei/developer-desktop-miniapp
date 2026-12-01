@@ -1093,25 +1093,35 @@ export function CharacterSheet({
       </div>
       {gearOwned.length > 0 && (
         <div style={{ marginTop: 6 }}>
-          {gearOwned.map((k) => (
-            <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, lineHeight: 1.8 }}>
-              <ItemIcon k={k} size={14} tip /> {itemName(k, C)} ×{v.items[k]} <span style={muted}>· {SLOT_NAME[C.goods.get(k)!.gear!.slot].name} · {gearText(k, v.combat.upgrades[k] ?? 0)}{effectTexts(k, C).length ? ` · ✦ ${effectTexts(k, C).join(', ')}` : ''}</span>
-              <span style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
-                <SmallButton
-                  onClick={() => onDismantle(k)}
-                  title={`Tách: ${Object.entries(dismantleYield(v, k, C)).map(([m, n]) => `${n} ${itemName(m, C)}`).join(', ') || 'không được gì'}`}
-                >
-                  Tách → {Object.entries(dismantleYield(v, k, C)).map(([m, n]) => `${n} ${itemName(m, C)}`).join(', ')}
-                </SmallButton>
-                <SmallButton onClick={() => onSell(k, 1)} title="Bán một món cho chợ (giá đổi theo cung cầu)">
-                  Bán {itemValue(k, C)}●
-                </SmallButton>
-                <SmallButton primary onClick={() => onEquip(k)}>
-                  Mặc / cầm
-                </SmallButton>
-              </span>
-            </div>
-          ))}
+          {gearOwned.map((k) => {
+            const back = Object.entries(dismantleYield(v, k, C)).map(([m, n]) => `${n} ${itemName(m, C)}`).join(', ');
+            return (
+              <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '5px 0', borderTop: '1px solid #2a2622' }}>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <div>
+                    <ItemIcon k={k} size={14} tip /> <b>{itemName(k, C)}</b> ×{v.items[k]} <span style={muted}>· {SLOT_NAME[C.goods.get(k)!.gear!.slot].name} · {gearText(k, v.combat.upgrades[k] ?? 0)}</span>
+                  </div>
+                  {effectTexts(k, C).map((t) => (
+                    <div key={t} style={{ fontSize: 10.5, color: '#9fd3f0' }}>
+                      ✦ {t}
+                    </div>
+                  ))}
+                  <div style={{ ...muted, fontSize: 10.5 }}>Tách → {back || 'không được gì'}</div>
+                </span>
+                <span style={{ display: 'flex', gap: 4, flex: 'none', whiteSpace: 'nowrap' }}>
+                  <SmallButton onClick={() => onDismantle(k)} title={`Tách: ${back}`}>
+                    Tách
+                  </SmallButton>
+                  <SmallButton onClick={() => onSell(k, 1)} title="Bán một món cho chợ (giá đổi theo cung cầu)">
+                    Bán {itemValue(k, C)}●
+                  </SmallButton>
+                  <SmallButton primary onClick={() => onEquip(k)}>
+                    Mặc / cầm
+                  </SmallButton>
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
       {gearOwned.length === 0 && !GEAR_SLOTS.some((sl) => v.combat.equip[sl]) && <div style={muted}>Chưa có. Kael ở đầu cầu đá, lò rèn của Borra, hoặc tự rèn ở Lò rèn.</div>}
