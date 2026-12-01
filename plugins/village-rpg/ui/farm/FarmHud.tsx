@@ -322,7 +322,7 @@ export function hoverHint(v: VillageState, x: number, y: number, selected: strin
     if (!n || !def) return null;
     if (n.stock < 1) return { info: `${def.name} đã cạn · mọc lại sau ${Math.ceil(nodeRegenLeftMs(n, C) / 60_000)} phút` };
     return {
-      act: n.type === 'wood' ? 'Chặt cây' : 'Đập đá',
+      act: ({ wood: 'Chặt cây', ash: 'Thu tro', stone: 'Đập đá', ore: 'Đào quặng', herb: 'Hái thảo dược' } as Record<string, string>)[n.type] ?? def.name,
       info: `còn ${n.stock}/${def.stock} · −${toolStamina(v, `gather:${n.type}`, def.stamina, C)} thể lực${n.exhausted ? ' · đang hồi chậm vì khai thác cạn' : ''}`,
     };
   }
