@@ -1,0 +1,282 @@
+/**
+ * The 3D world (PixiJS 3D): ground, props, lights and shadows, with the
+ * characters and monsters standing in it as upright sprites so depth is right.
+ *
+ * The camera is orthographic, 30° above the ground, turned 45°: ground tiles
+ * land exactly where the 2D renderer's iso maths puts them (a tile step along x
+ * is 32 px right and 16 px down), so picking, effects, floating text and
+ * health bars keep working in the same screen coordinates on a canvas above.
+ */
+import { Container3D, CubeGeometry, CylinderGeometry, DirectionalLight, Material3D, Mesh3D, PlaneGeometry, PointLight, Sprite3D, View3D } from '@pixi/3d';
+import { BloomEffect } from '@pixi/3d/extras';
+import { Application, Matrix, Texture } from 'pixi.js';
+import type { VillageState } from '../sim/village';
+import { paintGround, TEX_PER_TILE } from './ground3d';
+import { buildProp, M, type Built, type Glow } from './props3d';
+import type { Sprite } from './sprites';
+import type { Prop, World } from './world';
+
+/** Screen px per world unit along the camera's right axis (a tile step along x is 32 px: 32·√2). */
+const PX = 32 * Math.SQRT2;
+/** Screen px per world unit of height at a 30° elevation. */
+const PXV = PX * Math.cos(Math.PI / 6);
+const MAX_LIGHTS = 22;
+
+interface Entry {
+  prop: Prop;
+  built: Built;
+  x: number;
+  y: number;
+  scale: number;
+}
+interface Bill {
+  sprite: Sprite3D;
+  shadow: Mesh3D;
+  tex: Texture | null;
+  used: boolean;
+}
+
+export class Scene3D {
+  private bills = new Map<string, Bill>();
+  private entries: Entry[] = [];
+  private structEntries: Entry[] = [];
+  private lights: PointLight[] = [];
+  private texOf = new WeakMap<HTMLCanvasElement, Texture>();
+  private worldRoot = new Container3D();
+  private structRoot = new Container3D();
+  private glows: { g: Glow; e: Entry }[] = [];
+  private sun: DirectionalLight;
+  private bloom: BloomEffect;
+  private structSig = '';
+
+  private constructor(
+    readonly app: Application,
+    readonly view: View3D,
+    private readonly world: World,
+  ) {
+    this.view = view;
+    view.root.addChild(this.worldRoot, this.structRoot);
+    this.sun = new DirectionalLight({ color: 0xffe6c0, intensity: 3, castShadow: true, shadow: { cascades: 3, maxDistance: 50 } });
+    this.sun.rotation.set(-1.0, 0.75, 0);
+    view.root.addChild(this.sun);
+    for (let i = 0; i < MAX_LIGHTS; i++) {
+      const l = new PointLight({ color: 0xffa94a, intensity: 0, range: 7 });
+      l.visible = false;
+      view.root.addChild(l);
+      this.lights.push(l);
+    }
+    this.bloom = (view.passes?.[0] as BloomEffect) ?? null!;
+  }
+
+  static async create(host: HTMLElement, world: World): Promise<Scene3D> {
+    const app = new Application();
+    await app.init({ resizeTo: host, backgroundColor: 0x1a2716, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, preference: 'webgl' });
+    app.ticker.stop(); // we render in step with the 2D canvas
+    host.appendChild(app.canvas);
+    app.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none';
+    const bloom = new BloomEffect({ intensity: 0.75, radius: 0.6, threshold: 0.95 });
+    const view = new View3D({
+      autoResize: true,
+      shadowQuality: 'high',
+      environment: { skyColor: 0xcfdcff, groundColor: 0x4a3d33, intensity: 0.6 },
+      background: 0x1a2716,
+      passes: [bloom],
+    });
+    view.camera.mode = 'orthographic';
+    view.camera.near = 1;
+    view.camera.far = 600;
+    app.stage.addChild(view);
+    const s = new Scene3D(app, view, world);
+    s.buildGround();
+    s.buildProps();
+    return s;
+  }
+
+  private buildGround(): void {
+    const w = this.world;
+    const tex = Texture.from(paintGround(w));
+    tex.source.style.scaleMode = 'nearest';
+    tex.source.style.update();
+    const plane = new Mesh3D({
+      geometry: new PlaneGeometry({ width: w.width, height: w.height }),
+      material: M({ baseColor: 0xffffff, baseColorTexture: tex, roughness: 1 }),
+      rotation: { x: -Math.PI / 2, y: 0, z: 0 },
+      position: { x: (w.width - 1) / 2, y: 0, z: (w.height - 1) / 2 },
+      castShadow: false,
+      receiveShadow: true,
+    });
+    this.worldRoot.addChild(plane);
+    void TEX_PER_TILE;
+    // Grass apron around the map so the edge is never a hard cut.
+    const apron = new Mesh3D({
+      geometry: new PlaneGeometry({ width: w.width + 120, height: w.height + 120 }),
+      material: M({ baseColor: 0x23401f, roughness: 1 }),
+      rotation: { x: -Math.PI / 2, y: 0, z: 0 },
+      position: { x: (w.width - 1) / 2, y: -0.02, z: (w.height - 1) / 2 },
+      castShadow: false,
+      receiveShadow: false,
+    });
+    this.worldRoot.addChild(apron);
+  }
+
+  private place(root: Container3D, p: Prop, list: Entry[]): void {
+    const built = buildProp(p);
+    if (!built) return;
+    built.root.position.set(p.x + (p.w - 1) / 2, 0, p.y + (p.h - 1) / 2);
+    root.addChild(built.root);
+    const e: Entry = { prop: p, built, x: p.x, y: p.y, scale: 1 };
+    list.push(e);
+    for (const g of built.glows) this.glows.push({ g, e });
+  }
+
+  private buildProps(): void {
+    for (const p of this.world.props) this.place(this.worldRoot, p, this.entries);
+    this.syncStructures();
+  }
+
+  /** Rebuilds what the player built (fences, lamps, benches…) when the world's list changes. */
+  syncStructures(): void {
+    if (this.structSig === this.world.structSig && this.structEntries.length === this.world.structures.length) return;
+    this.structSig = this.world.structSig;
+    for (const e of this.structEntries) {
+      this.glows = this.glows.filter((g) => g.e !== e);
+      this.structRoot.removeChild(e.built.root);
+      e.built.root.destroy?.({ children: true });
+    }
+    this.structEntries = [];
+    for (const p of this.world.structures) this.place(this.structRoot, p, this.structEntries);
+  }
+
+  private texture(sp: Sprite): Texture {
+    let t = this.texOf.get(sp.canvas);
+    if (!t) {
+      t = Texture.from(sp.canvas);
+      t.source.style.scaleMode = 'nearest';
+      t.source.style.update();
+      this.texOf.set(sp.canvas, t);
+    }
+    return t;
+  }
+
+  /** Starts a frame: billboards not set again before `render` are hidden. */
+  begin(): void {
+    for (const b of this.bills.values()) b.used = false;
+  }
+
+  /**
+   * An upright sprite standing at a tile. `scale` is the renderer's device scale
+   * (sprites are baked at it); `offX/offY` are screen-px nudges (a hop, a lunge).
+   */
+  billboard(key: string, sp: Sprite, wx: number, wy: number, scale: number, offX = 0, offY = 0, opts: { shadow?: number; tint?: number; alpha?: number } = {}): void {
+    let b = this.bills.get(key);
+    const tex = this.texture(sp);
+    const hUnits = sp.canvas.height / scale / PXV;
+    const wUnits = sp.canvas.width / scale / PX;
+    if (!b) {
+      const sprite = new Sprite3D({ texture: tex, height: hUnits, width: wUnits, anchor: { x: sp.ax / sp.canvas.width, y: sp.ay / sp.canvas.height }, billboardMode: 'cylindrical', position: { x: wx, y: 0, z: wy }, alphaMode: 'mask', parent: this.view.root });
+      const shadow = new Mesh3D({ geometry: new CylinderGeometry({ radiusTop: 0.5, radiusBottom: 0.5, height: 0.01, radialSegments: 20 }), material: new Material3D({ baseColor: 0x000000, alpha: 0.32, alphaMode: 'blend', roughness: 1 }), castShadow: false, receiveShadow: false, parent: this.view.root });
+      b = { sprite, shadow, tex, used: true };
+      this.bills.set(key, b);
+    } else if (b.tex !== tex) {
+      b.sprite.texture = tex;
+      b.tex = tex;
+    }
+    b.used = true;
+    b.sprite.visible = true;
+    b.sprite.width = wUnits;
+    b.sprite.height = hUnits;
+    b.sprite.anchor.set(sp.ax / sp.canvas.width, sp.ay / sp.canvas.height);
+    // screen-px offsets to world: right along (1,0,-1)/√2, up along y
+    const r = offX / PX / Math.SQRT2;
+    b.sprite.position.set(wx + r, -offY / PXV, wy - r);
+    if (opts.tint !== undefined) b.sprite.tint = opts.tint;
+    else b.sprite.tint = 0xffffff;
+    b.sprite.alpha = opts.alpha ?? 1;
+    const sh = opts.shadow ?? 0.5;
+    b.shadow.visible = sh > 0;
+    b.shadow.position.set(wx, 0.02, wy);
+    b.shadow.scale.set(sh * 1.6, 1, sh * 1.6);
+  }
+
+  /** Per-frame state: resource nodes shrink to saplings until they regrow; pens show once built. */
+  update(village: VillageState | undefined): void {
+    this.syncStructures();
+    for (const e of this.entries) {
+      const p = e.prop;
+      const r = e.built.root;
+      if (p.x !== e.x || p.y !== e.y) {
+        e.x = p.x;
+        e.y = p.y;
+        r.position.set(p.x + (p.w - 1) / 2, 0, p.y + (p.h - 1) / 2);
+      }
+      let visible = !p.hidden;
+      let sc = 1;
+      if (p.id && village) {
+        const node = village.nodes[p.id];
+        if (node && node.stock < 1) sc = 0.4;
+        const pen = village.pens?.[p.id];
+        if (pen && !pen.built) visible = false;
+      }
+      if (r.visible !== visible) r.visible = visible;
+      if (e.scale !== sc) {
+        e.scale = sc;
+        r.scale.set(sc, sc, sc);
+      }
+    }
+  }
+
+  /** Draws the world for a camera centred on ground point (tx, ty) in tiles. */
+  render(tx: number, ty: number, cssW: number, cssH: number, night: number, rain: number, time: number): void {
+    const cam = this.view.camera;
+    cam.orthographicSize = cssW / 2 / PX;
+    const el = Math.PI / 6;
+    const D = 140;
+    const k = (Math.cos(el) / Math.SQRT2) * D;
+    cam.position.set(tx + k, Math.sin(el) * D, ty + k);
+    cam.lookAt({ x: tx, y: 0, z: ty });
+    // Day and night: the sun dims and cools, the sky and ground fill follow, warm lights take over.
+    const dim = 1 - night * 0.86;
+    const gray = rain > 0 ? 0.78 : 1;
+    this.sun.intensity = 3 * dim * gray;
+    this.sun.color = night > 0.4 ? 0x9fb4ff : 0xffe6c0;
+    const env = this.view.environment as { skyColor: number; groundColor: number; intensity: number };
+    env.intensity = (0.62 - night * 0.38) * (rain > 0 ? 0.9 : 1);
+    env.skyColor = night > 0.4 ? 0x5a6a9a : 0xcfdcff;
+    // Warm point lights: the nearest few, brighter after dark.
+    const boost = 0.45 + night * 1.2;
+    const near = this.glows
+      .map((g) => {
+        const wx = g.e.built.root.position.x + g.g.x;
+        const wz = g.e.built.root.position.z + g.g.z;
+        return { g, wx, wz, d: (wx - tx) ** 2 + (wz - ty) ** 2 };
+      })
+      .filter((n) => n.g.e.built.root.visible && n.d < 20 * 20)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, MAX_LIGHTS);
+    for (let i = 0; i < this.lights.length; i++) {
+      const l = this.lights[i];
+      const n = near[i];
+      if (!n) {
+        l.visible = false;
+        continue;
+      }
+      l.visible = true;
+      l.color = n.g.g.color;
+      l.range = n.g.g.range * 1.4;
+      l.intensity = n.g.g.intensity * boost * (1 + 0.06 * Math.sin(time * 9 + i));
+      l.position.set(n.wx, n.g.g.y, n.wz);
+    }
+    this.app.render();
+  }
+
+  /** The renderer's own device scale changed with the canvas size: nothing to do, the camera works in CSS px. */
+  resize(): void {
+    this.app.resize();
+  }
+
+  destroy(): void {
+    this.app.destroy(true, { children: true });
+  }
+}
+void CubeGeometry;
+void Matrix;

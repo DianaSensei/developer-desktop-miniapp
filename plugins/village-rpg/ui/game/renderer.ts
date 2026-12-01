@@ -1,6 +1,7 @@
 import type { Monster } from './monsters';
 import type { Chest } from './chests';
 import { CombatFx } from './combatFx';
+import type { Scene3D } from './scene3d';
 import { maxHp } from '../sim/combat';
 import type { Vec2 } from '../data/model';
 import { GAME_MONO } from '../fonts';
@@ -273,6 +274,8 @@ export class Renderer {
   private beaconFlame: Vec2 | null = null;
   private lights: Light[] = [];
   private player!: CharacterAnim;
+  /** The 3D world, once it is up: ground, props and light come from it, and sprites stand in it as billboards. */
+  scene3d: Scene3D | null = null;
   private npcFrames = new Map<string, CharacterAnim>();
   /** The player's action poses, a few arm positions each (facing right and left). */
   private poseSprites: Record<string, [Sprite, Sprite][]> = {};
@@ -926,7 +929,14 @@ export class Renderer {
     const devW = ctx.canvas.width;
     const devH = ctx.canvas.height;
 
-    // 1. Ground: blit the baked chunks that intersect the view (usually 4–9).
+    // 1. Ground: blit the baked chunks that intersect the view (usually 4–9). With the 3D world up, the ground is 3D and this canvas is transparent.
+    const sc3 = this.scene3d;
+    if (sc3) {
+      ctx.clearRect(0, 0, devW, devH);
+      sc3.begin();
+      sc3.update(st.farm?.village);
+    }
+    if (!sc3) {
     const gx = X(this.groundOrigin.x);
     const gy = Y(this.groundOrigin.y);
     const { cols, rows, totalW, totalH } = this.groundGrid;
@@ -960,6 +970,7 @@ export class Renderer {
     // Keep memory bounded: drop the chunks not seen for a while once there are many.
     if (this.groundChunks.size > 30) {
       for (const [k, ch] of this.groundChunks) if (this.frameNo - ch.used > 600) this.groundChunks.delete(k);
+    }
     }
 
     // 2a. The player's plot: boundary, tilled soil (dry or wet).
@@ -1061,13 +1072,15 @@ export class Renderer {
           if (node && node.stock < 1) ctx.globalAlpha = 0.45;
           const pen = p.id && st.farm ? st.farm.village.pens?.[p.id] : undefined;
           if (pen && !pen.built) ctx.globalAlpha = 0.3;
-          if (p.liveShadow) {
+          if (p.liveShadow && !sc3) {
             ctx.fillStyle = 'rgba(8,12,6,0.16)';
             ctx.beginPath();
             ctx.ellipse(X(p.wx + p.liveShadow.dx), Y(p.wy + 3), p.liveShadow.rx * S, p.liveShadow.ry * S, 0, 0, Math.PI * 2);
             ctx.fill();
           }
-          if (p.frames) {
+          if (sc3) {
+            // drawn in 3D
+          } else if (p.frames) {
             // Trees lean gently in the wind.
             this.blit(ctx, p.frames[swayIndex(Math.sin(st.time * 1.3 + p.wx * 0.05))], X(p.wx), Y(p.wy));
           } else {
@@ -1096,12 +1109,13 @@ export class Renderer {
           this.bubbles.set(n.id, b);
           const bx = X(s.x);
           const by = Y(s.y);
-          this.blit(ctx, this.fx.shadow, bx, by);
+          if (!sc3) this.blit(ctx, this.fx.shadow, bx, by);
           if (!near && n.facing) b.facing = n.facing;
           const stepping = !!n.moving || (n.phase !== undefined && n.phase !== 0 && n.phase !== 0.5 && n.phase !== 1);
           const breathe = !stepping && f.breathe ? Math.round(Math.sin(st.time * 2 + n.id.length) * 0.8 * S) : 0;
           const facings = stepping ? frameAt(f.walk, (n.phase ?? 0) * cycleDuration(f.walk)) : frameAt(f.idle, st.time + n.id.length);
-          this.blit(ctx, facings[b.facing === 1 ? 0 : 1], bx, by + breathe);
+          if (sc3) sc3.billboard(`npc:${n.id}`, facings[b.facing === 1 ? 0 : 1], n.x, n.y, S, 0, breathe / S);
+          else this.blit(ctx, facings[b.facing === 1 ? 0 : 1], bx, by + breathe);
           // Speech bubble: small and faint at a distance, pops to full size up close.
           const k = 0.55 + 0.45 * easeOutBack(b.shown);
           const my = by - Math.round((70 + Math.sin(st.time * 3 + n.y) * 3 + b.shown * 4) * S);
@@ -1172,14 +1186,16 @@ export class Renderer {
           const fr = (m.state === 'windup' || (m.state === 'act' && m.atk?.type === 'charge')) && Math.floor(st.time * 10) % 2 === 0 ? art.flash[side] : art.frames[Math.floor(m.phase) % 4][side];
           ctx.globalAlpha = m.state === 'dead' ? Math.max(0, m.t / 0.6) : 1;
           if (m.state === 'windup' && m.atk) this.drawTelegraph(ctx, m, X, Y, st.time);
-          this.blit(ctx, this.fx.shadowSmall, X(sp.x), Y(sp.y));
+          if (!sc3) this.blit(ctx, this.fx.shadowSmall, X(sp.x), Y(sp.y));
           // Squash on a hit and a hop while moving, so they feel alive; a stunned one sags.
           const jig = m.hitT > 0 ? Math.round(Math.sin(m.hitT * 90) * (m.state === 'stagger' ? 3 : 2) * S) : m.state === 'windup' ? Math.round(Math.sin(st.time * 60) * 0.8 * S) : 0;
           const bob = m.state === 'chase' || m.state === 'act' ? Math.round(Math.abs(Math.sin(st.time * 11 + m.id)) * -2 * S) : 0;
           const leap = m.state === 'act' && m.atk?.type === 'pounce' ? -Math.round(Math.sin((1 - Math.max(0, m.t) / 0.18) * Math.PI) * 16 * S) : 0;
           const crouch = m.state === 'windup' ? Math.round(Math.min(1, 1 - m.t / (m.wt || 1)) * 2 * S) : m.state === 'stagger' ? Math.round(2 * S) : 0;
-          this.blit(ctx, fr, X(sp.x) + jig, Y(sp.y) + bob + leap + crouch);
-          if (m.hitT > 0) {
+          const mscale = st.farm?.content.combat.monsters[m.kind].scale ?? 1;
+          if (sc3) sc3.billboard(`mon:${m.id}`, fr, m.x, m.y, S, jig / S, (bob + leap + crouch) / S, { shadow: 0.45 * Math.max(1, mscale * 0.9), tint: m.hitT > 0 ? 0xffb0a0 : 0xffffff, alpha: ctx.globalAlpha });
+          else this.blit(ctx, fr, X(sp.x) + jig, Y(sp.y) + bob + leap + crouch);
+          if (m.hitT > 0 && !sc3) {
             // White flash on the frame it is hit.
             ctx.globalCompositeOperation = 'lighter';
             ctx.globalAlpha = Math.min(1, m.hitT / 0.12) * 0.85;
@@ -1254,7 +1270,7 @@ export class Renderer {
         }
         case 10: {
           const p = this.structProps[d.index];
-          this.blit(ctx, p.sprite, X(p.wx), Y(p.wy));
+          if (!sc3) this.blit(ctx, p.sprite, X(p.wx), Y(p.wy));
           break;
         }
         case 9: {
@@ -1288,7 +1304,7 @@ export class Renderer {
           const s = tileToScreen(pl.x, pl.y);
           const bx = X(s.x);
           const by = Y(s.y);
-          this.blit(ctx, this.fx.shadow, bx, by);
+          if (!sc3) this.blit(ctx, this.fx.shadow, bx, by);
           this.blit(ctx, this.fx.ring, bx, by);
           const side = pl.facing === 1 ? 0 : 1;
           const a = this.player;
@@ -1299,7 +1315,7 @@ export class Renderer {
           const breathe = !stepping && a.breathe ? Math.round(Math.sin(st.time * 2.2) * 0.8 * S) : 0;
           const inv = st.buffs?.invuln ?? 0;
           if (inv > 0) ctx.globalAlpha = Math.floor(st.time * 24) % 2 ? 0.35 : 0.8;
-          this.drawBody(ctx, facings[side], bx, by + breathe, st, stepping);
+          this.drawBody(ctx, facings[side], bx, by + breathe, st, stepping, breathe);
           ctx.globalAlpha = 1;
           const guard = st.buffs?.guard ?? 0;
           const rally = st.buffs?.rally ?? 0;
@@ -1337,11 +1353,16 @@ export class Renderer {
       }
     }
 
+    if (sc3) {
+      const g = screenToTile(this.cam.x, this.cam.y);
+      sc3.render(g.x, g.y, cssW, cssH, this.env.night, this.env.rain ? 1 : 0, st.time);
+    }
+
     // 3b. Sky: darken for night and bad weather with one multiply fill, so
     // the lights drawn next stay bright against it.
     const env = this.env;
     const sky = env.rain ? RAIN_TINT : env.cloudy ? CLOUD_TINT : 1;
-    if (env.night > 0.01 || sky < 1) {
+    if (!sc3 && (env.night > 0.01 || sky < 1)) {
       const c = (i: number) => Math.round((255 + (NIGHT_TINT.at(i)! - 255) * env.night) * sky);
       ctx.globalCompositeOperation = 'multiply';
       ctx.fillStyle = `rgb(${c(0)},${c(1)},${c(2)})`;
@@ -1349,8 +1370,9 @@ export class Renderer {
       ctx.globalCompositeOperation = 'source-over';
     }
 
-    // 4. Light: additive glows for windows and the forge, brighter at night.
+    // 4. Light: additive glows for windows and the forge, brighter at night (3D has real lights instead).
     ctx.globalCompositeOperation = 'lighter';
+    if (!sc3) {
     const lightBoost = 0.55 + env.night * 0.9;
     for (const l of this.lights) {
       if (l.wx < view.minX - 50 || l.wx > view.maxX + 50 || l.wy < view.minY - 50 || l.wy > view.maxY + 50) continue;
@@ -1373,6 +1395,7 @@ export class Renderer {
       this.blit(ctx, this.fx.warm, X(f.x), Y(f.y) - Math.round(4 * this.scale));
       ctx.globalAlpha = Math.min(1, (0.12 + env.night * 0.5) * (lit > 1 ? 1.4 : 1) * flick);
       this.blitScaled(ctx, this.fx.beacon, X(f.x), Y(f.y + 70), lit > 1 ? 1.5 : 1);
+    }
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
@@ -1467,7 +1490,7 @@ export class Renderer {
    * wind-up and follow-through for each swing, a somersault for the roll, a
    * flinch when hit — and the weapon drawn along the swing.
    */
-  private drawBody(ctx: CanvasRenderingContext2D, sprite: Sprite, bx: number, by: number, st: FrameState, stepping: boolean): void {
+  private drawBody(ctx: CanvasRenderingContext2D, sprite: Sprite, bx: number, by: number, st: FrameState, stepping: boolean, breathe = 0): void {
     const S = this.scale;
     const pl = st.player;
     const p = st.pose;
@@ -1545,7 +1568,8 @@ export class Renderer {
       drawn = list[idx][pl.facing === 1 ? 0 : 1];
       pose = poseList[idx];
     }
-    this.blit(ctx, drawn, bx, by);
+    if (this.scene3d) this.scene3d.billboard('player', drawn, pl.x, pl.y, S, ox / S, (breathe + oy) / S, { shadow: 0.5, alpha: ctx.globalAlpha });
+    else this.blit(ctx, drawn, bx, by);
     if (p && pose && (p.kind === 'swing' || p.kind === 'thrust' || p.kind === 'smash' || p.kind === 'spin')) this.drawWeapon(ctx, bx + dir * handOf(PLAYER, pose).x * S, by + handOf(PLAYER, pose).y * S, p, dir, st.time, true);
     else if (p && (p.kind === 'swing' || p.kind === 'thrust' || p.kind === 'smash' || p.kind === 'spin')) this.drawWeapon(ctx, bx, by, p, dir, st.time);
     ctx.restore();

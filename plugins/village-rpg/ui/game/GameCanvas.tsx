@@ -6,6 +6,7 @@ import { loadSheetImages } from './characters';
 import { MonsterField, type Monster, type MonsterEnv } from './monsters';
 import { screenAngle } from './combatFx';
 import type { PoseKind } from './renderer';
+import { Scene3D } from './scene3d';
 import { applyWorldState, canBuildAt } from './building';
 import { footprint as footprintOf } from '../sim/building';
 import { pickNodeSpot } from './nodeSpots';
@@ -125,6 +126,7 @@ interface Props {
  */
 export function GameCanvas({ world, initialPos, keysRef, showStats = false, showTimers = true, quality: qualityMode = 'sharp', fxRef, farmRef, onFarmTile, isInteractive, onHoverTile, onMoved, onTalk, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode, placing, onPlace, onExplore, onDodge }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const host3dRef = useRef<HTMLDivElement>(null);
   // Latest props for the loop without restarting it.
   const live = useRef({ onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode, placing, onPlace, onExplore, onDodge });
   live.current = { onMoved, onTalk, showStats, showTimers, onFarmTile, onHoverTile, isInteractive, qualityMode, onHurt, onDefeat, onVisit, onSkill, onChest, onPlaceNode, placing, onPlace, onExplore, onDodge };
@@ -614,6 +616,24 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     applyStyle();
     // Real sprite sheets (if any are registered) replace placeholder art once decoded.
     let disposed = false;
+    // The 3D world (PixiJS 3D) loads in the background; until it is up, or if WebGL is missing, the 2D renderer draws everything.
+    let scene3d: Scene3D | null = null;
+    const host3d = host3dRef.current;
+    let off3d = false;
+    try {
+      off3d = localStorage.getItem('village-rpg:pref:3d') === 'off';
+    } catch {
+      // storage blocked: 3D stays on
+    }
+    if (host3d && !off3d) {
+      Scene3D.create(host3d, world)
+        .then((sc) => {
+          if (disposed) return sc.destroy();
+          scene3d = sc;
+          renderer.scene3d = sc;
+        })
+        .catch((e) => console.warn('[village-rpg] 3D unavailable, drawing in 2D', e));
+    }
     void loadSheetImages((id, e) => console.warn(`[village-rpg] could not load sprite sheet "${id}":`, e)).then((imgs) => {
       if (!disposed && imgs.size) renderer.setSheetImages(imgs);
     });
@@ -1242,6 +1262,8 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
 
     return () => {
       disposed = true;
+      renderer.scene3d = null;
+      scene3d?.destroy();
       if (fxRef) fxRef.current = null;
       cancelAnimationFrame(raf);
       ro.disconnect();
@@ -1257,5 +1279,10 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [world, keysRef]);
 
-  return <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block', cursor: 'pointer' }} />;
+  return (
+    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      <div ref={host3dRef} style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#1a2716' }} />
+      <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', cursor: 'pointer' }} />
+    </div>
+  );
 }

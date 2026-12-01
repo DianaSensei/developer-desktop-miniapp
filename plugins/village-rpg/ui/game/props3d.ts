@@ -1,0 +1,309 @@
+/**
+ * Props as small 3D models (units are tiles; y is up). Everything is built from
+ * primitives with flat colours and a few procedural textures, so the look stays
+ * hand-made and consistent: hard-edged, warm light, soft shadows.
+ */
+import { ConeGeometry, Container3D, CubeGeometry, CylinderGeometry, IcosahedronGeometry, Material3D, Mesh3D, SphereGeometry } from '@pixi/3d';
+import { Matrix, Texture } from 'pixi.js';
+import { hash2 } from './sprites';
+import type { Prop } from './world';
+
+function tex(size: number, paint: (g: CanvasRenderingContext2D, s: number) => void): Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  paint(c.getContext('2d')!, size);
+  const t = Texture.from(c);
+  t.source.style.scaleMode = 'nearest';
+  t.source.style.addressMode = 'repeat';
+  t.source.style.update();
+  return t;
+}
+let seed = 11;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+const T = {
+  planks: tex(64, (g, s) => {
+    g.fillStyle = '#c99358';
+    g.fillRect(0, 0, s, s);
+    for (let x = 0; x < 8; x++) {
+      const v = rnd() * 28;
+      g.fillStyle = `rgb(${190 + v},${134 + v * 0.7},${82 + v * 0.4})`;
+      g.fillRect(x * 8 + 1, 0, 6, s);
+      g.fillStyle = 'rgba(70,40,20,.4)';
+      g.fillRect(x * 8 + 2 + rnd() * 3, rnd() * s, 1, 6 + rnd() * 10);
+    }
+  }),
+  bricks: tex(64, (g, s) => {
+    g.fillStyle = '#7a8496';
+    g.fillRect(0, 0, s, s);
+    for (let y = 0; y < 8; y++)
+      for (let x = -1; x < 5; x++) {
+        const v = rnd() * 36;
+        g.fillStyle = `rgb(${150 + v},${160 + v},${178 + v * 0.8})`;
+        g.fillRect(x * 16 + (y % 2) * 8 + 1, y * 8 + 1, 14, 6);
+      }
+  }),
+  tiles: tex(64, (g, s) => {
+    g.fillStyle = '#8a3a22';
+    g.fillRect(0, 0, s, s);
+    for (let y = 0; y < 8; y++)
+      for (let x = 0; x < 5; x++) {
+        const v = rnd() * 34;
+        g.fillStyle = `rgb(${196 + v * 0.4},${98 + v * 0.5},${60 + v * 0.3})`;
+        g.fillRect(x * 13 + (y % 2) * 6 + 1, y * 8 + 1, 11, 6);
+      }
+  }),
+  stone: tex(64, (g, s) => {
+    g.fillStyle = '#7a766c';
+    g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 14; i++) {
+      const v = rnd() * 40;
+      g.fillStyle = `rgb(${130 + v},${126 + v},${116 + v})`;
+      g.beginPath();
+      g.ellipse(rnd() * s, rnd() * s, 7, 5, rnd() * 3, 0, 7);
+      g.fill();
+    }
+  }),
+  bark: tex(32, (g, s) => {
+    g.fillStyle = '#5a3a24';
+    g.fillRect(0, 0, s, s);
+    for (let x = 0; x < 8; x++) {
+      g.fillStyle = `rgba(30,18,10,${0.2 + rnd() * 0.3})`;
+      g.fillRect(x * 4, 0, 1, s);
+    }
+  }),
+};
+
+export const M = (o: ConstructorParameters<typeof Material3D>[0]) => new Material3D({ metallic: 0, roughness: 0.88, ...o });
+const mats = new Map<string, Material3D>();
+const mat = (key: string, make: () => Material3D) => {
+  let m = mats.get(key);
+  if (!m) mats.set(key, (m = make()));
+  return m;
+};
+const flat = (c: number, rough = 0.88) => mat(`f${c}:${rough}`, () => M({ baseColor: c, roughness: rough }));
+const textured = (t: Texture, key: string, repeat = 1, tint = 0xffffff, rough = 0.85) => mat(`t${key}${repeat}${tint}`, () => M({ baseColor: tint, baseColorTexture: t, roughness: rough, uvTransform: new Matrix().scale(repeat, repeat) }));
+const glow = (c: number, strength: number) => mat(`g${c}:${strength}`, () => M({ baseColor: 0x201810, emissive: { color: c, strength } }));
+
+const cube = new Map<string, CubeGeometry>();
+const box = (w: number, h: number, d: number) => {
+  const k = `${w},${h},${d}`;
+  let g = cube.get(k);
+  if (!g) cube.set(k, (g = new CubeGeometry({ width: w, height: h, depth: d })));
+  return g;
+};
+const cyls = new Map<string, CylinderGeometry>();
+const cyl = (rt: number, rb: number, h: number, seg = 12) => {
+  const k = `${rt},${rb},${h},${seg}`;
+  let g = cyls.get(k);
+  if (!g) cyls.set(k, (g = new CylinderGeometry({ radiusTop: rt, radiusBottom: rb, height: h, radialSegments: seg })));
+  return g;
+};
+const cones = new Map<string, ConeGeometry>();
+const cone = (r: number, h: number, seg = 8) => {
+  const k = `${r},${h},${seg}`;
+  let g = cones.get(k);
+  if (!g) cones.set(k, (g = new ConeGeometry({ radius: r, height: h, radialSegments: seg })));
+  return g;
+};
+
+function put(parent: Container3D, geometry: Mesh3D['geometry'], material: Material3D, x: number, y: number, z: number, o: { ry?: number; sx?: number; sy?: number; sz?: number; shadow?: boolean } = {}): Mesh3D {
+  const m = new Mesh3D({ geometry, material });
+  m.position.set(x, y, z);
+  if (o.ry) m.rotation.y = o.ry;
+  if (o.sx !== undefined || o.sy !== undefined || o.sz !== undefined) m.scale.set(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1);
+  m.castShadow = o.shadow ?? true;
+  m.receiveShadow = true;
+  parent.addChild(m);
+  return m;
+}
+
+/** A warm point light is added by the scene for the props that glow at night; this lists them. */
+export interface Glow {
+  x: number;
+  y: number;
+  z: number;
+  color: number;
+  intensity: number;
+  range: number;
+}
+
+export interface Built {
+  root: Container3D;
+  glows: Glow[];
+}
+
+function house(p: Prop, root: Container3D, glows: Glow[]): void {
+  const w = p.w;
+  const d = p.h;
+  const WH = 1.5;
+  const brick = p.style === 'brick';
+  const wall = brick ? textured(T.bricks, 'b', Math.max(w, d) * 0.9) : textured(T.planks, 'p', Math.max(w, d) * 0.9);
+  put(root, box(w, WH, d), wall, 0, WH / 2 + 0.2, 0);
+  put(root, box(w + 0.2, 0.4, d + 0.2), textured(T.stone, 's', 3), 0, 0.2, 0);
+  const roofCol = p.tint ? Number.parseInt(p.tint.replace('#', ''), 16) : 0xc4623a;
+  const r = Math.max(w, d) * 0.74;
+  const roof = put(root, cone(r, 1.5, 4), textured(T.tiles, 'r', 3, roofCol === 0xc4623a ? 0xffffff : roofCol), 0, WH + 0.2 + 0.75, 0, { ry: Math.PI / 4 });
+  roof.scale.set(((w + 0.5) / (r * 1.414)), 1, ((d + 0.5) / (r * 1.414)));
+  put(root, box(0.35, 1.0, 0.35), flat(0x8a8278), w * 0.22, WH + 0.2 + 0.7, -d * 0.18);
+  // door on the +z face, windows either side
+  put(root, box(0.6, 1.05, 0.1), flat(0x4a3020), 0, 0.2 + 0.52, d / 2 + 0.03);
+  put(root, box(0.8, 0.12, 0.2), flat(0x6a4a2a), 0, 0.2 + 1.1, d / 2 + 0.06);
+  for (const wx of [-w * 0.3, w * 0.3]) {
+    put(root, box(0.5, 0.5, 0.1), glow(0xffc060, 1.4), wx, 1.0, d / 2 + 0.03);
+    put(root, box(0.1, 0.5, 0.16), flat(0x3f6a5a), wx - 0.32, 1.0, d / 2 + 0.04);
+    put(root, box(0.1, 0.5, 0.16), flat(0x3f6a5a), wx + 0.32, 1.0, d / 2 + 0.04);
+  }
+  glows.push({ x: 0, y: 1, z: d / 2 + 0.7, color: 0xffb060, intensity: 3.5, range: 4.5 });
+}
+
+function tree(p: Prop, root: Container3D, dead = false): void {
+  const h = hash2(p.x, p.y);
+  const s = 0.85 + h * 0.45;
+  put(root, cyl(0.12 * s, 0.17 * s, 0.9 * s, 8), textured(T.bark, 'k', 2), 0, 0.45 * s, 0);
+  if (dead) {
+    put(root, cyl(0.07, 0.1, 1.1, 6), flat(0x3a2e28), 0, 1.3, 0, { sx: 1, sy: 1 });
+    for (const [rz, ry] of [[0.7, 0.4], [-0.8, 2.3], [0.6, 4.2]] as const) {
+      const b = put(root, cyl(0.03, 0.06, 0.8, 5), flat(0x3a2e28), 0, 1.5, 0);
+      b.rotation.set(0, ry, rz);
+      b.position.set(Math.sin(ry) * 0.25, 1.4, Math.cos(ry) * 0.25);
+    }
+    return;
+  }
+  const cols = h > 0.6 ? [0x2f6b3a, 0x3a7d44, 0x4a8d4c] : [0x34743f, 0x3f8448, 0x56984f];
+  for (let i = 0; i < 3; i++) put(root, cone((0.85 - i * 0.2) * s, 1.0 * s, 9), flat(cols[i], 0.95), 0, (1.1 + i * 0.55) * s, 0, { ry: h * 6 + i });
+}
+
+function rock(p: Prop, root: Container3D, ore = false): void {
+  const h = hash2(p.x, p.y);
+  const s = 0.55 + h * 0.3;
+  put(root, new IcosahedronGeometry({ radius: s, detail: 1 }), flat(ore ? 0x7a7670 : 0x8b8a86, 0.95), 0, s * 0.45, 0, { sy: 0.7, ry: h * 6 });
+  if (ore) for (let i = 0; i < 4; i++) put(root, new SphereGeometry({ radius: 0.09 }), glow(0xe08a40, 0.8), Math.cos(i * 1.7 + h * 5) * s * 0.7, s * (0.35 + (i % 2) * 0.25), Math.sin(i * 1.7 + h * 5) * s * 0.7, { shadow: false });
+}
+
+function bush(p: Prop, root: Container3D): void {
+  const h = hash2(p.x, p.y);
+  put(root, new SphereGeometry({ radius: 0.42 }), flat(0x3f7d44, 0.95), 0, 0.3, 0, { sy: 0.75 });
+  for (let i = 0; i < 4; i++) put(root, new SphereGeometry({ radius: 0.07 }), flat([0xe86a8a, 0xf4d35e, 0xffffff, 0xb992ff][(i + Math.floor(h * 4)) % 4]), Math.cos(i * 1.6 + h * 5) * 0.36, 0.42 + (i % 2) * 0.08, Math.sin(i * 1.6 + h * 5) * 0.36, { shadow: false });
+}
+
+export function buildProp(p: Prop): Built | null {
+  const root = new Container3D();
+  const glows: Glow[] = [];
+  switch (p.kind) {
+    case 'house':
+      house(p, root, glows);
+      break;
+    case 'tree':
+      tree(p, root);
+      break;
+    case 'deadtree':
+      tree(p, root, true);
+      break;
+    case 'rock':
+      rock(p, root);
+      break;
+    case 'ore':
+      rock(p, root, true);
+      break;
+    case 'bush':
+      bush(p, root);
+      break;
+    case 'fence':
+      put(root, box(1, 0.08, 0.08), flat(0x8a5a30), 0, 0.5, 0);
+      put(root, box(1, 0.08, 0.08), flat(0x8a5a30), 0, 0.3, 0);
+      put(root, box(0.1, 0.62, 0.1), flat(0x6a4426), -0.45, 0.31, 0);
+      put(root, box(0.1, 0.62, 0.1), flat(0x6a4426), 0.45, 0.31, 0);
+      break;
+    case 'barrel':
+      put(root, cyl(0.28, 0.32, 0.7, 10), textured(T.planks, 'b', 1), 0, 0.35, 0);
+      put(root, cyl(0.33, 0.33, 0.05, 10), flat(0x3a3a40), 0, 0.2, 0);
+      put(root, cyl(0.33, 0.33, 0.05, 10), flat(0x3a3a40), 0, 0.5, 0);
+      break;
+    case 'crate':
+      put(root, box(0.7, 0.6, 0.7), textured(T.planks, 'c', 1), 0, 0.3, 0, { ry: hash2(p.x, p.y) });
+      break;
+    case 'anvil':
+      put(root, box(0.5, 0.3, 0.3), flat(0x4a4e58, 0.4), 0, 0.5, 0);
+      put(root, box(0.3, 0.4, 0.25), flat(0x3a3e48, 0.5), 0, 0.2, 0);
+      break;
+    case 'forge':
+      put(root, box(1.1, 0.9, 0.9), textured(T.stone, 'f', 2), 0, 0.45, 0);
+      put(root, box(0.55, 0.15, 0.5), glow(0xff7a2a, 3.5), 0, 0.95, 0.05, { shadow: false });
+      put(root, box(0.5, 0.9, 0.5), textured(T.stone, 'f', 2), -0.2, 1.3, -0.15);
+      glows.push({ x: 0, y: 1.1, z: 0.4, color: 0xff8a3a, intensity: 5, range: 5 });
+      break;
+    case 'well':
+      put(root, cyl(0.55, 0.6, 0.55, 14), textured(T.stone, 'w', 3), 0, 0.28, 0);
+      put(root, cyl(0.4, 0.4, 0.06, 14), flat(0x2f78a8, 0.15), 0, 0.5, 0, { shadow: false });
+      put(root, box(0.08, 0.9, 0.08), flat(0x6a4426), -0.5, 0.95, 0);
+      put(root, box(0.08, 0.9, 0.08), flat(0x6a4426), 0.5, 0.95, 0);
+      put(root, cone(0.8, 0.5, 4), flat(0xa04030), 0, 1.65, 0, { ry: Math.PI / 4 });
+      break;
+    case 'stove':
+      put(root, box(0.9, 0.8, 0.7), textured(T.bricks, 's', 1), 0, 0.4, 0);
+      put(root, box(0.3, 0.7, 0.3), flat(0x4a4e58), 0.25, 1.1, -0.1);
+      put(root, box(0.4, 0.3, 0.1), glow(0xff8a3a, 2.5), -0.1, 0.4, 0.37, { shadow: false });
+      glows.push({ x: 0, y: 0.6, z: 0.6, color: 0xff9a4a, intensity: 3, range: 3.5 });
+      break;
+    case 'workbench':
+      put(root, box(1, 0.1, 0.6), textured(T.planks, 'wb', 1), 0, 0.7, 0);
+      for (const [x, z] of [[-0.42, -0.22], [0.42, -0.22], [-0.42, 0.22], [0.42, 0.22]] as const) put(root, box(0.08, 0.7, 0.08), flat(0x6a4426), x, 0.35, z);
+      put(root, box(0.3, 0.06, 0.5), flat(0x6b7280, 0.4), 0.15, 0.78, 0);
+      break;
+    case 'beacon':
+      put(root, cyl(0.45, 0.6, 0.5, 8), textured(T.stone, 'bc', 2), 0, 0.25, 0);
+      put(root, cyl(0.2, 0.3, 1.8, 8), textured(T.stone, 'bc', 2), 0, 1.4, 0);
+      put(root, new SphereGeometry({ radius: 0.26 }), glow(0xffcf7a, 2), 0, 2.5, 0, { shadow: false });
+      glows.push({ x: 0, y: 2.6, z: 0, color: 0xffcf7a, intensity: 30, range: 11 });
+      break;
+    case 'board':
+      put(root, box(0.1, 1.3, 0.1), flat(0x6a4426), -0.4, 0.65, 0);
+      put(root, box(0.1, 1.3, 0.1), flat(0x6a4426), 0.4, 0.65, 0);
+      put(root, box(1.0, 0.7, 0.1), textured(T.planks, 'bd', 1), 0, 1.0, 0.02);
+      put(root, box(0.2, 0.28, 0.02), flat(0xeee6cc), -0.2, 1.05, 0.09, { shadow: false });
+      put(root, box(0.2, 0.28, 0.02), flat(0xeee6cc), 0.15, 0.98, 0.09, { shadow: false });
+      break;
+    case 'coop':
+    case 'barn': {
+      const big = p.kind === 'barn';
+      const w = big ? 2.2 : 1.6;
+      put(root, box(w, big ? 1.4 : 1.0, big ? 2 : 1.4), flat(big ? 0xa83a32 : 0xd9c28a), 0, big ? 0.7 : 0.5, 0);
+      put(root, cone(w * 0.75, big ? 1.1 : 0.8, 4), textured(T.planks, 'rf', 2, 0x6a5a48), 0, (big ? 1.4 : 1.0) + (big ? 0.55 : 0.4), 0, { ry: Math.PI / 4, sx: 1, sz: big ? 0.95 : 0.9 });
+      put(root, box(big ? 0.8 : 0.5, big ? 1.0 : 0.6, 0.1), flat(0x3a2218), 0, big ? 0.5 : 0.3, (big ? 1 : 0.7) + 0.03);
+      break;
+    }
+    case 'camp':
+      put(root, cone(0.8, 1.0, 4), flat(0xd9c8a0), 0, 0.5, 0, { ry: Math.PI / 4 });
+      put(root, box(0.3, 0.5, 0.05), flat(0x3a2e24), 0, 0.25, 0.55);
+      put(root, cyl(0.2, 0.25, 0.1, 8), flat(0x55504a), 1, 0.05, 0.6, { shadow: false });
+      put(root, new SphereGeometry({ radius: 0.12 }), glow(0xff8a3a, 3), 1, 0.2, 0.6, { shadow: false });
+      glows.push({ x: 1, y: 0.4, z: 0.6, color: 0xff9a4a, intensity: 4, range: 4 });
+      break;
+    case 'lair':
+      put(root, cone(0.9, 1.6, 6), flat(0x2a1e20), 0, 0.8, 0);
+      put(root, new SphereGeometry({ radius: 0.3 }), glow(0xff3a2a, 3), 0, 0.6, 0.55, { shadow: false });
+      glows.push({ x: 0, y: 0.7, z: 0.9, color: 0xff4a2a, intensity: 6, range: 5 });
+      break;
+    case 'lamp':
+      put(root, cyl(0.04, 0.06, 1.6, 6), flat(0x2a2420), 0, 0.8, 0);
+      put(root, new SphereGeometry({ radius: 0.16 }), glow(0xffb54a, 4), 0, 1.7, 0, { shadow: false });
+      glows.push({ x: 0, y: 1.75, z: 0, color: 0xffb04a, intensity: 14, range: 8 });
+      break;
+    case 'bench':
+      put(root, box(0.9, 0.08, 0.3), textured(T.planks, 'bn', 1), 0, 0.4, 0);
+      put(root, box(0.9, 0.3, 0.06), textured(T.planks, 'bn', 1), 0, 0.65, -0.14);
+      put(root, box(0.08, 0.4, 0.28), flat(0x6a4426), -0.38, 0.2, 0);
+      put(root, box(0.08, 0.4, 0.28), flat(0x6a4426), 0.38, 0.2, 0);
+      break;
+    case 'flowers':
+      for (let i = 0; i < 7; i++) {
+        const a = i * 0.9 + hash2(p.x, p.y) * 6;
+        put(root, new SphereGeometry({ radius: 0.07 }), flat([0xe86a8a, 0xf4d35e, 0xffffff, 0xb992ff][i % 4]), Math.cos(a) * 0.3, 0.12, Math.sin(a) * 0.3, { shadow: false });
+      }
+      break;
+    default:
+      return null;
+  }
+  return { root, glows };
+}

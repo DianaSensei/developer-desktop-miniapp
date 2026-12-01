@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "village-rpg plugin for DevTool \u2014 installable at runtime from developer-desktop-utils's Settings \u2192 Extensions instead of being compiled into the app. Forked from the devtool-plugins skeleton (main); see README.md.",
+  "description": "village-rpg plugin for DevTool — installable at runtime from developer-desktop-utils's Settings → Extensions instead of being compiled into the app. Forked from the devtool-plugins skeleton (main); see README.md.",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
@@ -31,6 +31,7 @@
     "@codemirror/lint": "^6.9.7",
     "@codemirror/search": "^6.7.2",
     "@lezer/highlight": "^1.2.3",
+    "@pixi/3d": "^0.1.0",
     "@radix-ui/react-dialog": "^1.1.23",
     "@radix-ui/react-label": "^2.1.15",
     "@radix-ui/react-select": "^2.3.7",
@@ -42,6 +43,7 @@
     "codemirror": "^6.0.2",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.41.0",
+    "pixi.js": "^8.23.0",
     "tailwind-merge": "^3.6.0"
   },
   "peerDependencies": {

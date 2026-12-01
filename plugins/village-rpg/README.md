@@ -203,6 +203,8 @@ toggles the minimap, which now shows monsters, chests and shut gates.
 
 **Readable actions (0.9).** The player has a drawn pose for each action — swing, thrust, smash, cast, guard and flinch (`POSES` in `game/renderer.ts`, arm angles through `CharPose` in `game/sprites.ts`) — and the weapon is held in the hand through the swing. A monster's wind-up is coloured by the kind of attack (red swing, orange slam, yellow leap, pink charge, purple shots, violet summon) with a sign and its name over its head.
 
+**3D world (0.9).** The ground, props, lights and shadows are 3D (PixiJS 3D, `game/scene3d.ts`, `game/props3d.ts`, `game/ground3d.ts`): an orthographic camera 30° above the ground turned 45°, so tiles land exactly where the 2D iso maths puts them (picking, effects, floating text and health bars stay on the 2D canvas above, unchanged). The player, residents and monsters are pixel sprites standing upright in the 3D world, so walking behind a house or tree hides them. Day and night are real lighting (sun, sky fill, warm point lights on lamps, forge, windows, camp, bloom); resource nodes shrink to saplings until they regrow. Crops, animals, chests, gates and loot are still 2D sprites drawn over the world. If WebGL is missing the game falls back to the 2D renderer; `localStorage['village-rpg:pref:3d'] = 'off'` forces that.
+
 **Story.** `content/quests.json` holds chapters of steps (first day, beacon,
 talk, equip, defeat, visit, items); the goals panel (G) shows the current
 step and a finished chapter shows its ending and the next one. Chapters 1–3
