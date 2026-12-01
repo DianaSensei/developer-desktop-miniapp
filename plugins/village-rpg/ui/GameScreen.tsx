@@ -690,35 +690,19 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         }}
       />
 
-      {/* Mode + sync state, top-right */}
-      <div style={{ ...panel, position: 'absolute', right: 12, top: 12, padding: '6px 10px', fontSize: 12, display: 'flex', gap: 10, alignItems: 'center' }}>
-        <span
-          style={{
-            padding: '1px 6px',
-            border: `1px solid ${repo.mode === 'online' ? '#6ea8ff' : '#9a917f'}`,
-            color: repo.mode === 'online' ? '#6ea8ff' : '#d6d3cb',
-          }}
-        >
-          {repo.mode === 'online' ? 'ONLINE' : 'OFFLINE'}
+      {/* Save + menu, top right: a status dot (hover for mode and sync), save, update when there is one, menu. */}
+      <div style={{ ...panel, position: 'absolute', right: 12, top: 12, padding: '0 6px', height: 22, fontSize: 11, display: 'flex', gap: 6, alignItems: 'center' }}>
+        <span style={{ color: statusColor }} title={`${repo.mode === 'online' ? 'ONLINE' : 'OFFLINE'} · ${sync.error ?? statusText}`}>
+          ●
         </span>
-        <span style={{ color: statusColor }} title={sync.error ?? repo.label}>
-          ● {statusText}
-        </span>
-        <HudButton onClick={sync.saveNow} title="Ctrl+S">Lưu</HudButton>
-        <HudButton onClick={() => (closeDialogs(), setMenuOpen(true))} title="Esc">Menu</HudButton>
+        <HudButton onClick={sync.saveNow} title="Lưu (Ctrl+S)">💾</HudButton>
+        {updates.available && updates.latest && (
+          <HudButton onClick={() => (closeDialogs(), setUpdateOpen(true))} title={`Có bản mới ${updates.latest} (U)`}>
+            <span style={{ color: '#7bd88f' }}>⬆</span>
+          </HudButton>
+        )}
+        <HudButton onClick={() => (closeDialogs(), setMenuOpen(true))} title="Menu (Esc)">☰</HudButton>
       </div>
-
-      {updates.available && updates.latest && (
-        // Its own pill under the top-right bar, so the bar never grows into the clock.
-        <button
-          type="button"
-          onClick={() => (closeDialogs(), setUpdateOpen(true))}
-          title="Cập nhật (U)"
-          style={{ ...panel, position: 'absolute', right: 12, top: 52, padding: '3px 8px', fontSize: 12, color: '#7bd88f', cursor: 'pointer', display: 'flex', gap: 6, alignItems: 'center' }}
-        >
-          Có bản mới {updates.latest} <KeyCap>U</KeyCap>
-        </button>
-      )}
 
       {toast && (
         <Enter kind="rise" animKey={toast} base="translateX(-50%)" style={{ ...panel, position: 'absolute', left: '50%', bottom: 110, transform: 'translateX(-50%)', padding: '6px 12px', fontSize: 13, maxWidth: 'calc(100% - 32px)' }}>
@@ -801,7 +785,6 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         bagOpen={bagOpen}
         onToggleBag={() => setBagOpen((x) => !x)}
         fishPhase={fishPhase}
-        statusTop={updates.available ? 86 : 56}
         tuned={isTuned(tuning) ? (tuning.timeScale > 1 ? `x${tuning.timeScale}` : 'chờ ngắn') : undefined}
         social={{
           playerName: save.player.name,
@@ -919,13 +902,13 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   );
 }
 
-function HudButton({ children, onClick, title }: { children: string; onClick(): void; title?: string }) {
+function HudButton({ children, onClick, title }: { children: ReactNode; onClick(): void; title?: string }) {
   return (
     <button
       type="button"
       title={title}
       onClick={onClick}
-      style={{ background: '#2a2622', border: '1px solid #4a4237', color: '#e8e2d4', padding: '2px 8px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}
+      style={{ background: '#2a2622', border: '1px solid #4a4237', color: '#e8e2d4', padding: '0 6px', height: 18, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}
     >
       {children}
     </button>

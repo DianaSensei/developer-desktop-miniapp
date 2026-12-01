@@ -171,14 +171,14 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
           : (hoverHint(v, hint.tile.x, hint.tile.y, selectedSeed, world.nodes.filter((n) => n.type !== 'pond'), world.stations) ?? (hint.keyboard ? { act: 'Đi tới đây' } : null));
   return (
     <>
-      <VitalsPanel v={v} name={social.playerName} compact={compact} />
+      <VitalsPanel v={v} name={social.playerName} compact={compact} onOpen={onToggleSheet} />
       <ClockBar v={v} tuned={tuned} compact={compact} />
       <ItemCardLayer v={v} />
       <SkillBarLive v={v} skillsRef={skillsRef} />
-      <AlertsStrip v={v} top={compact ? 44 : 48} />
-      {showStatus && <StatusPanel v={v} top={statusTop} compact={compact} />}
-      {showGoals && <PlayerPanel v={v} name={social.playerName} compact={compact} />}
-      <SeedBar v={v} selected={selectedSeed} onSelect={onSelectSeed} onEat={onEat} onEquip={onEquip} open={bagOpen} onToggle={onToggleBag} />
+      <AlertsStrip v={v} top={40} onOpen={onToggleStatus} />
+      {showStatus && <StatusPanel v={v} compact={compact} />}
+      {showGoals && <PlayerPanel v={v} />}
+      <SeedBar v={v} selected={selectedSeed} onSelect={onSelectSeed} onEat={onEat} onEquip={onEquip} open={bagOpen} />
       {hint && text && <HoverHint hint={text} x={hint.x} y={hint.y} keyboard={!!hint.keyboard} />}
       {shopOpen && <ShopDialog v={v} onBuy={onBuy} onClose={onCloseShop} />}
       {marketOpen && <MarketDialog v={v} onSell={onSell} onClose={onCloseMarket} />}
@@ -203,21 +203,17 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       )}
       {social.buyShop && <BuyDialog v={v} shop={social.buyShop} onBuy={social.onBuyItem} onClose={social.onCloseBuy} />}
       {social.boardOpen && <BoardDialog v={v} onDeliver={social.onDeliver} onClaim={social.onClaimTask} onTrade={social.onOpenTrade} onClose={social.onCloseBoard} />}
-      {/* Dock: a vertical bar down the left edge. The bag (B) is the first button, in FarmHud; the others follow, each showing its key. */}
-      <DockButton top={54} icon="👤" k="C" on={sheetOpen} onClick={onToggleSheet} title={sheetOpen ? 'Đóng bảng nhân vật (C)' : 'Nhân vật, kỹ năng (C)'} />
-      <DockButton top={98} icon="🔨" k="K" on={buildOpen || !!placing} onClick={onToggleBuild} title={buildOpen ? 'Đóng Xây dựng (K)' : 'Xây dựng (K)'} />
-      <DockButton top={142} icon="📖" k="N" on={codexOpen} onClick={onToggleCodex} title={codexOpen ? 'Đóng Sổ tay (N)' : 'Sổ tay vật phẩm, quái vật (N)'} />
-      <DockButton top={186} icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn bảng mục tiêu (G)' : 'Hiện bảng mục tiêu (G)'} />
-      <DockButton top={230} icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
-      {onRotate && (
-        <>
-          <DockButton top={278} icon="↺" k="[" on={false} onClick={() => onRotate(-1)} title="Xoay camera sang trái (Shift+Q hoặc [)" />
-          <DockButton top={322} icon="↻" k="]" on={false} onClick={() => onRotate(1)} title="Xoay camera sang phải (Shift+E hoặc ])" />
-        </>
-      )}
+      {/* Toolbar, bottom right: five 28 px buttons, each with its key. The character sheet opens from the avatar (C). */}
+      <div style={{ position: 'absolute', right: 12, bottom: 12, display: 'flex', gap: 4, zIndex: 8 }} data-hud="toolbar">
+        <ToolButton icon="🎒" k="B" on={bagOpen} onClick={onToggleBag} title={bagOpen ? 'Đóng túi đồ (B)' : 'Mở túi đồ (B)'} />
+        <ToolButton icon="🔨" k="K" on={buildOpen || !!placing} onClick={onToggleBuild} title={buildOpen ? 'Đóng Xây dựng (K)' : 'Xây dựng (K)'} />
+        <ToolButton icon="📖" k="N" on={codexOpen} onClick={onToggleCodex} title={codexOpen ? 'Đóng Sổ tay (N)' : 'Sổ tay vật phẩm, quái vật (N)'} />
+        <ToolButton icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
+        <ToolButton icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn mục tiêu (G)' : 'Hiện mục tiêu (G)'} />
+      </div>
       {buildOpen && <BuildDialog v={v} starting={world.props.filter((p) => CONTENT.building.defaults?.[p.kind] && !(v.removedProps ?? []).includes(`${p.kind}@${p.x},${p.y}`)).map((p) => ({ id: `prop:${p.kind}@${p.x},${p.y}`, what: p.kind, label: CONTENT.building.defaults![p.kind].name, extra: `(${p.x}, ${p.y})` }))} onPlace={onStartPlacing} onDemolish={onDemolish} onClose={onToggleBuild} />}
       {placing && <PlacingBanner what={placing} />}
-      {showMap && <MiniMap v={v} world={world} poll={skillsRef as never} />}
+      {showMap && <MiniMap v={v} world={world} poll={skillsRef as never} onRotate={onRotate} />}
       {mapOpen && <FullMap v={v} world={world} poll={skillsRef as never} onClose={onToggleFullMap} />}
       {codexOpen && <CodexDialog v={v} onClose={onToggleCodex} />}
       {sheetOpen && <CharacterSheet v={v} name={social.playerName} onClose={onToggleSheet} onEquip={onEquip} onUnequip={onUnequip} onSetHotbar={onSetHotbar} onEnhance={onEnhance} onDismantle={onDismantle} onSell={onSell} />}
@@ -231,19 +227,17 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
   );
 }
 
-function DockButton({ top, icon, k, on, onClick, title }: { top: number; icon: string; k: string; on: boolean; onClick(): void; title: string }) {
+function ToolButton({ icon, k, on, onClick, title }: { icon: string; k: string; on: boolean; onClick(): void; title: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       title={title}
       aria-pressed={on}
-      style={{ ...panel, position: 'absolute', left: 12, top, width: 38, height: 38, fontSize: 18, cursor: 'pointer', padding: 0, opacity: on ? 1 : 0.8, zIndex: 4, boxShadow: on ? 'inset 0 0 0 1px #ffd166, 0 0 0 1px #000' : 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000' }}
+      style={{ ...panel, position: 'relative', width: 28, height: 28, fontSize: 14, cursor: 'pointer', padding: 0, opacity: on ? 1 : 0.85, boxShadow: on ? 'inset 0 0 0 1px #ffd166, 0 0 0 1px #000' : 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000' }}
     >
       {icon}
-      <span style={{ position: 'absolute', right: -4, bottom: -4 }}>
-        <KeyCap>{k}</KeyCap>
-      </span>
+      <span style={{ position: 'absolute', right: 1, bottom: 0, fontFamily: 'monospace', fontSize: 7.5, lineHeight: 1, color: '#bfb6a3' }}>{k}</span>
     </button>
   );
 }

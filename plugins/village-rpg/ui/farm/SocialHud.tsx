@@ -556,49 +556,24 @@ export function BeaconDialog({ v, onContribute, onClose }: { v: VillageState; on
 }
 
 /** Top-left: who you are, plus the first-day checklist until it is done. */
-export function PlayerPanel({ v, name, compact }: { v: VillageState; name: string; compact?: boolean }) {
+export function PlayerPanel({ v }: { v: VillageState; name?: string; compact?: boolean }) {
   const steps = C.tutorial;
-  const done = v.tutorial >= steps.length;
+  let text = '';
+  if (v.tutorial < steps.length) text = steps[v.tutorial].text;
+  else {
+    const step = currentStep(v, C);
+    const ch = C.chapters[v.story.chapter];
+    if (step) {
+      const n = step.check.n ?? 1;
+      text = `${step.text}${n > 1 ? ` (${v.story.count}/${n})` : ''}`;
+    } else text = ch ? 'Đã xong mọi chương hiện có' : '';
+  }
+  if (!text) return null;
+  const chapter = v.tutorial >= steps.length ? C.chapters[v.story.chapter]?.title : 'Ngày đầu tiên';
   return (
-    <div style={{ ...panel, position: 'absolute', left: 62, top: 82, padding: '4px 9px', width: compact ? 224 : 262, pointerEvents: 'none' }} data-hud="goals">
-      {!done && (
-        <div style={{ marginTop: 6 }}>
-          {steps.map((s, i) => i !== v.tutorial ? null : (
-            <div key={s.id} style={{ fontSize: 12, lineHeight: 1.45, color: i < v.tutorial ? '#7c8a6f' : i === v.tutorial ? '#fff3c4' : '#6b6458' }}>
-              {i < v.tutorial ? '✓' : i === v.tutorial ? '▸' : '·'} {s.text}
-            </div>
-          ))}
-        </div>
-      )}
-      {done && <StoryGoal v={v} compact={compact} />}
-      {/* Instructions live in the H panel and in prompts by the target; only the way in stays on screen (see docs/UI_RULES.md). */}
-      <div style={{ fontSize: 10.5, color: '#8a8272', marginTop: 3, display: 'flex', gap: 5, alignItems: 'center' }}>
-        <KeyCap>H</KeyCap> hướng dẫn
-      </div>
-    </div>
-  );
-}
-
-/** The current story chapter and step (after the first day). */
-function StoryGoal({ v, compact }: { v: VillageState; compact?: boolean }) {
-  const ch = C.chapters[v.story.chapter];
-  const step = currentStep(v, C);
-  if (!ch || !step) return <div style={{ ...muted, marginTop: 6 }}>Đã xong mọi chương hiện có. Chương mới sẽ đến trong bản cập nhật sau.</div>;
-  const n = step.check.n ?? 1;
-  return (
-    <div style={{ marginTop: 6 }}>
-      <div style={{ fontSize: 11, color: '#e9c46a' }}>{ch.title}</div>
-      {ch.steps.map((st, i) =>
-        i < (compact ? v.story.step : v.story.step - 1) || i > v.story.step ? null : (
-          <div key={st.id} style={{ fontSize: 12, lineHeight: 1.45, color: i < v.story.step ? '#7c8a6f' : '#fff3c4' }}>
-            {i < v.story.step ? '✓' : '▸'} {st.text}
-            {i === v.story.step && n > 1 && <span style={{ fontFamily: mono, color: '#bfb6a3' }}> ({v.story.count}/{n})</span>}
-          </div>
-        ),
-      )}
-      <div style={{ ...muted, fontSize: 10.5 }}>
-        Bước {v.story.step + 1}/{ch.steps.length}
-      </div>
+    <div style={{ ...panel, position: 'absolute', left: 12, top: 74, width: 164, padding: '2px 6px', display: 'flex', gap: 4, alignItems: 'center', fontSize: 10, color: '#fff3c4', whiteSpace: 'nowrap', pointerEvents: 'none' }} data-hud="goals">
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }} title={`${chapter ? `${chapter}: ` : ''}${text}`}>▸ {text}</span>
+      <KeyCap>G</KeyCap>
     </div>
   );
 }
@@ -843,30 +818,39 @@ function statusRows(v: VillageState): StatusRow[] {
 }
 
 /**
- * Always on, top centre under the clock: only what is waiting for you (ripe crops, thirsty
- * plots, finished workshops, hungry animals, open requests). Empty when nothing is, so the
- * screen stays clear. The full list is the I panel.
+ * Always on, top centre under the clock: only what is waiting for you, as icon + number with the
+ * full text in a tooltip. Empty when nothing is. Click opens the full list (I).
  */
-export function AlertsStrip({ v, top = 50 }: { v: VillageState; top?: number }) {
+export function AlertsStrip({ v, top = 40, onOpen }: { v: VillageState; top?: number; onOpen?(): void }) {
   const rows = statusRows(v).filter((r) => (r.tone === 'good' || r.tone === 'warn') && r.label !== 'Ngọn đèn');
   if (!rows.length) return null;
   return (
-    <div style={{ position: 'absolute', left: '50%', top, transform: 'translateX(-50%)', display: 'flex', gap: 4, pointerEvents: 'none', maxWidth: 'calc(100% - 340px)', flexWrap: 'wrap', justifyContent: 'center' }} data-hud="alerts">
-      {rows.map((r, i) => (
-        <span key={i} title={`${r.label}: ${typeof r.value === 'string' ? r.value : ''}`} style={{ ...panel, padding: '1px 7px', fontSize: 11, whiteSpace: 'nowrap', color: r.tone === 'good' ? '#7bd88f' : '#ffb347' }}>
-          {r.icon} {r.value}
-        </span>
-      ))}
+    <div style={{ position: 'absolute', left: '50%', top, transform: 'translateX(-50%)', display: 'flex', gap: 3, maxWidth: 'calc(100% - 420px)', flexWrap: 'wrap', justifyContent: 'center', pointerEvents: 'none' }} data-hud="alerts">
+      {rows.map((r, i) => {
+        const n = typeof r.value === 'string' ? (r.value.match(/\d+/) ?? [''])[0] : '';
+        return (
+          <button
+            key={i}
+            type="button"
+            onClick={onOpen}
+            title={`${r.label}: ${typeof r.value === 'string' ? r.value : ''} (I: xem tất cả)`}
+            style={{ ...panel, padding: '0 6px', height: 20, fontSize: 10.5, whiteSpace: 'nowrap', cursor: 'pointer', pointerEvents: 'auto', color: r.tone === 'good' ? '#7bd88f' : '#ffb347' }}
+          >
+            {r.icon}
+            {n && ` ${n}`}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
 /** Full "what needs me" list, one line per thing. Toggled with I. */
-export function StatusPanel({ v, top = 56, compact }: { v: VillageState; top?: number; compact?: boolean }) {
+export function StatusPanel({ v, compact }: { v: VillageState; compact?: boolean }) {
   const rows = statusRows(v);
   const color = { good: '#7bd88f', warn: '#ffb347', info: '#9fd3f0', mute: '#8a8272' };
   return (
-    <div style={{ ...panel, position: 'absolute', right: 12, top, padding: '6px 10px', width: compact ? 210 : 250, pointerEvents: 'none' }} data-hud="status">
+    <div style={{ ...panel, position: 'absolute', left: 12, top: 100, padding: '6px 10px', width: compact ? 210 : 250, pointerEvents: 'none' }} data-hud="status">
       <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 3, display: 'flex', justifyContent: 'space-between' }}>
         <span>📊 Tình hình</span>
         <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>

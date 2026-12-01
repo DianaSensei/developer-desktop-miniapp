@@ -55,7 +55,7 @@ function readZoom(): number {
 }
 
 /** Minimap: the area around the wanderer (+ / − zoom), explored ground bright and the rest dim; where you face, the story's next place, bosses, monsters, chests, shut gates. */
-export function MiniMap({ v, world, poll }: { v: VillageState; world: World; poll: { current: { skillStatus(): MapSnapshot } | null } }) {
+export function MiniMap({ v, world, poll, onRotate }: { v: VillageState; world: World; poll: { current: { skillStatus(): MapSnapshot } | null }; onRotate?(dir: 1 | -1): void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [name, setName] = useState('');
   const [zoom, setZoom] = useState(readZoom);
@@ -75,7 +75,7 @@ export function MiniMap({ v, world, poll }: { v: VillageState; world: World; pol
     const x0 = e.clientX;
     const y0 = e.clientY;
     const w0 = W;
-    const move = (ev: PointerEvent) => setW(Math.round(Math.max(MIN_W, Math.min(MAX_W, w0 + Math.max(x0 - ev.clientX, ((y0 - ev.clientY) * 4) / 3)))));
+    const move = (ev: PointerEvent) => setW(Math.round(Math.max(MIN_W, Math.min(MAX_W, w0 + Math.max(x0 - ev.clientX, ((ev.clientY - y0) * 4) / 3)))));
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
@@ -249,13 +249,20 @@ export function MiniMap({ v, world, poll }: { v: VillageState; world: World; pol
     return () => clearInterval(id);
   }, [world, poll, v.explored, zoom, goal, v.beacon.stage, W, H]);
   return (
-    <div style={{ ...panel, position: 'absolute', right: 12, bottom: 12, padding: 5, zIndex: 3, maxWidth: 'calc(100% - 140px)' }} data-hud="minimap">
-      <div onPointerDown={startResize} title="Kéo để đổi cỡ bản đồ" style={{ position: 'absolute', left: -2, top: -2, width: 16, height: 16, cursor: 'nwse-resize', zIndex: 2, background: 'linear-gradient(135deg, #ffd166 0 2px, transparent 2px 5px, #ffd166 5px 7px, transparent 7px)', opacity: 0.85 }} />
+    <div style={{ ...panel, position: 'absolute', right: 12, top: 40, padding: 5, zIndex: 3, maxWidth: 'calc(100% - 140px)' }} data-hud="minimap">
+      <div onPointerDown={startResize} title="Kéo để đổi cỡ bản đồ" style={{ position: 'absolute', left: -2, bottom: -2, width: 16, height: 16, cursor: 'nesw-resize', zIndex: 2, background: 'linear-gradient(45deg, #ffd166 0 2px, transparent 2px 5px, #ffd166 5px 7px, transparent 7px)', opacity: 0.85 }} />
       <canvas ref={ref} width={W} height={H} style={{ width: W, height: H, display: 'block', imageRendering: 'pixelated' }} />
-      <div style={{ fontFamily: GAME_MONO, fontSize: 11, marginTop: 3, display: 'flex', justifyContent: 'space-between', gap: 6, color: '#bfb6a3', whiteSpace: 'nowrap', width: W, overflow: 'hidden' }}>
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>📍 {name}</span>
-        <span style={{ color: '#8a8272', flexShrink: 0 }}>{W >= 260 ? <><b>+</b>/<b>−</b> zoom · <b>M</b> toàn cảnh</> : <><b>M</b> map</>}</span>
+      <div style={{ fontFamily: GAME_MONO, fontSize: 9, marginTop: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, color: '#bfb6a3', whiteSpace: 'nowrap', width: W, overflow: 'hidden' }}>
+        <span title="Khu vực hiện tại · +/- zoom · M toàn cảnh" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>📍 {name}</span>
+        {onRotate && (
+          <span style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
+            <button type="button" onClick={() => onRotate(-1)} title="Xoay camera sang trái (Shift+Q hoặc [)" style={rotBtn}>↺</button>
+            <button type="button" onClick={() => onRotate(1)} title="Xoay camera sang phải (Shift+E hoặc ])" style={rotBtn}>↻</button>
+          </span>
+        )}
       </div>
     </div>
   );
 }
+
+const rotBtn: React.CSSProperties = { width: 18, height: 16, padding: 0, fontSize: 11, lineHeight: 1, cursor: 'pointer', background: '#1a1714', color: '#e8e2d4', border: '1px solid #6b5a36' };

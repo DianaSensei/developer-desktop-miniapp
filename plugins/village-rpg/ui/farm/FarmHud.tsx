@@ -58,31 +58,30 @@ export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: strin
   const hzNext = hazardTomorrow(v, C);
   const tempColor = ex.deficit > 0 ? '#7cc4ff' : ex.excess > 0 ? '#ff8a6a' : '#9fe39a';
   const tempTip = `Nhiệt độ ${ex.temp.toFixed(1)}°C ở ${C.world.regions.find((r) => r.id === ex.area)?.name ?? 'làng'} · chống lạnh +${ex.warm}° · chống nóng +${ex.cool}° · thoải mái ${CLIMATE.comfort[0]}–${CLIMATE.comfort[1]}°${ex.deficit > 0 ? ` · THIẾU ẤM ${ex.deficit.toFixed(0)}° (hao thể lực)` : ex.excess > 0 ? ` · QUÁ NÓNG ${ex.excess.toFixed(0)}° (hao thể lực)` : ''}`;
+  const hz = hzToday ?? hzNext;
+  const skyLabel = `${label}${w.fogNight ? ' · sương đêm' : ''}`;
   return (
     <div
-      style={{ ...panel, position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', padding: '6px 12px', display: 'flex', gap: compact ? 9 : 14, alignItems: 'center', fontSize: 12, whiteSpace: 'nowrap' }}
+      style={{ ...panel, position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', padding: '0 10px', height: 22, display: 'flex', gap: compact ? 7 : 11, alignItems: 'center', fontSize: 10.5, whiteSpace: 'nowrap', pointerEvents: 'none' }}
+      data-hud="clock"
     >
-      <span>
-        <b style={{ color: '#ffd166' }}>Ngày {t.day}</b> · {C.rules.time.seasonNames[t.season]} {t.dayOfSeason}/{C.rules.time.daysPerSeason}
-      </span>
-      <span style={{ fontFamily: mono, fontSize: 14, color: t.night > 0.5 ? '#a9b8ff' : '#fff3c4' }}>
+      <span title={`Ngày ${t.day}`}>📅 <b style={{ color: '#ffd166' }}>{t.day}</b></span>
+      <span title={`${C.rules.time.seasonNames[t.season]}, ngày ${t.dayOfSeason}/${C.rules.time.daysPerSeason}`}>🌸 {compact ? C.rules.time.seasonNames[t.season] : `${C.rules.time.seasonNames[t.season]} ${t.dayOfSeason}/${C.rules.time.daysPerSeason}`}</span>
+      <span style={{ fontFamily: mono, fontSize: 11.5, color: t.night > 0.5 ? '#a9b8ff' : '#fff3c4' }}>
         {pad2(t.hour)}:{pad2(t.minute)}
       </span>
-      <span title={`${label}${w.fogNight ? ' · sương đêm' : ''}`}>
-        {icon}
-        {!compact && ` ${label}${w.fogNight ? ' · sương đêm' : ''}`}
-      </span>
+      <span title={skyLabel}>{icon}</span>
       <span title={tempTip} style={{ color: tempColor, fontFamily: mono }}>
-        🌡 {Math.round(ex.temp)}°{ex.deficit > 0 ? ' ❄' : ex.excess > 0 ? ' 🔥' : ''}
+        🌡{Math.round(ex.temp)}°
       </span>
-      {(hzToday || hzNext) && (
-        <span title={hzToday ? `${hzToday.name}: ${hzToday.text}` : `Dự báo ngày mai: ${hzNext!.name}. ${hzNext!.text}`} style={{ color: hzToday ? '#ff8a6a' : '#ffd166', border: `1px solid ${hzToday ? '#ff8a6a' : '#ffd166'}`, padding: '0 5px', fontSize: 11 }}>
-          {hzToday ? `${hzToday.icon} ${hzToday.name} hôm nay` : `⚠ Mai: ${hzNext!.icon} ${hzNext!.name}`}
+      {hz && (
+        <span title={hzToday ? `${hzToday.name} hôm nay: ${hzToday.text}` : `Dự báo ngày mai: ${hzNext!.name}. ${hzNext!.text}`} style={{ color: hzToday ? '#ff8a6a' : '#ffd166' }}>
+          {hzToday ? hz.icon : `⚠${hz.icon}`}
         </span>
       )}
       {tuned && (
-        <span style={{ color: '#7cc4ff', fontFamily: mono, border: '1px solid #7cc4ff', padding: '0 4px' }} title="Đang bật chế độ thử nghiệm (P)">
-          » {tuned}
+        <span style={{ color: '#7cc4ff', fontFamily: mono }} title="Đang bật chế độ thử nghiệm (P)">
+          »{tuned}
         </span>
       )}
     </div>
@@ -90,41 +89,57 @@ export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: strin
 }
 
 /** One chunky bar with its numbers inside: dark frame, a lit top edge and segment ticks. */
-function VitalBar({ icon, value, max, color, warn, title }: { icon: string; value: number; max: number; color: string; warn?: string; title: string }) {
+function VitalBar({ value, max, color, warn, title }: { value: number; max: number; color: string; warn?: string; title: string }) {
   const frac = Math.max(0, Math.min(1, value / max));
   const fill = frac < 0.3 && warn ? warn : color;
   return (
-    <div title={title} style={{ display: 'grid', gridTemplateColumns: '14px 1fr', gap: 5, alignItems: 'center' }}>
-      <span style={{ fontSize: 11, textAlign: 'center' }}>{icon}</span>
-      <span style={{ position: 'relative', height: 12, background: '#0d0b09', border: '2px solid #050403', boxShadow: '0 0 0 1px #5a4a2e', display: 'block' }}>
-        <span style={{ display: 'block', height: '100%', width: `${frac * 100}%`, background: `linear-gradient(180deg, ${fill} 0%, ${fill} 45%, rgba(0,0,0,0.28) 46%, rgba(0,0,0,0.28) 100%), ${fill}`, transition: 'width 250ms ease-out' }} />
-        <span style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(90deg, transparent 0 13px, rgba(0,0,0,0.3) 13px 14px)' }} />
-        <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 9, fontWeight: 700, color: '#fff', textShadow: '0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000' }}>
-          {Math.floor(value)}/{max}
-        </span>
-      </span>
-    </div>
+    <span title={`${title} (${Math.floor(value)}/${max})`} style={{ position: 'relative', height: 7, background: '#0d0b09', border: '1px solid #050403', boxShadow: '0 0 0 1px #5a4a2e', display: 'block' }}>
+      <span style={{ display: 'block', height: '100%', width: `${frac * 100}%`, background: fill, transition: 'width 250ms ease-out' }} />
+    </span>
   );
 }
 
-/** Portrait, name, level, health, stamina and gold in one compact block, top left. */
-export function VitalsPanel({ v, name, compact }: { v: VillageState; name: string; compact?: boolean }) {
+/**
+ * Top left, 164 wide: a small avatar (click: character sheet) with the level and any hard status
+ * as icons under it, and beside it the name, gold and two thin bars. Details live in tooltips.
+ */
+export function VitalsPanel({ v, name, onOpen }: { v: VillageState; name: string; compact?: boolean; onOpen?(): void }) {
   const hpMax = maxHp(v, C);
   const face = portraitUrl();
+  const ex = exposure(v, C);
+  const hz = hazardToday(v, C);
+  const status: { icon: string; tip: string }[] = [];
+  if (ex.deficit > 0) status.push({ icon: '❄', tip: `Quá lạnh: thiếu ấm ${ex.deficit.toFixed(0)}°, hao thể lực` });
+  if (ex.excess > 0) status.push({ icon: '🔥', tip: `Quá nóng: ${ex.excess.toFixed(0)}° vượt mức, hao thể lực` });
+  if (hz) status.push({ icon: hz.icon, tip: `${hz.name}: ${hz.text}` });
+  if (v.combat.hp < hpMax * 0.3) status.push({ icon: '🩸', tip: 'Máu thấp: R uống thuốc' });
   return (
-    <div style={{ ...panel, position: 'absolute', left: 62, top: 10, padding: '5px 8px', width: compact ? 200 : 232, pointerEvents: 'none', display: 'grid', gridTemplateColumns: '42px 1fr', gap: 8, alignItems: 'center' }} data-hud="vitals">
-      <div style={{ width: 42, height: 42, border: '2px solid #080504', boxShadow: '0 0 0 1px #c9a227', background: '#27323f', overflow: 'hidden' }}>
-        {face && <img src={face} alt="" draggable={false} style={{ width: 38, height: 38, imageRendering: 'pixelated', display: 'block' }} />}
+    <div style={{ position: 'absolute', left: 12, top: 12, width: 164, display: 'grid', gridTemplateColumns: '38px 1fr', gap: 6, alignItems: 'start', pointerEvents: 'none' }} data-hud="vitals">
+      <div style={{ display: 'grid', gap: 2, justifyItems: 'center' }}>
+        <button
+          type="button"
+          onClick={onOpen}
+          title="Nhân vật, kỹ năng (C)"
+          style={{ ...panel, width: 38, height: 38, padding: 0, cursor: 'pointer', overflow: 'hidden', pointerEvents: 'auto', background: '#27323f' }}
+        >
+          {face && <img src={face} alt="" draggable={false} style={{ width: 34, height: 34, imageRendering: 'pixelated', display: 'block', margin: '0 auto' }} />}
+        </button>
+        <span title="Cấp nhân vật" style={{ fontFamily: mono, fontSize: 9.5, color: '#ffd166', lineHeight: 1 }}>Lv {characterLevel(v, C)}</span>
+        <span style={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'center', pointerEvents: 'auto' }}>
+          {status.map((s, i) => (
+            <span key={i} title={s.tip} style={{ fontSize: 11, lineHeight: 1 }}>
+              {s.icon}
+            </span>
+          ))}
+        </span>
       </div>
-      <div style={{ display: 'grid', gap: 3, minWidth: 0 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 11, whiteSpace: 'nowrap', gap: 6 }}>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-            <b style={{ color: '#ffd166' }}>{name}</b> <span style={{ color: '#bfb6a3', fontSize: 11 }}>Cấp {characterLevel(v, C)}</span>
-          </span>
-          <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
+      <div style={{ ...panel, padding: '3px 6px 5px', display: 'grid', gap: 3, minWidth: 0 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 10.5, whiteSpace: 'nowrap', gap: 4 }}>
+          <b style={{ color: '#ffd166', overflow: 'hidden', textOverflow: 'ellipsis', textTransform: 'uppercase', letterSpacing: 0.4 }}>{name}</b>
+          <span title="Vàng" style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
         </div>
-        <VitalBar icon="❤️" value={v.combat.hp} max={hpMax} color="#d9453f" warn="#ff3b3b" title="Máu: hồi dần; R uống thuốc" />
-        <VitalBar icon="⚡" value={v.stamina} max={C.rules.stamina.max} color="#3fae5f" title="Thể lực: hồi dần; ăn để hồi nhanh (F)" />
+        <VitalBar value={v.combat.hp} max={hpMax} color="#d9453f" warn="#ff3b3b" title="Máu: hồi dần; R uống thuốc" />
+        <VitalBar value={v.stamina} max={C.rules.stamina.max} color="#3fae5f" title="Thể lực: hồi dần; ăn để hồi nhanh (F)" />
       </div>
     </div>
   );
@@ -143,7 +158,6 @@ export function SeedBar({
   onEat,
   onEquip,
   open,
-  onToggle,
 }: {
   v: VillageState;
   selected: string | null;
@@ -151,7 +165,6 @@ export function SeedBar({
   onEat(key: string): void;
   onEquip(key: string): void;
   open: boolean;
-  onToggle(): void;
 }) {
   const inSeason = C.crops.filter((c) => canPlantNow(v, c, C));
   const fertKey = C.shopRules.fertilizer.item;
@@ -201,37 +214,13 @@ export function SeedBar({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={onToggle}
-        title={open ? 'Đóng túi đồ (B)' : 'Mở túi đồ (B)'}
-        aria-pressed={open}
-        style={{
-          ...panel,
-          position: 'absolute',
-          left: 12,
-          top: 10,
-          width: 38,
-          height: 38,
-          fontSize: 18,
-          cursor: 'pointer',
-          padding: 0,
-          boxShadow: open ? 'inset 0 0 0 1px #ffd166, 0 0 0 1px #000' : 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000',
-          zIndex: 4,
-        }}
-      >
-        🎒
-        <span style={{ position: 'absolute', right: -4, bottom: -4 }}>
-          <KeyCap>B</KeyCap>
-        </span>
-      </button>
       {!open && sel && (
-        <div style={{ ...panel, position: 'absolute', left: 340, bottom: 20, padding: '3px 8px', fontSize: 12, display: 'flex', gap: 6, alignItems: 'center', pointerEvents: 'none' }}>
+        <div style={{ ...panel, position: 'absolute', right: 12, bottom: 48, padding: '3px 8px', fontSize: 11, display: 'flex', gap: 6, alignItems: 'center', pointerEvents: 'none' }}>
           {sel.color ? <Dot c={sel.color} /> : '🌿'} {sel.color ? sel.color.name : 'Phân bón'} <span style={{ fontFamily: mono, color: '#bfb6a3' }}>×{sel.count}</span>
         </div>
       )}
       {open && (
-        <div style={{ ...panel, position: 'absolute', left: 58, bottom: 12, padding: '4px 8px 8px', width: 296, zIndex: 4, maxHeight: 'min(440px, calc(100% - 190px))', overflowY: 'auto' }} data-hud="bag">
+        <div style={{ ...panel, position: 'absolute', right: 12, bottom: 48, padding: '4px 8px 8px', width: 296, zIndex: 8, maxHeight: 'min(440px, calc(100% - 190px))', overflowY: 'auto' }} data-hud="bag">
           <div role="tablist" style={{ display: 'flex', gap: 2, borderBottom: '1px solid #3a342c', marginBottom: 6, position: 'sticky', top: -4, background: '#14110e', paddingTop: 2, zIndex: 1 }}>
             {TABS.map((t) => (
               <button
