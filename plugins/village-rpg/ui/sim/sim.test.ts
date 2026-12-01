@@ -8,6 +8,7 @@ import { taskDef, trackTasks, validateTasks } from './tasks';
 import { biteTable, pondRegion } from './fishing';
 import { rainAreas } from './weather';
 import { exposure, temperatureAt } from './climate';
+import { fencesAround } from './animals';
 import { weatherAreas, stationQueueCap, stationSlots, nodeAt, act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, staminaCost, suggestAction, tileAt, VILLAGE_VERSION, FERTILIZE, type VillageEvent, type VillageState } from './village';
 import { barterLeft, buyQuote, stockLeft } from './shops';
 
@@ -942,5 +943,56 @@ describe('temperature', () => {
     expect(exposure(cooled, C).excess).toBeLessThan(bare);
     expect(act(s, { kind: 'setArea', area: 'nowhere' }, C)).toMatchObject({ ok: true }); // ignored, not an error
     expect(act(s, { kind: 'setArea', area: 'nowhere' }, C)).toMatchObject({ state: expect.objectContaining({ area: 'village' }) });
+  });
+});
+
+describe('more animals and free-range pastures', () => {
+  const duckVillage = (fences: number) => {
+    let s = fresh();
+    s.gold = 5000;
+    s.items = { 'mat:fence': 50, 'mat:plank': 50, 'crop:wheat': 0 };
+    s = must(s, { kind: 'buildPen', pen: 'duckpen' });
+    s = must(s, { kind: 'buyAnimal', pen: 'duckpen' });
+    for (let i = 0; i < fences; i++) s.structures.push({ id: `f${i}`, kind: 'fence', x: 13 + (i % 6), y: 28 + Math.floor(i / 6) * 4 });
+    return s;
+  };
+  it('there are seven kinds of animals, each with its own product', () => {
+    const kinds = Object.keys(C.animals.animals);
+    expect(kinds).toEqual(expect.arrayContaining(['chicken', 'cow', 'sheep', 'goat', 'pig', 'duck', 'rabbit']));
+    for (const k of kinds) expect(C.goods.has(C.animals.animals[k].product)).toBe(true);
+    expect(C.animals.pens.length).toBeGreaterThanOrEqual(7);
+  });
+
+  it('animals in a pen with enough fences around it graze on their own and give product unfed; without fences they give nothing unfed', () => {
+    const need = C.animals.pastureFences ?? 8;
+    const fenced = advance(duckVillage(need), dayMs(C.rules) * 1.1, C).state;
+    const bare = advance(duckVillage(0), dayMs(C.rules) * 1.1, C).state;
+    expect(fenced.pens.duckpen.animals[0].waiting).toBeGreaterThan(0);
+    expect(fenced.pens.duckpen.animals[0].love).toBeGreaterThan(0);
+    expect(bare.pens.duckpen.animals[0].waiting).toBe(0);
+    expect(fencesAround(duckVillage(need), 'duckpen', C)).toBeGreaterThanOrEqual(need);
+  });
+});
+
+describe('planted trees, hedges and grass', () => {
+  it('give logs, fences and hay when harvested, and hay feeds animals', () => {
+    for (const c of C.crops) for (const k of Object.keys(c.yields ?? {})) expect(C.goods.has(k)).toBe(true);
+    let s = fresh();
+    s.items['seed:oak'] = 1;
+    s = must(must(s, { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'oak' });
+    s = advance(s, C.cropById.get('oak')!.growMinutes * MIN * 3, C).state;
+    const logs = s.items['res:log'] ?? 0;
+    s = must(s, { kind: 'harvest', x: 6, y: 14 });
+    expect((s.items['res:log'] ?? 0) - logs).toBeGreaterThanOrEqual(4);
+    expect(Object.keys(s.items).some((k) => k.startsWith('crop:oak'))).toBe(false);
+    // the oak grows back and can be cut again
+    expect(tileAt(s, 6, 14)!.crop).toMatchObject({ id: 'oak', regrowing: true });
+    // hay feeds a duck when there is no wheat
+    let p = fresh();
+    p.gold = 5000;
+    p.items = { 'mat:fence': 50, 'mat:plank': 50, 'res:hay': 3 };
+    p = must(must(p, { kind: 'buildPen', pen: 'duckpen' }), { kind: 'buyAnimal', pen: 'duckpen' });
+    p = must(p, { kind: 'feedPen', pen: 'duckpen' });
+    expect(p.items['res:hay']).toBe(2);
   });
 });

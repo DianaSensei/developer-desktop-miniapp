@@ -116,7 +116,16 @@ function buildCrop(def: { id: string; color: string; leaf: string; shape?: strin
   }
   if (stage === 3) {
     const shape = def.shape ?? def.id;
-    if (shape === 'carrot') {
+    if (shape === 'tree') {
+      put(root, cyl(0.04, 0.06, 0.5, 6), flat(0x6a4a2a, 0.9), 0, 0.25, 0);
+      put(root, new SphereGeometry({ radius: 0.26 }), flat(hex(def.leaf), 0.9), 0, 0.62, 0, { sy: 0.9 });
+      put(root, new SphereGeometry({ radius: 0.17 }), flat(hex(def.leaf), 0.85), 0.14, 0.52, 0.06);
+    } else if (shape === 'hedge') {
+      put(root, new SphereGeometry({ radius: 0.28 }), flat(hex(def.leaf), 0.95), 0, 0.22, 0, { sy: 0.8 });
+      for (let i = 0; i < 4; i++) put(root, new SphereGeometry({ radius: 0.15 }), flat(hex(def.leaf), 0.9), Math.cos(i * 1.57) * 0.22, 0.2, Math.sin(i * 1.57) * 0.22);
+    } else if (shape === 'grass') {
+      for (let i = 0; i < 9; i++) put(root, cone(0.03, 0.34, 4), flat(hex(def.leaf), 0.9), Math.cos(i * 2.1) * 0.17, 0.17, Math.sin(i * 2.1) * 0.17);
+    } else if (shape === 'carrot') {
       for (let i = 0; i < 3; i++) put(root, cone(0.07, 0.3, 6), flat(col, 0.5), Math.cos(i * 2.1) * 0.1, 0.1, Math.sin(i * 2.1) * 0.1).rotation.set(Math.PI, 0, 0);
     } else if (shape === 'tuber') {
       for (let i = 0; i < 3; i++) put(root, sphere(0.1), flat(col, 0.8), Math.cos(i * 2.1 + seed * 4) * 0.14, 0.09, Math.sin(i * 2.1 + seed * 4) * 0.14, { sy: 0.75, sx: 1.2 });
@@ -162,6 +171,21 @@ function buildAnimal(kind: string): Container3D {
     put(root, box(0.16, 0.08, 0.2), flat(0xf0b0b0, 0.8), 0, 0.28, 0.2, { shadow: false });
     return root;
   }
+  const simple = (body: number, belly: number, head: number, size: number, extra: (r: Container3D) => void): Container3D => {
+    const b = flat(body, 0.9);
+    put(root, sphere(0.2 * size), b, 0, 0.26 * size, 0, { sy: 0.85, sz: 1.3 });
+    put(root, sphere(0.11 * size), flat(head, 0.9), 0, 0.4 * size, 0.2 * size);
+    put(root, sphere(0.09 * size), flat(belly, 0.9), 0, 0.2 * size, 0.04 * size, { sy: 0.7 });
+    for (const x of [-0.04, 0.04]) put(root, box(0.02, 0.02, 0.02), flat(0x1a1410), x * size, 0.43 * size, 0.3 * size, { shadow: false });
+    for (const [x, z] of [[-0.1, -0.12], [0.1, -0.12], [-0.1, 0.12], [0.1, 0.12]] as const) put(root, cyl(0.025 * size, 0.025 * size, 0.14 * size, 5), flat(head, 0.9), x * size, 0.07 * size, z * size, { shadow: false });
+    extra(root);
+    return root;
+  };
+  if (kind === 'sheep') return simple(0xf4f0e6, 0xe8e2d4, 0x4a3f38, 1.15, (r) => { for (let i = 0; i < 4; i++) put(r, sphere(0.14), flat(0xfaf6ee, 0.95), Math.cos(i * 1.57) * 0.1, 0.34, Math.sin(i * 1.57) * 0.1 - 0.02); });
+  if (kind === 'goat') return simple(0xcfc2a8, 0xe0d6c0, 0xb9ac92, 1.1, (r) => { for (const x of [-1, 1]) put(r, cone(0.025, 0.12, 5), flat(0x6a5a40, 0.8), x * 0.05, 0.56, 0.22).rotation.set(0, 0, -x * 0.3); put(r, cone(0.025, 0.08, 4), flat(0xe8e0c8, 0.8), 0, 0.33, 0.34).rotation.set(Math.PI, 0, 0); });
+  if (kind === 'pig') return simple(0xf0a8b0, 0xf4b8c0, 0xf0a8b0, 1.1, (r) => { put(r, cyl(0.05, 0.05, 0.05, 8), flat(0xe88a96, 0.8), 0, 0.4, 0.36).rotation.set(Math.PI / 2, 0, 0); for (const x of [-1, 1]) put(r, cone(0.04, 0.07, 4), flat(0xe88a96, 0.8), x * 0.08, 0.52, 0.2); });
+  if (kind === 'duck') return simple(0xf6f2e4, 0xf0ead8, 0xf6f2e4, 0.85, (r) => { put(r, cone(0.045, 0.1, 4), flat(0xf0a020, 0.6), 0, 0.33, 0.34).rotation.set(Math.PI / 2, 0, 0); });
+  if (kind === 'rabbit') return simple(0xb4a89a, 0xe8e0d4, 0xb4a89a, 0.8, (r) => { for (const x of [-1, 1]) put(r, box(0.035, 0.18, 0.03), flat(0xb4a89a, 0.9), x * 0.04, 0.55, 0.14); put(r, sphere(0.05), flat(0xf4f0e8, 0.9), 0, 0.3, -0.24); });
   // chicken (and anything else small): a round body, head, beak, comb and tail
   const feather = flat(0xf5efe2, 0.9);
   put(root, sphere(0.17), feather, 0, 0.26, 0, { sy: 0.85, sz: 1.2 });

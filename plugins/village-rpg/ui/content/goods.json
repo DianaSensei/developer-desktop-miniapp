@@ -720,6 +720,76 @@
         "cool": 8,
         "hours": 8
       }
+    },
+    {
+      "key": "animal:wool",
+      "name": "Len cừu",
+      "sellPrice": 45
+    },
+    {
+      "key": "animal:goat_milk",
+      "name": "Sữa dê",
+      "sellPrice": 48
+    },
+    {
+      "key": "animal:truffle",
+      "name": "Nấm cục",
+      "sellPrice": 120,
+      "rarity": "uncommon"
+    },
+    {
+      "key": "animal:duck_egg",
+      "name": "Trứng vịt",
+      "sellPrice": 26
+    },
+    {
+      "key": "animal:rabbit_fur",
+      "name": "Lông thỏ",
+      "sellPrice": 40
+    },
+    {
+      "key": "food:goat_cheese",
+      "name": "Phô mai dê",
+      "sellPrice": 150,
+      "stamina": 45
+    },
+    {
+      "key": "food:truffle_pasta",
+      "name": "Mì nấm cục",
+      "sellPrice": 340,
+      "stamina": 95,
+      "rarity": "uncommon"
+    },
+    {
+      "key": "gear:wool_coat",
+      "name": "Áo len",
+      "sellPrice": 150,
+      "gear": {
+        "slot": "armor",
+        "def": 2,
+        "hp": 8,
+        "effects": {
+          "warm": 9
+        }
+      }
+    },
+    {
+      "key": "gear:rabbit_scarf",
+      "name": "Khăn lông thỏ",
+      "sellPrice": 130,
+      "gear": {
+        "slot": "charm",
+        "def": 0,
+        "hp": 6,
+        "effects": {
+          "warm": 6
+        }
+      }
+    },
+    {
+      "key": "res:hay",
+      "name": "Cỏ khô",
+      "sellPrice": 6
     }
   ]
 }

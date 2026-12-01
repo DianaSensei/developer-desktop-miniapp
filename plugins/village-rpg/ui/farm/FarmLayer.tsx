@@ -212,7 +212,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
           <DockButton top={390} icon="↻" k="]" on={false} onClick={() => onRotate(1)} title="Xoay camera sang phải (Shift+E hoặc ])" />
         </>
       )}
-      {buildOpen && <BuildDialog v={v} onPlace={onStartPlacing} onDemolish={onDemolish} onClose={onToggleBuild} />}
+      {buildOpen && <BuildDialog v={v} starting={world.props.filter((p) => CONTENT.building.defaults?.[p.kind] && !(v.removedProps ?? []).includes(`${p.kind}@${p.x},${p.y}`)).map((p) => ({ id: `prop:${p.kind}@${p.x},${p.y}`, what: p.kind, label: CONTENT.building.defaults![p.kind].name, extra: `(${p.x}, ${p.y})` }))} onPlace={onStartPlacing} onDemolish={onDemolish} onClose={onToggleBuild} />}
       {placing && <PlacingBanner what={placing} />}
       {showMap && <MiniMap v={v} world={world} poll={skillsRef as never} />}
       {mapOpen && <FullMap v={v} world={world} poll={skillsRef as never} onClose={onToggleFullMap} />}

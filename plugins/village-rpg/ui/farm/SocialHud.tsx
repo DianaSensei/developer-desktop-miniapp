@@ -11,6 +11,7 @@ import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
 import type { Trading } from './useTrading';
 import { taskDef } from '../sim/tasks';
+import { fencesAround, isPasture } from '../sim/animals';
 import { pondRegion } from '../sim/fishing';
 import { characterLevel, itemName, itemValue, minutesLeft, nodeAt, skillLevel, type VillageState } from '../sim/village';
 import { autoInterval } from '../sim/fishing';
@@ -1245,7 +1246,7 @@ export function CharacterSheet({
   );
 }
 
-const ANIMAL_ICON: Record<string, string> = { chicken: '🐔', cow: '🐄' };
+const ANIMAL_ICON: Record<string, string> = { chicken: '🐔', cow: '🐄', sheep: '🐑', goat: '🐐', pig: '🐖', duck: '🦆', rabbit: '🐇' };
 
 /** A pen: build it, then feed, pet, collect from and add to its animals. */
 export function PenDialog({
@@ -1284,6 +1285,15 @@ export function PenDialog({
       width={460}
       onClose={onClose}
     >
+      {pen.built && (
+        <div style={{ ...muted, marginBottom: 6 }}>
+          🌾 Thả rong: tự xây hàng rào quanh chuồng (K → Hàng rào). Có từ {C.animals.pastureFences ?? 8} hàng rào trong {C.animals.pastureRadius ?? 5} ô quanh chuồng thì thú ra đồng gặm cỏ, không cần cho ăn mỗi ngày.{' '}
+          <b style={{ color: isPasture(v, penId, C) ? '#9fe39a' : '#e9c46a' }}>
+            Hàng rào: {fencesAround(v, penId, C)}/{C.animals.pastureFences ?? 8}
+            {isPasture(v, penId, C) ? ' · đang thả rong ✓' : ''}
+          </b>
+        </div>
+      )}
       {!pen.built ? (
         <Section icon="🔨" title="Xây chuồng" right="xây một lần, dùng mãi">
           {Object.entries(def.build).map(([k, n]) => (
@@ -1509,7 +1519,7 @@ export function SkillBar({
 }
 
 /** Build menu (K): what can be built and what it costs, and what you have built, to demolish for part of the cost back. */
-export function BuildDialog({ v, onPlace, onDemolish, onClose }: { v: VillageState; onPlace(what: string): void; onDemolish(what: string, id?: string): void; onClose(): void }) {
+export function BuildDialog({ v, starting = [], onPlace, onDemolish, onClose }: { v: VillageState; /** Buildings that stood from the start and can be pulled down. */ starting?: { id: string; what: string; label: string; extra: string }[]; onPlace(what: string): void; onDemolish(what: string, id?: string): void; onClose(): void }) {
   const have = (k: string) => (k === 'gold' ? v.gold : (v.items[k] ?? 0));
   const costRow = (cost: Record<string, number>) => (
     <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1522,12 +1532,13 @@ export function BuildDialog({ v, onPlace, onDemolish, onClose }: { v: VillageSta
   );
   const pct = Math.round(C.building.refund * 100);
   const rows: { what: string; icon: string; name: string; text: string; cost: Record<string, number>; built?: boolean }[] = [
-    ...C.animals.pens.map((p) => ({ what: p.id, icon: p.id === 'coop' ? '🐔' : '🐄', name: p.name, text: `Nuôi tối đa ${p.capacity} con. Mỗi loại chuồng chỉ một cái; dỡ để xây lại chỗ khác.`, cost: p.build, built: v.pens[p.id]?.built })),
+    ...C.animals.pens.map((p) => ({ what: p.id, icon: ANIMAL_ICON[p.animal] ?? '🐾', name: p.name, text: `Nuôi tối đa ${p.capacity} con. Mỗi loại chuồng chỉ một cái; dỡ để xây lại chỗ khác.`, cost: p.build, built: v.pens[p.id]?.built })),
     ...Object.entries(C.building.buildables).map(([what, b]) => ({ what, icon: b.icon, name: b.name, text: b.text, cost: b.cost })),
   ];
   const mine = [
     ...C.animals.pens.filter((p) => v.pens[p.id]?.built).map((p) => ({ what: p.id, id: undefined as string | undefined, label: p.name, extra: `${v.pens[p.id].animals.length} con` })),
     ...v.structures.map((st) => ({ what: st.kind, id: st.id as string | undefined, label: C.building.buildables[st.kind]?.name ?? st.kind, extra: `(${st.x}, ${st.y})` })),
+    ...starting.map((p) => ({ what: p.what, id: p.id as string | undefined, label: p.label, extra: p.extra })),
   ];
   return (
     <Dialog title="🔨 Xây dựng" right={<KeyCap>K</KeyCap>} width={520} onClose={onClose}>

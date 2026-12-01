@@ -190,6 +190,8 @@ export interface VillageState extends SocialState {
   tasks: TasksState;
   /** The area the hero is in ('village' or a region id), for the temperature. */
   area: string;
+  /** Starting buildings the player pulled down, as 'kind@x,y'. */
+  removedProps?: string[];
   /** A warming or cooling dish still in effect. */
   climateBuff?: { warm: number; cool: number; untilMs: number };
   /** Items ever owned (by codex key: crops without their stars), for the codex. */
@@ -687,6 +689,7 @@ export function minutesLeft(crop: Crop, watered: boolean, content: Content): num
 const cloneState = (s: VillageState): VillageState => ({
   ...s,
   climateBuff: s.climateBuff ? { ...s.climateBuff } : undefined,
+  removedProps: s.removedProps ? [...s.removedProps] : undefined,
   tasks: s.tasks ? { ...s.tasks, daily: s.tasks.daily.map((t) => ({ ...t })), weekly: s.tasks.weekly.map((t) => ({ ...t })) } : emptyTasks(),
   items: { ...s.items },
   skills: { ...s.skills },
@@ -1061,8 +1064,13 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
         (tile.fert ? content.shopRules.fertilizer.qualityBonus : 0) +
         content.skills.perks.farmingQualityPerLevel * (skillLevel(s.skills.farming, content) - 1);
       const stars = roll < f.qualityThreeStar + bonus / 2 ? 3 : roll < f.qualityThreeStar + f.qualityTwoStar + bonus ? 2 : 1;
-      const key = cropKey(def.id, stars);
-      s.items[key] = (s.items[key] ?? 0) + 1;
+      if (def.yields) {
+        // Planted trees, hedges and grass give goods (logs, fences, hay), a little more at three stars.
+        for (const [k, n] of Object.entries(def.yields)) s.items[k] = (s.items[k] ?? 0) + n + (stars === 3 ? 1 : 0);
+      } else {
+        const key = cropKey(def.id, stars);
+        s.items[key] = (s.items[key] ?? 0) + 1;
+      }
       events.push({ type: 'harvest', x: action.x, y: action.y, crop: def.id, stars, xp: def.xp });
       gainSkill(s, 'farming', def.xp, content, events);
       // A regrowing crop gives again only while it is in season; out of season it is done.

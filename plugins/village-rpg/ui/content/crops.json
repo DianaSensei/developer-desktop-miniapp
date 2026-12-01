@@ -238,6 +238,90 @@
       "color": "#e0a840",
       "leaf": "#5b8c3a",
       "shape": "gourd"
+    },
+    {
+      "id": "oak",
+      "name": "Cây sồi",
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "growMinutes": 36,
+      "regrowMinutes": 24,
+      "sellPrice": 1,
+      "seedPrice": 30,
+      "xp": 6,
+      "color": "#6a8a3a",
+      "leaf": "#4f8f3a",
+      "shape": "tree",
+      "yields": {
+        "res:log": 4
+      }
+    },
+    {
+      "id": "pinetree",
+      "name": "Cây thông",
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "growMinutes": 44,
+      "regrowMinutes": 30,
+      "sellPrice": 1,
+      "seedPrice": 40,
+      "xp": 7,
+      "color": "#2f6a44",
+      "leaf": "#2f6a44",
+      "shape": "tree",
+      "yields": {
+        "res:log": 5
+      }
+    },
+    {
+      "id": "hedge",
+      "name": "Bụi rào",
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "growMinutes": 16,
+      "regrowMinutes": 10,
+      "sellPrice": 1,
+      "seedPrice": 18,
+      "xp": 4,
+      "color": "#3f7a34",
+      "leaf": "#3f7a34",
+      "shape": "hedge",
+      "yields": {
+        "mat:fence": 2
+      }
+    },
+    {
+      "id": "meadowgrass",
+      "name": "Cỏ chăn nuôi",
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "growMinutes": 8,
+      "regrowMinutes": 4,
+      "sellPrice": 1,
+      "seedPrice": 4,
+      "xp": 2,
+      "color": "#9acb55",
+      "leaf": "#7fb046",
+      "shape": "grass",
+      "yields": {
+        "res:hay": 3
+      }
     }
   ]
 }

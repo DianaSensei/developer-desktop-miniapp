@@ -30,6 +30,16 @@ export function applyWorldState(world: World, v: VillageState): boolean {
     if (!hidden) setBlocked(world, x, y, prop.w, prop.h, true);
     changed = true;
   }
+  // Starting buildings the player pulled down: hidden, and their tiles free.
+  const removed = new Set(v.removedProps ?? []);
+  for (const p of world.props) {
+    if (!CONTENT.building.defaults?.[p.kind]) continue;
+    const gone = removed.has(`${p.kind}@${p.x},${p.y}`);
+    if (gone === !!p.hidden) continue;
+    p.hidden = gone;
+    setBlocked(world, p.x, p.y, p.w, p.h, !gone);
+    changed = true;
+  }
   const sig = v.structures.map((s) => `${s.id}@${s.x},${s.y}`).join('|');
   if (sig !== world.structSig) {
     // Taking old structures away: a bridge gives its water tile back (blocked again); anything else frees its tile.

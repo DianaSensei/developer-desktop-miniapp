@@ -820,6 +820,49 @@
       "output": "gear:padded_vest",
       "minutes": 3,
       "xp": 8
+    },
+    {
+      "id": "goat_cheese",
+      "station": "dairy",
+      "inputs": {
+        "animal:goat_milk": 2
+      },
+      "output": "food:goat_cheese",
+      "minutes": 3,
+      "xp": 6
+    },
+    {
+      "id": "truffle_pasta",
+      "station": "kitchen",
+      "inputs": {
+        "animal:truffle": 1,
+        "farm:flour": 1,
+        "animal:duck_egg": 1
+      },
+      "output": "food:truffle_pasta",
+      "minutes": 3.6,
+      "xp": 10
+    },
+    {
+      "id": "wool_coat",
+      "station": "forge",
+      "inputs": {
+        "animal:wool": 4,
+        "mat:plank": 1
+      },
+      "output": "gear:wool_coat",
+      "minutes": 3,
+      "xp": 8
+    },
+    {
+      "id": "rabbit_scarf",
+      "station": "forge",
+      "inputs": {
+        "animal:rabbit_fur": 3
+      },
+      "output": "gear:rabbit_scarf",
+      "minutes": 2.4,
+      "xp": 6
     }
   ]
 }

@@ -208,6 +208,11 @@ export function buildVillage(): World {
     // Animal pens on the meadow by the road (shown faint until built).
     { kind: 'coop', x: 14, y: 20, w: 2, h: 2, id: 'coop' },
     { kind: 'barn', x: 14, y: 23, w: 2, h: 2, id: 'barn' },
+    { kind: 'barn', x: 18, y: 26, w: 2, h: 2, id: 'sheepfold' },
+    { kind: 'barn', x: 18, y: 29, w: 2, h: 2, id: 'goatpen' },
+    { kind: 'barn', x: 14, y: 26, w: 2, h: 2, id: 'pigsty' },
+    { kind: 'coop', x: 14, y: 29, w: 2, h: 2, id: 'duckpen' },
+    { kind: 'coop', x: 10, y: 26, w: 2, h: 2, id: 'hutch' },
     // Herb bushes at the village edge (Thảo's patch).
     { kind: 'bush', x: 1, y: 14, w: 1, h: 1, id: 'herb-1' },
     { kind: 'bush', x: 3, y: 10, w: 1, h: 1, id: 'herb-2' },

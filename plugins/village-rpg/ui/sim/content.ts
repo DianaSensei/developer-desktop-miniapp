@@ -32,6 +32,8 @@ export interface CropDef {
   leaf: string;
   /** How the ripe plant is drawn: root, tuber, carrot, bush, berry, head, gourd, stalk or wheat. */
   shape?: string;
+  /** Harvesting gives these goods instead of a crop (trees give logs, hedges fences, grass hay). */
+  yields?: Record<string, number>;
 }
 
 export interface Rules {
@@ -358,6 +360,8 @@ export interface BuildableDef {
   harvestRadius?: number;
 }
 export interface BuildingRules {
+  /** Things standing from the start that can be pulled down for materials: by prop kind. */
+  defaults?: Record<string, { name: string; icon: string; refund: Record<string, number> }>;
   refund: number;
   maxStructures: number;
   buildables: Record<string, BuildableDef>;
@@ -373,6 +377,9 @@ export interface AnimalDef {
 }
 
 export interface AnimalRules {
+  /** Fences around a pen that turn it into a pasture, and how far (tiles) they may stand from it. */
+  pastureFences?: number;
+  pastureRadius?: number;
   petLove: number;
   fedLove: number;
   hungryLove: number;

@@ -183,5 +183,37 @@
       "walk": true,
       "speed": 1.4
     }
+  },
+  "defaults": {
+    "house": {
+      "name": "Nhà (có sẵn)",
+      "icon": "🏠",
+      "refund": {
+        "mat:plank": 8,
+        "res:stone": 5,
+        "gold": 80
+      }
+    },
+    "barrel": {
+      "name": "Thùng gỗ (có sẵn)",
+      "icon": "🛢️",
+      "refund": {
+        "mat:plank": 1
+      }
+    },
+    "crate": {
+      "name": "Hòm gỗ (có sẵn)",
+      "icon": "📦",
+      "refund": {
+        "mat:plank": 1
+      }
+    },
+    "well": {
+      "name": "Giếng (có sẵn)",
+      "icon": "⛲",
+      "refund": {
+        "res:stone": 4
+      }
+    }
   }
 }

@@ -113,6 +113,18 @@ export function buildAct(s: VillageState, action: BuildAction, content: Content,
     events.push({ type: 'demolished', what: pen.id, refund: { ...back, ...(animalGold ? { gold: (back.gold ?? 0) + animalGold } : {}) } });
     return null;
   }
+  if (action.id?.startsWith('prop:')) {
+    // A building that stood from the start: pull it down for part of its materials.
+    const key = action.id.slice(5);
+    const m = /^([a-z_]+)@(\d{1,3}),(\d{1,3})$/.exec(key);
+    const def = m ? content.building.defaults?.[m[1]] : undefined;
+    if (!m || !def) return 'Không dỡ được thứ này.';
+    if (s.removedProps?.includes(key)) return 'Đã dỡ rồi.';
+    for (const [k, n] of Object.entries(def.refund)) give(s, k, n);
+    s.removedProps = [...(s.removedProps ?? []), key];
+    events.push({ type: 'demolished', what: m[1], refund: { ...def.refund } });
+    return null;
+  }
   const st = s.structures.find((x) => x.id === action.id);
   if (!st) return 'Không có công trình này.';
   const ws = s.stations[st.kind];

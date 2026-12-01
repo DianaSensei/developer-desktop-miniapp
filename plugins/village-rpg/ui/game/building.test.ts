@@ -75,3 +75,26 @@ describe('processing buildings', () => {
     expect(world.stations.some((s) => s.id === 'forge')).toBe(true);
   });
 });
+
+describe('starting buildings', () => {
+  it('a house can be pulled down for materials, frees its tiles, and the land can be built on', () => {
+    const w = buildVillage();
+    const house = w.props.find((p) => p.kind === 'house' && p.x === 3 && p.y === 2)!;
+    expect(w.blocked[house.y + 1][house.x + 1]).toBe(true);
+    let v = newVillage(CONTENT, w.parcels, 1, 0, w.nodes);
+    const gold = v.gold;
+    const r = act(v, { kind: 'demolish', what: 'house', id: 'prop:house@3,2' }, CONTENT);
+    if (!r.ok) throw new Error(r.reason);
+    v = r.state;
+    expect(v.gold).toBeGreaterThan(gold);
+    expect(v.removedProps).toContain('house@3,2');
+    expect(act(v, { kind: 'demolish', what: 'house', id: 'prop:house@3,2' }, CONTENT)).toMatchObject({ ok: false }); // only once
+    expect(act(v, { kind: 'demolish', what: 'fox', id: 'prop:fox@1,1' }, CONTENT)).toMatchObject({ ok: false }); // not a starting building
+    applyWorldState(w, v);
+    expect(house.hidden).toBe(true);
+    expect(w.blocked[house.y + 1][house.x + 1]).toBe(false);
+    v.gold = 5000;
+    v.items = { 'mat:plank': 50 };
+    expect(canBuildAt(w, v, 'sawmill', 3, 2).reason).not.toBe('Có vật cản.');
+  });
+});

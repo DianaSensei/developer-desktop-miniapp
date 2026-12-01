@@ -94,8 +94,10 @@ export function animalAct(s: VillageState, action: AnimalAction, day: number, co
       if (!hungry.length) return 'Hôm nay đã cho ăn hết rồi.';
       let fed = 0;
       for (const a of hungry) {
-        if (!Object.entries(kind.feed).every(([k, n]) => feedHeld(s, k) >= n)) break;
-        for (const [k, n] of Object.entries(kind.feed)) takeFeed(s, k, n);
+        // Their own feed, or hay (the grass you plant) when that runs out.
+        if (Object.entries(kind.feed).every(([k, n]) => feedHeld(s, k) >= n)) for (const [k, n] of Object.entries(kind.feed)) takeFeed(s, k, n);
+        else if (feedHeld(s, 'res:hay') >= 1) takeFeed(s, 'res:hay', 1);
+        else break;
         a.fedDay = day;
         a.love = Math.min(100, a.love + content.animals.fedLove);
         fed++;
@@ -131,13 +133,31 @@ export function animalAct(s: VillageState, action: AnimalAction, day: number, co
 }
 
 /** New game day `day`: animals fed yesterday give their product; hungry ones lose love. */
+/** Fences the player built around a pen (within `pastureRadius` tiles of it). */
+export function fencesAround(s: VillageState, penId: string, content: Content): number {
+  const def = content.penById.get(penId);
+  const pen = s.pens[penId];
+  if (!def || !pen) return 0;
+  const px = (pen.x ?? def.home[0]) + 1;
+  const py = (pen.y ?? def.home[1]) + 1;
+  const r = content.animals.pastureRadius ?? 5;
+  return s.structures.filter((st) => st.kind === 'fence' && Math.abs(st.x - px) <= r && Math.abs(st.y - py) <= r).length;
+}
+/** A pen fenced in well enough lets its animals roam and graze: no feeding needed. */
+export const isPasture = (s: VillageState, penId: string, content: Content): boolean => fencesAround(s, penId, content) >= (content.animals.pastureFences ?? 8);
+
 export function dailyAnimals(s: VillageState, day: number, content: Content): void {
   const r = content.animals;
   for (const [penId, pen] of Object.entries(s.pens)) {
     if (!pen.built || !pen.animals.length) continue;
+    const grazing = isPasture(s, penId, content);
     const animals = pen.animals.map((a, i) => {
       const next = { ...a };
-      if (a.fedDay === day - 1) {
+      if (grazing && a.fedDay !== day - 1) {
+        // Roaming in a fenced pasture: grazing counts as a meal, and they are happy there.
+        next.love = Math.min(100, a.love + Math.max(1, Math.floor(r.fedLove / 2)));
+        next.waiting = Math.min(r.maxWaiting, a.waiting + 1);
+      } else if (a.fedDay === day - 1) {
         const bonus = hash01(s.seed, day, i + penId.length * 31, 17) < a.love / r.bonusLoveDivisor ? 1 : 0;
         next.waiting = Math.min(r.maxWaiting, a.waiting + 1 + bonus);
       } else if (a.fedDay >= 0) next.love = Math.max(0, a.love - r.hungryLove);

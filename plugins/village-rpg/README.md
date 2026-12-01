@@ -426,3 +426,10 @@ The map is now 96 × 216 (three times the area). South of the village, peaceful 
 - **Clouds** drift over the 3D world with soft shadows on the ground; on a rainy day the clouds over a raining area are bigger and dark (`game/sky3d.ts`).
 - **Rain is regional**: a rainy day rains on some areas only (the village at 70%, every region at 50%, always at least one; `rainAreas` in `sim/weather.ts`). The rain you see and the grey sky follow the area under the hero; only rain on the village waters the fields (wells still do). The clock bar says when it rains elsewhere.
 - **Temperature** (`content/climate.json`, `sim/climate.ts`): season average + area offset (crag −9°, ash fields +15°…) − night − rain ± a daily wobble, shown in the clock bar (🌡). Outside the 10–28° comfort range, each degree drains stamina per game hour. **Protection**: gear with `warm` / `cool` (wolf coat, cloth armour, new Frost charm, Sun amulet, linen shirt, padded vest; the forge makes them) and dishes that protect for 8 game hours (warming stew, cool salad, melon juice, roast squash, herb tea).
+
+## Animals, planting and pulling buildings down
+
+- **Seven animals**, each with a pen and a product: chickens (eggs), cows (milk), sheep (wool), goats (goat milk), pigs (truffles), ducks (duck eggs), rabbits (fur). Wool, fur, goat milk and truffles feed new recipes (wool coat and rabbit scarf keep you warm; goat cheese; truffle pasta).
+- **Free range**: build `fence` pieces around a pen (8 within 5 tiles, shown in the pen dialog) and its animals graze by themselves: no daily feeding, a little love each day, one product a day. Hand-feeding still gives more.
+- **Planting trees, hedges and grass** on your plots (seeds from the farmer): oak and pine give logs, a hedge gives fences, meadow grass gives hay (also accepted as feed by any animal). They regrow, so a plot can be an orchard, a woodlot or a pasture.
+- **Starting buildings can be pulled down**: the three houses, barrels, crates and the well appear in the K menu under "Công trình của bạn" and return materials (and gold for houses); the freed tiles can be built on.

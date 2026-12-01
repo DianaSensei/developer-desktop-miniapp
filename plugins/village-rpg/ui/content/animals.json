@@ -37,6 +37,82 @@
         14,
         23
       ]
+    },
+    {
+      "id": "sheepfold",
+      "name": "Chuồng cừu",
+      "animal": "sheep",
+      "capacity": 3,
+      "build": {
+        "mat:fence": 6,
+        "mat:plank": 8,
+        "gold": 350
+      },
+      "home": [
+        18,
+        26
+      ]
+    },
+    {
+      "id": "goatpen",
+      "name": "Chuồng dê",
+      "animal": "goat",
+      "capacity": 3,
+      "build": {
+        "mat:fence": 6,
+        "mat:plank": 8,
+        "gold": 400
+      },
+      "home": [
+        18,
+        29
+      ]
+    },
+    {
+      "id": "pigsty",
+      "name": "Chuồng heo",
+      "animal": "pig",
+      "capacity": 2,
+      "build": {
+        "mat:fence": 8,
+        "mat:plank": 10,
+        "res:stone": 8,
+        "gold": 700
+      },
+      "home": [
+        14,
+        26
+      ]
+    },
+    {
+      "id": "duckpen",
+      "name": "Chuồng vịt",
+      "animal": "duck",
+      "capacity": 4,
+      "build": {
+        "mat:fence": 4,
+        "mat:plank": 6,
+        "gold": 180
+      },
+      "home": [
+        14,
+        29
+      ]
+    },
+    {
+      "id": "hutch",
+      "name": "Chuồng thỏ",
+      "animal": "rabbit",
+      "capacity": 5,
+      "build": {
+        "mat:fence": 4,
+        "mat:plank": 5,
+        "gold": 150
+      },
+      "home": [
+        10,
+        26
+      ]
     }
   ],
   "animals": {
@@ -69,6 +145,79 @@
         "Bơ",
         "Kem"
       ]
+    },
+    "sheep": {
+      "name": "Cừu",
+      "price": 450,
+      "feed": {
+        "crop:kale": 1
+      },
+      "product": "animal:wool",
+      "names": [
+        "Bông",
+        "Mây",
+        "Tuyết",
+        "Len"
+      ]
+    },
+    "goat": {
+      "name": "Dê",
+      "price": 500,
+      "feed": {
+        "crop:carrot": 1
+      },
+      "product": "animal:goat_milk",
+      "names": [
+        "Núi",
+        "Râu",
+        "Sừng",
+        "Nhí"
+      ]
+    },
+    "pig": {
+      "name": "Heo",
+      "price": 900,
+      "feed": {
+        "crop:potato": 1
+      },
+      "product": "animal:truffle",
+      "names": [
+        "Ủn",
+        "Hồng",
+        "Mập"
+      ]
+    },
+    "duck": {
+      "name": "Vịt",
+      "price": 220,
+      "feed": {
+        "crop:wheat": 1
+      },
+      "product": "animal:duck_egg",
+      "names": [
+        "Cạp",
+        "Bơi",
+        "Xám",
+        "Vàng",
+        "Ao"
+      ]
+    },
+    "rabbit": {
+      "name": "Thỏ",
+      "price": 180,
+      "feed": {
+        "crop:carrot": 1
+      },
+      "product": "animal:rabbit_fur",
+      "names": [
+        "Tai",
+        "Bông",
+        "Nhảy",
+        "Mơ",
+        "Củ"
+      ]
     }
-  }
+  },
+  "pastureFences": 8,
+  "pastureRadius": 5
 }
