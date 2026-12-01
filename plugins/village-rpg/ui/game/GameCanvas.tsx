@@ -735,7 +735,9 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         }
         if (best) return { x: best.x, y: best.y };
         // Workshops: pointing at any part of the building (its footprint or its raised body) picks it.
-        for (const stn of world.stations) {
+        // The auto-farm machine stands among the crops: pointing at its body picks it, not the tile behind it.
+        const pickables = [...world.stations, ...world.structures.filter((q) => CONTENT.building.buildables[q.kind]?.inPlot).map((q) => ({ id: q.kind, x: q.x, y: q.y }))];
+        for (const stn of pickables) {
           const body = [...world.props, ...world.structures].find((q) => q.x === stn.x && q.y === stn.y);
           if (!body || body.hidden) continue;
           const pts: Vec2[] = [];

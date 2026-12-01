@@ -364,12 +364,14 @@ export function hoverHint(v: VillageState, x: number, y: number, selected: strin
  * (mouse) will do, then the detail. Info-only hints have no badge.
  */
 export function HoverHint({ hint, x, y, keyboard }: { hint: Hint; x: number; y: number; keyboard: boolean }) {
+  // Past the middle of the screen the hint opens to the left of the pointer, so long ones are never cut off at the edge.
+  const flip = !keyboard && typeof window !== 'undefined' && x > window.innerWidth * 0.5;
   return (
     <div
       style={{
         ...panel,
         position: 'absolute',
-        left: keyboard ? x : x + 16,
+        ...(flip ? { right: window.innerWidth - x + 16 } : { left: keyboard ? x : x + 16 }),
         top: keyboard ? y : y + 14,
         transform: keyboard ? 'translate(-50%, -100%)' : undefined,
         padding: '4px 8px',
