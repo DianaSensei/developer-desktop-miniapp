@@ -815,6 +815,163 @@
       "key": "farm:pesticide",
       "name": "Thuốc trừ sâu",
       "sellPrice": 24
+    },
+    {
+      "key": "mat:steel_bar",
+      "name": "Thỏi thép tinh",
+      "sellPrice": 60
+    },
+    {
+      "key": "res:frost_shard",
+      "name": "Mảnh băng vĩnh cửu",
+      "sellPrice": 90,
+      "rarity": "epic"
+    },
+    {
+      "key": "res:bone_crest",
+      "name": "Mão xương cổ",
+      "sellPrice": 110,
+      "rarity": "epic"
+    },
+    {
+      "key": "res:slime_core",
+      "name": "Lõi nhầy cổ",
+      "sellPrice": 100,
+      "rarity": "epic"
+    },
+    {
+      "key": "res:drake_scale",
+      "name": "Vảy rồng tro",
+      "sellPrice": 160,
+      "rarity": "legendary"
+    },
+    {
+      "key": "gear:steel_sword",
+      "name": "Kiếm thép tinh",
+      "sellPrice": 420,
+      "rarity": "epic",
+      "gear": {
+        "slot": "weapon",
+        "type": "sword",
+        "atk": 16,
+        "effects": {
+          "crit": 0.12,
+          "accuracy": 0.08
+        }
+      }
+    },
+    {
+      "key": "gear:steel_armor",
+      "name": "Giáp thép tinh",
+      "sellPrice": 480,
+      "rarity": "epic",
+      "gear": {
+        "slot": "armor",
+        "def": 11,
+        "hp": 15,
+        "effects": {
+          "thorns": 6,
+          "warm": 2
+        }
+      }
+    },
+    {
+      "key": "gear:frost_edge",
+      "name": "Kiếm Băng Hà",
+      "sellPrice": 900,
+      "rarity": "legendary",
+      "gear": {
+        "slot": "weapon",
+        "type": "blade",
+        "atk": 23,
+        "hp": 10,
+        "effects": {
+          "crit": 0.2,
+          "critDmg": 0.6,
+          "accuracy": 0.1,
+          "warm": 6
+        }
+      }
+    },
+    {
+      "key": "gear:king_plate",
+      "name": "Giáp Vua Xương",
+      "sellPrice": 950,
+      "rarity": "legendary",
+      "gear": {
+        "slot": "armor",
+        "def": 16,
+        "hp": 40,
+        "effects": {
+          "thorns": 10,
+          "knock": 0.3
+        }
+      }
+    },
+    {
+      "key": "gear:slime_charm",
+      "name": "Bùa lõi nhầy",
+      "sellPrice": 700,
+      "rarity": "epic",
+      "gear": {
+        "slot": "charm",
+        "hp": 60,
+        "effects": {
+          "regen": 20,
+          "killHeal": 15
+        }
+      }
+    },
+    {
+      "key": "gear:drake_blade",
+      "name": "Kiếm Vảy Rồng",
+      "sellPrice": 1500,
+      "rarity": "legendary",
+      "gear": {
+        "slot": "weapon",
+        "type": "blade",
+        "atk": 31,
+        "hp": 20,
+        "effects": {
+          "crit": 0.22,
+          "critDmg": 0.8,
+          "burn": 6,
+          "accuracy": 0.1
+        }
+      }
+    },
+    {
+      "key": "gear:drake_mail",
+      "name": "Giáp Vảy Rồng",
+      "sellPrice": 1500,
+      "rarity": "legendary",
+      "gear": {
+        "slot": "armor",
+        "def": 20,
+        "hp": 60,
+        "effects": {
+          "thorns": 14,
+          "dodge": 0.05,
+          "cool": 6
+        }
+      }
+    },
+    {
+      "key": "gear:dragonfire_charm",
+      "name": "Bùa Long Hỏa",
+      "sellPrice": 1100,
+      "rarity": "legendary",
+      "gear": {
+        "slot": "charm",
+        "atk": 6,
+        "def": 4,
+        "hp": 60,
+        "effects": {
+          "burn": 8,
+          "regen": 15,
+          "loot": 0.3
+        }
+      }
     }
   ]
 }

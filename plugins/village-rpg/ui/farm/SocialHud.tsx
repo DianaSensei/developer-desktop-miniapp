@@ -1504,7 +1504,7 @@ export function SkillBar({
   ].filter(Boolean);
   const hovered = hover === 'dodge' ? 'dodge' : hover && C.combat.skills[hover] ? hover : null;
   return (
-    <div style={{ position: 'absolute', left: '50%', marginLeft: 96, bottom: 12, transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, zIndex: 3, pointerEvents: 'none' }} data-hud="hotbar">
+    <div style={{ position: 'absolute', left: '50%', bottom: 12, transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, zIndex: 3, pointerEvents: 'none' }} data-hud="hotbar">
       <style>{'@keyframes vrpgShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}'}</style>
       {hovered && <div style={{ ...panel, padding: '6px 10px', width: 270, marginBottom: 2 }}>{card(hovered)}</div>}
       {chips.length > 0 && <div style={{ display: 'flex', gap: 5 }}>{chips}</div>}

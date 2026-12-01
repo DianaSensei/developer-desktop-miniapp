@@ -898,6 +898,112 @@
       "outputQty": 2,
       "minutes": 1.8,
       "xp": 4
+    },
+    {
+      "id": "steel_bar",
+      "station": "forge",
+      "inputs": {
+        "mat:iron_bar": 3,
+        "res:ember_core": 1
+      },
+      "output": "mat:steel_bar",
+      "minutes": 3,
+      "xp": 12
+    },
+    {
+      "id": "steel_sword",
+      "station": "forge",
+      "inputs": {
+        "mat:steel_bar": 3,
+        "gear:iron_sword": 1
+      },
+      "output": "gear:steel_sword",
+      "minutes": 5,
+      "xp": 40
+    },
+    {
+      "id": "steel_armor",
+      "station": "forge",
+      "inputs": {
+        "mat:steel_bar": 5,
+        "gear:iron_armor": 1,
+        "res:wolf_pelt": 3
+      },
+      "output": "gear:steel_armor",
+      "minutes": 6,
+      "xp": 45
+    },
+    {
+      "id": "frost_edge",
+      "station": "forge",
+      "inputs": {
+        "res:frost_shard": 6,
+        "gear:steel_sword": 1,
+        "mat:steel_bar": 2
+      },
+      "output": "gear:frost_edge",
+      "minutes": 8,
+      "xp": 80
+    },
+    {
+      "id": "king_plate",
+      "station": "forge",
+      "inputs": {
+        "res:bone_crest": 3,
+        "gear:steel_armor": 1,
+        "mat:steel_bar": 4
+      },
+      "output": "gear:king_plate",
+      "minutes": 8,
+      "xp": 80
+    },
+    {
+      "id": "slime_charm",
+      "station": "forge",
+      "inputs": {
+        "res:slime_core": 2,
+        "gear:herb_amulet": 1,
+        "gear:fang_charm": 1
+      },
+      "output": "gear:slime_charm",
+      "minutes": 6,
+      "xp": 60
+    },
+    {
+      "id": "drake_blade",
+      "station": "forge",
+      "inputs": {
+        "res:drake_scale": 5,
+        "gear:moon_blade": 1,
+        "mat:steel_bar": 3
+      },
+      "output": "gear:drake_blade",
+      "minutes": 10,
+      "xp": 120
+    },
+    {
+      "id": "drake_mail",
+      "station": "forge",
+      "inputs": {
+        "res:drake_scale": 6,
+        "gear:thorn_mail": 1,
+        "gear:steel_armor": 1
+      },
+      "output": "gear:drake_mail",
+      "minutes": 10,
+      "xp": 120
+    },
+    {
+      "id": "dragonfire_charm",
+      "station": "forge",
+      "inputs": {
+        "res:drake_scale": 2,
+        "gear:ember_charm": 1,
+        "res:ember_core": 2
+      },
+      "output": "gear:dragonfire_charm",
+      "minutes": 8,
+      "xp": 100
     }
   ]
 }

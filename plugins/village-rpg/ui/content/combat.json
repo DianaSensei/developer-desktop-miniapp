@@ -1350,6 +1350,529 @@
         "attacks": []
       },
       "evade": 0
+    },
+    "bone_king": {
+      "name": "Vua Xương",
+      "sprite": "knight",
+      "tint": "saturate(0.6) brightness(1.3)",
+      "scale": 1.9,
+      "hp": 1100,
+      "atk": 26,
+      "def": 9,
+      "speed": 2.6,
+      "aggro": 7,
+      "range": 2.0,
+      "weight": 7,
+      "boss": true,
+      "xp": 380,
+      "gold": [
+        450,
+        650
+      ],
+      "evade": 0,
+      "enrage": {
+        "at": 0.5,
+        "speed": 1.3,
+        "windup": 0.75,
+        "attacks": [
+          {
+            "id": "doom",
+            "type": "slam",
+            "windup": 1.5,
+            "recover": 2.4,
+            "radius": 5.4,
+            "mult": 2.1,
+            "max": 6,
+            "cd": 11,
+            "weight": 3
+          }
+        ]
+      },
+      "attacks": [
+        {
+          "id": "slash",
+          "type": "swing",
+          "windup": 0.8,
+          "recover": 1.6,
+          "radius": 2.2,
+          "max": 2.6,
+          "weight": 3
+        },
+        {
+          "id": "grave",
+          "type": "slam",
+          "windup": 1.1,
+          "recover": 2.1,
+          "radius": 3.4,
+          "mult": 1.5,
+          "max": 3.8,
+          "cd": 6,
+          "weight": 2
+        },
+        {
+          "id": "rush",
+          "type": "charge",
+          "windup": 0.9,
+          "recover": 2.0,
+          "len": 7,
+          "width": 1.6,
+          "speed": 9,
+          "mult": 1.4,
+          "min": 4,
+          "max": 9,
+          "cd": 8,
+          "weight": 2
+        },
+        {
+          "id": "call",
+          "type": "summon",
+          "windup": 1.2,
+          "recover": 1.5,
+          "minion": "bone_archer",
+          "count": 3,
+          "limit": 5,
+          "cd": 13,
+          "weight": 1,
+          "min": 0,
+          "max": 10
+        }
+      ],
+      "drops": [
+        [
+          "res:bone_crest",
+          1,
+          1,
+          2
+        ],
+        [
+          "res:bone",
+          1,
+          4,
+          7
+        ],
+        [
+          "mat:iron_bar",
+          1,
+          3,
+          5
+        ],
+        [
+          "gear:iron_armor",
+          0.25,
+          1
+        ],
+        [
+          "gear:war_hammer",
+          0.2,
+          1
+        ],
+        [
+          "food:heal_potion",
+          1,
+          3,
+          4
+        ]
+      ]
+    },
+    "frost_queen": {
+      "name": "Nữ Hoàng Băng",
+      "sprite": "wraith",
+      "tint": "hue-rotate(160deg) brightness(1.5)",
+      "scale": 2.0,
+      "hp": 950,
+      "atk": 24,
+      "def": 6,
+      "speed": 2.9,
+      "aggro": 8,
+      "range": 1.8,
+      "weight": 5,
+      "boss": true,
+      "xp": 360,
+      "gold": [
+        420,
+        620
+      ],
+      "evade": 0.1,
+      "enrage": {
+        "at": 0.5,
+        "speed": 1.3,
+        "windup": 0.75,
+        "attacks": [
+          {
+            "id": "whiteout",
+            "type": "slam",
+            "windup": 1.5,
+            "recover": 2.4,
+            "radius": 5.6,
+            "mult": 2.0,
+            "max": 6.5,
+            "cd": 12,
+            "weight": 3
+          }
+        ]
+      },
+      "attacks": [
+        {
+          "id": "claw",
+          "type": "swing",
+          "windup": 0.7,
+          "recover": 1.5,
+          "radius": 2.0,
+          "max": 2.4,
+          "weight": 2
+        },
+        {
+          "id": "shards",
+          "type": "volley",
+          "windup": 1.0,
+          "recover": 2.0,
+          "count": 9,
+          "spread": 2.0,
+          "speed": 6,
+          "mult": 0.8,
+          "min": 3,
+          "max": 9,
+          "cd": 7,
+          "weight": 3
+        },
+        {
+          "id": "freeze",
+          "type": "bolt",
+          "windup": 0.9,
+          "recover": 1.8,
+          "speed": 7,
+          "mult": 1.3,
+          "min": 3,
+          "max": 8,
+          "cd": 4,
+          "weight": 2
+        },
+        {
+          "id": "blizzard",
+          "type": "slam",
+          "windup": 1.4,
+          "recover": 2.3,
+          "radius": 4.8,
+          "mult": 1.6,
+          "max": 5.4,
+          "cd": 11,
+          "weight": 1
+        },
+        {
+          "id": "call",
+          "type": "summon",
+          "windup": 1.2,
+          "recover": 1.5,
+          "minion": "frost_wolf",
+          "count": 3,
+          "limit": 5,
+          "cd": 14,
+          "weight": 1,
+          "min": 0,
+          "max": 10
+        }
+      ],
+      "drops": [
+        [
+          "res:frost_shard",
+          1,
+          1,
+          2
+        ],
+        [
+          "res:shadow_essence",
+          1,
+          4,
+          6
+        ],
+        [
+          "res:wolf_pelt",
+          1,
+          3,
+          5
+        ],
+        [
+          "gear:wolf_coat",
+          0.3,
+          1
+        ],
+        [
+          "gear:moon_blade",
+          0.15,
+          1
+        ],
+        [
+          "food:heal_potion",
+          1,
+          3,
+          4
+        ]
+      ]
+    },
+    "slime_king": {
+      "name": "Vua Nhầy",
+      "sprite": "slime",
+      "tint": "hue-rotate(80deg) saturate(1.4)",
+      "scale": 3.0,
+      "hp": 1500,
+      "atk": 22,
+      "def": 4,
+      "speed": 1.7,
+      "aggro": 6,
+      "range": 2.6,
+      "weight": 9,
+      "boss": true,
+      "xp": 420,
+      "gold": [
+        500,
+        700
+      ],
+      "evade": 0,
+      "enrage": {
+        "at": 0.5,
+        "speed": 1.3,
+        "windup": 0.8,
+        "attacks": [
+          {
+            "id": "flood",
+            "type": "slam",
+            "windup": 1.4,
+            "recover": 2.4,
+            "radius": 5.5,
+            "mult": 1.9,
+            "max": 6,
+            "cd": 10,
+            "weight": 3
+          }
+        ]
+      },
+      "attacks": [
+        {
+          "id": "splat",
+          "type": "swing",
+          "windup": 0.9,
+          "recover": 1.7,
+          "radius": 2.8,
+          "max": 3.2,
+          "weight": 3
+        },
+        {
+          "id": "bounce",
+          "type": "slam",
+          "windup": 1.2,
+          "recover": 2.2,
+          "radius": 4.2,
+          "mult": 1.7,
+          "max": 4.8,
+          "cd": 8,
+          "weight": 2
+        },
+        {
+          "id": "spit",
+          "type": "volley",
+          "windup": 1.0,
+          "recover": 2.0,
+          "count": 5,
+          "spread": 1.2,
+          "speed": 5.5,
+          "mult": 0.9,
+          "min": 3,
+          "max": 8,
+          "cd": 7,
+          "weight": 2
+        },
+        {
+          "id": "split",
+          "type": "summon",
+          "windup": 1.2,
+          "recover": 1.6,
+          "minion": "bog_slime",
+          "count": 4,
+          "limit": 8,
+          "cd": 12,
+          "weight": 2,
+          "min": 0,
+          "max": 10
+        }
+      ],
+      "drops": [
+        [
+          "res:slime_core",
+          1,
+          1,
+          2
+        ],
+        [
+          "res:slime_gel",
+          1,
+          6,
+          10
+        ],
+        [
+          "res:herb",
+          1,
+          4,
+          8
+        ],
+        [
+          "gear:herb_amulet",
+          0.4,
+          1
+        ],
+        [
+          "gear:fang_charm",
+          0.4,
+          1
+        ],
+        [
+          "food:heal_potion",
+          1,
+          3,
+          5
+        ]
+      ]
+    },
+    "ember_drake": {
+      "name": "Rồng Tro",
+      "sprite": "ember_eater",
+      "tint": "saturate(1.8) brightness(1.1) hue-rotate(-25deg)",
+      "scale": 1.7,
+      "hp": 1700,
+      "atk": 30,
+      "def": 8,
+      "speed": 3.0,
+      "aggro": 8,
+      "range": 2.3,
+      "weight": 9,
+      "boss": true,
+      "xp": 600,
+      "gold": [
+        800,
+        1100
+      ],
+      "evade": 0,
+      "enrage": {
+        "at": 0.45,
+        "speed": 1.3,
+        "windup": 0.75,
+        "attacks": [
+          {
+            "id": "inferno",
+            "type": "slam",
+            "windup": 1.6,
+            "recover": 2.4,
+            "radius": 6,
+            "mult": 2.2,
+            "max": 7,
+            "cd": 11,
+            "weight": 3
+          }
+        ]
+      },
+      "attacks": [
+        {
+          "id": "bite",
+          "type": "swing",
+          "windup": 0.8,
+          "recover": 1.6,
+          "radius": 2.3,
+          "max": 2.7,
+          "weight": 3
+        },
+        {
+          "id": "tail",
+          "type": "slam",
+          "windup": 1.0,
+          "recover": 2.0,
+          "radius": 3.6,
+          "mult": 1.5,
+          "max": 4,
+          "cd": 6,
+          "weight": 2
+        },
+        {
+          "id": "breath",
+          "type": "volley",
+          "windup": 1.1,
+          "recover": 2.0,
+          "count": 11,
+          "spread": 2.2,
+          "speed": 6,
+          "mult": 0.9,
+          "min": 3,
+          "max": 9,
+          "cd": 7,
+          "weight": 2
+        },
+        {
+          "id": "dive",
+          "type": "charge",
+          "windup": 1.0,
+          "recover": 2.2,
+          "len": 8,
+          "width": 2,
+          "speed": 10,
+          "mult": 1.5,
+          "min": 4,
+          "max": 10,
+          "cd": 9,
+          "weight": 2
+        },
+        {
+          "id": "call",
+          "type": "summon",
+          "windup": 1.2,
+          "recover": 1.5,
+          "minion": "ember_wolf",
+          "count": 3,
+          "limit": 5,
+          "cd": 14,
+          "weight": 1,
+          "min": 0,
+          "max": 10
+        }
+      ],
+      "drops": [
+        [
+          "res:drake_scale",
+          1,
+          1,
+          3
+        ],
+        [
+          "res:ember_core",
+          1,
+          2,
+          4
+        ],
+        [
+          "res:shadow_essence",
+          1,
+          4,
+          6
+        ],
+        [
+          "gear:moon_blade",
+          0.3,
+          1
+        ],
+        [
+          "gear:ember_charm",
+          0.4,
+          1
+        ],
+        [
+          "gear:thorn_mail",
+          0.25,
+          1
+        ],
+        [
+          "food:heal_potion",
+          1,
+          4,
+          5
+        ]
+      ]
     }
   },
   "teacher": "guard",
@@ -1927,6 +2450,58 @@
         60,
         90,
         64
+      ],
+      "max": 1,
+      "every": 2,
+      "stage": 2
+    },
+    {
+      "id": "boss-bone-king",
+      "monster": "bone_king",
+      "area": [
+        48,
+        194,
+        52,
+        198
+      ],
+      "max": 1,
+      "every": 2,
+      "stage": 2
+    },
+    {
+      "id": "boss-frost-queen",
+      "monster": "frost_queen",
+      "area": [
+        88,
+        28,
+        92,
+        32
+      ],
+      "max": 1,
+      "every": 2,
+      "stage": 2
+    },
+    {
+      "id": "boss-slime-king",
+      "monster": "slime_king",
+      "area": [
+        62,
+        44,
+        66,
+        48
+      ],
+      "max": 1,
+      "every": 2,
+      "stage": 2
+    },
+    {
+      "id": "boss-drake",
+      "monster": "ember_drake",
+      "area": [
+        90,
+        44,
+        94,
+        48
       ],
       "max": 1,
       "every": 2,
