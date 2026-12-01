@@ -433,3 +433,8 @@ The map is now 96 × 216 (three times the area). South of the village, peaceful 
 - **Free range**: build `fence` pieces around a pen (8 within 5 tiles, shown in the pen dialog) and its animals graze by themselves: no daily feeding, a little love each day, one product a day. Hand-feeding still gives more.
 - **Planting trees, hedges and grass** on your plots (seeds from the farmer): oak and pine give logs, a hedge gives fences, meadow grass gives hay (also accepted as feed by any animal). They regrow, so a plot can be an orchard, a woodlot or a pasture.
 - **Starting buildings can be pulled down**: the three houses, barrels, crates and the well appear in the K menu under "Công trình của bạn" and return materials (and gold for houses); the freed tiles can be built on.
+
+## Tool upgrades and economy
+
+- **Tools** (hoe, axe, pickaxe, watering can, new **scythe** and **fishing rod**) can be upgraded at the smith, only there (Borra, "Nâng cấp" tab; gold and iron bars): upgraded axes and picks swing cheaper and give an extra unit more often (+20% / +40%), the hoe tills and harvests for no stamina.
+- Balance: the strongest resale loops of the new workshops were trimmed (bulk planks 3→3, bulk fences 4 planks→3, bricks 3 stone→1 brick, Bram's iron-for-bricks 1→2); `npm run sim` lists every buy → craft → sell margin.

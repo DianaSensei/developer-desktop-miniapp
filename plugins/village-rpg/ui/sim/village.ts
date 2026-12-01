@@ -13,7 +13,7 @@ import { dayIndexOf, dayMs as dayMsOf, gameMinutesPerRealMs, timeOf } from './cl
 import { hash01, rainAreas, weatherFor, type Weather } from './weather';
 import { animalAct, dailyAnimals, emptyPens, type AnimalAction, type PenState } from './animals';
 import { advanceAutoFish, basketCount, rollFish, type AutoFishState, type FishAction } from './fishing';
-import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
+import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolBonus, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
 import { buildAct, type BuildAction, type Structure } from './building';
 import { combatAct, emptyCombat, maxHp, regenHp, type CombatAction, type CombatState } from './combat';
 import { emptyStory, progressStory, type StoryAction, type StoryState } from './story';
@@ -192,6 +192,8 @@ export interface VillageState extends SocialState {
   area: string;
   /** Starting buildings the player pulled down, as 'kind@x,y'. */
   removedProps?: string[];
+  /** Upgrade level of each tool, bought from the smith. */
+  toolLevels?: Record<string, number>;
   /** A warming or cooling dish still in effect. */
   climateBuff?: { warm: number; cool: number; untilMs: number };
   /** Items ever owned (by codex key: crops without their stars), for the codex. */
@@ -264,6 +266,8 @@ export type WorkAction =
   | { kind: 'collect'; station: string }
   /** Pay for one more slot (and queue places) at a workshop. */
   | { kind: 'upgradeStation'; station: string }
+  /** Upgrade an owned tool at the smith. */
+  | { kind: 'upgradeTool'; tool: string }
   /** Drop a queued job and get its ingredients back. */
   | { kind: 'cancelJob'; station: string; index: number }
   | { kind: 'eat'; key: string }
@@ -690,6 +694,7 @@ const cloneState = (s: VillageState): VillageState => ({
   ...s,
   climateBuff: s.climateBuff ? { ...s.climateBuff } : undefined,
   removedProps: s.removedProps ? [...s.removedProps] : undefined,
+  toolLevels: s.toolLevels ? { ...s.toolLevels } : undefined,
   tasks: s.tasks ? { ...s.tasks, daily: s.tasks.daily.map((t) => ({ ...t })), weekly: s.tasks.weekly.map((t) => ({ ...t })) } : emptyTasks(),
   items: { ...s.items },
   skills: { ...s.skills },
@@ -1002,7 +1007,7 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     s.actions += 1;
     return { ok: true, state: s, events };
   }
-  if (action.kind === 'gather' || action.kind === 'queue' || action.kind === 'upgradeStation' || action.kind === 'cancelJob' || action.kind === 'placeNode' || action.kind === 'collect' || action.kind === 'eat' || action.kind === 'fish' || action.kind === 'autoFishStart' || action.kind === 'autoFishCollect' || action.kind === 'autoFishStop') return work(state, action, content);
+  if (action.kind === 'gather' || action.kind === 'queue' || action.kind === 'upgradeStation' || action.kind === 'upgradeTool' || action.kind === 'cancelJob' || action.kind === 'placeNode' || action.kind === 'collect' || action.kind === 'eat' || action.kind === 'fish' || action.kind === 'autoFishStart' || action.kind === 'autoFishCollect' || action.kind === 'autoFishStop') return work(state, action, content);
   if (action.kind === 'rent' || action.kind === 'buyLand' || action.kind === 'payRent') return land(state, action, content);
   const t = tileAt(state, action.x, action.y);
   const plot = plotAt(state, action.x, action.y);
@@ -1164,7 +1169,7 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       const cost = toolStamina(s, `gather:${n.type}`, def.stamina, content);
       if (s.stamina < cost) return { ok: false, reason: 'Hết thể lực. Ăn gì đó hoặc nghỉ một lát.' };
       const level = skillLevel(s.skills.gathering, content);
-      const qty = hash01(s.seed, s.actions, 11) < def.bonusChance + def.bonusPerLevel * (level - 1) ? 2 : 1;
+      const qty = hash01(s.seed, s.actions, 11) < def.bonusChance + def.bonusPerLevel * (level - 1) + toolBonus(s, n.type, content) ? 2 : 1;
       n.stock -= 1;
       if (n.stock === 0) {
         if (def.vanishes) {
@@ -1219,6 +1224,20 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       s.gold -= next.gold;
       for (const [k, n] of Object.entries(next.items ?? {})) consumeInput(s.items, k, n);
       st.level = (st.level ?? 0) + 1;
+      break;
+    }
+    case 'upgradeTool': {
+      const def = content.shopRules.tools[action.tool];
+      if (!def?.upgrades?.length) return { ok: false, reason: 'Món này không nâng cấp được.' };
+      if ((s.items[action.tool] ?? 0) < 1) return { ok: false, reason: 'Bạn chưa có công cụ này.' };
+      const lvl = s.toolLevels?.[action.tool] ?? 0;
+      const next = def.upgrades[lvl];
+      if (!next) return { ok: false, reason: 'Đã nâng cấp tối đa.' };
+      if (s.gold < next.gold) return { ok: false, reason: `Thiếu vàng (cần ${next.gold}).` };
+      for (const [k, n] of Object.entries(next.items ?? {})) if (countInput(s.items, k) < n) return { ok: false, reason: `Thiếu ${itemName(k, content)} (cần ${n}).` };
+      s.gold -= next.gold;
+      for (const [k, n] of Object.entries(next.items ?? {})) consumeInput(s.items, k, n);
+      s.toolLevels = { ...(s.toolLevels ?? {}), [action.tool]: lvl + 1 };
       break;
     }
     case 'cancelJob': {

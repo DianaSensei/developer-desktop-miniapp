@@ -9,6 +9,7 @@ import { biteTable, pondRegion } from './fishing';
 import { rainAreas } from './weather';
 import { exposure, temperatureAt } from './climate';
 import { fencesAround } from './animals';
+import { toolBonus, toolStamina } from './shops';
 import { weatherAreas, stationQueueCap, stationSlots, nodeAt, act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, staminaCost, suggestAction, tileAt, VILLAGE_VERSION, FERTILIZE, type VillageEvent, type VillageState } from './village';
 import { barterLeft, buyQuote, stockLeft } from './shops';
 
@@ -994,5 +995,26 @@ describe('planted trees, hedges and grass', () => {
     p = must(must(p, { kind: 'buildPen', pen: 'duckpen' }), { kind: 'buyAnimal', pen: 'duckpen' });
     p = must(p, { kind: 'feedPen', pen: 'duckpen' });
     expect(p.items['res:hay']).toBe(2);
+  });
+});
+
+describe('tool upgrades', () => {
+  it('an upgraded axe is cheaper to swing and gives more wood; upgrades cost gold and bars and stop at the last level', () => {
+    let s = fresh();
+    s.gold = 5000;
+    s.items = { 'tool:axe': 1, 'mat:iron_bar': 20 };
+    const axe = C.shopRules.tools['tool:axe'];
+    const base = staminaCost('harvest', C, s); // unrelated job stays the same
+    const plain = toolStamina(s, 'gather:wood', 4, C);
+    const bonus0 = toolBonus(s, 'wood', C);
+    s = must(s, { kind: 'upgradeTool', tool: 'tool:axe' });
+    expect(toolStamina(s, 'gather:wood', 4, C)).toBeLessThan(plain);
+    expect(toolBonus(s, 'wood', C)).toBeGreaterThan(bonus0);
+    expect(toolBonus(s, 'stone', C)).toBe(0); // an axe does not help with stone
+    expect(staminaCost('harvest', C, s)).toBe(base);
+    for (let i = 1; i < axe.upgrades!.length; i++) s = must(s, { kind: 'upgradeTool', tool: 'tool:axe' });
+    expect(act(s, { kind: 'upgradeTool', tool: 'tool:axe' }, C)).toMatchObject({ ok: false });
+    expect(act(fresh(), { kind: 'upgradeTool', tool: 'tool:axe' }, C)).toMatchObject({ ok: false }); // not owned
+    expect(s.gold).toBeLessThan(5000);
   });
 });

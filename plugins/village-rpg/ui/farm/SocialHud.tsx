@@ -77,6 +77,7 @@ export function NpcDialog({
   onBarter,
   onLearnSkill,
   onEnhance,
+  onUpgradeTool,
   onClose,
 }: {
   v: VillageState;
@@ -92,6 +93,8 @@ export function NpcDialog({
   onLearnSkill(skill: string): void;
   /** The smith upgrades worn and carried gear (only here, not in the character sheet). */
   onEnhance?(item: string): void;
+  /** …and the tools they own. */
+  onUpgradeTool?(tool: string): void;
   onClose(): void;
 }) {
   const r = C.residentById.get(npc);
@@ -199,7 +202,29 @@ export function NpcDialog({
 
         {cur === 'upgrade' && onEnhance && (
           <div style={{ display: 'grid', gap: 5 }}>
-            <div style={muted}>Tôi luyện bằng thỏi sắt và vàng: mỗi cấp tăng chỉ số chính của món đồ. Chỉ thợ rèn mới làm được.</div>
+            <div style={muted}>Tôi luyện bằng thỏi sắt và vàng. Chỉ thợ rèn mới làm được: công cụ làm việc nhẹ hơn và thêm sản lượng, trang bị tăng chỉ số chính.</div>
+            {onUpgradeTool && Object.entries(C.shopRules.tools).filter(([k, t]) => (v.items[k] ?? 0) > 0 && t.upgrades?.length).map(([k, t]) => {
+              const lvl = v.toolLevels?.[k] ?? 0;
+              const next = t.upgrades![lvl];
+              const ok = !!next && v.gold >= next.gold && Object.entries(next.items ?? {}).every(([ik, n]) => (v.items[ik] ?? 0) >= n);
+              return (
+                <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, borderBottom: '1px solid #2a2622', padding: '3px 0' }}>
+                  <ItemIcon k={k} size={20} tip />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    {itemName(k, C)} <b style={{ color: '#ffd166' }}>cấp {lvl + 1}/{t.upgrades!.length + 1}</b>
+                    <div style={{ ...muted, fontSize: 10.5 }}>{next ? `Lên cấp: ${Object.entries(next.stamina).map(([j, n]) => `${j.replace('gather:', '')} ${n} thể lực`).join(', ')}${next.bonus ? ` · +${Math.round(next.bonus * 100)}% sản lượng` : ''}` : 'Đã tối đa'}</div>
+                  </span>
+                  {next ? (
+                    <>
+                      <span style={{ ...muted, fontFamily: mono, fontSize: 11 }}>{next.gold}● {Object.entries(next.items ?? {}).map(([ik, n]) => `${n} ${itemName(ik, C)}`).join(' · ')}</span>
+                      <SmallButton primary={ok} disabled={!ok} onClick={() => onUpgradeTool(k)}>⚒ Nâng</SmallButton>
+                    </>
+                  ) : (
+                    <Chip color="#ffd166">tối đa</Chip>
+                  )}
+                </div>
+              );
+            })}
             {[...new Set([...GEAR_SLOTS.map((sl) => v.combat.equip[sl]).filter((k): k is string => !!k), ...Object.keys(v.items).filter((k) => C.goods.get(k)?.gear && v.items[k] > 0)])].map((k) => {
               const cost = enhanceCost(v, k, C);
               const lvl = v.combat.upgrades[k] ?? 0;

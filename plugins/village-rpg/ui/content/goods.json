@@ -790,6 +790,16 @@
       "key": "res:hay",
       "name": "Cỏ khô",
       "sellPrice": 6
+    },
+    {
+      "key": "tool:rod",
+      "name": "Cần câu",
+      "sellPrice": 0
+    },
+    {
+      "key": "tool:scythe",
+      "name": "Liềm",
+      "sellPrice": 0
     }
   ]
 }

@@ -622,18 +622,18 @@
       "output": "mat:plank",
       "minutes": 1.5,
       "xp": 3,
-      "outputQty": 4
+      "outputQty": 3
     },
     {
       "id": "fence_bulk",
       "station": "sawmill",
       "inputs": {
-        "mat:plank": 3
+        "mat:plank": 4
       },
       "output": "mat:fence",
       "minutes": 1.5,
       "xp": 3,
-      "outputQty": 4
+      "outputQty": 3
     },
     {
       "id": "bricks",
@@ -642,9 +642,9 @@
         "res:stone": 3
       },
       "output": "mat:brick",
-      "minutes": 2.0,
+      "minutes": 1.6,
       "xp": 4,
-      "outputQty": 2
+      "outputQty": 1
     },
     {
       "id": "charcoal",

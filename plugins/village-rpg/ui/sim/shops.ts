@@ -104,9 +104,25 @@ export const barterUnlocked = (s: VillageState, offerId: string, content: Conten
 export function toolStamina(s: VillageState, job: string, base: number, content: Content): number {
   let cost = base;
   for (const [tool, def] of Object.entries(content.shopRules.tools)) {
-    if ((s.items[tool] ?? 0) > 0 && def.stamina[job] !== undefined) cost = Math.min(cost, def.stamina[job]);
+    if ((s.items[tool] ?? 0) < 1) continue;
+    if (def.stamina[job] !== undefined) cost = Math.min(cost, def.stamina[job]);
+    // An upgraded tool is cheaper still.
+    const lvl = s.toolLevels?.[tool] ?? 0;
+    const up = lvl > 0 ? def.upgrades?.[lvl - 1] : undefined;
+    if (up && up.stamina[job] !== undefined) cost = Math.min(cost, up.stamina[job]);
   }
   return cost;
+}
+
+/** Extra chance of a second unit when gathering `nodeType`, from upgraded tools. */
+export function toolBonus(s: VillageState, nodeType: string, content: Content): number {
+  let b = 0;
+  for (const [tool, def] of Object.entries(content.shopRules.tools)) {
+    if ((s.items[tool] ?? 0) < 1 || !def.bonusFor?.includes(nodeType)) continue;
+    const lvl = s.toolLevels?.[tool] ?? 0;
+    if (lvl > 0) b += def.upgrades?.[lvl - 1]?.bonus ?? 0;
+  }
+  return b;
 }
 
 /** Eases buy prices back toward 1 over `fraction` of a game day. */

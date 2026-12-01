@@ -293,12 +293,21 @@ export interface BarterDef {
   daily: number;
 }
 
+/** A tool: cheaper jobs, an optional extra-yield chance on some node types, and upgrades bought from the smith. */
+export interface ToolDef {
+  text: string;
+  stamina: Record<string, number>;
+  /** Node types the upgrades' `bonus` (chance of an extra unit) applies to. */
+  bonusFor?: string[];
+  upgrades?: { gold: number; items?: Record<string, number>; stamina: Record<string, number>; bonus: number }[];
+}
+
 export interface ShopRules {
   buyRisePerUnit: number;
   buyMaxFactor: number;
   heartDiscount: number;
   /** Tool item → description and stamina overrides ("till", "water", "gather:<node type>"). */
-  tools: Record<string, { text: string; stamina: Record<string, number> }>;
+  tools: Record<string, ToolDef>;
   fertilizer: { item: string; stamina: number; speedBonus: number; qualityBonus: number; text: string };
 }
 

@@ -70,6 +70,11 @@
           "item": "gear:cloth_armor",
           "price": 160,
           "daily": 1
+        },
+        {
+          "item": "tool:scythe",
+          "price": 300,
+          "daily": 1
         }
       ]
     },
@@ -204,6 +209,11 @@
           "item": "food:grilled_fish",
           "price": 85,
           "daily": 3
+        },
+        {
+          "item": "tool:rod",
+          "price": 180,
+          "daily": 1
         }
       ]
     }
@@ -213,7 +223,32 @@
       "text": "Cuốc đất chỉ tốn 1 thể lực (thay vì 2)",
       "stamina": {
         "till": 1
-      }
+      },
+      "upgrades": [
+        {
+          "gold": 200,
+          "items": {
+            "mat:plank": 6,
+            "mat:iron_bar": 2
+          },
+          "stamina": {
+            "till": 0
+          },
+          "bonus": 0
+        },
+        {
+          "gold": 500,
+          "items": {
+            "mat:plank": 10,
+            "mat:iron_bar": 5
+          },
+          "stamina": {
+            "till": 0,
+            "harvest": 0
+          },
+          "bonus": 0
+        }
+      ]
     },
     "tool:can": {
       "text": "Tưới cây không tốn thể lực",
@@ -225,13 +260,105 @@
       "text": "Chặt cây chỉ tốn 2 thể lực (thay vì 4)",
       "stamina": {
         "gather:wood": 2
-      }
+      },
+      "bonusFor": [
+        "wood",
+        "ash"
+      ],
+      "upgrades": [
+        {
+          "gold": 250,
+          "items": {
+            "mat:iron_bar": 3
+          },
+          "stamina": {
+            "gather:wood": 1,
+            "gather:ash": 1
+          },
+          "bonus": 0.2
+        },
+        {
+          "gold": 600,
+          "items": {
+            "mat:iron_bar": 8
+          },
+          "stamina": {
+            "gather:wood": 0,
+            "gather:ash": 0
+          },
+          "bonus": 0.4
+        }
+      ]
     },
     "tool:pick": {
       "text": "Đập đá chỉ tốn 2 thể lực (thay vì 4)",
       "stamina": {
         "gather:stone": 2
-      }
+      },
+      "bonusFor": [
+        "stone",
+        "ore"
+      ],
+      "upgrades": [
+        {
+          "gold": 250,
+          "items": {
+            "mat:iron_bar": 3
+          },
+          "stamina": {
+            "gather:stone": 1,
+            "gather:ore": 1
+          },
+          "bonus": 0.2
+        },
+        {
+          "gold": 600,
+          "items": {
+            "mat:iron_bar": 8
+          },
+          "stamina": {
+            "gather:stone": 0,
+            "gather:ore": 0
+          },
+          "bonus": 0.4
+        }
+      ]
+    },
+    "tool:rod": {
+      "text": "Câu cá chỉ tốn 1 thể lực",
+      "stamina": {
+        "gather:pond": 1
+      },
+      "upgrades": [
+        {
+          "gold": 250,
+          "items": {
+            "mat:iron_bar": 2,
+            "mat:plank": 4
+          },
+          "stamina": {
+            "gather:pond": 0
+          },
+          "bonus": 0
+        },
+        {
+          "gold": 600,
+          "items": {
+            "mat:iron_bar": 6
+          },
+          "stamina": {
+            "gather:pond": 0
+          },
+          "bonus": 0
+        }
+      ]
+    },
+    "tool:scythe": {
+      "text": "Thu hoạch chỉ tốn 0 thể lực",
+      "stamina": {
+        "harvest": 0
+      },
+      "upgrades": []
     }
   },
   "fertilizer": {
@@ -489,7 +616,7 @@
         "mat:iron_bar": 1
       },
       "get": {
-        "mat:brick": 4
+        "mat:brick": 2
       },
       "minHearts": 0,
       "daily": 2
