@@ -12,7 +12,8 @@ import { IDLE_SPEED } from './anim/motion';
 import { CHARACTER_SHEETS, proceduralAnim, sheetAnim, type CharacterAnim } from './characters';
 import { dayIndexOf, timeOf } from '../sim/clock';
 import { CONTENT, type Content } from '../sim/content';
-import { minutesLeft, nodeAt, nodeRegenLeftMs, weatherToday, type VillageState } from '../sim/village';
+import { minutesLeft, nodeAt, nodeRegenLeftMs, rainAreasToday, weatherToday, type VillageState } from '../sim/village';
+import { areaAt } from '../sim/weather';
 import { parcelUnlockStage } from '../sim/social';
 import { TILE_H, TILE_W, getViewAngle, screenToTile, sideOf, tileToScreen } from './iso';
 import { ITEM_DEFS, RARITY_COLOR } from './items';
@@ -287,6 +288,8 @@ export class Renderer {
   private crops = new Map<string, Sprite[]>();
   private labels = new Map<string, Sprite>();
   private env: Env = { night: 0, rain: false, cloudy: false, fog: false };
+  private rainAreas = new Set<string>();
+  private sky: 'sun' | 'cloudy' | 'rain' = 'sun';
   private bubbles = new Map<string, BubbleState>();
   private fx!: {
     shadow: Sprite;
@@ -801,7 +804,12 @@ export class Renderer {
     const { village, content } = st.farm;
     const t = timeOf(village.gameMs, content.rules);
     const w = weatherToday(village, content);
-    this.env = { night: t.night, rain: w.sky === 'rain', cloudy: w.sky === 'cloudy', fog: w.fogNight && t.night > 0.2 };
+    // Rain falls on some areas only: it rains here when the area under the player is one of them.
+    const areas = rainAreasToday(village, content);
+    const here = areaAt(st.world.regionAt, st.world.width, st.player.x, st.player.y);
+    this.env = { night: t.night, rain: w.sky === 'rain' && areas.has(here), cloudy: w.sky !== 'sun', fog: w.fogNight && t.night > 0.2 };
+    this.rainAreas = areas;
+    this.sky = w.sky;
   }
 
   private emitParticles(st: FrameState): void {
@@ -1361,6 +1369,8 @@ export class Renderer {
     if (sc3) {
       sc3.syncFarm(st.farm?.village, st.farm?.content, st.chests, st.time);
       const g = screenToTile(this.cam.x, this.cam.y);
+      const world3 = st.world;
+      sc3.setSky(this.sky === 'rain' ? 0.75 : this.sky === 'cloudy' ? 0.55 : 0.18, (x, z) => (this.sky === 'rain' && this.rainAreas.has(areaAt(world3.regionAt, world3.width, x, z)) ? 1 : 0));
       sc3.render(g.x, g.y, cssW, cssH, this.env.night, this.env.rain ? 1 : 0, st.time, getViewAngle());
     }
 

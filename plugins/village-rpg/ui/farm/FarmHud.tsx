@@ -2,6 +2,7 @@ import { maxHp } from '../sim/combat';
 import { portraitUrl } from './portrait';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { GAME_MONO } from '../fonts';
+import { CLIMATE, exposure } from '../sim/climate';
 import { panel } from '../ItemTooltip';
 import { DialogShell } from './DialogShell';
 import { pad2, timeOf } from '../sim/clock';
@@ -32,6 +33,7 @@ import {
   suggestAction,
   tileAt,
   weatherToday,
+  rainAreasToday,
   FERTILIZE,
   type VillageState,
 } from '../sim/village';
@@ -48,7 +50,11 @@ export const STAR_COLOR = ['#d6d3cb', '#7cc4ff', '#ffd166'];
 export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: string; compact?: boolean }) {
   const t = timeOf(v.gameMs, C.rules);
   const w = weatherToday(v, C);
-  const [icon, label] = SKY[w.sky];
+  const rainElsewhere = w.sky === 'rain' && !rainAreasToday(v, C).has('village');
+  const [icon, label] = rainElsewhere ? ['⛅', 'Mưa ở vùng khác'] : SKY[w.sky];
+  const ex = exposure(v, C);
+  const tempColor = ex.deficit > 0 ? '#7cc4ff' : ex.excess > 0 ? '#ff8a6a' : '#9fe39a';
+  const tempTip = `Nhiệt độ ${ex.temp.toFixed(1)}°C ở ${C.world.regions.find((r) => r.id === ex.area)?.name ?? 'làng'} · chống lạnh +${ex.warm}° · chống nóng +${ex.cool}° · thoải mái ${CLIMATE.comfort[0]}–${CLIMATE.comfort[1]}°${ex.deficit > 0 ? ` · THIẾU ẤM ${ex.deficit.toFixed(0)}° (hao thể lực)` : ex.excess > 0 ? ` · QUÁ NÓNG ${ex.excess.toFixed(0)}° (hao thể lực)` : ''}`;
   return (
     <div
       style={{ ...panel, position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', padding: '6px 12px', display: 'flex', gap: compact ? 9 : 14, alignItems: 'center', fontSize: 12, whiteSpace: 'nowrap' }}
@@ -62,6 +68,9 @@ export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: strin
       <span title={`${label}${w.fogNight ? ' · sương đêm' : ''}`}>
         {icon}
         {!compact && ` ${label}${w.fogNight ? ' · sương đêm' : ''}`}
+      </span>
+      <span title={tempTip} style={{ color: tempColor, fontFamily: mono }}>
+        🌡 {Math.round(ex.temp)}°{ex.deficit > 0 ? ' ❄' : ex.excess > 0 ? ' 🔥' : ''}
       </span>
       {tuned && (
         <span style={{ color: '#7cc4ff', fontFamily: mono, border: '1px solid #7cc4ff', padding: '0 4px' }} title="Đang bật chế độ thử nghiệm (P)">

@@ -371,5 +371,7 @@ export function effectTexts(key: string, content: Content): string[] {
   if (e.regen) out.push(`hồi ${e.regen} máu/phút`);
   if (e.killHeal) out.push(`hồi ${e.killHeal} máu khi hạ quái`);
   if (e.loot) out.push(`+${pct(e.loot)} vàng từ quái`);
+  if (e.warm) out.push(`chống lạnh ${e.warm}°C`);
+  if (e.cool) out.push(`chống nóng ${e.cool}°C`);
   return out;
 }

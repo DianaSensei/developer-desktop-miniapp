@@ -187,7 +187,11 @@
       "name": "Trà thảo dược",
       "sellPrice": 14,
       "stamina": 15,
-      "hp": 15
+      "hp": 15,
+      "climate": {
+        "warm": 3,
+        "hours": 6
+      }
     },
     {
       "key": "food:heal_potion",
@@ -263,7 +267,10 @@
       "sellPrice": 40,
       "gear": {
         "slot": "armor",
-        "def": 2
+        "def": 2,
+        "effects": {
+          "warm": 4
+        }
       },
       "rarity": "common"
     },
@@ -276,7 +283,8 @@
         "def": 4,
         "hp": 10,
         "effects": {
-          "dodge": 0.08
+          "dodge": 0.08,
+          "warm": 8
         }
       },
       "rarity": "uncommon"
@@ -289,7 +297,8 @@
         "slot": "armor",
         "def": 7,
         "effects": {
-          "thorns": 4
+          "thorns": 4,
+          "warm": 2
         }
       },
       "rarity": "rare"
@@ -487,7 +496,11 @@
       "key": "food:melon_juice",
       "name": "Nước dưa hấu",
       "sellPrice": 170,
-      "stamina": 55
+      "stamina": 55,
+      "climate": {
+        "cool": 7,
+        "hours": 8
+      }
     },
     {
       "key": "food:veggie_stew",
@@ -501,7 +514,11 @@
       "name": "Bí nướng",
       "sellPrice": 150,
       "stamina": 70,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "climate": {
+        "warm": 4,
+        "hours": 8
+      }
     },
     {
       "key": "fish:sunfish",
@@ -629,6 +646,80 @@
       "name": "Cá măng",
       "sellPrice": 280,
       "rarity": "rare"
+    },
+    {
+      "key": "gear:frost_charm",
+      "name": "Bùa chống lạnh",
+      "sellPrice": 160,
+      "rarity": "uncommon",
+      "gear": {
+        "slot": "charm",
+        "def": 0,
+        "hp": 8,
+        "effects": {
+          "warm": 10
+        }
+      }
+    },
+    {
+      "key": "gear:sun_amulet",
+      "name": "Bùa chống nóng",
+      "sellPrice": 160,
+      "rarity": "uncommon",
+      "gear": {
+        "slot": "charm",
+        "def": 0,
+        "hp": 8,
+        "effects": {
+          "cool": 10
+        }
+      }
+    },
+    {
+      "key": "gear:linen_shirt",
+      "name": "Áo vải thoáng",
+      "sellPrice": 70,
+      "gear": {
+        "slot": "armor",
+        "def": 1,
+        "hp": 4,
+        "effects": {
+          "cool": 6
+        }
+      }
+    },
+    {
+      "key": "gear:padded_vest",
+      "name": "Áo lót ấm",
+      "sellPrice": 120,
+      "gear": {
+        "slot": "armor",
+        "def": 3,
+        "hp": 6,
+        "effects": {
+          "warm": 6
+        }
+      }
+    },
+    {
+      "key": "food:warming_stew",
+      "name": "Hầm ấm bụng",
+      "sellPrice": 90,
+      "stamina": 30,
+      "climate": {
+        "warm": 8,
+        "hours": 8
+      }
+    },
+    {
+      "key": "food:cool_salad",
+      "name": "Gỏi mát",
+      "sellPrice": 80,
+      "stamina": 25,
+      "climate": {
+        "cool": 8,
+        "hours": 8
+      }
     }
   ]
 }

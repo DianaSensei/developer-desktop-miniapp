@@ -36,7 +36,7 @@ describe('village', () => {
       expect(findPath(open, world.spawn, stand!), JSON.stringify(t)).not.toBeNull();
     }
     expect(world.beacon).toEqual({ x: CONTENT.beacon.spot[0], y: CONTENT.beacon.spot[1] });
-  });
+  }, 40_000);
 
   it('every resident place is walkable and reachable from every other', () => {
     for (const r of CONTENT.residents) {

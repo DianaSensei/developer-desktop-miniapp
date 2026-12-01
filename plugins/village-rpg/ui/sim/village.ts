@@ -6,10 +6,11 @@
  * of an online village: the client sends an action, the server runs the same
  * `act()` and rejects what the rules reject.
  */
+import { CLIMATE, exposure } from './climate';
 import { claimTask, emptyTasks, ensureTasks, trackTasks, type TasksState } from './tasks';
 import { SKILLS, type Content, type CropDef, type SkillId } from './content';
 import { dayIndexOf, dayMs as dayMsOf, gameMinutesPerRealMs, timeOf } from './clock';
-import { hash01, weatherFor, type Weather } from './weather';
+import { hash01, rainAreas, weatherFor, type Weather } from './weather';
 import { animalAct, dailyAnimals, emptyPens, type AnimalAction, type PenState } from './animals';
 import { advanceAutoFish, basketCount, rollFish, type AutoFishState, type FishAction } from './fishing';
 import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
@@ -187,12 +188,16 @@ export interface VillageState extends SocialState {
   structures: Structure[];
   /** Today's daily tasks and this week's weekly tasks, with progress. */
   tasks: TasksState;
+  /** The area the hero is in ('village' or a region id), for the temperature. */
+  area: string;
+  /** A warming or cooling dish still in effect. */
+  climateBuff?: { warm: number; cool: number; untilMs: number };
   /** Items ever owned (by codex key: crops without their stars), for the codex. */
   seen: Record<string, true>;
 }
 
 export type VillageEvent =
-  | { type: 'newDay'; day: number; season: number; weather: Weather }
+  | { type: 'newDay'; day: number; season: number; weather: Weather; /** Rain falls on the village today. */ rainHere?: boolean }
   | { type: 'cropReady'; x: number; y: number; crop: string }
   | { type: 'harvest'; x: number; y: number; crop: string; stars: number; xp: number }
   | { type: 'levelUp'; skill: SkillId; level: number }
@@ -265,7 +270,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'explore'; cells: number[] };
+export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -306,6 +311,7 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
     seen: {},
     structures: [],
     tasks: emptyTasks(),
+    area: 'village',
     explored: startExplored(content),
     ...emptySocial(content),
   }, nodes, content, parcels);
@@ -438,6 +444,7 @@ export function parseVillage(input: unknown, content: Content): VillageState {
     raw = { ...raw, explored: start.split('').map((c, i) => (c === '1' || old[i] === '1' ? '1' : '0')).join('') };
   }
   if (!Array.isArray(raw.structures)) raw = { ...raw, structures: [] };
+  if (typeof raw.area !== 'string') raw = { ...raw, area: 'village' };
   if (!isObj(raw.tasks) || !Array.isArray((raw.tasks as { daily?: unknown }).daily) || !Array.isArray((raw.tasks as { weekly?: unknown }).weekly)) raw = { ...raw, tasks: emptyTasks() };
   if (!isObj(raw.seen)) {
     // Older saves: everything held now counts as seen.
@@ -649,6 +656,15 @@ export function nodeRegenLeftMs(n: NodeState, content: Content): number {
 export const seedKey = (crop: string) => `seed:${crop}`;
 export const cropKey = (crop: string, stars: number) => `crop:${crop}:${stars}`;
 
+/** Every area rain can fall on: the village and each region. */
+export const weatherAreas = (content: Content): string[] => ['village', ...content.world.regions.map((r) => r.id)];
+
+/** Areas where it rains today (empty unless today's sky is rain). */
+export function rainAreasToday(s: VillageState, content: Content): Set<string> {
+  const t = timeOf(s.gameMs, content.rules);
+  return rainAreas(s.seed, t.day - 1, weatherFor(s.seed, t.day - 1, t.season, content.rules).sky, weatherAreas(content));
+}
+
 export function weatherToday(s: VillageState, content: Content): Weather {
   const t = timeOf(s.gameMs, content.rules);
   return weatherFor(s.seed, t.day - 1, t.season, content.rules);
@@ -670,6 +686,7 @@ export function minutesLeft(crop: Crop, watered: boolean, content: Content): num
 
 const cloneState = (s: VillageState): VillageState => ({
   ...s,
+  climateBuff: s.climateBuff ? { ...s.climateBuff } : undefined,
   tasks: s.tasks ? { ...s.tasks, daily: s.tasks.daily.map((t) => ({ ...t })), weekly: s.tasks.weekly.map((t) => ({ ...t })) } : emptyTasks(),
   items: { ...s.items },
   skills: { ...s.skills },
@@ -797,7 +814,12 @@ export function advance(state: VillageState, realMs: number, content: Content): 
       if (Math.abs(m.factor - target) < 0.001) delete s.market[k]; // back to plain demand
     }
     recoverShopPrices(s, keep);
-    s.stamina = Math.min(rules.stamina.max, s.stamina + rules.stamina.regenPerGameHour * ((step * perMs) / 60));
+    {
+      const hours = (step * perMs) / 60;
+      const ex = exposure(s, content);
+      const net = rules.stamina.regenPerGameHour * hours - CLIMATE.drainPerDegreePerHour * (ex.deficit + ex.excess) * hours;
+      s.stamina = Math.max(0, Math.min(rules.stamina.max, s.stamina + net));
+    }
     advanceWork(s, step, content, events);
     advanceAutoFish(s, step, content, skillLevel(s.skills.fishing, content), events);
     regenHp(s, step, content);
@@ -809,8 +831,9 @@ export function advance(state: VillageState, realMs: number, content: Content): 
       const t = timeOf(s.gameMs, rules);
       const weather = weatherFor(s.seed, t.day - 1, t.season, rules);
       const wells = wellsOf(s, content);
-      forEachTile(s, (tile, tx, ty) => (tile.watered = tile.soil === 'tilled' && (weather.sky === 'rain' || nearWell(wells, tx, ty))));
-      events.push({ type: 'newDay', day: t.day, season: t.season, weather });
+      const villageRain = rainAreas(s.seed, t.day - 1, weather.sky, weatherAreas(content)).has('village');
+      forEachTile(s, (tile, tx, ty) => (tile.watered = tile.soil === 'tilled' && (villageRain || nearWell(wells, tx, ty))));
+      events.push({ type: 'newDay', day: t.day, season: t.season, weather, rainHere: rainAreas(s.seed, t.day - 1, weather.sky, weatherAreas(content)).has('village') });
       // Pens: yesterday's fed animals give their products.
       dailyAnimals(s, t.day - 1, content);
       // Residents: new requests, their own market sales, beacon contributions.
@@ -884,6 +907,10 @@ export function suggestAction(s: VillageState, x: number, y: number, selectedSee
 
 /** Applies one player action. Rejections carry a reason fit to show the player. */
 export function act(state: VillageState, action: Action, content: Content): ActResult {
+  if (action.kind === 'setArea') {
+    if (state.area === action.area || !weatherAreas(content).includes(action.area)) return { ok: true, state, events: [] };
+    return { ok: true, state: { ...cloneState(state), area: action.area }, events: [] };
+  }
   if (action.kind === 'claimTask') {
     const s = cloneState(state);
     ensureTasks(s, content);
@@ -912,7 +939,7 @@ export function act(state: VillageState, action: Action, content: Content): ActR
 }
 
 function actInner(state: VillageState, action: Action, content: Content): ActResult {
-  if (action.kind === 'claimTask') return { ok: false, reason: 'Nhận thưởng qua bảng tin.' }; // handled by `act`
+  if (action.kind === 'claimTask' || action.kind === 'setArea') return { ok: false, reason: 'Xử lý ở act.' }; // handled by `act`
   if (action.kind === 'explore') {
     const { cols, rows } = exploredDims(content);
     const bits = state.explored.split('');
@@ -992,7 +1019,7 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
       if (tile.soil === 'tilled') return { ok: false, reason: 'Đất đã được cuốc.' };
       tile.soil = 'tilled';
       // Today's rain also wets freshly tilled soil.
-      tile.watered = weatherToday(s, content).sky === 'rain' || nearWell(wellsOf(s, content), action.x, action.y);
+      tile.watered = rainAreasToday(s, content).has('village') || nearWell(wellsOf(s, content), action.x, action.y);
       break;
     case 'plant': {
       const def = content.cropById.get(action.crop);
@@ -1204,14 +1231,15 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
     }
     case 'eat': {
       const g = content.goods.get(action.key);
-      if (!g?.stamina) return { ok: false, reason: 'Món này không ăn được.' };
+      if (!g || (!g.stamina && !g.climate)) return { ok: false, reason: 'Món này không ăn được.' };
       if ((s.items[action.key] ?? 0) < 1) return { ok: false, reason: `Hết ${g.name}.` };
       const max = content.rules.stamina.max;
       const hpMax = maxHp(s, content);
-      if (s.stamina >= max && (!g.hp || s.combat.hp >= hpMax)) return { ok: false, reason: g.hp ? 'Thể lực và máu đang đầy.' : 'Thể lực đang đầy.' };
+      if (s.stamina >= max && (!g.hp || s.combat.hp >= hpMax) && !g.climate) return { ok: false, reason: g.hp ? 'Thể lực và máu đang đầy.' : 'Thể lực đang đầy.' };
       s.items[action.key] -= 1;
       if (s.items[action.key] === 0) delete s.items[action.key];
-      const gained = Math.min(g.stamina, max - s.stamina);
+      const gained = Math.min(g.stamina ?? 0, max - s.stamina);
+      if (g.climate) s.climateBuff = { warm: g.climate.warm ?? 0, cool: g.climate.cool ?? 0, untilMs: s.gameMs + g.climate.hours * 3_600_000 };
       s.stamina += gained;
       if (g.hp) s.combat = { ...s.combat, hp: Math.min(hpMax, s.combat.hp + g.hp) };
       events.push({ type: 'ate', key: action.key, stamina: gained });

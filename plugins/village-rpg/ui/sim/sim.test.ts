@@ -6,7 +6,9 @@ import { buildContent, CONTENT, ContentError } from './content';
 import { weatherFor } from './weather';
 import { taskDef, trackTasks, validateTasks } from './tasks';
 import { biteTable, pondRegion } from './fishing';
-import { stationQueueCap, stationSlots, nodeAt, act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, staminaCost, suggestAction, tileAt, VILLAGE_VERSION, FERTILIZE, type VillageEvent, type VillageState } from './village';
+import { rainAreas } from './weather';
+import { exposure, temperatureAt } from './climate';
+import { weatherAreas, stationQueueCap, stationSlots, nodeAt, act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, staminaCost, suggestAction, tileAt, VILLAGE_VERSION, FERTILIZE, type VillageEvent, type VillageState } from './village';
 import { barterLeft, buyQuote, stockLeft } from './shops';
 
 const C = CONTENT;
@@ -131,9 +133,9 @@ describe('farming', () => {
     const r = advance(s, 18 * MIN + 1_000, C);
     const day2 = weatherFor(SEED, 1, 0, C.rules);
     expect(r.events).toContainEqual(expect.objectContaining({ type: 'newDay', day: 2 }));
-    expect(tileAt(r.state, 6, 14)!.watered).toBe(day2.sky === 'rain');
+    expect(tileAt(r.state, 6, 14)!.watered).toBe(rainAreas(SEED, 1, day2.sky, weatherAreas(C)).has('village'));
     // Every tilled tile gets rain on a rainy day; find one and check.
-    const rainyDay = Array.from({ length: 50 }, (_, d) => d).find((d) => d > 0 && weatherFor(SEED, d, timeOf(d * dayMs(C.rules), C.rules).season, C.rules).sky === 'rain')!;
+    const rainyDay = Array.from({ length: 50 }, (_, d) => d).find((d) => d > 0 && weatherFor(SEED, d, timeOf(d * dayMs(C.rules), C.rules).season, C.rules).sky === 'rain' && rainAreas(SEED, d, 'rain', weatherAreas(C)).has('village'))!;
     s = advance(r.state, (rainyDay - 1) * dayMs(C.rules), C).state;
     expect(timeOf(s.gameMs, C.rules).day).toBe(rainyDay + 1);
     expect(tileAt(s, 6, 14)!.watered).toBe(true);
@@ -867,5 +869,78 @@ describe('regional fish and nets', () => {
     const got = Object.values(s.autoFish!.basket).reduce((a, n) => a + n, 0);
     expect(got).toBeGreaterThan(0);
     expect(got).toBeLessThanOrEqual(C.fishing.auto.basket);
+  });
+});
+
+describe('regional rain', () => {
+  it('rain falls only on some areas, at least one, and never on a dry day', () => {
+    const areas = weatherAreas(C);
+    let partial = 0;
+    let days = 0;
+    for (let d = 0; d < 400; d++) {
+      const rain = rainAreas(SEED, d, 'rain', areas);
+      expect(rain.size).toBeGreaterThanOrEqual(1);
+      for (const a of rain) expect(areas).toContain(a);
+      if (rain.size < areas.length) partial++;
+      days++;
+      expect(rainAreas(SEED, d, 'sun', areas).size).toBe(0);
+      expect(rainAreas(SEED, d, 'cloudy', areas).size).toBe(0);
+    }
+    expect(partial).toBeGreaterThan(days * 0.8); // nearly always only some of the land
+    expect([...rainAreas(SEED, 3, 'rain', areas)]).toEqual([...rainAreas(SEED, 3, 'rain', areas)]);
+  });
+});
+
+describe('temperature', () => {
+  const winter = () => {
+    const s = fresh();
+    s.gameMs = 3 * C.rules.time.daysPerSeason * dayMs(C.rules) + 6 * 3_600_000 * 0; // first winter day
+    s.stamina = 60;
+    return s;
+  };
+  it('the crag is colder and the ash fields hotter than the village, and winter is colder than summer', () => {
+    const s = fresh();
+    expect(temperatureAt(s, C, 'crag')).toBeLessThan(temperatureAt(s, C, 'village'));
+    expect(temperatureAt(s, C, 'ash')).toBeGreaterThan(temperatureAt(s, C, 'village'));
+    const w = winter();
+    expect(temperatureAt(w, C, 'village')).toBeLessThan(temperatureAt(s, C, 'village'));
+  });
+
+  it('cold drains stamina; warm gear and a warming dish take the cold off', () => {
+    const run = (setup: (s: VillageState) => void) => {
+      const s = winter();
+      s.area = 'crag';
+      setup(s);
+      return advance(s, 3 * MIN, C).state.stamina;
+    };
+    const bare = run(() => {});
+    const charm = run((s) => (s.combat.equip.charm = 'gear:frost_charm'));
+    const coat = run((s) => (s.combat.equip.armor = 'gear:wolf_coat'));
+    const both = run((s) => ((s.combat.equip.charm = 'gear:frost_charm'), (s.combat.equip.armor = 'gear:wolf_coat')));
+    expect(bare).toBeLessThan(60); // it hurts
+    expect(charm).toBeGreaterThan(bare);
+    expect(coat).toBeGreaterThan(bare);
+    expect(both).toBeGreaterThan(charm);
+    // A hot dish: eating it protects for hours.
+    let s = winter();
+    s.area = 'crag';
+    s.items['food:warming_stew'] = 1;
+    const before = exposure(s, C);
+    s = must(s, { kind: 'eat', key: 'food:warming_stew' });
+    expect(exposure(s, C).warm).toBeGreaterThan(before.warm);
+    expect(exposure(s, C).deficit).toBeLessThan(before.deficit);
+  });
+
+  it('heat at the ash fields is cured by cooling gear, and the hero is told which area to feel', () => {
+    const s = fresh();
+    s.gameMs = 1 * C.rules.time.daysPerSeason * dayMs(C.rules) + 6 * 3_600_000; // summer, morning
+    const s2 = must(s, { kind: 'setArea', area: 'ash' });
+    expect(s2.area).toBe('ash');
+    expect(exposure(s2, C).excess).toBeGreaterThan(0);
+    const bare = exposure(s2, C).excess;
+    const cooled = { ...s2, combat: { ...s2.combat, equip: { ...s2.combat.equip, charm: 'gear:sun_amulet' } } };
+    expect(exposure(cooled, C).excess).toBeLessThan(bare);
+    expect(act(s, { kind: 'setArea', area: 'nowhere' }, C)).toMatchObject({ ok: true }); // ignored, not an error
+    expect(act(s, { kind: 'setArea', area: 'nowhere' }, C)).toMatchObject({ state: expect.objectContaining({ area: 'village' }) });
   });
 });

@@ -19,6 +19,7 @@ import { buildProp, M, type Built, type Glow } from './props3d';
 import type { Sprite } from './sprites';
 import { Character3D, buildHuman, type Anim, type HumanSpec } from './chars3d';
 import { buildMonster } from './monsters3d';
+import { Sky3D } from './sky3d';
 import { buildKayHuman, KAY_LOOKS } from './kayChars';
 import { kayReady, loadKay } from './kay';
 import { buildDecor } from './decor3d';
@@ -74,6 +75,9 @@ export class Scene3D {
   /** Where the camera looks (tiles), for hiding what is far away. */
   private focus = { x: 0, y: 0 };
   private farm: Farm3D;
+  private sky: Sky3D;
+  private skyState = { cover: 0.25, storm: (_x: number, _z: number): number => 0 };
+  private lastRender = 0;
 
   private constructor(
     readonly app: Application,
@@ -83,6 +87,7 @@ export class Scene3D {
     this.view = view;
     view.root.addChild(this.worldRoot, this.structRoot);
     this.farm = new Farm3D(view.root);
+    this.sky = new Sky3D(view.root);
     this.sun = new DirectionalLight({ color: 0xffe2b0, intensity: 3.4, castShadow: true, shadow: { cascades: 3, maxDistance: 50 } });
     this.sun.rotation.set(-1.0, 0.75, 0);
     view.root.addChild(this.sun);
@@ -407,10 +412,18 @@ export class Scene3D {
     }
   }
 
+  /** How cloudy it is (0..1) and where it storms; the clouds follow. */
+  setSky(cover: number, storm: (x: number, z: number) => number): void {
+    this.skyState = { cover, storm };
+  }
+
   render(tx: number, ty: number, cssW: number, cssH: number, night: number, rain: number, time: number, turn = 0): void {
     const cam = this.view.camera;
     this.focus.x = tx;
     this.focus.y = ty;
+    const now = performance.now();
+    this.sky.update(this.lastRender ? Math.min(0.1, (now - this.lastRender) / 1000) : 0, this.skyState.cover, this.skyState.storm, tx, ty);
+    this.lastRender = now;
     for (const c of this.tuftChunks) c.root.visible = (c.x - tx) ** 2 + (c.y - ty) ** 2 < (CULL + 12) ** 2;
     cam.orthographicSize = cssW / 2 / PX;
     const el = Math.PI / 6;

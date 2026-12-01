@@ -1,0 +1,13 @@
+{
+  "_comment": "Temperature (°C). base = season average (spring, summer, autumn, winter); area adds an offset per area (village or a region id); night subtracts at full night; rain subtracts where it rains; wobble is the daily ± change. Outside comfort [low, high] after protection (gear `warm` / `cool` effects, plus a hot or warming dish) stamina drains drainPerDegreePerHour per degree per game hour, on top of normal regeneration.",
+  "comfort": [10, 28],
+  "base": [18, 27, 14, 4],
+  "night": -6,
+  "rain": -3,
+  "wobble": 2,
+  "drainPerDegreePerHour": 1.2,
+  "area": {
+    "village": 0, "wilds": -2, "deep": -3, "crag": -9, "swamp": 3, "ash": 15,
+    "orchard": 0, "lakes": -1, "meadowfar": 1, "farmland": 2, "grove": -2
+  }
+}

@@ -60,6 +60,8 @@ export interface GoodDef {
   hp?: number;
   /** Equipment: worn in one slot, adds to attack / defence / max health. */
   gear?: GearStats;
+  /** Eating it protects from cold (warm) and/or heat (cool) for `hours` game hours. */
+  climate?: { warm?: number; cool?: number; hours: number };
 }
 
 export type GearSlot = 'weapon' | 'armor' | 'charm';
@@ -79,6 +81,9 @@ export interface GearEffects {
   accuracy?: number;
   bleed?: number;
   knock?: number;
+  /** Degrees of protection from cold / from heat. */
+  warm?: number;
+  cool?: number;
 }
 export type GearEffect = keyof GearEffects;
 export interface GearStats {
@@ -597,7 +602,7 @@ export function buildContent(
       if (!GEAR_SLOTS.includes(g.gear.slot)) throw new ContentError(`good ${g.key}: unknown gear slot ${String(g.gear.slot)}`);
       for (const k of ['atk', 'def', 'hp'] as const) if (g.gear[k] !== undefined) num(g.gear[k], `good ${g.key}.gear.${k}`);
       for (const [k, x] of Object.entries(g.gear.effects ?? {})) {
-        if (!['crit', 'burn', 'dodge', 'thorns', 'regen', 'killHeal', 'loot', 'speed', 'range', 'critDmg', 'accuracy', 'bleed', 'knock'].includes(k)) throw new ContentError(`good ${g.key}: unknown effect ${k}`);
+        if (!['crit', 'burn', 'dodge', 'thorns', 'regen', 'killHeal', 'loot', 'speed', 'range', 'critDmg', 'accuracy', 'bleed', 'knock', 'warm', 'cool'].includes(k)) throw new ContentError(`good ${g.key}: unknown effect ${k}`);
         num(x, `good ${g.key}.effects.${k}`, ['speed', 'range'].includes(k) ? -1 : 0);
       }
     }

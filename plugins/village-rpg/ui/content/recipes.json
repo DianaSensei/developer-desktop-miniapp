@@ -751,6 +751,75 @@
       "output": "food:cheese_toast",
       "minutes": 2.4,
       "xp": 8
+    },
+    {
+      "id": "warming_stew",
+      "station": "kitchen",
+      "inputs": {
+        "crop:potato": 1,
+        "crop:garlic": 1
+      },
+      "output": "food:warming_stew",
+      "minutes": 2.4,
+      "xp": 6
+    },
+    {
+      "id": "cool_salad",
+      "station": "kitchen",
+      "inputs": {
+        "crop:cabbage": 1,
+        "crop:carrot": 1
+      },
+      "output": "food:cool_salad",
+      "minutes": 2.0,
+      "xp": 5
+    },
+    {
+      "id": "frost_charm",
+      "station": "forge",
+      "inputs": {
+        "res:wolf_pelt": 2,
+        "res:herb": 2,
+        "mat:iron_bar": 1
+      },
+      "output": "gear:frost_charm",
+      "minutes": 3,
+      "xp": 8
+    },
+    {
+      "id": "sun_amulet",
+      "station": "forge",
+      "inputs": {
+        "res:herb": 3,
+        "res:ash": 2,
+        "mat:iron_bar": 1
+      },
+      "output": "gear:sun_amulet",
+      "minutes": 3,
+      "xp": 8
+    },
+    {
+      "id": "linen_shirt",
+      "station": "forge",
+      "inputs": {
+        "res:herb": 5,
+        "mat:plank": 2
+      },
+      "output": "gear:linen_shirt",
+      "minutes": 2.4,
+      "xp": 6
+    },
+    {
+      "id": "padded_vest",
+      "station": "forge",
+      "inputs": {
+        "res:wolf_pelt": 2,
+        "mat:plank": 2,
+        "mat:iron_bar": 1
+      },
+      "output": "gear:padded_vest",
+      "minutes": 3,
+      "xp": 8
     }
   ]
 }

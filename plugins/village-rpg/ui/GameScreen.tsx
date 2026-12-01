@@ -21,6 +21,7 @@ import { SmallButton } from './farm/FarmHud';
 import { needName } from './farm/SocialHud';
 import { useVillage } from './farm/useVillage';
 import { CONTENT } from './sim/content';
+import { areaAt } from './sim/weather';
 import { canPlantNow, FERTILIZE, itemName, nodeAt, plotAt, rentOf, suggestAction, tileAt, type Action, type VillageEvent } from './sim/village';
 
 const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
@@ -90,6 +91,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     applyWaitScales(CONTENT, tuning);
   }, [tuning]);
   const fxRef = useRef<GameFx | null>(null);
+  const areaRef = useRef('village');
   const [selectedSeed, setSelectedSeed] = useState<string | null>('turnip');
   const [shopOpen, setShopOpen] = useState(false);
   const [workshop, setWorkshop] = useState<string | null>(null);
@@ -160,7 +162,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     }
     for (const e of events) {
       if (e.type === 'newDay') {
-        const sky = e.weather.sky === 'rain' ? 'Trời mưa: ruộng đã được tưới' : e.weather.sky === 'cloudy' ? 'Trời nhiều mây' : 'Trời nắng';
+        const sky = e.weather.sky === 'rain' ? (e.rainHere === false ? 'Mưa ở một số vùng khác, làng không mưa' : 'Trời mưa: ruộng đã được tưới') : e.weather.sky === 'cloudy' ? 'Trời nhiều mây' : 'Trời nắng';
         const season = C.rules.time.seasonNames[e.season];
         const first = (e.day - 1) % C.rules.time.daysPerSeason === 0;
         flash(`${first ? `Sang mùa ${season} · ` : ''}Ngày ${e.day} · ${sky} · bảng tin có việc mới`);
@@ -445,8 +447,15 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       const f = fishing.current;
       if (f && Math.hypot(f.tile.x - pos.x, f.tile.y - pos.y) > 2) stopFishing('Bạn đã thu cần.');
       update((s) => (s.player.pos.x === pos.x && s.player.pos.y === pos.y ? s : { ...s, player: { ...s.player, pos } }));
+      // The temperature depends on the area the hero stands in.
+      const area = areaAt(world.regionAt, world.width, pos.x, pos.y);
+      if (area !== areaRef.current) {
+        areaRef.current = area;
+        village.perform({ kind: 'setArea', area });
+      }
     },
-    [gen, update],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [gen, update, village],
   );
 
   const onTalk = useCallback(

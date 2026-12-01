@@ -420,3 +420,9 @@ Building sizes: every buildable has its own footprint (`w`, `h` in `content/buil
 ## The land south of the village (map ×3)
 
 The map is now 96 × 216 (three times the area). South of the village, peaceful regions with no monsters: **Vườn quả** (orchard), **Vùng hồ** (lakes, with large ponds), **Đồng cỏ Gió** (meadow), **Cánh đồng xa** (far fields) and **Rừng sồi** (oak grove), joined by dirt roads along x = 14 and across at rows 96, 146 and 196, with eleven more ponds and two camps. The river stays continuous; the way over it down there is a southern bridge (rows 95–97, east of the village) that opens with the beacon's first stage. New fish: minnow, bream and pike, besides the regional ones. For speed the 3D scene hides props, grass and workshops farther than 52 tiles from the camera, and the pathfinder may search up to 60000 tiles.
+
+## Clouds, regional rain and temperature
+
+- **Clouds** drift over the 3D world with soft shadows on the ground; on a rainy day the clouds over a raining area are bigger and dark (`game/sky3d.ts`).
+- **Rain is regional**: a rainy day rains on some areas only (the village at 70%, every region at 50%, always at least one; `rainAreas` in `sim/weather.ts`). The rain you see and the grey sky follow the area under the hero; only rain on the village waters the fields (wells still do). The clock bar says when it rains elsewhere.
+- **Temperature** (`content/climate.json`, `sim/climate.ts`): season average + area offset (crag −9°, ash fields +15°…) − night − rain ± a daily wobble, shown in the clock bar (🌡). Outside the 10–28° comfort range, each degree drains stamina per game hour. **Protection**: gear with `warm` / `cool` (wolf coat, cloth armour, new Frost charm, Sun amulet, linen shirt, padded vest; the forge makes them) and dishes that protect for 8 game hours (warming stew, cool salad, melon juice, roast squash, herb tea).

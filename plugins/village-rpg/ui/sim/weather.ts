@@ -32,3 +32,30 @@ export function weatherFor(seed: number, dayIndex: number, season: number, rules
   const sky: Sky = r < rain ? 'rain' : r < rain + cloudy ? 'cloudy' : 'sun';
   return { sky, fogNight: hash01(seed, dayIndex, 2) < rules.weather.fogNight[season] };
 }
+
+const strHash = (s: string): number => {
+  let h = 7;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return h;
+};
+
+/** The area name for a tile: its region id, or 'village'. */
+export const areaAt = (regionAt: ArrayLike<string>, width: number, x: number, y: number): string => regionAt[Math.max(0, Math.round(y)) * width + Math.max(0, Math.round(x))] || 'village';
+
+/**
+ * Where it rains on a rainy day: each area (the village and every region) on its own, at
+ * least one of them. Rain falls only in those areas; on other days it rains nowhere.
+ */
+export function rainAreas(seed: number, day: number, sky: Sky, areas: string[]): Set<string> {
+  const out = new Set<string>();
+  if (sky !== 'rain') return out;
+  let low = '';
+  let lowest = 2;
+  for (const a of areas) {
+    const h = hash01(seed, day, strHash(a), 31);
+    if (h < (a === 'village' ? 0.7 : 0.5)) out.add(a);
+    if (h < lowest) (lowest = h), (low = a);
+  }
+  if (!out.size && low) out.add(low);
+  return out;
+}
