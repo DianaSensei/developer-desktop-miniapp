@@ -705,6 +705,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     ro.observe(canvas);
     resize();
 
+    const propById = new Map<string, (typeof world.props)[number]>();
     /** Mouse position → tile under it, using the renderer's camera. */
     const tileAt = (e: MouseEvent): Vec2 => {
       const r = canvas.getBoundingClientRect();
@@ -714,9 +715,12 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if (renderer.scene3d) {
         const vil = farmRef?.current?.village;
         let best: { x: number; y: number; depth: number } | null = null;
+        if (propById.size !== world.props.length) for (const q of world.props) if (q.id) propById.set(q.id, q);
+        const around = renderer.screenToTile(mx, my);
         for (const n of world.nodes) {
           if (n.type === 'pond') continue;
-          const prop = world.props.find((q) => q.id === n.id);
+          if (Math.abs(n.x - around.x) > 9 || Math.abs(n.y - around.y) > 9) continue; // far from the pointer: skip the costlier tests
+          const prop = propById.get(n.id);
           if (!prop || prop.hidden || (vil && (vil.nodes[n.id]?.stock ?? 1) < 1)) continue;
           const v = renderer.tileToView(n.x, n.y);
           const [halfW, up] = n.type === 'wood' || n.type === 'ash' ? [46, 125] : n.type === 'herb' ? [24, 30] : [34, 52];
@@ -1387,15 +1391,18 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         const S = renderer.scale;
         ctx.setTransform(S, 0, 0, S, 0, 0);
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
-        // Top centre, under the clock: the corners are taken by the HUD (minimap, status, dock).
-        const fx0 = Math.round(size.w / 2 - 100);
-        ctx.fillRect(fx0, 56, 200, 46);
-        ctx.font = `11px ${GAME_MONO}`;
+        // Bottom left: the one corner the HUD leaves free. A small two-line diagnostic.
+        const fx0 = 12;
+        const fy0 = Math.round(size.h - 12 - 34);
+        ctx.beginPath();
+        ctx.roundRect(fx0, fy0, 196, 34, 6);
+        ctx.fill();
+        ctx.font = `10px ${GAME_MONO}`;
         ctx.textAlign = 'left';
         ctx.fillStyle = stats.fps >= 55 || stats.fps === 0 ? '#7bd88f' : stats.fps >= 40 ? '#e9c46a' : '#ff8a7a';
-        ctx.fillText(`${stats.fps.toFixed(0)} fps  ${quality.avgMs.toFixed(1)} ms/frame`, fx0 + 8, 74);
+        ctx.fillText(`${stats.fps.toFixed(0)} fps  ${quality.avgMs.toFixed(1)} ms/frame`, fx0 + 8, fy0 + 14);
         ctx.fillStyle = '#d6d3cb';
-        ctx.fillText(`scale ${renderer.scale}x ${mode}  particles ${renderer.particles.count}`, fx0 + 8, 92);
+        ctx.fillText(`${renderer.scale}x ${mode} · particles ${renderer.particles.count}`, fx0 + 8, fy0 + 27);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
       }
     };

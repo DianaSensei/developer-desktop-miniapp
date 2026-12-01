@@ -627,10 +627,12 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
 
   /** Save, menu and sync dot: sits under the minimap (or alone top right when the minimap is hidden). */
   const systemCluster = (
-    <span style={{ display: 'flex', gap: 3, alignItems: 'center', fontSize: 11 }}>
+    <span style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 11 }}>
       <span style={{ color: statusColor, marginRight: 3 }} title={`${repo.mode === 'online' ? 'ONLINE' : 'OFFLINE'} · ${sync.error ?? statusText}`}>
         ●
       </span>
+      <HudButton onClick={() => fxRef.current?.rotateView(-1)} title="Xoay camera sang trái (Shift+Q hoặc [)">↺</HudButton>
+      <HudButton onClick={() => fxRef.current?.rotateView(1)} title="Xoay camera sang phải (Shift+E hoặc ])">↻</HudButton>
       <HudButton onClick={sync.saveNow} title="Lưu (Ctrl+S)">💾</HudButton>
       {updates.available && updates.latest && (
         <HudButton onClick={() => (closeDialogs(), setUpdateOpen(true))} title={`Có bản mới ${updates.latest} (U)`}>
@@ -915,7 +917,7 @@ function HudButton({ children, onClick, title }: { children: ReactNode; onClick(
       type="button"
       title={title}
       onClick={onClick}
-      style={{ ...chip, width: 24, height: 22, padding: 0, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}
+      style={{ ...chip, width: 28, height: 28, padding: 0, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}
     >
       {children}
     </button>

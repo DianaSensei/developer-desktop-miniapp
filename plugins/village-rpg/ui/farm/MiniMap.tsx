@@ -55,7 +55,7 @@ function readZoom(): number {
 }
 
 /** Minimap: the area around the wanderer (+ / − zoom), explored ground bright and the rest dim; where you face, the story's next place, bosses, monsters, chests, shut gates. */
-export function MiniMap({ v, world, poll, onRotate, children }: { v: VillageState; world: World; poll: { current: { skillStatus(): MapSnapshot } | null }; onRotate?(dir: 1 | -1): void; children?: React.ReactNode }) {
+export function MiniMap({ v, world, poll, children }: { v: VillageState; world: World; poll: { current: { skillStatus(): MapSnapshot } | null }; children?: React.ReactNode }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [name, setName] = useState('');
   const [zoom, setZoom] = useState(readZoom);
@@ -255,17 +255,9 @@ export function MiniMap({ v, world, poll, onRotate, children }: { v: VillageStat
       <canvas ref={ref} width={W} height={H} style={{ width: W, height: H, display: 'block', imageRendering: 'pixelated' }} />
       <div style={{ fontFamily: GAME_MONO, fontSize: 9, marginTop: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, color: '#bfb6a3', whiteSpace: 'nowrap', width: W, overflow: 'hidden' }}>
         <span title="Khu vực hiện tại · +/- zoom · M toàn cảnh" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>📍 {name}</span>
-        {onRotate && (
-          <span style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
-            <button type="button" onClick={() => onRotate(-1)} title="Xoay camera sang trái (Shift+Q hoặc [)" style={rotBtn}>↺</button>
-            <button type="button" onClick={() => onRotate(1)} title="Xoay camera sang phải (Shift+E hoặc ])" style={rotBtn}>↻</button>
-          </span>
-        )}
       </div>
     </div>
       {children && <div data-hud="system" style={{ display: 'flex', justifyContent: 'flex-end' }}>{children}</div>}
     </div>
   );
 }
-
-const rotBtn: React.CSSProperties = { width: 18, height: 16, padding: 0, fontSize: 11, lineHeight: 1, cursor: 'pointer', background: '#3a3126', color: '#e8e2d4', border: 'none', borderRadius: 5 };

@@ -118,11 +118,11 @@ export function generateRegions(ground: Ground[][], props: Prop[], rules: WorldR
         let acc = 0;
         const pick = (p: number) => (roll < (acc += p) ? true : false);
         if (pick(d.tree * grove)) add('tree', x, y, 'tree');
-        else if (pick(d.decor * grove)) add('tree', x, y, null);
+        else if (pick(d.decor * grove)) add('tree', x, y, 'tree'); // every tree can be felled
         else if (pick(d.rock * vein)) add('rock', x, y, 'rock');
         else if (pick(d.ore * vein)) add('ore', x, y, 'ore');
         else if (pick(d.herb * grove)) add('bush', x, y, 'herb');
-        else if (pick(d.dead)) add('deadtree', x, y, null);
+        else if (pick(d.dead)) add('deadtree', x, y, 'ash');
       }
     }
   }

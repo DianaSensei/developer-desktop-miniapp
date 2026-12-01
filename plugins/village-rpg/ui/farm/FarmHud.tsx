@@ -62,7 +62,7 @@ export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: strin
   const skyLabel = `${label}${w.fogNight ? ' · sương đêm' : ''}`;
   return (
     <div
-      style={{ ...chip, position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', padding: '0 10px', height: 22, display: 'flex', gap: compact ? 7 : 11, alignItems: 'center', fontSize: 10.5, whiteSpace: 'nowrap', pointerEvents: 'none' }}
+      style={{ ...chip, position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', padding: '0 10px', height: 22, display: 'flex', gap: compact ? 7 : 11, alignItems: 'center', fontSize: 10.5, whiteSpace: 'nowrap', pointerEvents: 'auto', cursor: 'default' }}
       data-hud="clock"
     >
       <span title={`Ngày ${t.day}`}>📅 <b style={{ color: '#ffd166' }}>{t.day}</b></span>
@@ -117,7 +117,7 @@ export function VitalsPanel({ v, name, onOpen }: { v: VillageState; name: string
   if (hz) status.push({ icon: hz.icon, tip: `${hz.name}: ${hz.text}` });
   if (v.combat.hp < hpMax * 0.3) status.push({ icon: '🩸', tip: 'Máu thấp: R uống thuốc' });
   return (
-    <div style={{ position: 'absolute', left: 12, top: 12, width: 164, display: 'grid', gridTemplateColumns: '38px 1fr', gap: 6, alignItems: 'start', pointerEvents: 'none' }} data-hud="vitals">
+    <div style={{ position: 'absolute', left: 12, top: 12, width: 164, display: 'grid', gridTemplateColumns: '38px 1fr', gap: 6, alignItems: 'start', pointerEvents: 'auto' }} data-hud="vitals">
       <div style={{ display: 'grid', gap: 2, justifyItems: 'center' }}>
         <button
           type="button"
