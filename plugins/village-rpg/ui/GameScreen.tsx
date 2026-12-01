@@ -623,6 +623,22 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     world.nodes.some((n) => n.x === t.x && n.y === t.y) ||
     world.stations.some((st) => st.x === t.x && st.y === t.y);
 
+  /** Save, menu and sync dot: sits under the minimap (or alone top right when the minimap is hidden). */
+  const systemCluster = (
+    <span style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 11 }}>
+      <span style={{ color: statusColor }} title={`${repo.mode === 'online' ? 'ONLINE' : 'OFFLINE'} · ${sync.error ?? statusText}`}>
+        ●
+      </span>
+      <HudButton onClick={sync.saveNow} title="Lưu (Ctrl+S)">💾</HudButton>
+      {updates.available && updates.latest && (
+        <HudButton onClick={() => (closeDialogs(), setUpdateOpen(true))} title={`Có bản mới ${updates.latest} (U)`}>
+          <span style={{ color: '#7bd88f' }}>⬆</span>
+        </HudButton>
+      )}
+      <HudButton onClick={() => (closeDialogs(), setMenuOpen(true))} title="Menu (Esc)">☰</HudButton>
+    </span>
+  );
+
   return (
     <div
       ref={rootRef}
@@ -690,27 +706,16 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         }}
       />
 
-      {/* Save + menu, top right: a status dot (hover for mode and sync), save, update when there is one, menu. */}
-      <div style={{ ...chip, position: 'absolute', right: 12, top: 12, padding: '0 6px', height: 22, fontSize: 11, display: 'flex', gap: 6, alignItems: 'center' }}>
-        <span style={{ color: statusColor }} title={`${repo.mode === 'online' ? 'ONLINE' : 'OFFLINE'} · ${sync.error ?? statusText}`}>
-          ●
-        </span>
-        <HudButton onClick={sync.saveNow} title="Lưu (Ctrl+S)">💾</HudButton>
-        {updates.available && updates.latest && (
-          <HudButton onClick={() => (closeDialogs(), setUpdateOpen(true))} title={`Có bản mới ${updates.latest} (U)`}>
-            <span style={{ color: '#7bd88f' }}>⬆</span>
-          </HudButton>
-        )}
-        <HudButton onClick={() => (closeDialogs(), setMenuOpen(true))} title="Menu (Esc)">☰</HudButton>
-      </div>
-
       {toast && (
         <Enter kind="rise" animKey={toast} base="translateX(-50%)" style={{ ...panel, position: 'absolute', left: '50%', bottom: 110, transform: 'translateX(-50%)', padding: '6px 12px', fontSize: 13, maxWidth: 'calc(100% - 32px)' }}>
           {toast}
         </Enter>
       )}
 
+      {!showMap && <div style={{ ...chip, position: 'absolute', right: 12, top: 12, padding: '0 6px', height: 22, zIndex: 3 }}>{systemCluster}</div>}
+
       <FarmLayer
+        topRight={systemCluster}
         api={village}
         selectedSeed={selectedSeed}
         onSelectSeed={setSelectedSeed}
