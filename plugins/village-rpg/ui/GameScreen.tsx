@@ -938,7 +938,7 @@ const KEYS: [string, string][] = [
   ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],
   ['V', 'Hiện/ẩn thời gian còn lại trên ô ruộng, xưởng, cây đá đang mọc lại.'],
   ['M', 'Bản đồ toàn cảnh: mọi vùng theo tên, địa danh, cổng chưa mở, rương, quái và boss đang có, vùng bạn đã khám phá (Esc đóng).'],
-  ['Shift + M', 'Bật/tắt bản đồ nhỏ góc dưới phải (quanh bạn, có chấm quái đỏ, rương, cổng khóa).'],
+  ['Shift + M', 'Bật/tắt bản đồ nhỏ góc dưới phải: mũi tên chỉ hướng bạn nhìn, chấm quái đỏ, boss nhấp nháy (mũi tên ở rìa chỉ hướng), rương, cổng khóa, ◆ xanh là nơi nhiệm vụ cần đến. + / − để phóng to / thu nhỏ.'],
   ['I · G', 'Hiện/ẩn bảng Tình hình (góc phải trên) · bảng mục tiêu (góc trái trên). Hoặc nút 📊 🎯 ở góc dưới trái.'],
   ['P', 'Thử nghiệm: tăng tốc thời gian, rút ngắn thời gian chờ, tua nhanh.'],
   ['U', 'Kiểm tra và cập nhật phiên bản game ngay khi đang chơi (game tự lưu trước).'],
