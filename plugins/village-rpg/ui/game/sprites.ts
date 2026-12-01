@@ -10,6 +10,7 @@
  */
 
 import { TILE_H, TILE_W } from './iso';
+import { pixelCharacter } from './pixelChar';
 import type { Ground, Prop } from './world';
 
 export interface Sprite {
@@ -1431,14 +1432,14 @@ export interface CharPose {
 
 /** Where the front hand is, relative to the feet, for a pose (CSS px; the sprite faces right): used to draw the weapon in it. */
 export function handOf(pal: Palette, pose: CharPose): { x: number; y: number } {
-  const tw = pal.build === 'broad' ? 10.5 : 8;
-  const sx = tw + 1;
-  const sy = -30 + (pal.build === 'stooped' ? 4 : 0) + (pose.crouch ?? 0);
-  return { x: sx - Math.sin(pose.armF) * 12, y: sy + Math.cos(pose.armF) * 12 };
+  // Matches game/pixelChar.ts: shoulder 34 px above the feet, arm 15 px long.
+  const tw = pal.build === 'broad' ? 12 : 9;
+  const sy = -34 + (pal.build === 'stooped' ? 4 : 0) + (pose.crouch ?? 0);
+  return { x: tw - 1 - Math.sin(pose.armF) * 15, y: sy + Math.cos(pose.armF) * 15 };
 }
 
 export function characterSprite(scale: number, pal: Palette, frame: number, walking: boolean, pose?: CharPose): Sprite {
-  return outlined(characterSpriteRaw(scale, pal, frame, walking, pose), scale, 1);
+  return pixelCharacter(scale, pal, frame, walking, pose);
 }
 
 function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking: boolean, pose?: CharPose): Sprite {

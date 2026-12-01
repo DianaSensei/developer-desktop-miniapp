@@ -6,6 +6,7 @@ import { CONTENT, GEAR_SLOTS, SKILLS, type GearSlot, type SkillId } from '../sim
 import type { SkillStatus } from '../game/GameCanvas';
 import { attackPower, defense, dismantleYield, effectTexts, enhanceCost, enhancedStat, maxHp, skillConditions } from '../sim/combat';
 import { currentStep } from '../sim/story';
+import { Portrait } from './Portrait';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
 import type { Trading } from './useTrading';
@@ -136,7 +137,12 @@ export function NpcDialog({
       width={460}
       onClose={onClose}
     >
-      <div style={{ fontSize: 13, fontStyle: 'italic', color: '#f1e6c8', borderLeft: '3px solid #8a7f6a', padding: '2px 0 2px 10px' }}>“{line}”</div>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>
+        <Portrait id={npc} mood={giftedToday || h >= C.social.maxHearts - 1 ? 'smile' : 'normal'} />
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
+          <div style={{ fontSize: 13.5, lineHeight: 1.5, fontStyle: 'italic', color: '#f1e6c8', borderLeft: '3px solid #8a7f6a', padding: '2px 0 2px 10px' }}>“{line}”</div>
+        </div>
+      </div>
 
       <div role="tablist" style={{ display: 'flex', gap: 4, margin: '10px 0 6px', borderBottom: '1px solid #3a342c' }}>
         {tabs.map((t) => (
