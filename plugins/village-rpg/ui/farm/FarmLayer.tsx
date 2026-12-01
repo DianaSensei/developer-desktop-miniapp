@@ -5,7 +5,7 @@ import { nodeAt, type VillageState } from '../sim/village';
 import { gateAt } from '../game/world';
 import type { Vec2 } from '../data/model';
 import { chip, ON_FILL, panel } from '../ItemTooltip';
-import { VitalsPanel, ClockBar, hoverHint, HoverHint, KeyCap, type Hint, LandDialog, MarketDialog, SeedBar, ShopDialog, WorkshopDialog } from './FarmHud';
+import { AutoFarmDialog, VitalsPanel, ClockBar, hoverHint, HoverHint, KeyCap, type Hint, LandDialog, MarketDialog, SeedBar, ShopDialog, WorkshopDialog } from './FarmHud';
 import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
 import { dayIndexOf } from '../sim/clock';
@@ -14,6 +14,7 @@ import { BeaconDialog, BoardDialog, BuyDialog, BuildDialog, ChapterDialog, Chara
 import type { Trading } from './useTrading';
 import { CodexDialog } from './Codex';
 import { MiniMap } from './MiniMap';
+import type { AutoFarmAction } from '../sim/autofarm';
 import { FullMap } from './FullMap';
 import { ItemCardLayer, useViewportWidth } from './ui';
 
@@ -115,6 +116,10 @@ interface Props {
   tuned?: string;
   /** Save / menu cluster: shown under the minimap. */
   topRight?: ReactNode;
+  /** The auto-farm machine whose dialog is open (structure id). */
+  machine: string | null;
+  onMachine(a: AutoFarmAction): void;
+  onCloseMachine(): void;
 }
 
 /**
@@ -122,7 +127,7 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onUpgradeStation, onUpgradeTool, onCancelJob, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onEnhance, onDismantle, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, showMap, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, onRotate, codexOpen, onToggleCodex, mapOpen, onToggleFullMap, buildOpen, placing, onToggleBuild, onStartPlacing, onDemolish, fishPhase, statusTop, tuned, topRight }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onUpgradeStation, onUpgradeTool, onCancelJob, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onEnhance, onDismantle, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, showMap, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, onRotate, codexOpen, onToggleCodex, mapOpen, onToggleFullMap, buildOpen, placing, onToggleBuild, onStartPlacing, onDemolish, fishPhase, statusTop, tuned, topRight, machine, onMachine, onCloseMachine }: Props) {
   const v = useVillageState(api);
   const compact = useViewportWidth() < 1240;
   if (!v) return null;
@@ -137,6 +142,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
     const rod = v.autoFish?.pond === pond?.id ? ` · giỏ ${Object.values(v.autoFish!.basket).reduce((a, n) => a + n, 0)}/${CONTENT.fishing.auto.basket}` : '';
     return { act: 'Ao cá', info: `${pondNode && pondNode.stock > 0 ? `còn ${pondNode.stock} con` : 'vắng cá'} · câu tay hoặc giăng lưới${rod}` };
   };
+  const machineAt = hint ? v.structures.find((s) => s.kind === 'harvester' && s.x === hint.tile.x && s.y === hint.tile.y) : undefined;
   const penProp = hint ? world.props.find((p) => (p.kind === 'coop' || p.kind === 'barn') && hint.tile.x >= p.x && hint.tile.x < p.x + p.w && hint.tile.y >= p.y && hint.tile.y < p.y + p.h) : undefined;
   const penHint = (): Hint => {
     const def = CONTENT.penById.get(penProp!.id!)!;
@@ -158,7 +164,9 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
         ? { info: `🔒 ${gate.label}` }
         : hint.tile.x === 35 && hint.tile.y === 5
           ? { info: 'Trại cũ của người đến trước' }
-          : penProp
+          : machineAt
+      ? { act: 'Mở Máy trồng gặt', info: v.autoFarm?.[machineAt.id]?.on ? 'đang chạy' : 'đang tắt · nạp hạt giống rồi bật' }
+      : penProp
       ? penHint()
       : pond
       ? pondHint()
@@ -181,6 +189,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       {showGoals && <PlayerPanel v={v} />}
       <SeedBar v={v} selected={selectedSeed} onSelect={onSelectSeed} onEat={onEat} onEquip={onEquip} open={bagOpen} />
       {hint && text && <HoverHint hint={text} x={hint.x} y={hint.y} keyboard={!!hint.keyboard} />}
+      {machine && <AutoFarmDialog v={v} id={machine} onAct={onMachine} onClose={onCloseMachine} />}
       {shopOpen && <ShopDialog v={v} onBuy={onBuy} onClose={onCloseShop} />}
       {marketOpen && <MarketDialog v={v} onSell={onSell} onClose={onCloseMarket} />}
       {landPlot && <LandDialog v={v} plotId={landPlot} onAction={onLand} onClose={onCloseLand} />}

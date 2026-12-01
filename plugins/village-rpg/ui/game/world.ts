@@ -19,6 +19,8 @@ export interface Prop {
   /** Houses: wooden (honey planks) or brick (blue-grey blocks). */
   style?: 'wood' | 'brick';
   kind: PropKind;
+  /** Dug ponds: every tile of dug water on the map (shared), so neighbouring ponds draw as one body of water. */
+  dug?: Set<string>;
   /** Top-left tile of the footprint. */
   x: number;
   y: number;

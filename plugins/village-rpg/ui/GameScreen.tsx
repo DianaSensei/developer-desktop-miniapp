@@ -68,6 +68,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [testOpen, setTestOpen] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
   const [pondDialog, setPondDialog] = useState<{ pond: string; tile: Vec2 } | null>(null);
+  const [machine, setMachine] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
@@ -108,7 +109,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || sheetOpen || codexOpen || mapOpen || buildOpen || !!penDialog;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || !!machine || sheetOpen || codexOpen || mapOpen || buildOpen || !!penDialog;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -134,6 +135,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     setTestOpen(false);
     setUpdateOpen(false);
     setPondDialog(null);
+    setMachine(null);
     setSheetOpen(false);
     setCodexOpen(false);
     setBuildOpen(false);
@@ -256,6 +258,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         const got = Object.entries(e.items).map(([k, n]) => `+${n} ${itemName(k, C)}`);
         fxRef.current?.floatText([`+${e.gold} vàng`, ...got].join(' '), '#ffd166');
         flash(`${C.combat.chests.tiers[e.tier]?.name ?? 'Rương'}: ${e.gold} vàng${got.length ? ', ' + got.join(', ') : ''}`);
+      } else if (e.type === 'autoFarmStopped') {
+        flash('Máy trồng gặt đã tự tắt: hết hạt giống, cây đã gặt xong.');
       } else if (e.type === 'skillLevel') {
         fxRef.current?.floatText(`${C.combat.skills[e.skill]?.name ?? e.skill} cấp ${e.level}!`, '#ffd166');
       } else if (e.type === 'enhanced') {
@@ -365,6 +369,12 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     (t: Vec2) => {
       const cur = village.get();
       if (!cur) return;
+      const mach = cur.structures.find((st) => st.kind === 'harvester' && st.x === t.x && st.y === t.y);
+      if (mach) {
+        closeDialogs();
+        setMachine(mach.id);
+        return;
+      }
       const penProp = penAt(world, t.x, t.y);
       if (penProp?.id) {
         closeDialogs();
@@ -722,6 +732,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       {!showMap && <div data-hud="system" style={{ position: 'absolute', right: 12, top: 12, zIndex: 3 }}>{systemCluster}</div>}
 
       <FarmLayer
+        machine={machine}
+        onMachine={(a) => void perform(a)}
+        onCloseMachine={() => setMachine(null)}
         topRight={systemCluster}
         api={village}
         selectedSeed={selectedSeed}

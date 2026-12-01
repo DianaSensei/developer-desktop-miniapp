@@ -60,7 +60,18 @@ export function buildProblem(s: VillageState, what: string, x: number, y: number
   if (!f) return 'Không xây được thứ này.';
   if (![x, y].every((v) => Number.isInteger(v) && v >= 0 && v < MAX_COORD)) return 'Vị trí không hợp lệ.';
   const rect = { x, y, w: f.w, h: f.h };
-  for (let ty = y; ty < y + f.h; ty++) for (let tx = x; tx < x + f.w; tx++) if (plotAt(s, tx, ty)) return 'Không xây lên đất ruộng.';
+  if (content.building.buildables[what]?.inPlot) {
+    // The auto-farm machine goes on a plot of yours, on a tile with no crop.
+    for (let ty = y; ty < y + f.h; ty++) {
+      for (let tx = x; tx < x + f.w; tx++) {
+        const plot = plotAt(s, tx, ty);
+        if (!plot || plot.tenure === 'none') return 'Máy phải đặt trong mảnh đất bạn thuê hoặc mua.';
+        if (plot.tiles[(ty - plot.y0) * plot.w + (tx - plot.x0)]?.crop) return 'Ô này đang có cây.';
+      }
+    }
+  } else {
+    for (let ty = y; ty < y + f.h; ty++) for (let tx = x; tx < x + f.w; tx++) if (plotAt(s, tx, ty)) return 'Không xây lên đất ruộng.';
+  }
   if (content.building.buildables[what]?.station && s.structures.some((st) => st.kind === what)) return 'Đã có công trình này (mỗi loại chỉ xây một).';
   const others = builtRects(s, content).filter((r) => r.id !== what);
   if (others.some((r) => overlap(r, rect))) return 'Chỗ này đã có công trình.';

@@ -95,7 +95,7 @@
       "waterRadius": 5
     },
     "harvester": {
-      "name": "Bù nhìn gặt",
+      "name": "Máy trồng gặt",
       "icon": "🧑‍🌾",
       "w": 1,
       "h": 1,
@@ -104,8 +104,9 @@
         "mat:iron_bar": 3,
         "gold": 150
       },
-      "text": "Tự thu hoạch cây chín trong 4 ô quanh nó, bỏ thẳng vào túi, không tốn thể lực (tối đa 8 cây mỗi lần).",
-      "harvestRadius": 4
+      "text": "Đặt TRONG mảnh đất bạn thuê hoặc mua. Bật máy và nạp hạt giống (và phân bón): nó tự cuốc, gieo, chờ và gặt cả mảnh đất, không tốn thể lực; hết hạt thì gặt nốt rồi tự dừng. Cũng giữ chim và sâu khỏi vườn quanh nó.",
+      "harvestRadius": 4,
+      "inPlot": true
     },
     "sawmill": {
       "name": "Xưởng cưa",

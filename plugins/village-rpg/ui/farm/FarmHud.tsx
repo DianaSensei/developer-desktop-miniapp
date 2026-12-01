@@ -39,6 +39,7 @@ import {
   type VillageState,
 } from '../sim/village';
 import { toolStamina } from '../sim/shops';
+import { emptyAutoFarm, machinePlot, plotCounts, STEP_MS, type AutoFarmAction } from '../sim/autofarm';
 import { ItemIcon, ItemSlot, PagedList, Section, SLOT_GRID } from './ui';
 
 const C = CONTENT;
@@ -476,6 +477,86 @@ export function SmallButton({ children, onClick, disabled, primary, title }: { c
     >
       {children}
     </button>
+  );
+}
+
+/**
+ * The auto-farm machine: a clear ON/OFF switch, the crop it plants, the seeds and fertilizer loaded into it,
+ * and what its plot is doing. It plants while seeds last, waits, harvests, and stops by itself when they run out.
+ */
+export function AutoFarmDialog({ v, id, onAct, onClose }: { v: VillageState; id: string; onAct(a: AutoFarmAction): void; onClose(): void }) {
+  const at = machinePlot(v, id, C);
+  const st = v.autoFarm?.[id] ?? emptyAutoFarm();
+  const counts = plotCounts(v, id, C);
+  const fertKey = C.shopRules.fertilizer.item;
+  const bagSeeds = st.seed ? (v.items[seedKey(st.seed)] ?? 0) : 0;
+  const bagFert = v.items[fertKey] ?? 0;
+  const crop = st.seed ? C.cropById.get(st.seed) : undefined;
+  const status = !at
+    ? 'Máy phải đứng trong mảnh đất bạn thuê hoặc mua.'
+    : st.on
+      ? `Đang chạy: ${counts.ripe} chín · ${counts.growing} đang lớn · ${counts.empty} ô trống`
+      : st.seeds === 0 && counts.growing + counts.ripe === 0 && st.seed
+        ? 'Đã dừng: hết hạt giống. Nạp thêm rồi bật lại.'
+        : 'Đang tắt.';
+  const loader = (what: 'seed' | 'fert', label: string, inMachine: number, inBag: number, enabled: boolean) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 0', borderBottom: '1px solid #2a2622', fontSize: 13 }}>
+      <span style={{ flex: 1 }}>
+        {label} <b style={{ fontFamily: mono }}>{inMachine}</b> <span style={{ color: '#8a8272', fontSize: 11 }}>trong máy · túi {inBag}</span>
+      </span>
+      {[-10, -1, 1, 10].map((q) => (
+        <SmallButton key={q} disabled={!enabled || (q < 0 ? inMachine < 1 : inBag < 1)} onClick={() => onAct({ kind: 'autoLoad', id, what, qty: q })}>
+          {q > 0 ? `+${q}` : q}
+        </SmallButton>
+      ))}
+    </div>
+  );
+  return (
+    <DialogShell width={440} onClose={onClose} label="Máy trồng gặt">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+        <span style={{ color: '#ffd166', fontSize: 14, flex: 1 }}>🧑‍🌾 Máy trồng gặt</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={st.on}
+          onClick={() => onAct({ kind: 'autoPower', id, on: !st.on })}
+          title={st.on ? 'Bấm để tắt máy' : 'Bấm để bật máy'}
+          style={{ border: 'none', borderRadius: 16, padding: '5px 16px', fontFamily: 'inherit', fontSize: 13, fontWeight: 800, cursor: 'pointer', background: st.on ? '#2f8f4e' : '#4a4237', color: st.on ? '#eaffef' : '#bfb6a3' }}
+        >
+          {st.on ? '● ĐANG BẬT' : '○ ĐANG TẮT'}
+        </button>
+      </div>
+      <div style={{ fontSize: 12, color: st.on ? '#7bd88f' : '#bfb6a3', marginBottom: 8 }}>{status}</div>
+      <div style={{ fontSize: 11, color: '#bfb6a3', margin: '4px 0 2px' }}>LOẠI HẠT ĐỂ TRỒNG {crop && <b style={{ color: '#ffd166' }}>· {crop.name}</b>}</div>
+      <PagedList
+        items={C.crops}
+        text={(c) => c.name}
+        perPage={4}
+        render={(c) => {
+          const ok = canPlantNow(v, c, C);
+          const have = v.items[seedKey(c.id)] ?? 0;
+          return (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0', fontSize: 12.5, opacity: ok ? 1 : 0.55 }}>
+              <ItemIcon k={seedKey(c.id)} size={14} />
+              <span style={{ flex: 1 }}>
+                {c.name} <span style={{ color: '#8a8272' }}>· {c.growMinutes} phút · túi {have}{ok ? '' : ' · trái mùa'}</span>
+              </span>
+              <SmallButton primary={st.seed === c.id} onClick={() => onAct({ kind: 'autoSeed', id, crop: c.id })}>
+                {st.seed === c.id ? '✓ Đang chọn' : 'Chọn'}
+              </SmallButton>
+            </div>
+          );
+        }}
+      />
+      {loader('seed', '🌱 Hạt giống', st.seeds, bagSeeds, !!st.seed)}
+      {loader('fert', '🧪 Phân bón', st.fert, bagFert, true)}
+      <div style={{ fontSize: 11, color: '#8a8272', marginTop: 8 }}>
+        Mỗi ~{STEP_MS / 1000}s máy làm một việc (gặt, hoặc cuốc và gieo một ô), không tốn thể lực. Hết hạt: máy gặt nốt cây đang lớn rồi tự tắt. Gỡ máy ở bảng Xây dựng (K).
+      </div>
+      <div style={{ textAlign: 'right', marginTop: 8 }}>
+        <SmallButton onClick={onClose}>Đóng</SmallButton>
+      </div>
+    </DialogShell>
   );
 }
 

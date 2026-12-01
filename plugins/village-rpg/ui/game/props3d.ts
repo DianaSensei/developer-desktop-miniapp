@@ -399,16 +399,34 @@ export function buildProp(p: Prop): Built | null {
       break;
     case 'pond':
     case 'lake': {
-      // A dug basin: an earth rim around still water, with a few stones on the bigger one.
-      const w = p.w - 0.1;
-      const d = p.h - 0.1;
-      put(root, box(w, 0.06, d), flat(0x6a4a2e, 0.95), 0, 0.03, 0);
-      put(root, box(w - 0.3, 0.05, d - 0.3), flat(0x3f86c9, 0.2), 0, 0.075, 0, { shadow: false });
-      put(root, box(w - 0.7, 0.01, d - 0.7), flat(0x7ab8e8, 0.15), 0, 0.105, 0, { shadow: false });
-      const n = p.kind === 'lake' ? 8 : 3;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + hash2(p.x, p.y) * 3;
-        put(root, new SphereGeometry({ radius: 0.11 }), flat(0x9a9a94, 0.9), Math.cos(a) * (w / 2 - 0.05), 0.1, Math.sin(a) * (d / 2 - 0.05), { sy: 0.6 });
+      // Dug water, tile by tile: an earth rim only on the edges that face dry land, so ponds built side by side become one pond.
+      const dug = p.dug ?? new Set<string>();
+      const R = 0.15;
+      for (let j = 0; j < p.h; j++) {
+        for (let i = 0; i < p.w; i++) {
+          const gx = p.x + i;
+          const gy = p.y + j;
+          const ox = i - (p.w - 1) / 2;
+          const oz = j - (p.h - 1) / 2;
+          const fw = !dug.has(`${gx - 1},${gy}`);
+          const fe = !dug.has(`${gx + 1},${gy}`);
+          const fn = !dug.has(`${gx},${gy - 1}`);
+          const fs = !dug.has(`${gx},${gy + 1}`);
+          const wx = 1.02 - (fw ? R : 0) - (fe ? R : 0);
+          const wz = 1.02 - (fn ? R : 0) - (fs ? R : 0);
+          put(root, box(wx, 0.05, wz), flat(0x3f86c9, 0.2), ox + ((fw ? R : 0) - (fe ? R : 0)) / 2, 0.075, oz + ((fn ? R : 0) - (fs ? R : 0)) / 2, { shadow: false });
+          put(root, box(0.96, 0.05, 0.96), flat(0x5a3f26, 0.95), ox, 0.025, oz, { shadow: false });
+          if (fw) put(root, box(R, 0.1, 1), flat(0x6a4a2e, 0.95), ox - 0.5 + R / 2, 0.05, oz);
+          if (fe) put(root, box(R, 0.1, 1), flat(0x6a4a2e, 0.95), ox + 0.5 - R / 2, 0.05, oz);
+          if (fn) put(root, box(1, 0.1, R), flat(0x6a4a2e, 0.95), ox, 0.05, oz - 0.5 + R / 2);
+          if (fs) put(root, box(1, 0.1, R), flat(0x6a4a2e, 0.95), ox, 0.05, oz + 0.5 - R / 2);
+          const h = hash2(gx, gy);
+          if (h < (p.kind === 'lake' ? 0.5 : 0.3) && (fw || fe || fn || fs)) {
+            const sx = fw ? -0.4 : fe ? 0.4 : (h - 0.15) * 2 - 0.3;
+            const sz = fn ? -0.4 : fs ? 0.4 : (h - 0.15) * 2 - 0.3;
+            put(root, new SphereGeometry({ radius: 0.11 }), flat(0x9a9a94, 0.9), ox + sx * (fw || fe ? 1 : 0.6), 0.1, oz + sz * (fn || fs ? 1 : 0.6), { sy: 0.6 });
+          }
+        }
       }
       break;
     }

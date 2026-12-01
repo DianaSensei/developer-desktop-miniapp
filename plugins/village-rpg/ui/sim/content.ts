@@ -363,6 +363,8 @@ export interface BuildableDef {
   speed?: number;
   /** Goes on water instead of land (a bridge). */
   water?: boolean;
+  /** Stands on a plot you rent or own (the auto-farm machine), not on bare land. */
+  inPlot?: boolean;
   /** A pond the player digs: a water spot to fish at (fill it by demolishing). */
   pond?: boolean;
   /** A well: waters every tilled tile within this many tiles each morning. */

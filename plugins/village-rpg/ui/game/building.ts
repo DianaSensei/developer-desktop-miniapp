@@ -50,6 +50,10 @@ export function applyWorldState(world: World, v: VillageState): boolean {
       return { kind: (s.kind === 'fence' ? 'fence' : s.kind) as PropKind, x: s.x, y: s.y, w: f.w, h: f.h, id: `struct:${s.id}` };
     });
     for (const p of world.structures) setBlocked(world, p.x, p.y, p.w, p.h, !(p.kind === 'flowers' || CONTENT.building.buildables[p.kind]?.walk));
+    // Dug ponds that touch are drawn as one body of water: each knows every dug tile.
+    const dugTiles = new Set<string>();
+    for (const p of world.structures) if (CONTENT.building.buildables[p.kind]?.pond) for (let ty = p.y; ty < p.y + p.h; ty++) for (let tx = p.x; tx < p.x + p.w; tx++) dugTiles.add(`${tx},${ty}`);
+    for (const p of world.structures) if (CONTENT.building.buildables[p.kind]?.pond) p.dug = dugTiles;
     // Dug ponds are ponds: fishable water with a spot to cast from. Filled ones go.
     const basePonds = world.basePonds ?? (world.basePonds = world.ponds.slice());
     const dug = v.structures.filter((s) => CONTENT.building.buildables[s.kind]?.pond);
@@ -81,9 +85,10 @@ export function canBuildAt(world: World, v: VillageState, what: string, x: numbe
         if (world.ponds.some((pd) => tx === pd.x0 && ty === pd.y0)) return { ok: false, reason: 'Ô câu cá không đặt cầu được.' };
         continue;
       }
-      if (g !== 'grass' && g !== 'dirt') return { ok: false, reason: g === 'stone' ? 'Không xây lên đường.' : 'Chỗ này không xây được.' };
+      const inPlot = !!CONTENT.building.buildables[what]?.inPlot;
+      if (inPlot ? g === 'water' || g === 'bridge' || g === 'stone' : g !== 'grass' && g !== 'dirt') return { ok: false, reason: g === 'stone' ? 'Không xây lên đường.' : 'Chỗ này không xây được.' };
       if (world.blocked[ty][tx] && !occupiedBy.some((p) => p.id === what && tx >= p.x && tx < p.x + p.w)) return { ok: false, reason: 'Có vật cản.' };
-      if (plotAt(v, tx, ty)) return { ok: false, reason: 'Không xây lên đất ruộng.' };
+      if (!inPlot && plotAt(v, tx, ty)) return { ok: false, reason: 'Không xây lên đất ruộng.' };
       if (world.npcs.some((n) => Math.round(n.x) === tx && Math.round(n.y) === ty)) return { ok: false, reason: 'Có người đứng đây.' };
       for (const r of CONTENT.residents) for (const [px, py] of Object.values(r.places)) if (px === tx && py === ty) return { ok: false, reason: 'Chỗ làm việc của cư dân.' };
     }

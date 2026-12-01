@@ -831,22 +831,63 @@ describe('daily and weekly tasks', () => {
   });
 });
 
-describe('scarecrow auto-harvest', () => {
-  it('harvests a ripe crop in reach into the bag without spending stamina, and leaves far ones alone', () => {
-    const MIN_MS = 60_000;
-    let s = fresh();
-    s.structures.push({ id: 'sc1', kind: 'harvester', x: 6, y: 14 });
-    s = must(must(s, { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
-    s = must(must(s, { kind: 'till', x: 9, y: 17 }), { kind: 'plant', x: 9, y: 17, crop: 'turnip' });
-    const far = { x: 9, y: 17 };
-    const reach = C.building.buildables.harvester.harvestRadius!;
-    expect(Math.hypot(6 - far.x, 14 - far.y)).toBeGreaterThan(reach);
+describe('auto-farm machine', () => {
+  const MIN_MS = 60_000;
+  const turnip = () => C.cropById.get('turnip')!;
+  /** A fresh village with a machine standing on the starter plot. */
+  const withMachine = () => {
+    const s = fresh();
+    const plot = s.plots.find((p) => p.tenure !== 'none')!;
+    s.structures.push({ id: 'm1', kind: 'harvester', x: plot.x0, y: plot.y0 });
+    s.items['seed:turnip'] = 30;
+    return { s, plot };
+  };
+
+  it('cannot be switched on without seeds, and needs a plot of yours', () => {
+    const { s } = withMachine();
+    expect(act(s, { kind: 'autoPower', id: 'm1', on: true }, C).ok).toBe(false); // no crop chosen
+    const picked = must(s, { kind: 'autoSeed', id: 'm1', crop: 'turnip' });
+    expect(act(picked, { kind: 'autoPower', id: 'm1', on: true }, C).ok).toBe(false); // no seeds in it
+    const loaded = must(picked, { kind: 'autoLoad', id: 'm1', what: 'seed', qty: 5 });
+    expect(loaded.items['seed:turnip']).toBe(25);
+    expect(loaded.autoFarm!.m1.seeds).toBe(5);
+    expect(act(loaded, { kind: 'autoPower', id: 'm1', on: true }, C).ok).toBe(true);
+    // Seeds can be taken back.
+    const back = must(loaded, { kind: 'autoLoad', id: 'm1', what: 'seed', qty: -5 });
+    expect(back.items['seed:turnip']).toBe(30);
+  });
+
+  it('tills, plants, waits and harvests by itself for no stamina, then stops when the seeds run out', () => {
+    let { s, plot } = withMachine();
+    s = must(s, { kind: 'autoSeed', id: 'm1', crop: 'turnip' });
+    s = must(s, { kind: 'autoLoad', id: 'm1', what: 'seed', qty: 4 });
+    s = must(s, { kind: 'autoPower', id: 'm1', on: true });
     const stamina = s.stamina;
-    s = advance(s, C.cropById.get('turnip')!.growMinutes * MIN_MS * 3, C).state;
-    expect(tileAt(s, 6, 14)!.crop).toBeNull();
-    expect(Object.keys(s.items).some((k) => k.startsWith('crop:turnip'))).toBe(true);
-    expect(tileAt(s, far.x, far.y)!.crop).not.toBeNull();
+    // Let it run for many crop cycles of real time, in small steps like the game loop.
+    for (let i = 0; i < 400 && s.autoFarm!.m1.on; i++) s = advance(s, turnip().growMinutes * MIN_MS * 0.5, C).state;
+    expect(s.autoFarm!.m1.on).toBe(false); // out of seeds: it finished and stopped
+    expect(s.autoFarm!.m1.seeds).toBe(0);
+    expect(Object.entries(s.items).filter(([k]) => k.startsWith('crop:turnip')).reduce((a, [, n]) => a + n, 0)).toBeGreaterThanOrEqual(4);
+    expect(s.items['seed:turnip']).toBe(26); // the bag's own seeds were left alone
+    const left = s.plots.find((p) => p.id === plot.id)!.tiles.filter((t) => t.crop).length;
+    expect(left).toBe(0);
     expect(s.stamina).toBeGreaterThanOrEqual(stamina);
+  });
+
+  it('does not plant under itself, and fertilizer is used when loaded', () => {
+    let { s, plot } = withMachine();
+    expect(act(s, { kind: 'till', x: plot.x0, y: plot.y0 }, C).ok).toBe(false); // the machine stands there
+    s.items[C.shopRules.fertilizer.item] = 3;
+    s = must(s, { kind: 'autoSeed', id: 'm1', crop: 'turnip' });
+    s = must(s, { kind: 'autoLoad', id: 'm1', what: 'seed', qty: 2 });
+    s = must(s, { kind: 'autoLoad', id: 'm1', what: 'fert', qty: 2 });
+    s = must(s, { kind: 'autoPower', id: 'm1', on: true });
+    s = advance(s, 3 * 1500 + 10, C).state;
+    expect(s.autoFarm!.m1.seeds).toBe(0);
+    expect(s.autoFarm!.m1.fert).toBe(0);
+    const planted = s.plots.find((p) => p.id === plot.id)!.tiles.filter((t) => t.crop);
+    expect(planted.length).toBe(2);
+    expect(planted.every((t) => t.fert)).toBe(true);
   });
 });
 

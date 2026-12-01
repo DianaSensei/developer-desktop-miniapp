@@ -13,6 +13,7 @@ import { SKILLS, type Content, type CropDef, type SkillId } from './content';
 import { dayIndexOf, dayMs as dayMsOf, gameMinutesPerRealMs, timeOf } from './clock';
 import { hash01, rainAreas, weatherFor, type Weather } from './weather';
 import { animalAct, dailyAnimals, emptyPens, type AnimalAction, type PenState } from './animals';
+import { advanceAutoFarm, autoFarmAct, type AutoFarm, type AutoFarmAction } from './autofarm';
 import { advanceAutoFish, basketCount, rollFish, type AutoFishState, type FishAction } from './fishing';
 import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolBonus, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
 import { buildAct, type BuildAction, type Structure } from './building';
@@ -179,6 +180,8 @@ export interface VillageState extends SocialState {
   barter: BarterState;
   /** A rod hung at a pond (auto fishing), or null. */
   autoFish: AutoFishState | null;
+  /** Auto-farm machines by structure id (seeds, fertilizer and on/off). */
+  autoFarm?: Record<string, AutoFarm>;
   /** Coop / barn by pen id (animals.json). */
   pens: Record<string, PenState>;
   combat: CombatState;
@@ -239,6 +242,7 @@ export type VillageEvent =
   | { type: 'chapterDone'; chapter: string }
   | { type: 'skillLearned'; skill: string; slot: number }
   | { type: 'skillLevel'; skill: string; level: number }
+  | { type: 'autoFarmStopped'; id: string }
   | { type: 'enhanced'; item: string; level: number }
   | { type: 'built'; what: string; x: number; y: number }
   | { type: 'taskClaimed'; id: string; gold: number }
@@ -279,7 +283,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
+export type Action = AutoFarmAction | TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -710,6 +714,7 @@ const cloneState = (s: VillageState): VillageState => ({
   shops: { day: s.shops.day, sold: { ...s.shops.sold }, factor: { ...s.shops.factor } },
   barter: { day: s.barter.day, used: { ...s.barter.used } },
   autoFish: s.autoFish ? { ...s.autoFish, basket: { ...s.autoFish.basket } } : null,
+  autoFarm: s.autoFarm ? Object.fromEntries(Object.entries(s.autoFarm).map(([k, m]) => [k, { ...m }])) : undefined,
   pens: { ...s.pens },
   nodes: Object.fromEntries(Object.entries(s.nodes).map(([k, n]) => [k, { ...n }])),
   stations: Object.fromEntries(Object.entries(s.stations).map(([k, st]) => [k, { level: st.level, queue: st.queue.map((j) => ({ ...j })), output: { ...st.output } }])),
@@ -773,29 +778,6 @@ function advanceWork(s: VillageState, ms: number, content: Content, events: Vill
  * days roll over (watering resets, rain waters everything). Processes day by
  * day so watering only boosts the day it was done.
  */
-/** Scarecrows ("Bù nhìn gặt") pick every ripe crop in reach into the bag, free of stamina. Mutates `s`. */
-function autoHarvest(s: VillageState, content: Content, events: VillageEvent[]): void {
-  const scarecrows = s.structures.flatMap((st) => {
-    const r = content.building.buildables[st.kind]?.harvestRadius;
-    return r ? [{ x: st.x, y: st.y, r }] : [];
-  });
-  if (!scarecrows.length) return;
-  const ripe: { x: number; y: number }[] = [];
-  forEachTile(s, (tile, x, y) => {
-    if (ripe.length < 8 && tile.crop && tile.crop.growth >= 1 && scarecrows.some((c) => Math.hypot(c.x - x, c.y - y) <= c.r)) ripe.push({ x, y });
-  });
-  for (const at of ripe) {
-    const keep = s.stamina;
-    s.stamina = content.rules.stamina.max;
-    const r = actInner(s, { kind: 'harvest', x: at.x, y: at.y }, content);
-    if (r.ok) {
-      Object.assign(s, r.state);
-      events.push(...r.events);
-    }
-    s.stamina = keep;
-  }
-}
-
 export function advance(state: VillageState, realMs: number, content: Content): { state: VillageState; events: VillageEvent[] } {
   if (realMs <= 0) return { state, events: [] };
   const s = cloneState(state);
@@ -876,7 +858,7 @@ export function advance(state: VillageState, realMs: number, content: Content): 
     }
   }
   progressStory(s, events, content);
-  autoHarvest(s, content, events);
+  advanceAutoFarm(s, realMs, content, events, (st, a) => actInner(st, a, content));
   ensureTasks(s, content);
   trackTasks(s, events);
   return { state: s, events };
@@ -1014,6 +996,13 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     s.actions += 1;
     return { ok: true, state: s, events };
   }
+  if (action.kind === 'autoSeed' || action.kind === 'autoLoad' || action.kind === 'autoPower') {
+    const s = cloneState(state);
+    const reason = autoFarmAct(s, action, content);
+    if (reason) return { ok: false, reason };
+    s.actions += 1;
+    return { ok: true, state: s, events: [] };
+  }
   if (action.kind === 'gather' || action.kind === 'queue' || action.kind === 'upgradeStation' || action.kind === 'upgradeTool' || action.kind === 'cancelJob' || action.kind === 'placeNode' || action.kind === 'collect' || action.kind === 'eat' || action.kind === 'fish' || action.kind === 'autoFishStart' || action.kind === 'autoFishCollect' || action.kind === 'autoFishStop') return work(state, action, content);
   if (action.kind === 'rent' || action.kind === 'buyLand' || action.kind === 'payRent') return land(state, action, content);
   const t = tileAt(state, action.x, action.y);
@@ -1031,12 +1020,14 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
 
   switch (action.kind) {
     case 'till':
+      if (s.structures.some((b) => b.x === action.x && b.y === action.y)) return { ok: false, reason: 'Có công trình trên ô này.' };
       if (tile.soil === 'tilled') return { ok: false, reason: 'Đất đã được cuốc.' };
       tile.soil = 'tilled';
       // Today's rain also wets freshly tilled soil.
       tile.watered = rainAreasToday(s, content).has('village') || nearWell(wellsOf(s, content), action.x, action.y);
       break;
     case 'plant': {
+      if (s.structures.some((b) => b.x === action.x && b.y === action.y)) return { ok: false, reason: 'Có công trình trên ô này.' };
       const def = content.cropById.get(action.crop);
       if (!def) return { ok: false, reason: 'Không có loại hạt này.' };
       if (tile.soil !== 'tilled') return { ok: false, reason: 'Cần cuốc đất trước khi gieo.' };
