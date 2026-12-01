@@ -13,20 +13,22 @@ export interface Structure {
   kind: string;
   x: number;
   y: number;
+  /** Turned a quarter: its footprint is the content's w × h swapped. */
+  r?: boolean;
 }
 
 /** The pond node id of a dug pond (ids read 'pond-…' so the fishing rules treat it as a pond). */
 export const dugPondId = (structId: string): string => `pond-d${structId}`;
 
-export type BuildAction = { kind: 'build'; what: string; x: number; y: number } | { kind: 'demolish'; what: string; id?: string };
+export type BuildAction = { kind: 'build'; what: string; x: number; y: number; /** Turn a non-square building a quarter. */ rot?: boolean } | { kind: 'demolish'; what: string; id?: string };
 
 const MAX_COORD = 200;
 
 /** Footprint (w × h) of anything buildable: a pen or a decoration. */
-export function footprint(what: string, content: Content): { w: number; h: number } | null {
+export function footprint(what: string, content: Content, rot = false): { w: number; h: number } | null {
   if (content.penById.has(what)) return { w: 2, h: 2 };
   const b = content.building.buildables[what];
-  return b ? { w: b.w, h: b.h } : null;
+  return b ? (rot ? { w: b.h, h: b.w } : { w: b.w, h: b.h }) : null;
 }
 
 /** Top-left tile of a built pen (its own spot, or the home of an older save). */
@@ -45,7 +47,7 @@ export function builtRects(s: VillageState, content: Content): { id: string; x: 
     if (at) out.push({ id: def.id, ...at, w: 2, h: 2 });
   }
   for (const st of s.structures) {
-    const f = footprint(st.kind, content) ?? { w: 1, h: 1 };
+    const f = footprint(st.kind, content, st.r) ?? { w: 1, h: 1 };
     out.push({ id: st.id, x: st.x, y: st.y, w: f.w, h: f.h });
   }
   return out;
@@ -55,8 +57,8 @@ const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: numb
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** Why (x, y) cannot take `what` as far as the engine can tell, or null. */
-export function buildProblem(s: VillageState, what: string, x: number, y: number, content: Content): string | null {
-  const f = footprint(what, content);
+export function buildProblem(s: VillageState, what: string, x: number, y: number, content: Content, rot = false): string | null {
+  const f = footprint(what, content, rot);
   if (!f) return 'Không xây được thứ này.';
   if (![x, y].every((v) => Number.isInteger(v) && v >= 0 && v < MAX_COORD)) return 'Vị trí không hợp lệ.';
   const rect = { x, y, w: f.w, h: f.h };
@@ -102,7 +104,8 @@ export function buildAct(s: VillageState, action: BuildAction, content: Content,
   const pen = content.penById.get(action.what);
   const deco = content.building.buildables[action.what];
   if (action.kind === 'build') {
-    const problem = buildProblem(s, action.what, action.x, action.y, content);
+    const rot = !!action.rot && !!deco && deco.w !== deco.h;
+    const problem = buildProblem(s, action.what, action.x, action.y, content, rot);
     if (problem) return problem;
     const cost = pen ? pen.build : deco.cost;
     if (pen && s.pens[pen.id]?.built) return `${pen.name} đã xây rồi (dỡ cái cũ để xây lại chỗ khác).`;
@@ -110,7 +113,7 @@ export function buildAct(s: VillageState, action: BuildAction, content: Content,
     for (const [k, n] of Object.entries(cost)) if (held(s, k) < n) return `Thiếu ${name(k, content)} (có ${held(s, k)}, cần ${n}).`;
     for (const [k, n] of Object.entries(cost)) take(s, k, n);
     if (pen) s.pens = { ...s.pens, [pen.id]: { built: true, animals: [], x: action.x, y: action.y } };
-    else s.structures = [...s.structures, { id: `${action.what}-${s.actions}`, kind: action.what, x: action.x, y: action.y }];
+    else s.structures = [...s.structures, { id: `${action.what}-${s.actions}`, kind: action.what, x: action.x, y: action.y, ...(rot ? { r: true } : {}) }];
     events.push({ type: 'built', what: action.what, x: action.x, y: action.y });
     return null;
   }

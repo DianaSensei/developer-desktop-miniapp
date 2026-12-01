@@ -15,6 +15,9 @@ const setBlocked = (world: World, x: number, y: number, w: number, h: number, v:
 };
 
 /** Applies resource nodes, pens and structures from `v` to the map. Returns true when anything changed. */
+/** Whether the building being placed is turned (R while placing). */
+export const placement = { rot: false };
+
 export function applyWorldState(world: World, v: VillageState): boolean {
   let changed = applyNodeStates(world, v.nodes);
   for (const prop of penProps(world)) {
@@ -40,12 +43,12 @@ export function applyWorldState(world: World, v: VillageState): boolean {
     setBlocked(world, p.x, p.y, p.w, p.h, !gone);
     changed = true;
   }
-  const sig = v.structures.map((s) => `${s.id}@${s.x},${s.y}`).join('|');
+  const sig = v.structures.map((s) => `${s.id}@${s.x},${s.y}${s.r ? 'r' : ''}`).join('|');
   if (sig !== world.structSig) {
     // Taking old structures away: a bridge gives its water tile back (blocked again); anything else frees its tile.
     for (const p of world.structures) setBlocked(world, p.x, p.y, p.w, p.h, world.ground[p.y]?.[p.x] === 'water');
     world.structures = v.structures.map((s): Prop => {
-      const f = footprint(s.kind, CONTENT) ?? { w: 1, h: 1 };
+      const f = footprint(s.kind, CONTENT, s.r) ?? { w: 1, h: 1 };
       // Fences and benches are walkable-around; lamps, benches and fences block their tile, flowers do not.
       return { kind: (s.kind === 'fence' ? 'fence' : s.kind) as PropKind, x: s.x, y: s.y, w: f.w, h: f.h, id: `struct:${s.id}` };
     });
@@ -57,7 +60,7 @@ export function applyWorldState(world: World, v: VillageState): boolean {
     // Dug ponds are ponds: fishable water with a spot to cast from. Filled ones go.
     const basePonds = world.basePonds ?? (world.basePonds = world.ponds.slice());
     const dug = v.structures.filter((s) => CONTENT.building.buildables[s.kind]?.pond);
-    world.ponds = [...basePonds, ...dug.map((s) => { const f = footprint(s.kind, CONTENT) ?? { w: 1, h: 1 }; return { id: dugPondId(s.id), x0: s.x, y0: s.y, w: f.w, h: f.h }; })];
+    world.ponds = [...basePonds, ...dug.map((s) => { const f = footprint(s.kind, CONTENT, s.r) ?? { w: 1, h: 1 }; return { id: dugPondId(s.id), x0: s.x, y0: s.y, w: f.w, h: f.h }; })];
     world.nodes = [...world.nodes.filter((n) => !n.id.startsWith('pond-d')), ...dug.map((s) => ({ id: dugPondId(s.id), type: 'pond', x: s.x, y: s.y }))];
     world.structSig = sig;
     // Processing buildings are workshops too: each tile of their footprint opens the workshop.
@@ -69,8 +72,8 @@ export function applyWorldState(world: World, v: VillageState): boolean {
 }
 
 /** Whether `what` may go with its top-left corner at (x, y): free grass or dirt in the village, clear of everything. */
-export function canBuildAt(world: World, v: VillageState, what: string, x: number, y: number): { ok: boolean; reason: string } {
-  const f = footprint(what, CONTENT);
+export function canBuildAt(world: World, v: VillageState, what: string, x: number, y: number, rot = false): { ok: boolean; reason: string } {
+  const f = footprint(what, CONTENT, rot);
   if (!f) return { ok: false, reason: 'Không xây được thứ này.' };
   const onWater = !!CONTENT.building.buildables[what]?.water;
   if (x < 1 || y < 1 || x + f.w > (onWater ? world.width - 1 : world.wildsX - 2) || y + f.h > world.height - 1) return { ok: false, reason: 'Ngoài khu đất của làng.' };
@@ -93,6 +96,6 @@ export function canBuildAt(world: World, v: VillageState, what: string, x: numbe
       for (const r of CONTENT.residents) for (const [px, py] of Object.values(r.places)) if (px === tx && py === ty) return { ok: false, reason: 'Chỗ làm việc của cư dân.' };
     }
   }
-  const problem = buildProblem(v, what, x, y, CONTENT);
+  const problem = buildProblem(v, what, x, y, CONTENT, rot);
   return problem ? { ok: false, reason: problem } : { ok: true, reason: '' };
 }

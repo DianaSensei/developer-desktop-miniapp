@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { GameFx, SkillStatus } from '../game/GameCanvas';
 import { nodeAt, type VillageState } from '../sim/village';
 import { gateAt } from '../game/world';
-import { canBuildAt } from '../game/building';
+import { canBuildAt, placement } from '../game/building';
 import type { Vec2 } from '../data/model';
 import { chip, ON_FILL, panel } from '../ItemTooltip';
 import { AutoFarmDialog, VitalsPanel, ClockBar, hoverHint, HoverHint, KeyCap, type Hint, LandDialog, MarketDialog, SeedBar, ShopDialog, WorkshopDialog } from './FarmHud';
@@ -242,7 +242,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
         <ToolButton icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn mục tiêu (G)' : 'Hiện mục tiêu (G)'} />
       </div>
       {buildOpen && <BuildDrawer v={v} starting={world.props.filter((p) => CONTENT.building.defaults?.[p.kind] && !(v.removedProps ?? []).includes(`${p.kind}@${p.x},${p.y}`)).map((p) => ({ id: `prop:${p.kind}@${p.x},${p.y}`, what: p.kind, label: CONTENT.building.defaults![p.kind].name, extra: `(${p.x}, ${p.y})` }))} placing={placing} onSelect={onStartPlacing} onDemolish={onDemolish} />}
-      {placing && <PlacingBanner what={placing} reason={placing !== '__demolish' && hint ? canBuildAt(world, v, placing, hint.tile.x, hint.tile.y) : null} />}
+      {placing && <PlacingBanner what={placing} reason={placing !== '__demolish' && hint ? canBuildAt(world, v, placing, hint.tile.x, hint.tile.y, placement.rot) : null} />}
       {showMap && <MiniMap v={v} world={world} poll={skillsRef as never}>{topRight}</MiniMap>}
       {mapOpen && <FullMap v={v} world={world} poll={skillsRef as never} onClose={onToggleFullMap} />}
       {codexOpen && <CodexDialog v={v} onClose={onToggleCodex} />}
@@ -314,9 +314,11 @@ function PlacingBanner({ what, reason }: { what: string; reason: { ok: boolean; 
     );
   }
   const name = CONTENT.penById.get(what)?.name ?? CONTENT.building.buildables[what]?.name ?? what;
+  const b = CONTENT.building.buildables[what];
+  const turnable = !!b && b.w !== b.h;
   return (
     <div style={{ position: 'absolute', left: '50%', top: 62, transform: 'translateX(-50%)', ...panel, padding: '5px 12px', fontSize: 12, display: 'flex', gap: 8, alignItems: 'center', pointerEvents: 'none', zIndex: 5 }}>
-      🔨 Đặt <b style={{ color: '#ffd166' }}>{name}</b> · {reason ? (reason.ok ? <span style={{ color: '#7bd88f' }}>đặt được</span> : <span style={{ color: '#ff8a7a' }}>{reason.reason}</span>) : 'rê chuột lên đất'} · <KeyCap>E</KeyCap> / click đặt, giữ chuột kéo để đặt liền · <KeyCap>Esc</KeyCap> thôi
+      🔨 Đặt <b style={{ color: '#ffd166' }}>{name}</b> · {reason ? (reason.ok ? <span style={{ color: '#7bd88f' }}>đặt được</span> : <span style={{ color: '#ff8a7a' }}>{reason.reason}</span>) : 'rê chuột lên đất'} · <KeyCap>E</KeyCap> / click đặt, giữ chuột kéo để đặt liền{turnable ? <> · <KeyCap>R</KeyCap> xoay</> : null} · <KeyCap>Esc</KeyCap> thôi
     </div>
   );
 }

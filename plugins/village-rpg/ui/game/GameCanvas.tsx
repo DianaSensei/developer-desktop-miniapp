@@ -9,7 +9,7 @@ import type { PoseKind } from './renderer';
 import { Scene3D } from './scene3d';
 import { ELEV_PX, setElevation, setViewAngle, setViewPivot, sideOf, unrotateDelta } from './iso';
 import { elevationAt, hasHills, slopeAlong } from './terrain';
-import { applyWorldState, canBuildAt } from './building';
+import { applyWorldState, canBuildAt, placement } from './building';
 import { footprint as footprintOf } from '../sim/building';
 import { pickNodeSpot } from './nodeSpots';
 import { ChestField, type Chest } from './chests';
@@ -1358,9 +1358,9 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           const b = t && [...world.props, ...world.structures].find((p) => !p.hidden && p.kind !== 'tree' && (CONTENT.building.defaults?.[p.kind] || p.id?.startsWith('struct:') || p.kind === 'coop' || p.kind === 'barn') && t.x >= p.x && t.x < p.x + p.w && t.y >= p.y && t.y < p.y + p.h);
           return b ? { what: b.kind, x: b.x, y: b.y, w: b.w, h: b.h, ok: false } : null;
         }
-        const f = what ? footprintOf(what, CONTENT) : null;
+        const f = what ? footprintOf(what, CONTENT, placement.rot) : null;
         if (!what || !t || !f || !farm2) return null;
-        return { what, x: t.x, y: t.y, w: f.w, h: f.h, ok: canBuildAt(world, farm2.village, what, t.x, t.y).ok };
+        return { what, x: t.x, y: t.y, w: f.w, h: f.h, ok: canBuildAt(world, farm2.village, what, t.x, t.y, placement.rot).ok };
       })(), chests: chests.list, focusChest: kbMode ? focusChest : null, monsters: field.list, projectiles: field.bolts, buffs: { guard: buff.guard, rally: buff.rally, invuln: buff.invuln, parry: buff.parry, haste: buff.haste }, pose: pose.kind === 'none' ? undefined : { kind: pose.kind, k: Math.min(1, pose.t / pose.dur), ang: pose.ang, flip: pose.flip, weapon: pose.tool ?? weaponType(), dur: pose.dur }, focusMonster: kbMode ? focusMonster : null, world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, cursor: kbMode ? cursor : null, aim: kbMode && !cursor ? aim : null, timers: live.current.showTimers, bobber, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
       const work = performance.now() - t0;
 

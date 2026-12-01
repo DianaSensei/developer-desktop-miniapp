@@ -5,6 +5,7 @@ import type { SaveRepository } from './data/repository';
 import { useSaveSync, type SyncStatus } from './data/useSaveSync';
 import { GameCanvas, type GameFx, type MonsterHint } from './game/GameCanvas';
 import { penAt, pondAt, type Npc, type World } from './game/world';
+import { placement } from './game/building';
 import { chip, panel } from './ItemTooltip';
 import { useEnter, type EnterKind } from './useEnter';
 import { KeyCap, STAR_COLOR } from './farm/FarmHud';
@@ -86,6 +87,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [buildOpen, setBuildOpen] = useState(false);
   /** Building: the pen / buildable being placed. */
   const [placing, setPlacing] = useState<string | null>(null);
+  const [placeRot, setPlaceRot] = useState(false);
+  placement.rot = placeRot && !!placing;
+  useEffect(() => setPlaceRot(false), [placing]);
   const [penDialog, setPenDialog] = useState<string | null>(null);
   const [tuning, setTuning] = useState<Tuning>(() => parseTuning(readPref('tuning', DEFAULT_TUNING)));
   // First visit: one hint at where the instructions are, then never again.
@@ -562,7 +566,10 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     } else if (k === 'f') {
       eatBest();
     } else if (k === 'r') {
-      perform({ kind: 'heal' });
+      // While placing a non-square building, R turns it; otherwise R drinks the best potion.
+      const b = placing ? CONTENT.building.buildables[placing] : undefined;
+      if (b && b.w !== b.h) setPlaceRot((x) => !x);
+      else perform({ kind: 'heal' });
     } else if (k === 'x') {
       // The roll: the canvas polls this marker (like the E tap) so it works while walking.
       if (!e.repeat) keysRef.current.add('x');
@@ -727,7 +734,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
             else askDemolish(b.kind, `prop:${b.kind}@${b.x},${b.y}`);
             return;
           }
-          const r = perform({ kind: 'build', what, x, y });
+          const r = perform({ kind: 'build', what, x, y, rot: placement.rot });
           if (r.ok && CONTENT.penById.has(what)) setPlacing(null);
         }}
         onPlaceNode={(node, x, y) => village.perform({ kind: 'placeNode', node, x, y })}
