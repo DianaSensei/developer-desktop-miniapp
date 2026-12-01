@@ -193,6 +193,7 @@ export function SeedBar({
   const sel = plantables.find((p) => p.id === selected);
   const offSeason = C.crops.filter((c) => (v.items[seedKey(c.id)] ?? 0) > 0 && !canPlantNow(v, c, C));
   const [tab, setTab] = useState<string>('all');
+  const [page, setPage] = useState(0);
   /** One item of the bag: eats food, equips gear (one click), shows its card on hover. */
   const slot = (k: string, n: number) => {
     const g = C.goods.get(k);
@@ -215,6 +216,31 @@ export function SeedBar({
     );
   };
 
+  const plantSlot = (p: (typeof plantables)[number]) => {
+    const usable = p.id === FERTILIZE || inSeason.some((c) => c.id === p.id);
+    return (
+      <ItemSlot
+        height={36}
+        key={p.id}
+        itemKey={p.key}
+        title={p.title}
+        selected={selected === p.id}
+        dim={!usable}
+        corner={usable ? hotkey(p.id) : '🔒'}
+        count={p.count}
+        onClick={usable ? () => onSelect(p.id) : undefined}
+      >
+        <ItemIcon k={p.key} size={18} />
+      </ItemSlot>
+    );
+  };
+  const group = GROUPS.find((g) => g.id === tab);
+  const cells: ReactNode[] =
+    tab === 'all' ? [...plantables.map(plantSlot), ...goods.map(([k, n]) => slot(k, n))] : tab === 'seed' ? plantables.map(plantSlot) : group ? goods.filter(([k]) => group.match(k)).map(([k, n]) => slot(k, n)) : [];
+  const perPage = BAG_COLS * BAG_ROWS;
+  const pages = Math.max(1, Math.ceil(cells.length / perPage));
+  const pageNo = Math.min(page, pages - 1);
+  const pageCells = cells.slice(pageNo * perPage, (pageNo + 1) * perPage);
   return (
     <>
       {!open && sel && (
@@ -223,61 +249,41 @@ export function SeedBar({
         </div>
       )}
       {open && (
-        <div style={{ ...panel, position: 'absolute', right: 12, bottom: 48, padding: '4px 8px 8px', width: 296, zIndex: 8, maxHeight: 'min(440px, calc(100% - 190px))', overflowY: 'auto' }} data-hud="bag">
-          <div role="tablist" style={{ display: 'flex', gap: 2, borderBottom: '1px solid #3a342c', marginBottom: 6, position: 'sticky', top: -4, background: '#14110e', paddingTop: 2, zIndex: 1 }}>
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                title={t.title}
-                onClick={() => setTab(t.id)}
-                style={{ background: tab === t.id ? '#2a2418' : 'transparent', border: 'none', borderBottom: `2px solid ${tab === t.id ? '#ffd166' : 'transparent'}`, color: tab === t.id ? '#ffd166' : '#bfb6a3', padding: '3px 7px', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}
-              >
-                {t.icon}
-              </button>
-            ))}
-            <span style={{ marginLeft: 'auto', fontSize: 10.5, color: '#8a8272', alignSelf: 'center', whiteSpace: 'nowrap' }}>
-              {TABS.find((t) => t.id === tab)?.title}
+        <div style={{ ...panel, position: 'absolute', right: 12, bottom: 48, padding: 8, width: 296, zIndex: 8 }} data-hud="bag">
+          {/* A fixed 6 × 5 page, whatever is inside: the extra items go to the next page. */}
+          <div style={{ position: 'relative' }}>
+            <div style={{ ...BAG_GRID, gridTemplateRows: `repeat(${BAG_ROWS}, 36px)`, alignContent: 'start' }}>{pageCells}</div>
+            {cells.length === 0 && <div style={{ position: 'absolute', left: 4, top: 6, right: 4, fontSize: 11, color: '#8a8272' }}>{tab === 'all' ? 'Chưa có gì. Thu hoạch, chặt cây, đập đá, câu cá để có đồ.' : 'Chưa có món nào.'}</div>}
+          </div>
+          {tab === 'seed' && (
+            <div style={{ fontSize: 10.5, color: '#8a8272', marginTop: 4 }}>
+              <KeyCap>1–9</KeyCap> chọn · <KeyCap>Q</KeyCap> đổi
+              {offSeason.length > 0 && ` · 🔒 trái mùa: ${offSeason.map((c) => c.name).join(', ')}`}
+            </div>
+          )}
+          {/* Tabs and pager sit at the bottom, next to the toolbar that opened the bag. */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 2, marginTop: 8, paddingTop: 6, borderTop: '1px solid #2a2622' }}>
+            <div role="tablist" style={{ display: 'flex', gap: 2 }}>
+              {TABS.map((tb) => (
+                <button
+                  key={tb.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === tb.id}
+                  title={tb.title}
+                  onClick={() => (setTab(tb.id), setPage(0))}
+                  style={{ background: tab === tb.id ? '#5a4a28' : '#2a241c', border: 'none', borderRadius: 7, color: tab === tb.id ? '#ffd166' : '#bfb6a3', width: 28, height: 28, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}
+                >
+                  {tb.icon}
+                </button>
+              ))}
+            </div>
+            <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, fontFamily: mono, fontSize: 11, color: '#bfb6a3' }}>
+              <button type="button" title="Trang trước" disabled={pageNo === 0} onClick={() => setPage(pageNo - 1)} style={pagerBtn(pageNo === 0)}>‹</button>
+              {pageNo + 1}/{pages}
+              <button type="button" title="Trang sau" disabled={pageNo >= pages - 1} onClick={() => setPage(pageNo + 1)} style={pagerBtn(pageNo >= pages - 1)}>›</button>
             </span>
           </div>
-          {(tab === 'all' || tab === 'seed') && (
-            <>
-              <div style={BAG_GRID}>
-                {plantables.map((p) => {
-                  const usable = p.id === FERTILIZE || inSeason.some((c) => c.id === p.id);
-                  return (
-                    <ItemSlot
-                      height={36}
-                      key={p.id}
-                      itemKey={p.key}
-                      title={p.title}
-                      selected={selected === p.id}
-                      dim={!usable}
-                      corner={usable ? hotkey(p.id) : '🔒'}
-                      count={p.count}
-                      onClick={usable ? () => onSelect(p.id) : undefined}
-                    >
-                      <ItemIcon k={p.key} size={18} />
-                    </ItemSlot>
-                  );
-                })}
-                {tab === 'all' && goods.map(([k, n]) => slot(k, n))}
-              </div>
-              {tab === 'seed' && (
-                <div style={{ fontSize: 10.5, color: '#8a8272', marginTop: 4 }}>
-                  <KeyCap>1–9</KeyCap> chọn · <KeyCap>Q</KeyCap> đổi
-                  {offSeason.length > 0 && ` · 🔒 trái mùa: ${offSeason.map((c) => c.name).join(', ')}`}
-                </div>
-              )}
-              {tab === 'all' && plantables.length + goods.length === 0 && <div style={{ fontSize: 11, color: '#8a8272' }}>Chưa có gì. Thu hoạch, chặt cây, đập đá, câu cá để có đồ.</div>}
-            </>
-          )}
-          {GROUPS.filter((g) => tab === g.id).map((g) => {
-            const items = goods.filter(([k]) => g.match(k));
-            return items.length ? <div key={g.id} style={BAG_GRID}>{items.map(([k, n]) => slot(k, n))}</div> : <div key={g.id} style={{ fontSize: 11, color: '#8a8272' }}>Chưa có món nào.</div>;
-          })}
         </div>
       )}
     </>
@@ -292,7 +298,10 @@ const GROUPS: { id: string; icon: string; title: string; match(k: string): boole
   { id: 'gear', icon: '⚔️', title: 'Trang bị: bấm để mặc / cầm', match: (k) => k.startsWith('gear:') },
 ];
 const TABS = [{ id: 'all', icon: '🎒', title: 'Tất cả' }, { id: 'seed', icon: '🌱', title: 'Hạt giống & phân bón' }, ...GROUPS.map((g) => ({ id: g.id, icon: g.icon, title: g.title }))];
-const BAG_GRID: CSSProperties = { ...SLOT_GRID, gridTemplateColumns: 'repeat(6, 1fr)', gap: 3 };
+const BAG_COLS = 6;
+const BAG_ROWS = 5;
+const BAG_GRID: CSSProperties = { ...SLOT_GRID, gridTemplateColumns: `repeat(${BAG_COLS}, 1fr)`, gap: 3 };
+const pagerBtn = (off: boolean): CSSProperties => ({ width: 24, height: 24, padding: 0, border: 'none', borderRadius: 6, background: '#2a241c', color: off ? '#4a4237' : '#e8e2d4', fontSize: 14, cursor: off ? 'default' : 'pointer', fontFamily: 'inherit' });
 
 function Dot({ c, size = 10 }: { c: CropDef; size?: number }) {
   return <span style={{ width: size, height: size, borderRadius: size / 2, background: c.color, boxShadow: `0 0 0 2px ${c.leaf}`, display: 'inline-block' }} />;
