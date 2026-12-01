@@ -1,6 +1,6 @@
 {
-  "version": "1.5.0",
-  "generatedAt": "2026-12-01T10:20:46.112Z",
+  "version": "1.6.0",
+  "generatedAt": "2026-12-01T14:46:14.762Z",
   "plugins": [
     {
       "id": "container-manager",
@@ -137,8 +137,8 @@
         "offline",
         "online"
       ],
-      "version": "1.5.0",
-      "pluginManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/village-rpg-v1.5.0/village-rpg-plugin.manifest.json",
+      "version": "1.6.0",
+      "pluginManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/village-rpg-v1.6.0/village-rpg-plugin.manifest.json",
       "serviceManifestUrl": null,
       "targets": []
     }
