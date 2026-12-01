@@ -20,6 +20,10 @@ const DECOR: D[] = [
   ['resources', 'Wood_Log_Stack', 10.3, 20.5, 1.4, 0.9],
   ['resources', 'Wood_Planks_Stack_Small', 8.0, 20.6, 0.5, 0.9],
   ['resources', 'Textiles_Stack_Small', 16.3, 13.2, 0.3, 0.9],
+  ['dungeon', 'coin_stack_medium', 15.9, 12.5, 0.4, 0.9],
+  ['dungeon', 'keg_decorated', 14.3, 12.5, 0.9, 0.8],
+  ['dungeon', 'barrel_small_stack', 9.3, 7.5, 0.5, 0.9],
+  ['dungeon', 'sword_shield', 24.7, 11.1, -0.6, 0.8],
   // ── the village: pumpkins by the doors, banners, signposts, a rail on the bridge ──
   ['halloween', 'pumpkin_orange', 2.3, 5.4, 0.5, 0.9],
   ['halloween', 'pumpkin_orange', 2.9, 5.7, 2.1, 0.6],
@@ -37,6 +41,9 @@ const DECOR: D[] = [
   ['halloween', 'lantern_standing', 28.4, 13.6, 0, 1],
   // ── the wilds: a camp with lanterns, the thorn gate, the graveyard by the lair ──
   ['halloween', 'lantern_standing', 34.3, 4.5, 0, 1],
+  ['dungeon', 'torch_lit', 36.5, 5.1, 0, 0.9],
+  ['dungeon', 'torch_lit', 44.2, 11.3, 0, 0.9],
+  ['dungeon', 'torch_lit', 46.7, 12.6, 0, 0.9],
   ['halloween', 'lantern_standing', 38.3, 10.3, 0, 1],
   ['halloween', 'lantern_standing', 38.3, 13.7, 0, 1],
   ['halloween', 'gravestone', 43.8, 10.4, 0.3, 1.1],

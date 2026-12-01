@@ -362,6 +362,18 @@ function kayNature(p: Prop, root: Container3D, fade: Built['fade'] & object): bo
   return true;
 }
 
+/** One dungeon-pack model sized to a target height or width; false when the packs are not loaded. */
+function kayPut(root: Container3D, name: string, target: number, by: 'height' | 'width', ry = 0): boolean {
+  const m = kayProp('dungeon', name);
+  if (!m) return false;
+  const b = m.getLocalBounds().getSize();
+  const k = target / (by === 'height' ? b.y : Math.max(b.x, b.z));
+  m.scale.set(k, k, k);
+  m.rotation.set(0, ry, 0);
+  root.addChild(m);
+  return true;
+}
+
 export function buildProp(p: Prop): Built | null {
   const root = new Container3D();
   const glows: Glow[] = [];
@@ -392,11 +404,13 @@ export function buildProp(p: Prop): Built | null {
       put(root, box(0.1, 0.62, 0.1), flat(0x6a4426), 0.45, 0.31, 0);
       break;
     case 'barrel':
+      if (kayPut(root, 'barrel_large', 0.8, 'height')) break;
       put(root, cyl(0.28, 0.32, 0.7, 10), textured(T.planks, 'b', 1), 0, 0.35, 0);
       put(root, cyl(0.33, 0.33, 0.05, 10), flat(0x3a3a40), 0, 0.2, 0);
       put(root, cyl(0.33, 0.33, 0.05, 10), flat(0x3a3a40), 0, 0.5, 0);
       break;
     case 'crate':
+      if (kayPut(root, 'box_large', 0.85, 'width', hash2(p.x, p.y))) break;
       put(root, box(0.7, 0.6, 0.7), textured(T.planks, 'c', 1), 0, 0.3, 0, { ry: hash2(p.x, p.y) });
       break;
     case 'anvil':

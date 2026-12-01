@@ -2,6 +2,8 @@
  * Monsters as small 3D models with moving parts. `id` picks the colours (frost
  * wolf, bog slime…), `sprite` the body plan, `m` the size from content.
  */
+import { buildKayMonster, hasKayMonster } from './kayChars';
+import { kayReady } from './kay';
 import { Container3D, Material3D } from '@pixi/3d';
 import { Character3D, cap, ico, sph, type Anim } from './chars3d';
 import { M, box, cone, cyl, flat, glow, put } from './props3d';
@@ -315,6 +317,10 @@ const PLANS: Record<string, Build> = {
 };
 export const hasMonster3D = (sprite: string): boolean => sprite in PLANS;
 export function buildMonster(id: string, sprite: string, m: number): Character3D {
+  if (kayReady() && hasKayMonster(sprite)) {
+    const c = buildKayMonster(sprite, m);
+    if (c) return c;
+  }
   return (PLANS[sprite] ?? slime)(id, m);
 }
 void hex;

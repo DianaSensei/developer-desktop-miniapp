@@ -3,7 +3,7 @@
 
 Usage:  python3 -I tools/build_kay_assets.py <dir holding the unzipped packs> <output dir>
 
-* characters   copied unchanged (Knight, Mage, Barbarian, Rogue, Rogue_Hooded, Ranger)
+* characters   copied unchanged (Knight, Mage, Barbarian, Rogue, Rogue_Hooded, Ranger, four skeletons)
 * anim.glb     one skeleton and ~70 clips picked from the Rig_Medium packs; only rotation
                tracks and the hips translation are kept (the bind pose gives the rest)
 * weapons.glb  one scene per weapon; nature.glb and resources.glb one scene per model
@@ -145,6 +145,7 @@ KEEP = {
     'CombatRanged': ['Ranged_Bow_Aiming_Idle', 'Ranged_Bow_Draw', 'Ranged_Bow_Idle', 'Ranged_Bow_Release', 'Ranged_Magic_Raise', 'Ranged_Magic_Shoot', 'Ranged_Magic_Spellcasting', 'Ranged_Magic_Spellcasting_Long', 'Ranged_Magic_Summon', 'Ranged_1H_Shoot'],
     'Tools': ['Chop', 'Pickaxe', 'Dig', 'Hammer', 'Saw', 'Fishing_Cast', 'Fishing_Idle', 'Fishing_Catch', 'Work_A', 'Holding_A'],
     'Simulation': ['Waving', 'Cheering', 'Sit_Chair_Idle'],
+    'Special': ['Skeletons_Idle', 'Skeletons_Walking', 'Skeletons_Death', 'Skeletons_Taunt', 'Skeletons_Awaken_Standing'],
 }
 KEEP_TRANSLATION = {'hips'}
 
@@ -220,6 +221,9 @@ HALLOWEEN = ['tree_dead_large', 'tree_dead_medium', 'tree_dead_small', 'gravesto
 PLATFORMER = [('red', 'flag_A_red'), ('blue', 'flag_C_red'.replace('red', 'blue')), ('green', 'flag_B_green'), ('yellow', 'signage_arrow_stand_yellow'), ('yellow', 'signage_arrows_right_yellow'), ('neutral', 'sign')]
 
 
+DUNGEON = ['chest', 'chest_gold', 'coin_stack_medium', 'coin_stack_small', 'barrel_large', 'barrel_small_stack', 'box_large', 'crates_stacked', 'keg_decorated', 'torch_lit', 'banner_red', 'banner_blue', 'sword_shield', 'table_medium_tablecloth_decorated_B', 'stool', 'chair', 'bottle_A_green', 'shelf_small_candles', 'candle_lit', 'key']
+
+
 def pack_models(folder, names, out):
     p = Packer()
     for n in names:
@@ -239,11 +243,15 @@ def main():
     adv = pk('KayKit_Adventurers_2.0_FREE')
     for c in ('Knight', 'Mage', 'Barbarian', 'Rogue', 'Rogue_Hooded', 'Ranger'):
         open(os.path.join(out, c + '.glb'), 'wb').write(open(os.path.join(adv, 'Characters', 'gltf', c + '.glb'), 'rb').read())
+    sk = pk('KayKit_Skeletons_1.1_FREE')
+    for c in ('Skeleton_Minion', 'Skeleton_Mage', 'Skeleton_Rogue', 'Skeleton_Warrior'):
+        open(os.path.join(out, c + '.glb'), 'wb').write(open(os.path.join(sk, 'characters', 'gltf', c + '.glb'), 'rb').read())
     build_anim(os.path.join(src, 'KayKit_Character_Animations_1.1'), os.path.join(out, 'anim.glb'))
     pack_models(os.path.join(adv, 'Assets', 'gltf'), WEAPONS, os.path.join(out, 'weapons.glb'))
     pack_models(os.path.join(pk('KayKit_Forest_Nature_Pack_1.0_FREE'), 'Assets', 'gltf'), NATURE, os.path.join(out, 'nature.glb'))
     pack_models(os.path.join(pk('KayKit_ResourceBits_1.0_FREE'), 'Assets', 'gltf'), RESOURCES, os.path.join(out, 'resources.glb'))
     pack_models(os.path.join(pk('KayKit_HalloweenBits_1.0_FREE'), 'Assets', 'gltf'), HALLOWEEN, os.path.join(out, 'halloween.glb'))
+    pack_models(os.path.join(pk('KayKit_Dungeon_Pack_1.1_FREE'), 'Assets', 'gltf'), DUNGEON, os.path.join(out, 'dungeon.glb'))
     pf = os.path.join(pk('KayKit_Platformer_Pack_1.0_FREE'), 'Assets', 'gltf')
     p = Packer()
     for col, n in PLATFORMER:

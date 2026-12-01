@@ -12,6 +12,11 @@ import { AnimationPlayer, Container3D, Mesh3D, Model3D, type Scene3DSource } fro
 import { Assets } from 'pixi.js';
 import animUrl from './kay/anim.glb?inline';
 import barbarianUrl from './kay/Barbarian.glb?inline';
+import dungeonUrl from './kay/dungeon.glb?inline';
+import skMageUrl from './kay/Skeleton_Mage.glb?inline';
+import skMinionUrl from './kay/Skeleton_Minion.glb?inline';
+import skRogueUrl from './kay/Skeleton_Rogue.glb?inline';
+import skWarriorUrl from './kay/Skeleton_Warrior.glb?inline';
 import halloweenUrl from './kay/halloween.glb?inline';
 import knightUrl from './kay/Knight.glb?inline';
 import mageUrl from './kay/Mage.glb?inline';
@@ -23,8 +28,8 @@ import rogueHoodedUrl from './kay/Rogue_Hooded.glb?inline';
 import rogueUrl from './kay/Rogue.glb?inline';
 import weaponsUrl from './kay/weapons.glb?inline';
 
-export type KayChar = 'Knight' | 'Mage' | 'Barbarian' | 'Rogue' | 'Rogue_Hooded' | 'Ranger';
-const CHAR_URLS: Record<KayChar, string> = { Knight: knightUrl, Mage: mageUrl, Barbarian: barbarianUrl, Rogue: rogueUrl, Rogue_Hooded: rogueHoodedUrl, Ranger: rangerUrl };
+export type KayChar = 'Knight' | 'Mage' | 'Barbarian' | 'Rogue' | 'Rogue_Hooded' | 'Ranger' | 'Skeleton_Mage' | 'Skeleton_Minion' | 'Skeleton_Rogue' | 'Skeleton_Warrior';
+const CHAR_URLS: Record<KayChar, string> = { Skeleton_Mage: skMageUrl, Skeleton_Minion: skMinionUrl, Skeleton_Rogue: skRogueUrl, Skeleton_Warrior: skWarriorUrl, Knight: knightUrl, Mage: mageUrl, Barbarian: barbarianUrl, Rogue: rogueUrl, Rogue_Hooded: rogueHoodedUrl, Ranger: rangerUrl };
 
 interface Loaded {
   chars: Record<string, Scene3DSource>;
@@ -34,6 +39,7 @@ interface Loaded {
   resources: Scene3DSource;
   halloween: Scene3DSource;
   platformer: Scene3DSource;
+  dungeon: Scene3DSource;
 }
 let loaded: Loaded | null = null;
 let loading: Promise<boolean> | null = null;
@@ -52,7 +58,7 @@ export function loadKay(): Promise<boolean> {
   loading ??= (async () => {
     try {
       const load = (u: string) => Assets.load<Scene3DSource>({ src: u, alias: u.slice(0, 80) + u.length });
-      const [anim, weapons, nature, resources, halloween, platformer] = await Promise.all([load(animUrl), load(weaponsUrl), load(natureUrl), load(resourcesUrl), load(halloweenUrl), load(platformerUrl)]);
+      const [anim, weapons, nature, resources, halloween, platformer, dungeon] = await Promise.all([load(animUrl), load(weaponsUrl), load(natureUrl), load(resourcesUrl), load(halloweenUrl), load(platformerUrl), load(dungeonUrl)]);
       const names = nodeNames(animUrl);
       for (const a of Object.values(anim.animations)) {
         for (const t of a.tracks) {
@@ -63,7 +69,7 @@ export function loadKay(): Promise<boolean> {
       }
       const chars: Record<string, Scene3DSource> = {};
       for (const [k, u] of Object.entries(CHAR_URLS)) chars[k] = await load(u);
-      loaded = { chars, anim, weapons, nature, resources, halloween, platformer };
+      loaded = { chars, anim, weapons, nature, resources, halloween, platformer, dungeon };
       return true;
     } catch (e) {
       console.warn('KayKit models unavailable, using built-in figures', e);
@@ -74,7 +80,7 @@ export function loadKay(): Promise<boolean> {
 }
 export const kayReady = (): boolean => loaded !== null;
 
-export type KayPack = 'weapons' | 'nature' | 'resources' | 'halloween' | 'platformer';
+export type KayPack = 'weapons' | 'nature' | 'resources' | 'halloween' | 'platformer' | 'dungeon';
 /** One model of a pack (each is a scene named after the model). */
 export function kayProp(pack: KayPack, name: string, ownMaterials = false): Model3D | null {
   if (!loaded) return null;

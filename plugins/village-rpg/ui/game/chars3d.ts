@@ -54,6 +54,8 @@ export interface Anim {
   flash?: 'none' | 'hit' | 'wind';
   /** A monster's own state tag, for models with attack animations. */
   state?: string;
+  /** The attack a monster is using (swing, slam, bolt…). */
+  atk?: string;
   extra?: number;
 }
 

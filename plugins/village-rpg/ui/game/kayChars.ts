@@ -157,12 +157,24 @@ function place(node: Container3D, m: Float32Array): void {
   node.scale.set(sx, sy, sz);
 }
 
-export function buildKayHuman(look: KayLook, weapon?: string): Character3D | null {
+interface Want {
+  name: string;
+  once: boolean;
+  key?: string;
+  speed?: number;
+}
+interface RigOpts {
+  scale?: number;
+  choose?: (a: Anim) => Want;
+}
+
+export function buildKayHuman(look: KayLook, weapon?: string, opts: RigOpts = {}): Character3D | null {
   const k = kayCharacter(look.char, look.tint);
   if (!k) return null;
   const { model, player } = k;
   const c = new Character3D((a, ch) => animate(a, ch));
-  model.scale.set(SCALE, SCALE, SCALE);
+  const S = opts.scale ?? SCALE;
+  model.scale.set(S, S, S);
   c.yaw.addChild(model);
 
   const skin = skinnedMesh(model);
@@ -201,12 +213,13 @@ export function buildKayHuman(look: KayLook, weapon?: string): Character3D | nul
   function animate(a: Anim, ch: Character3D): void {
     const dt = last < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, a.time - last));
     last = a.time;
-    const want = clipFor(a, weapon ?? '');
+    const want: Want = opts.choose ? opts.choose(a) : clipFor(a, weapon ?? '');
     const target = want.name || idle;
     // A fresh pose restarts its clip.
     const p = a.pose;
-    const fresh = !!p && (p.kind !== lastKind || p.k < lastK - 0.2);
-    lastKind = p?.kind ?? '';
+    const key = want.key ?? p?.kind ?? '';
+    const fresh = want.once && (key !== lastKind || (!!p && p.k < lastK - 0.2));
+    lastKind = key;
     lastK = p?.k ?? 0;
     let entry = live.get(target);
     if (!entry) {
@@ -229,7 +242,7 @@ export function buildKayHuman(look: KayLook, weapon?: string): Character3D | nul
       if (win && p) st.animationSpeed = ((win[1] - win[0]) * dur) / Math.max(0.12, p.dur ?? 0.3);
       entry.w = Math.max(entry.w, 0.5);
     }
-    if (!want.once) entry.st.animationSpeed = a.moving ? Math.max(0.7, Math.min(1.6, a.speed / (target === 'Running_A' ? 4.2 : 2.0))) : 1;
+    if (!want.once) entry.st.animationSpeed = want.speed ?? (a.moving ? Math.max(0.7, Math.min(1.6, a.speed / (target === 'Running_A' ? 4.2 : 2.0))) : 1);
     for (const [name, e] of live) {
       const goal = name === target ? 1 : 0;
       e.w += (goal - e.w) * Math.min(1, dt * (want.once ? 16 : 9));
@@ -255,4 +268,35 @@ export function buildKayHuman(look: KayLook, weapon?: string): Character3D | nul
   c.collect();
   void Mesh3D;
   return c;
+}
+
+/** Skeleton monsters on the KayKit skeleton models, with the clips picked from what the monster is doing. */
+const SKELETONS: Record<string, { look: KayLook; bow?: boolean }> = {
+  skeleton: { look: { char: 'Skeleton_Rogue', hand: 'dagger', off: 'bow', idle: 'Skeletons_Idle' }, bow: true },
+  skeleton_nobow: { look: { char: 'Skeleton_Minion', hand: 'dagger', idle: 'Skeletons_Idle' } },
+  knight: { look: { char: 'Skeleton_Warrior', hand: 'sword_1handed', off: 'shield_round_color', idle: 'Skeletons_Idle' } },
+  wraith: { look: { char: 'Skeleton_Mage', tint: 0x9fc4ff, hand: 'staff', idle: 'Skeletons_Idle' } },
+};
+
+export const hasKayMonster = (sprite: string): boolean => sprite in SKELETONS;
+
+export function buildKayMonster(sprite: string, m: number): Character3D | null {
+  const spec = SKELETONS[sprite];
+  if (!spec) return null;
+  const choose = (a: Anim): Want => {
+    const s = a.state;
+    if (s === 'dead') return { name: 'Skeletons_Death', once: true, key: 'dead' };
+    if (s === 'stagger') return { name: 'Hit_A', once: true, key: 'stagger' };
+    if (s === 'windup' || s === 'act' || s === 'recover') {
+      const t = a.atk ?? 'swing';
+      if (t === 'slam') return { name: 'Melee_2H_Attack_Chop', once: true, key: t };
+      if (t === 'bolt' || t === 'volley') return { name: spec.bow ? 'Ranged_Bow_Release' : 'Ranged_Magic_Shoot', once: true, key: t };
+      if (t === 'summon') return { name: 'Ranged_Magic_Summon', once: true, key: t };
+      if (t === 'charge') return { name: 'Running_A', once: false, speed: 1.3 };
+      return { name: 'Melee_1H_Attack_Slice_Horizontal', once: true, key: t };
+    }
+    if (a.moving) return { name: 'Skeletons_Walking', once: false, speed: 1.15 };
+    return { name: '', once: false };
+  };
+  return buildKayHuman(spec.look, undefined, { scale: SCALE * m, choose });
 }

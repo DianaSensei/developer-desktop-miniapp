@@ -8,6 +8,7 @@ import { Matrix, Texture } from 'pixi.js';
 import type { Content } from '../sim/content';
 import type { VillageState } from '../sim/village';
 import type { Chest } from './chests';
+import { kayProp } from './kay';
 import { BROAD, M, T, box, cone, cyl, flat, glow, leafMat, put, quad, textured } from './props3d';
 import { hash2 } from './sprites';
 import type { World } from './world';
@@ -164,6 +165,14 @@ function buildAnimal(kind: string): Container3D {
 const WOOD = textured(T.planks, 'chest', 1);
 function buildChest(tier: string): Container3D {
   const root = new Container3D();
+  const km = kayProp('dungeon', tier === 'gold' ? 'chest_gold' : 'chest');
+  if (km) {
+    const b = km.getLocalBounds().getSize();
+    const k = (tier === 'silver' ? 1.0 : tier === 'gold' ? 1.15 : 0.85) / Math.max(b.x, b.z);
+    km.scale.set(k, k, k);
+    root.addChild(km);
+    return root;
+  }
   const gold = tier === 'gold';
   const silver = tier === 'silver';
   const band = gold ? M({ baseColor: 0xe8b830, metallic: 0.9, roughness: 0.3 }) : silver ? M({ baseColor: 0xd0d8e4, metallic: 0.9, roughness: 0.3 }) : flat(0x4a4e58, 0.4);
