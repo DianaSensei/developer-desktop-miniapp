@@ -1195,7 +1195,7 @@ export class Renderer {
           if (!art) break;
           const sp = tileToScreen(m.x, m.y);
           const side = m.facing === 1 ? 0 : 1;
-          const fr = (m.state === 'windup' || (m.state === 'act' && m.atk?.type === 'charge')) && Math.floor(st.time * 10) % 2 === 0 ? art.flash[side] : art.frames[Math.floor(m.phase) % 4][side];
+          const fr = (m.state === 'windup' || (m.state === 'act' && m.atk?.type === 'charge')) && Math.floor(st.time * 4) % 2 === 0 ? art.flash[side] : art.frames[Math.floor(m.phase) % 4][side];
           ctx.globalAlpha = m.state === 'dead' ? Math.max(0, m.t / 0.6) : 1;
           if (m.state === 'windup' && m.atk) this.drawTelegraph(ctx, m, X, Y, st.time);
           if (!sc3) this.blit(ctx, this.fx.shadowSmall, X(sp.x), Y(sp.y));
@@ -1208,7 +1208,7 @@ export class Renderer {
           if (sc3) {
             const mdef = st.farm?.content.combat.monsters[m.kind];
             const aiming = m.state === 'windup' || m.state === 'act';
-            sc3.character(`mon:${m.id}`, m.kind, sc3.monster(m.kind, mdef?.sprite ?? m.kind, mscale), m.x, m.y, { time: st.time + m.id, moving: m.state === 'chase' || m.state === 'act' || m.state === 'recover' && m.kx !== 0, phase: m.phase / 4, speed: 1, state: m.state, atk: m.atk?.type, flash: m.hitT > 0 ? 'hit' : (m.state === 'windup' || (m.state === 'act' && m.atk?.type === 'charge')) && Math.floor(st.time * 10) % 2 === 0 ? 'wind' : 'none' }, { look: aiming ? { x: m.ax, y: m.ay } : m.state === 'dead' || m.state === 'idle' ? null : { x: st.player.x, y: st.player.y }, shadow: 0.45 * Math.max(1, mscale * 0.9), lift: m.state === 'act' && m.atk?.type === 'pounce' ? Math.sin((1 - Math.max(0, m.t) / 0.18) * Math.PI) * 0.8 : 0, scale: m.state === 'dead' ? Math.max(0.01, m.t / 0.6) : 1 });
+            sc3.character(`mon:${m.id}`, m.kind, sc3.monster(m.kind, mdef?.sprite ?? m.kind, mscale), m.x, m.y, { time: st.time + m.id, moving: m.state === 'chase' || m.state === 'act' || m.state === 'recover' && m.kx !== 0, phase: m.phase / 4, speed: 1, state: m.state, atk: m.atk?.type, flash: m.hitT > 0 ? 'hit' : (m.state === 'windup' || (m.state === 'act' && m.atk?.type === 'charge')) && Math.floor(st.time * 4) % 2 === 0 ? 'wind' : 'none' }, { look: aiming ? { x: m.ax, y: m.ay } : m.state === 'dead' || m.state === 'idle' ? null : { x: st.player.x, y: st.player.y }, shadow: 0.45 * Math.max(1, mscale * 0.9), lift: m.state === 'act' && m.atk?.type === 'pounce' ? Math.sin((1 - Math.max(0, m.t) / 0.18) * Math.PI) * 0.8 : 0, scale: m.state === 'dead' ? Math.max(0.01, m.t / 0.6) : 1 });
           } else this.blit(ctx, fr, X(sp.x) + jig, Y(sp.y) + bob + leap + crouch);
           if (m.hitT > 0 && !sc3) {
             // White flash on the frame it is hit.
@@ -1329,7 +1329,7 @@ export class Renderer {
           const facings = stepping ? frameAt(a.walk, pl.phase * cycleDuration(a.walk)) : frameAt(a.idle, st.time);
           const breathe = !stepping && a.breathe ? Math.round(Math.sin(st.time * 2.2) * 0.8 * S) : 0;
           const inv = st.buffs?.invuln ?? 0;
-          if (inv > 0) ctx.globalAlpha = Math.floor(st.time * 24) % 2 ? 0.35 : 0.8;
+          if (inv > 0) ctx.globalAlpha = 0.65;
           this.drawBody(ctx, facings[side], bx, by + breathe, st, stepping, breathe);
           ctx.globalAlpha = 1;
           const guard = st.buffs?.guard ?? 0;

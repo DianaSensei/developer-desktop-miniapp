@@ -126,7 +126,7 @@ export class CombatFx {
 
   /** Short camera shake. */
   kick(px: number): void {
-    this.shake = Math.max(this.shake, px * 0.35); // screen shake is kept light
+    this.shake = Math.max(this.shake, px * 0.2); // screen shake is kept very light
   }
 
   update(dt: number): void {
@@ -149,14 +149,16 @@ export class CombatFx {
     }
     this.sparks = this.sparks.filter((p) => p.t < p.dur);
     this.shake = Math.max(0, this.shake - dt * 22);
-    this.hurt = Math.max(0, this.hurt - dt * 2.4);
-    this.white = Math.max(0, this.white - dt * 6);
+    this.hurt = Math.max(0, this.hurt - dt * 1.5);
+    this.white = Math.max(0, this.white - dt * 3);
   }
 
   /** Where the camera is pushed this frame (CSS px). */
   shakeOffset(): { x: number; y: number } {
     if (this.shake < 0.2) return { x: 0, y: 0 };
-    return { x: (Math.random() - 0.5) * 2 * this.shake, y: (Math.random() - 0.5) * 2 * this.shake };
+    // A smooth wobble that dies away, not a new random jump every frame (that reads as flicker).
+    const t = performance.now() / 1000;
+    return { x: Math.sin(t * 31) * this.shake, y: Math.cos(t * 27) * this.shake * 0.6 };
   }
 
   /** Draws every effect. X / Y turn world px into canvas px; S is the render scale. */
@@ -288,16 +290,16 @@ export class CombatFx {
 
   /** Full-screen overlays: red when hurt (and while nearly dead), white for a heavy blow. */
   drawOverlay(ctx: CanvasRenderingContext2D, w: number, h: number, lowHp: number, time: number): void {
-    const hurt = Math.max(this.hurt, lowHp > 0 ? lowHp * (0.25 + 0.15 * Math.sin(time * 4)) : 0);
+    const hurt = Math.max(this.hurt, lowHp > 0 ? lowHp * (0.2 + 0.05 * Math.sin(time * 2)) : 0);
     if (hurt > 0.01) {
       const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.hypot(w, h) * 0.55);
       g.addColorStop(0, 'rgba(200,20,20,0)');
-      g.addColorStop(1, `rgba(200,20,20,${Math.min(0.65, hurt * 0.65)})`);
+      g.addColorStop(1, `rgba(200,20,20,${Math.min(0.3, hurt * 0.3)})`);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
     if (this.white > 0.01) {
-      ctx.fillStyle = `rgba(255,255,255,${this.white * 0.22})`;
+      ctx.fillStyle = `rgba(255,255,255,${this.white * 0.05})`;
       ctx.fillRect(0, 0, w, h);
     }
   }
