@@ -1405,9 +1405,13 @@ export function SkillBar({
   );
   const guardSk = Object.values(C.combat.skills).find((x) => x.effect === 'guard');
   const rallySk = Object.values(C.combat.skills).find((x) => x.effect === 'rally');
+  const parrySk = Object.values(C.combat.skills).find((x) => x.effect === 'parry');
+  const frenzySk = Object.values(C.combat.skills).find((x) => x.effect === 'frenzy');
   const chips = [
     status.guard > 0 && guardSk ? chip('🛡️', `Thủ thế −${Math.round((guardSk.reduce ?? 0) * 100)}%`, status.guard, guardSk.seconds ?? 4, '#7ec8ff') : null,
     status.rally > 0 ? chip('🔥', 'Tăng công', status.rally, Math.max(2.5, rallySk?.seconds ?? 8), '#ffb347') : null,
+    status.parry > 0 ? chip('⚔️', 'Giữ thế phản đòn', status.parry, parrySk?.seconds ?? 0.7, '#ffe9a3') : null,
+    status.haste > 0 ? chip('🌪️', `Cuồng phong +${Math.round(((frenzySk?.mult ?? 1) - 1) * 100)}%`, status.haste, frenzySk?.seconds ?? 6, '#ffd166') : null,
     status.invuln > 0 ? chip('💨', 'Bất khả xâm phạm', status.invuln, 0.5, '#cfe8ff') : null,
     status.combo > 0 ? chip('⚔️', `Liên hoàn ×${status.combo}`, status.comboLeft, C.combat.combo.window, '#ffe9a3') : null,
   ].filter(Boolean);
@@ -1423,7 +1427,10 @@ export function SkillBar({
           if (!sk || !id) return slotBox(`empty${i}`, String(i + 1), '', 0, 0, { empty: true });
           const cdLeft = status.cd[id] ?? 0;
           const poor = v.stamina < sk.stamina;
-          return slotBox(id, String(i + 1), sk.icon, cdLeft, sk.cooldown, { poor, dim: !status.inWilds, cost: sk.stamina, onClick: () => onUse(id) });
+          // Skills that need a target dim when there is none (or, for Kết liễu, when it is too healthy).
+          const needs = ['strike', 'stun', 'rend', 'execute'].includes(sk.effect);
+          const noTarget = status.inWilds && needs && (status.targetHp === null || (sk.effect === 'execute' && status.targetHp > (sk.below ?? 0.4)));
+          return slotBox(id, String(i + 1), sk.icon, cdLeft, sk.cooldown, { poor, dim: !status.inWilds || noTarget, cost: sk.stamina, onClick: () => onUse(id) });
         })}
         <span style={{ width: 8 }} />
         {slotBox('dodge', 'X', '💨', status.dodgeCd, dodge.cooldown, { poor: v.stamina < dodge.stamina, dim: !status.inWilds, cost: dodge.stamina, onClick: onDodge })}

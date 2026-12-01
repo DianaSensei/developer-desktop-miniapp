@@ -26,6 +26,11 @@ export interface SkillStatus {
   guard: number;
   rally: number;
   invuln: number;
+  /** Parry window and haste (frenzy) seconds left. */
+  parry: number;
+  haste: number;
+  /** Health share (0–1) of the monster a skill would hit now, or null. */
+  targetHp: number | null;
   x: number;
   y: number;
   dodgeCd: number;
@@ -624,7 +629,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         },
         useSkill,
         dodge,
-        skillStatus: () => ({ inWilds: player.x >= world.wildsX - 1, cd: { ...cd }, guard: buff.guard, rally: buff.rally, invuln: buff.invuln, x: player.x, y: player.y, dodgeCd, combo: combo.t > 0 ? combo.n : 0, comboLeft: combo.t, lastCast, fail, mon: field.list.filter((m) => m.state !== 'dead' && !m.owner && Math.hypot(m.x - player.x, m.y - player.y) < 32).map((m) => ({ x: m.x, y: m.y, boss: !!CONTENT.combat.monsters[m.kind].boss })), chests: chests.list.map((c) => ({ x: c.x, y: c.y, tier: c.tier })) }),
+        skillStatus: () => ({ inWilds: player.x >= world.wildsX - 1, cd: { ...cd }, guard: buff.guard, rally: buff.rally, invuln: buff.invuln, parry: buff.parry, haste: buff.haste, targetHp: (() => { const t = focusMonster ?? field.nearest(player, 3.8); return t ? t.hp / t.maxHp : null; })(), x: player.x, y: player.y, dodgeCd, combo: combo.t > 0 ? combo.n : 0, comboLeft: combo.t, lastCast, fail, mon: field.list.filter((m) => m.state !== 'dead' && !m.owner && Math.hypot(m.x - player.x, m.y - player.y) < 32).map((m) => ({ x: m.x, y: m.y, boss: !!CONTENT.combat.monsters[m.kind].boss })), chests: chests.list.map((c) => ({ x: c.x, y: c.y, tier: c.tier })) }),
         teleport: (x, y) => {
           player.x = x;
           player.y = y;

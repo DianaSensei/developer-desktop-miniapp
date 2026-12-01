@@ -1,4 +1,4 @@
-import { effectTexts, enhancedStat } from '../sim/combat';
+import { dismantleYield, effectTexts, enhancedStat } from '../sim/combat';
 import { CONTENT, type Rarity } from '../sim/content';
 import { canPlantNow, itemName, itemValue, seedKey, skillLevel, type VillageState } from '../sim/village';
 
@@ -92,7 +92,9 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
     const up = v.combat.upgrades[key] ?? 0;
     lines.push({ label: 'Chỉ số', text: `${[g.atk ? `+${enhancedStat(g.atk, up, C)} công` : '', g.def ? `+${enhancedStat(g.def, up, C)} thủ` : '', g.hp ? `+${enhancedStat(g.hp, up, C)} máu tối đa` : ''].filter(Boolean).join(' · ')}${up ? ` (tôi luyện +${up})` : ''}` });
     for (const t of effectTexts(key, C)) lines.push({ label: 'Hiệu ứng', text: t });
-    lines.push({ label: 'Ô', text: `${{ weapon: 'Vũ khí', armor: 'Áo giáp', charm: 'Bùa' }[g.slot]} · mặc/cầm ở bảng Nhân vật (C)${worn ? ' · đang mặc' : ''}` });
+    const back = Object.entries(dismantleYield(v, key, C)).map(([m, n]) => `${n} ${itemName(m, C)}`).join(', ');
+    if (back) lines.push({ label: 'Tách', text: `nhận ${back} (nút Tách trong bảng Nhân vật)` });
+    lines.push({ label: 'Ô', text: `${{ weapon: 'Vũ khí', armor: 'Áo giáp', charm: 'Bùa' }[g.slot]}${g.type ? ` (${{ sword: 'kiếm', dagger: 'dao găm', spear: 'giáo', hammer: 'búa', blade: 'lưỡi cong' }[g.type] ?? g.type})` : ''} · mặc/cầm ở bảng Nhân vật (C)${worn ? ' · đang mặc' : ''}` });
   }
 
   // Monster drops.
