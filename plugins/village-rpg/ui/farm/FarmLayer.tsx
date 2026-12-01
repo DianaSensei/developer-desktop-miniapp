@@ -104,7 +104,8 @@ interface Props {
   placing: string | null;
   onToggleBuild(): void;
   onStartPlacing(what: string | null): void;
-  onDemolish(what: string, id?: string): void;
+  /** `confirmed`: the caller already asked (the workshop dialog has its own confirm). */
+  onDemolish(what: string, id?: string, confirmed?: boolean): void;
   onToggleCodex(): void;
   onToggleSheet(): void;
   /** Turn the camera a quarter turn (-1 left, 1 right). */
@@ -207,8 +208,8 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
             // The building behind this workshop: one the player built, or one that stood from the start.
             const built = v.structures.find((s) => s.kind === workshop);
             const start = world.props.find((p) => p.id === workshop && CONTENT.building.defaults?.[p.kind] && !(v.removedProps ?? []).includes(`${p.kind}@${p.x},${p.y}`));
-            if (built) return () => (onDemolish(built.kind, built.id), onCloseWorkshop());
-            if (start) return () => (onDemolish(start.kind, `prop:${start.kind}@${start.x},${start.y}`), onCloseWorkshop());
+            if (built) return () => (onDemolish(built.kind, built.id, true), onCloseWorkshop());
+            if (start) return () => (onDemolish(start.kind, `prop:${start.kind}@${start.x},${start.y}`, true), onCloseWorkshop());
             return undefined;
           })()}
         />

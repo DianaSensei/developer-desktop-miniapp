@@ -69,6 +69,17 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [updateOpen, setUpdateOpen] = useState(false);
   const [pondDialog, setPondDialog] = useState<{ pond: string; tile: Vec2 } | null>(null);
   const [machine, setMachine] = useState<string | null>(null);
+  /** Pulling a building down always asks first. */
+  const [confirmDemolish, setConfirmDemolish] = useState<{ name: string; extra: string; run(): void } | null>(null);
+  const askDemolish = (what: string, id: string | undefined, confirmed = false): void => {
+    if (confirmed) {
+      perform({ kind: 'demolish', what, id });
+      return;
+    }
+    const pen = CONTENT.penById.get(what);
+    const name = pen?.name ?? CONTENT.building.buildables[what]?.name ?? CONTENT.building.defaults?.[what]?.name ?? what;
+    setConfirmDemolish({ name, extra: pen ? 'Các con vật trong chuồng được bán lại.' : '', run: () => perform({ kind: 'demolish', what, id }) });
+  };
   const [sheetOpen, setSheetOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
@@ -109,7 +120,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || !!machine || sheetOpen || codexOpen || mapOpen || !!penDialog;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || !!machine || !!confirmDemolish || sheetOpen || codexOpen || mapOpen || !!penDialog;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -136,6 +147,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     setUpdateOpen(false);
     setPondDialog(null);
     setMachine(null);
+    setConfirmDemolish(null);
     setSheetOpen(false);
     setCodexOpen(false);
     setPenDialog(null);
@@ -710,9 +722,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
             // Quick demolish: whatever of yours stands on the tile (a structure, a starting building or a pen).
             const b = [...world.structures, ...world.props].find((p) => !p.hidden && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h && (p.id?.startsWith('struct:') || CONTENT.building.defaults?.[p.kind] || p.kind === 'coop' || p.kind === 'barn'));
             if (!b) return flash('Không có công trình của bạn ở ô này.');
-            if (b.id?.startsWith('struct:')) perform({ kind: 'demolish', what: b.kind, id: b.id.slice(7) });
-            else if (b.kind === 'coop' || b.kind === 'barn') perform({ kind: 'demolish', what: b.id! });
-            else perform({ kind: 'demolish', what: b.kind, id: `prop:${b.kind}@${b.x},${b.y}` });
+            if (b.id?.startsWith('struct:')) askDemolish(b.kind, b.id.slice(7));
+            else if (b.kind === 'coop' || b.kind === 'barn') askDemolish(b.id!, undefined);
+            else askDemolish(b.kind, `prop:${b.kind}@${b.x},${b.y}`);
             return;
           }
           const r = perform({ kind: 'build', what, x, y });
@@ -798,7 +810,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           setBuildOpen(!open);
         }}
         onStartPlacing={(what) => setPlacing(what)}
-        onDemolish={(what, id) => perform({ kind: 'demolish', what, id })}
+        onDemolish={(what, id, confirmed) => askDemolish(what, id, confirmed)}
         mapOpen={mapOpen}
         onToggleFullMap={() => {
           const open = mapOpen;
@@ -874,6 +886,28 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           onCloseJournal: () => setJournalOpen(false),
         }}
       />
+
+      {confirmDemolish && (
+        <DialogShell center width={320} onClose={() => setConfirmDemolish(null)} label="Dỡ công trình">
+          <div style={{ color: '#ff8a7a', fontSize: 15, marginBottom: 6 }}>🧹 Dỡ {confirmDemolish.name}?</div>
+          <div style={{ fontSize: 12.5, color: '#bfb6a3', lineHeight: 1.5, marginBottom: 12 }}>
+            Công trình sẽ biến mất và bạn lấy lại {Math.round(CONTENT.building.refund * 100)}% vật liệu. {confirmDemolish.extra} Không hoàn tác được.
+          </div>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <SmallButton onClick={() => setConfirmDemolish(null)}>Thôi (Esc)</SmallButton>
+            <SmallButton
+              primary
+              onClick={() => {
+                const c = confirmDemolish;
+                setConfirmDemolish(null);
+                c.run();
+              }}
+            >
+              Dỡ
+            </SmallButton>
+          </div>
+        </DialogShell>
+      )}
 
       {menuOpen && (
         <DialogShell center width={300} onClose={() => setMenuOpen(false)} label="Menu">
