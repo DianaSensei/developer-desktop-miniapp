@@ -14,6 +14,8 @@ export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water' | 'wild' | '
 export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers';
 
 export interface Prop {
+  /** Houses: wooden (honey planks) or brick (blue-grey blocks). */
+  style?: 'wood' | 'brick';
   kind: PropKind;
   /** Top-left tile of the footprint. */
   x: number;
@@ -157,9 +159,9 @@ export function buildVillage(): World {
   for (const p of ponds) paint(p.x0, p.y0, p.x0 + p.w - 1, p.y0 + p.h - 1, 'water');
 
   const props: Prop[] = [
-    { kind: 'house', x: 3, y: 2, w: 4, h: 3, tint: '#3e5c8a' },
-    { kind: 'house', x: 16, y: 3, w: 4, h: 4, tint: '#8a3e3e' },
-    { kind: 'house', x: 3, y: 16, w: 3, h: 4, tint: '#4f7a45' },
+    { kind: 'house', x: 3, y: 2, w: 4, h: 3, tint: '#c4623a', style: 'wood' },
+    { kind: 'house', x: 16, y: 3, w: 4, h: 4, tint: '#a8492c', style: 'brick' },
+    { kind: 'house', x: 3, y: 16, w: 3, h: 4, tint: '#b8683c', style: 'wood' },
     { kind: 'forge', x: 7, y: 5, w: 1, h: 1 },
     { kind: 'anvil', x: 8, y: 8, w: 1, h: 1 },
     { kind: 'barrel', x: 5, y: 9, w: 1, h: 1 },

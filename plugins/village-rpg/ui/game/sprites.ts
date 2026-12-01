@@ -414,7 +414,8 @@ function houseArt(scale: number, p: Prop): PropArt {
   const WH = 46; // wall height
   const RH = 24 + Math.min(w, h) * 9; // roof height
   const ov = 0.32; // eave overhang, tiles
-  const tint = p.tint ?? '#3e5c8a';
+  const tint = p.tint ?? '#c4623a';
+  const style = p.style ?? 'wood';
   const halfW = ((w + h) / 2) * (TILE_W / 2) + ov * TILE_W + 6;
   const ext = { left: halfW, right: halfW, top: ((w + h) / 2) * (TILE_H / 2) + WH + RH + 50, bottom: ((w + h) / 2) * (TILE_H / 2) + 16 };
   const lights: P[] = [];
@@ -423,7 +424,8 @@ function houseArt(scale: number, p: Prop): PropArt {
   const sprite = makeSprite(scale, ext, (ctx) => {
     const W2 = w / 2;
     const H2 = h / 2;
-    const wall = '#d8c9a8';
+    // Wood: honey-brown planks. Brick: cool blue-grey blocks. Roofs stay terracotta or rust (the tint).
+    const wall = style === 'brick' ? '#a9b4c4' : '#cf9d62';
     const wallSide = (a: P, b: P, f: number, door: boolean) => {
       const a1 = { x: a.x, y: a.y - WH };
       const b1 = { x: b.x, y: b.y - WH };
@@ -432,13 +434,57 @@ function houseArt(scale: number, p: Prop): PropArt {
       g.addColorStop(0, shade(wall, f * 0.92));
       g.addColorStop(1, shade(wall, f * 1.02));
       poly(ctx, [a, b, b1, a1], g);
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      ctx.lineWidth = 1;
+      if (style === 'brick') {
+        // Courses of blocks with staggered joints.
+        for (let z = 7, row = 0; z < WH; z += 6, row++) {
+          ctx.strokeStyle = shade(wall, f * 0.72, 0.55);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y - z);
+          ctx.lineTo(b.x, b.y - z);
+          ctx.stroke();
+          const cols = Math.max(2, Math.round(len / 11));
+          for (let k = 0; k < cols; k++) {
+            const q = lerp(a, b, (k + (row % 2 ? 0.5 : 0)) / cols);
+            if (row % 2 && k === 0) continue;
+            ctx.beginPath();
+            ctx.moveTo(q.x, q.y - z);
+            ctx.lineTo(q.x, q.y - z - 6);
+            ctx.stroke();
+          }
+        }
+        // Lighter quoin stones on the corners.
+        for (const q of [a, b]) {
+          for (let z = 7, k = 0; z < WH; z += 7, k++) {
+            ctx.fillStyle = shade('#d3d9e2', f * (k % 2 ? 0.95 : 1.05));
+            ctx.fillRect(q.x - 2.5, q.y - z - 6, 5, 6);
+          }
+        }
+      } else {
+        // Vertical planks with darker seams and the odd knot.
+        const planks = Math.max(4, Math.round(len / 7));
+        for (let k = 1; k < planks; k++) {
+          const q = lerp(a, b, k / planks);
+          ctx.strokeStyle = shade(wall, f * 0.7, 0.5);
+          ctx.beginPath();
+          ctx.moveTo(q.x, q.y - 7);
+          ctx.lineTo(q.x, q.y - WH);
+          ctx.stroke();
+          if ((k * 7 + Math.round(a.x)) % 5 === 0) {
+            ctx.fillStyle = shade(wall, f * 0.6, 0.7);
+            ctx.fillRect(q.x + 1.5, q.y - 14 - ((k * 3) % 12), 2, 3);
+          }
+        }
+      }
       // Stone foundation band.
       poly(ctx, [a, b, { x: b.x, y: b.y - 7 }, { x: a.x, y: a.y - 7 }], shade('#77726a', f), OUTLINE);
-      // Timber frame: posts, mid rail, top plate.
+      const n = Math.max(2, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 34));
+      // Timber frame (wooden houses): posts, mid rail, top plate.
       const beam = shade('#5a3a22', f);
+      if (style === 'wood') {
       ctx.strokeStyle = beam;
       ctx.lineWidth = 3;
-      const n = Math.max(2, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 34));
       for (let i = 0; i <= n; i++) {
         const q = lerp(a, b, i / n);
         ctx.beginPath();
@@ -459,6 +505,7 @@ function houseArt(scale: number, p: Prop): PropArt {
       ctx.moveTo(a.x, a.y - WH * 0.55);
       ctx.lineTo(q1.x, q1.y - 7);
       ctx.stroke();
+      }
       // Windows (and the door on the front wall).
       for (let i = 0; i < n; i++) {
         const mid = lerp(a, b, (i + 0.5) / n);
