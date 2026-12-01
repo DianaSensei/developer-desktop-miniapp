@@ -1372,16 +1372,34 @@ export interface Palette {
 export const WALK_FRAMES = 8;
 
 /** One animation frame of a character, facing right (mirror for left). */
-export function characterSprite(scale: number, pal: Palette, frame: number, walking: boolean): Sprite {
-  return outlined(characterSpriteRaw(scale, pal, frame, walking), scale, 1);
+/** An action pose: arm angles (radians; 0 = hanging, negative = forward and up, positive = back), a lean and a crouch. */
+export interface CharPose {
+  armF: number;
+  armB?: number;
+  lean?: number;
+  crouch?: number;
+  /** Feet apart (a braced stance). */
+  stance?: number;
 }
 
-function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking: boolean): Sprite {
+/** Where the front hand is, relative to the feet, for a pose (CSS px; the sprite faces right): used to draw the weapon in it. */
+export function handOf(pal: Palette, pose: CharPose): { x: number; y: number } {
+  const tw = pal.build === 'broad' ? 10.5 : 8;
+  const sx = tw + 1;
+  const sy = -30 + (pal.build === 'stooped' ? 4 : 0) + (pose.crouch ?? 0);
+  return { x: sx - Math.sin(pose.armF) * 12, y: sy + Math.cos(pose.armF) * 12 };
+}
+
+export function characterSprite(scale: number, pal: Palette, frame: number, walking: boolean, pose?: CharPose): Sprite {
+  return outlined(characterSpriteRaw(scale, pal, frame, walking, pose), scale, 1);
+}
+
+function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking: boolean, pose?: CharPose): Sprite {
   return makeSprite(scale, { left: 28, right: 34, top: 84, bottom: 6 }, (ctx) => {
     const phase = walking ? (frame / WALK_FRAMES) * Math.PI * 2 : 0;
     const swing = Math.sin(phase) * 4;
     const lift = walking ? Math.abs(Math.cos(phase)) * 1.5 : 0;
-    const by = -lift; // body offset
+    const by = -lift + (pose?.crouch ?? 0); // body offset
     const tw = pal.build === 'broad' ? 10.5 : 8; // torso half-width
     const hx = pal.build === 'stooped' ? 3 : 0; // head pushed forward when stooped
     const hd = pal.build === 'stooped' ? 4 : 0; // …and lowered
@@ -1422,8 +1440,9 @@ function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking:
       ctx.fill();
       ctx.stroke();
     };
-    leg(-3, -swing, true);
-    leg(3, swing, false);
+    const st = pose?.stance ?? 0;
+    leg(-3 - st, -swing, true);
+    leg(3 + st, swing, false);
     if (pal.robe) {
       // A long robe swaying with the step, boots peeking out.
       const g2 = ctx.createLinearGradient(-tw, 0, tw, 0);
@@ -1434,12 +1453,31 @@ function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking:
       ctx.fillRect(-1, by - 18, 2, 14);
     }
     // Back arm.
-    ctx.fillStyle = shade(pal.tunic, 0.75);
-    ctx.strokeStyle = ol;
-    ctx.beginPath();
-    ctx.rect(-tw - 3 - swing * 0.3, by - 31 + hd, 4, 13 - hd * 0.5);
-    ctx.fill();
-    ctx.stroke();
+    const armDraw = (sx: number, ang: number, color: string, hand: boolean) => {
+      ctx.save();
+      ctx.translate(sx, by - 30 + hd);
+      ctx.rotate(ang);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = ol;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.rect(-2, -1, 4, 12);
+      ctx.fill();
+      ctx.stroke();
+      // Bracer, and the hand.
+      ctx.fillStyle = pal.trim ?? shade(color, 0.8);
+      ctx.fillRect(-2, 6, 4, 2.2);
+      ctx.fillStyle = pal.skin;
+      ctx.beginPath();
+      ctx.rect(-2, 10, 4, 3.4);
+      ctx.fill();
+      ctx.stroke();
+      void hand;
+      ctx.restore();
+    };
+    const armB = pose?.armB ?? -swing * 0.07;
+    const armF = pose?.armF ?? swing * 0.07;
+    armDraw(-tw - 1, armB, shade(pal.tunic, 0.75), false);
     // Torso with side shading and belt.
     const tg = ctx.createLinearGradient(-8, 0, 8, 0);
     tg.addColorStop(0, shade(pal.tunic, 1.12));
@@ -1460,13 +1498,7 @@ function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking:
     ctx.fillStyle = '#d9a441';
     ctx.fillRect(-1.5, by - 18, 3, 3);
     // Front arm.
-    ctx.fillStyle = pal.tunic;
-    ctx.beginPath();
-    ctx.rect(tw - 1 + swing * 0.3, by - 31 + hd, 4, 13 - hd * 0.5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = pal.skin;
-    ctx.fillRect(tw - 1 + swing * 0.3, by - 19, 4, 3);
+    armDraw(tw + 1, armF, pal.tunic, true);
     if (pal.staff) {
       ctx.strokeStyle = '#8a6a3a';
       ctx.lineWidth = 2.5;
@@ -1601,8 +1633,8 @@ function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking:
     }
     ctx.restore();
     // Held and carried things, over everything.
-    const hxp = tw + 1 + swing * 0.3;
-    const hyp = by - 18;
+    const hxp = tw + 1 - Math.sin(armF) * 12;
+    const hyp = by - 30 + hd + Math.cos(armF) * 12;
     if (pal.prop === 'hammer') {
       ctx.strokeStyle = '#6b4423';
       ctx.lineWidth = 3;

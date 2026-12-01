@@ -201,6 +201,8 @@ toggles the minimap, which now shows monsters, chests and shut gates.
 
 **Characters and monsters (art).** The player and all eight residents have their own build and gear (smith: broad with hammer; healer: robe; farmer: hoe and straw hat; merchant: satchel; guard: helmet, spear, shield; herbalist: basket; hermit: stooped, long beard, cane; miner: lamp helmet and pickaxe) — set in `Palette` (`game/sprites.ts`) and `NPC_PALETTES` (`game/renderer.ts`). Bosses and the bone knight are drawn as variants (`MONSTER_VARIANTS`: base drawing plus horns, mane, crystals, armour) and picked with `sprite` in `combat.json`.
 
+**Readable actions (0.9).** The player has a drawn pose for each action — swing, thrust, smash, cast, guard and flinch (`POSES` in `game/renderer.ts`, arm angles through `CharPose` in `game/sprites.ts`) — and the weapon is held in the hand through the swing. A monster's wind-up is coloured by the kind of attack (red swing, orange slam, yellow leap, pink charge, purple shots, violet summon) with a sign and its name over its head.
+
 **Story.** `content/quests.json` holds chapters of steps (first day, beacon,
 talk, equip, defeat, visit, items); the goals panel (G) shows the current
 step and a finished chapter shows its ending and the next one. Chapters 1–3

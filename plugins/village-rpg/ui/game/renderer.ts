@@ -33,6 +33,9 @@ import {
   signSprite,
   chickenSprite,
   monsterSprite,
+  characterSprite,
+  handOf,
+  type CharPose,
   gateSprite,
   chestSprite,
   cowSprite,
@@ -134,6 +137,27 @@ const PLAYER: Palette = {
   sword: true,
   scarf: '#b3412e',
   trim: '#8a5a1e',
+};
+
+/** Arm positions through each action (radians, see CharPose): a wind-up, the blow, the follow-through. */
+const POSES: Record<string, CharPose[]> = {
+  swing: [{ armF: 2.5, armB: -0.7, stance: 2.5 }, { armF: 1.9, armB: -0.5, stance: 3 }, { armF: 0.6, armB: 0, stance: 3 }, { armF: -1, armB: 0.4, stance: 3 }, { armF: -1.7, armB: 0.6, stance: 3 }, { armF: -1.45, armB: 0.4, stance: 2 }],
+  thrust: [{ armF: 1.1, armB: -0.4, stance: 3 }, { armF: 0.3, armB: 0, stance: 3.5 }, { armF: -1.2, armB: 0.5, stance: 4 }, { armF: -1.55, armB: 0.6, stance: 4 }, { armF: -1.55, armB: 0.6, stance: 4 }, { armF: -1.1, armB: 0.3, stance: 3 }],
+  smash: [{ armF: 3.0, armB: 2.6, stance: 2 }, { armF: 2.9, armB: 2.4, stance: 2.5 }, { armF: 1.7, armB: 1.4, crouch: 1, stance: 3 }, { armF: -0.2, armB: -0.2, crouch: 3, stance: 4 }, { armF: -1.1, armB: -0.9, crouch: 4, stance: 4 }, { armF: -0.9, armB: -0.7, crouch: 2, stance: 3 }],
+  cast: [{ armF: -1.1, armB: 1.1, stance: 1 }, { armF: -2.1, armB: 2.1, stance: 1.5 }, { armF: -2.8, armB: 2.8, stance: 2 }, { armF: -2.8, armB: 2.8, stance: 2 }, { armF: -2.2, armB: 2.2, stance: 1.5 }],
+  guard: [{ armF: -1.95, armB: -1.4, stance: 3, crouch: 1 }],
+  hurt: [{ armF: 0.7, armB: 0.7, stance: 1, crouch: 1 }],
+};
+
+/** How each kind of monster attack looks while it winds up: colour of the danger area and a sign over its head. */
+const ATTACK_STYLE: Record<string, { rgb: string; icon: string; name: string }> = {
+  swing: { rgb: '255,70,50', icon: '⚔', name: 'Vồ' },
+  slam: { rgb: '255,150,40', icon: '💥', name: 'Đập đất' },
+  pounce: { rgb: '255,215,60', icon: '⤴', name: 'Nhảy chồm' },
+  charge: { rgb: '255,60,170', icon: '➤', name: 'Lao tới' },
+  bolt: { rgb: '170,130,255', icon: '✦', name: 'Bắn' },
+  volley: { rgb: '170,130,255', icon: '✦✦', name: 'Bắn loạt' },
+  summon: { rgb: '140,90,255', icon: '☠', name: 'Triệu hồi' },
 };
 
 const NPC_PALETTES: Record<string, Palette> = {
@@ -250,6 +274,8 @@ export class Renderer {
   private lights: Light[] = [];
   private player!: CharacterAnim;
   private npcFrames = new Map<string, CharacterAnim>();
+  /** The player's action poses, a few arm positions each (facing right and left). */
+  private poseSprites: Record<string, [Sprite, Sprite][]> = {};
   /** Decoded sprite-sheet images by character id (see characters.ts). */
   private sheetImages = new Map<string, CanvasImageSource>();
   private pickups: Tween<PickupFx>[] = [];
@@ -587,6 +613,15 @@ export class Renderer {
       return proceduralAnim(this.scale, pal);
     };
     this.player = anim('player', PLAYER);
+    this.poseSprites = {};
+    if (!CHARACTER_SHEETS.player) {
+      for (const [name, list] of Object.entries(POSES)) {
+        this.poseSprites[name] = list.map((pose) => {
+          const sp = characterSprite(this.scale, PLAYER, 0, false, pose);
+          return [sp, mirror(sp)] as [Sprite, Sprite];
+        });
+      }
+    }
     this.npcFrames.clear();
     for (const n of this.world.npcs) {
       this.npcFrames.set(n.id, anim(n.id, NPC_PALETTES[n.id] ?? { skin: '#f1c9a5', hair: n.hair, tunic: n.body, pants: '#3b2c22', boots: '#2a1a10' }));
@@ -1190,8 +1225,13 @@ export class Renderer {
           if (m.state === 'windup') {
             ctx.font = `bold ${14 * this.textScale}px ${GAME_MONO}`;
             ctx.textAlign = 'center';
-            ctx.fillStyle = '#ff5a4a';
-            ctx.fillText('!', X(sp.x), Y(sp.y) - top - 6 * S);
+            const style = ATTACK_STYLE[m.atk?.type ?? 'swing'] ?? ATTACK_STYLE.swing;
+            ctx.fillStyle = `rgb(${style.rgb})`;
+            ctx.strokeStyle = 'rgba(10,6,6,0.9)';
+            ctx.lineWidth = 3 * S;
+            const label = `${style.icon} ${style.name}`;
+            ctx.strokeText(label, X(sp.x), Y(sp.y) - top - 8 * S);
+            ctx.fillText(label, X(sp.x), Y(sp.y) - top - 8 * S);
           }
           break;
         }
@@ -1492,8 +1532,22 @@ export class Renderer {
     ctx.rotate(rot);
     ctx.scale(sx, sy);
     ctx.translate(-bx, -cy);
-    this.blit(ctx, sprite, bx, by);
-    if (p && (p.kind === 'swing' || p.kind === 'thrust' || p.kind === 'smash' || p.kind === 'spin')) this.drawWeapon(ctx, bx, by, p, dir, st.time);
+    // The body in the action's own pose (arms wound back, thrust forward, raised…), not just tilted.
+    let drawn = sprite;
+    let pose: CharPose | null = null;
+    const kind = p && (p.kind === 'spin' ? 'swing' : p.kind === 'roll' ? '' : p.kind);
+    const guarding = !p && ((st.buffs?.guard ?? 0) > 0 || (st.buffs?.parry ?? 0) > 0);
+    const list = this.poseSprites[guarding ? 'guard' : (kind ?? '')];
+    if (list) {
+      const poseList = POSES[guarding ? 'guard' : kind!];
+      const eased = guarding ? 0 : p!.kind === 'spin' ? 4 / 5 : kind === 'hurt' ? 0 : Math.min(0.999, p!.k * (kind === 'swing' || kind === 'thrust' || kind === 'smash' ? 1.25 : 1));
+      const idx = Math.min(list.length - 1, Math.floor(eased * list.length));
+      drawn = list[idx][pl.facing === 1 ? 0 : 1];
+      pose = poseList[idx];
+    }
+    this.blit(ctx, drawn, bx, by);
+    if (p && pose && (p.kind === 'swing' || p.kind === 'thrust' || p.kind === 'smash' || p.kind === 'spin')) this.drawWeapon(ctx, bx + dir * handOf(PLAYER, pose).x * S, by + handOf(PLAYER, pose).y * S, p, dir, st.time, true);
+    else if (p && (p.kind === 'swing' || p.kind === 'thrust' || p.kind === 'smash' || p.kind === 'spin')) this.drawWeapon(ctx, bx, by, p, dir, st.time);
     ctx.restore();
     if (p?.kind === 'hurt' && k < 0.5) {
       // A red flash on the body for the first moments.
@@ -1509,10 +1563,10 @@ export class Renderer {
   }
 
   /** The weapon in hand, moving through the swing (so each weapon reads differently). */
-  private drawWeapon(ctx: CanvasRenderingContext2D, bx: number, by: number, p: NonNullable<FrameState['pose']>, dir: number, time: number): void {
+  private drawWeapon(ctx: CanvasRenderingContext2D, bx: number, by: number, p: NonNullable<FrameState['pose']>, dir: number, time: number, fromHand = false): void {
     const S = this.scale;
-    const hx = bx + dir * 6 * S;
-    const hy = by - 24 * S;
+    const hx = fromHand ? bx : bx + dir * 6 * S;
+    const hy = fromHand ? by : by - 24 * S;
     const k = p.k;
     const ease = (t: number) => t * t * (3 - 2 * t);
     const reach: Record<string, number> = { sword: 22, dagger: 13, spear: 30, hammer: 20, blade: 25 };
@@ -1593,8 +1647,9 @@ export class Renderer {
       const p = tileToScreen(x, y);
       return [X(p.x), Y(p.y)] as const;
     };
-    const fill = `rgba(255,60,40,${0.12 + 0.25 * k})`;
-    const edge = 'rgba(255,90,70,0.85)';
+    const rgb = (ATTACK_STYLE[a.type] ?? ATTACK_STYLE.swing).rgb;
+    const fill = `rgba(${rgb},${0.14 + 0.3 * k})`;
+    const edge = `rgba(${rgb},0.95)`;
     ctx.lineWidth = 1.5 * S;
     ctx.fillStyle = fill;
     ctx.strokeStyle = edge;
