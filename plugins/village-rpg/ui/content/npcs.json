@@ -700,6 +700,268 @@
           "Cậu mà mặc giáp sắt thì sói tuyết chỉ còn biết nhìn thôi. Tôi cho cậu giá tốt."
         ]
       }
+    },
+    {
+      "id": "builder",
+      "name": "Bram",
+      "job": "Thợ xây",
+      "places": {
+        "home": [
+          10,
+          12
+        ],
+        "work": [
+          11,
+          12
+        ],
+        "market": [
+          13,
+          13
+        ]
+      },
+      "schedule": [
+        [
+          7,
+          12,
+          "work"
+        ],
+        [
+          12,
+          14,
+          "market"
+        ],
+        [
+          14,
+          19,
+          "work"
+        ],
+        [
+          19,
+          7,
+          "home"
+        ]
+      ],
+      "loves": [
+        "mat:brick",
+        "food:baked_potato"
+      ],
+      "likes": [
+        "res:stone",
+        "mat:plank",
+        "food:bread",
+        "food:corn_bread"
+      ],
+      "stamina": 15,
+      "requests": [
+        {
+          "item": "mat:plank",
+          "qty": 6,
+          "gold": 85
+        },
+        {
+          "item": "res:stone",
+          "qty": 8,
+          "gold": 80
+        },
+        {
+          "item": "mat:brick",
+          "qty": 3,
+          "gold": 120
+        }
+      ],
+      "dailySales": {
+        "mat:plank": 2
+      },
+      "contribution": {
+        "res:stone": 1
+      },
+      "lines": {
+        "0": [
+          "Làng có đất, có đá, có gỗ. Thiếu đúng một người biết đặt chúng cạnh nhau.",
+          "Cần xây gì cứ hỏi. Gạch của ta không cong."
+        ],
+        "3": [
+          "Giếng, cầu, đường lát: cái nào cũng đáng. Nước và lối đi là gốc của một ngôi làng.",
+          "Lò nung của cậu chạy tốt chứ? Gạch tốt đem lại cả mùa mưa không dột."
+        ],
+        "6": [
+          "Ngày trước ta xây ở thành phố lớn. Ở đây mỗi viên gạch có tên người đặt."
+        ]
+      }
+    },
+    {
+      "id": "hunter",
+      "name": "Sera",
+      "job": "Thợ săn",
+      "places": {
+        "home": [
+          22,
+          13
+        ],
+        "work": [
+          23,
+          11
+        ],
+        "market": [
+          22,
+          14
+        ]
+      },
+      "schedule": [
+        [
+          7,
+          12,
+          "work"
+        ],
+        [
+          12,
+          14,
+          "market"
+        ],
+        [
+          14,
+          19,
+          "work"
+        ],
+        [
+          19,
+          7,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:smoked_fish",
+        "food:heal_potion"
+      ],
+      "likes": [
+        "food:grilled_fish",
+        "food:bread",
+        "mat:iron_bar"
+      ],
+      "stamina": 15,
+      "requests": [
+        {
+          "item": "res:wolf_pelt",
+          "qty": 3,
+          "gold": 130
+        },
+        {
+          "item": "res:slime_gel",
+          "qty": 5,
+          "gold": 75
+        },
+        {
+          "item": "res:wolf_fang",
+          "qty": 2,
+          "gold": 105
+        }
+      ],
+      "dailySales": {
+        "res:bone": 2
+      },
+      "contribution": {
+        "res:bone": 1
+      },
+      "lines": {
+        "0": [
+          "Tôi theo dấu sói từ bên kia sông. Đừng đi một mình lúc trời tối.",
+          "Nếu mang về da, nanh, tôi trả đàng hoàng."
+        ],
+        "3": [
+          "Bạn đánh đã khá hơn. Nhớ lăn tránh đúng lúc, đừng cố chịu đòn.",
+          "Đầm lầy có thứ lạ. Mang theo thuốc."
+        ],
+        "6": [
+          "Có con quái trên núi tôi theo cả năm nay. Hẹn bạn một ngày cùng đi."
+        ]
+      }
+    },
+    {
+      "id": "fisher",
+      "name": "Pip",
+      "job": "Người đánh cá",
+      "places": {
+        "home": [
+          19,
+          10
+        ],
+        "work": [
+          18,
+          12
+        ],
+        "market": [
+          17,
+          13
+        ]
+      },
+      "schedule": [
+        [
+          7,
+          12,
+          "work"
+        ],
+        [
+          12,
+          14,
+          "market"
+        ],
+        [
+          14,
+          19,
+          "work"
+        ],
+        [
+          19,
+          7,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:fish_soup",
+        "food:smoked_fish"
+      ],
+      "likes": [
+        "food:grilled_fish",
+        "fish:carp",
+        "fish:perch"
+      ],
+      "stamina": 15,
+      "requests": [
+        {
+          "item": "fish:carp",
+          "qty": 3,
+          "gold": 75
+        },
+        {
+          "item": "fish:perch",
+          "qty": 3,
+          "gold": 85
+        },
+        {
+          "item": "food:grilled_fish",
+          "qty": 2,
+          "gold": 135
+        }
+      ],
+      "dailySales": {
+        "fish:carp": 2
+      },
+      "contribution": {
+        "fish:carp": 1
+      },
+      "lines": {
+        "0": [
+          "Mỗi khu có ao riêng, mỗi ao có cá riêng. Biết chỗ thì cá tự tìm đến.",
+          "Giăng lưới chiều tối, sáng ra kéo. Đơn giản vậy."
+        ],
+        "3": [
+          "Cá hiếm ưa chỗ vắng người và giờ lạ. Đừng sốt ruột.",
+          "Đừng bán hết cá. Hun khói lên giá gấp mấy lần."
+        ],
+        "6": [
+          "Tôi nghe nói có con cá vàng ở núi đá, lạnh đến mức nước đóng váng."
+        ]
+      }
     }
   ]
 }

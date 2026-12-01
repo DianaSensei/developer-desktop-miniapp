@@ -36,6 +36,9 @@ export const LOOKS: Record<string, Look> = {
   guard: { skin: '#f1c9a5', hair: '#3b2a1e', eye: '#4a6fa8', style: 'short', outfit: '#5a6b7d', trim: '#aab1bd', hat: 'iron', scar: true, plume: true },
   herbalist: { skin: '#e9c4a2', hair: '#1f1a17', eye: '#4a8a4a', style: 'long', outfit: '#5f8a4a', headband: '#e9c46a', scarf: '#d9c28a' },
   hermit: { skin: '#cfa883', hair: '#d8dccc', eye: '#8fb4c8', style: 'none', outfit: '#4f6a4a', beard: 'long', hat: 'hood', hatColor: '#3f5a3a', wrinkles: true },
+  builder: { skin: '#d6a47c', hair: '#6b4a2a', eye: '#6a4630', style: 'short', outfit: '#8a6a3a', beard: 'short', headband: '#c9a227', apron: true, broad: true },
+  hunter: { skin: '#e2b08a', hair: '#3b2a1e', eye: '#4a6a3a', style: 'long', outfit: '#4f6a3a', hat: 'hood', hatColor: '#3f5a3a', scar: true },
+  fisher: { skin: '#d9a77c', hair: '#c9a64a', eye: '#3f6fa8', style: 'short', outfit: '#3d6fb5', hat: 'straw', scarf: '#e0b04a' },
   miner: { skin: '#d6a47c', hair: '#8a3a1a', eye: '#6a4630', style: 'short', outfit: '#7a5a3c', beard: 'short', hat: 'mining', broad: true },
 };
 

@@ -778,11 +778,13 @@ export function StatusPanel({ v, top = 56, compact }: { v: VillageState; top?: n
   if (growing) rows.push({ icon: '⏱️', label: 'Chín tiếp', value: `${Math.max(1, Math.ceil(soonest))} phút` });
   if (dry || empty) rows.push({ icon: '💧', label: 'Cần làm', value: [dry ? `${dry} chưa tưới` : '', empty ? `${empty} ô trống` : ''].filter(Boolean).join(' · '), tone: 'warn' });
   for (const def of C.stations.values()) {
+    // A processing building that is not built yet is not a workshop to list.
+    if (C.building.buildables[def.id]?.station && !v.structures.some((s) => s.kind === def.id)) continue;
     const st = v.stations[def.id];
     const out = st ? Object.keys(st.output).length > 0 : false;
     const job = st?.queue[0];
     rows.push({
-      icon: def.id === 'kitchen' ? '🍳' : '🪚',
+      icon: ({ kitchen: '🍳', forge: '🔨', carpenter: '🪚', sawmill: '🪚', kiln: '🧱', mill: '🌾', smokehouse: '🐟', dairy: '🧀' } as Record<string, string>)[def.id] ?? '🪚',
       label: def.name,
       value: out ? 'có thành phẩm' : job ? `${st!.queue.length} việc · ${Math.max(1, Math.ceil(job.leftMs / 60_000))} phút` : 'rảnh',
       tone: out ? 'good' : job ? undefined : 'mute',

@@ -164,6 +164,9 @@ const NPC_PALETTES: Record<string, Palette> = {
   guard: { skin: '#f1c9a5', hair: '#3b2a1e', tunic: '#5a6b7d', pants: '#3b2c22', boots: '#2a1a10', helmet: 'iron', prop: 'spear', shield: true, trim: '#aab1bd' },
   herbalist: { skin: '#e9c4a2', hair: '#1f1a17', tunic: '#5f8a4a', pants: '#4a5a3a', boots: '#3a2a1c', prop: 'basket', scarf: '#d9c28a', headband: '#e9c46a' },
   hermit: { skin: '#cfa883', hair: '#cfd2c4', tunic: '#4f6a4a', pants: '#3f4f38', boots: '#2a2a1c', build: 'stooped', robe: true, prop: 'cane', longBeard: true, hat: 'hood', hatColor: '#3f5a3a' },
+  builder: { skin: '#d6a47c', hair: '#6b4a2a', tunic: '#8a6a3a', pants: '#4a3b2a', boots: '#2a1a10', build: 'broad', prop: 'hammer', headband: '#c9a227', apron: true },
+  hunter: { skin: '#e2b08a', hair: '#3b2a1e', tunic: '#4f6a3a', pants: '#3b2c22', boots: '#2a1a10', hat: 'hood', hatColor: '#3f5a3a', cape: '#5a3a22', prop: 'spear' },
+  fisher: { skin: '#d9a77c', hair: '#c9a64a', tunic: '#3d6fb5', pants: '#3b4a5a', boots: '#2a1a10', hat: 'straw', prop: 'basket', scarf: '#e0b04a' },
   miner: { skin: '#d6a47c', hair: '#8a3a1a', tunic: '#7a5a3a', pants: '#4a3b2a', boots: '#2a1a10', build: 'broad', helmet: 'mining', prop: 'pickaxe', beard: true },
 };
 

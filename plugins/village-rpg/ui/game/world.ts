@@ -248,6 +248,9 @@ export function buildVillage(): World {
     { id: 'herbalist', name: 'Thảo', x: 2, y: 11, body: '#5f8a4a', hair: '#1f1a17' },
     { id: 'hermit', name: 'Lão Rêu', x: 55, y: 63, body: '#4f6a4a', hair: '#cfd2c4' },
     { id: 'miner', name: 'Tor', x: 73, y: 22, body: '#7a5a3a', hair: '#8a3a1a' },
+    { id: 'builder', name: 'Bram', x: 11, y: 12, body: '#8a6a3a', hair: '#6b4a2a' },
+    { id: 'hunter', name: 'Sera', x: 23, y: 11, body: '#4f6a3a', hair: '#3b2a1e' },
+    { id: 'fisher', name: 'Pip', x: 18, y: 12, body: '#3d6fb5', hair: '#c9a64a' },
   ];
 
   const loot: LootSpot[] = [];

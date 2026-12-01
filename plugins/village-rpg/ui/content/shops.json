@@ -145,6 +145,67 @@
           "daily": 10
         }
       ]
+    },
+    {
+      "id": "bram",
+      "npc": "builder",
+      "name": "Vật liệu của Bram",
+      "stock": [
+        {
+          "item": "res:stone",
+          "price": 9,
+          "daily": 10
+        },
+        {
+          "item": "mat:plank",
+          "price": 22,
+          "daily": 6
+        },
+        {
+          "item": "mat:fence",
+          "price": 45,
+          "daily": 4
+        },
+        {
+          "item": "mat:brick",
+          "price": 46,
+          "daily": 6
+        }
+      ]
+    },
+    {
+      "id": "sera",
+      "npc": "hunter",
+      "name": "Đồ nghề của Sera",
+      "stock": [
+        {
+          "item": "food:heal_potion",
+          "price": 44,
+          "daily": 4
+        },
+        {
+          "item": "res:herb",
+          "price": 8,
+          "daily": 6
+        }
+      ]
+    },
+    {
+      "id": "pip",
+      "npc": "fisher",
+      "name": "Quầy cá của Pip",
+      "stock": [
+        {
+          "item": "res:charcoal",
+          "price": 20,
+          "daily": 6
+        },
+        {
+          "item": "food:grilled_fish",
+          "price": 85,
+          "daily": 3
+        }
+      ]
     }
   ],
   "tools": {
@@ -419,6 +480,42 @@
         "mat:iron_bar": 3
       },
       "minHearts": 1,
+      "daily": 2
+    },
+    {
+      "id": "bram-iron",
+      "npc": "builder",
+      "give": {
+        "mat:iron_bar": 1
+      },
+      "get": {
+        "mat:brick": 4
+      },
+      "minHearts": 0,
+      "daily": 2
+    },
+    {
+      "id": "sera-pelt",
+      "npc": "hunter",
+      "give": {
+        "res:wolf_pelt": 3
+      },
+      "get": {
+        "mat:iron_bar": 1
+      },
+      "minHearts": 1,
+      "daily": 1
+    },
+    {
+      "id": "pip-carp",
+      "npc": "fisher",
+      "give": {
+        "fish:carp": 3
+      },
+      "get": {
+        "res:charcoal": 2
+      },
+      "minHearts": 0,
       "daily": 2
     }
   ]

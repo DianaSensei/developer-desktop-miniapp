@@ -30,6 +30,9 @@ export const KAY_LOOKS: Record<string, KayLook> = {
   guard: { char: 'Knight', hand: 'spear', off: 'shield_badge_color' },
   herbalist: { char: 'Rogue_Hooded', hand: 'basket' },
   hermit: { char: 'Mage', tint: 0xb4d0a8, hand: 'cane', idle: 'Idle_B' },
+  builder: { char: 'Barbarian', tint: 0xe0c090, hand: 'hammer' },
+  hunter: { char: 'Ranger', hand: 'dagger', off: 'bow' },
+  fisher: { char: 'Rogue_Hooded', tint: 0x9fc4ff, hand: 'basket', idle: 'Idle_B' },
   miner: { char: 'Barbarian', tint: 0xc4b4a0, hand: 'pickaxe' },
 };
 
