@@ -21,7 +21,7 @@ function tex(size: number, paint: (g: CanvasRenderingContext2D, s: number) => vo
 let seed = 11;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
-const T = {
+export const T = {
   planks: tex(64, (g, s) => {
     g.fillStyle = '#c99358';
     g.fillRect(0, 0, s, s);
@@ -81,33 +81,33 @@ const mat = (key: string, make: () => Material3D) => {
   if (!m) mats.set(key, (m = make()));
   return m;
 };
-const flat = (c: number, rough = 0.88) => mat(`f${c}:${rough}`, () => M({ baseColor: c, roughness: rough }));
-const textured = (t: Texture, key: string, repeat = 1, tint = 0xffffff, rough = 0.85) => mat(`t${key}${repeat}${tint}`, () => M({ baseColor: tint, baseColorTexture: t, roughness: rough, uvTransform: new Matrix().scale(repeat, repeat) }));
-const glow = (c: number, strength: number) => mat(`g${c}:${strength}`, () => M({ baseColor: 0x201810, emissive: { color: c, strength } }));
+export const flat = (c: number, rough = 0.88) => mat(`f${c}:${rough}`, () => M({ baseColor: c, roughness: rough }));
+export const textured = (t: Texture, key: string, repeat = 1, tint = 0xffffff, rough = 0.85) => mat(`t${key}${repeat}${tint}`, () => M({ baseColor: tint, baseColorTexture: t, roughness: rough, uvTransform: new Matrix().scale(repeat, repeat) }));
+export const glow = (c: number, strength: number) => mat(`g${c}:${strength}`, () => M({ baseColor: 0x201810, emissive: { color: c, strength } }));
 
 const cube = new Map<string, CubeGeometry>();
-const box = (w: number, h: number, d: number) => {
+export const box = (w: number, h: number, d: number) => {
   const k = `${w},${h},${d}`;
   let g = cube.get(k);
   if (!g) cube.set(k, (g = new CubeGeometry({ width: w, height: h, depth: d })));
   return g;
 };
 const cyls = new Map<string, CylinderGeometry>();
-const cyl = (rt: number, rb: number, h: number, seg = 12) => {
+export const cyl = (rt: number, rb: number, h: number, seg = 12) => {
   const k = `${rt},${rb},${h},${seg}`;
   let g = cyls.get(k);
   if (!g) cyls.set(k, (g = new CylinderGeometry({ radiusTop: rt, radiusBottom: rb, height: h, radialSegments: seg })));
   return g;
 };
 const cones = new Map<string, ConeGeometry>();
-const cone = (r: number, h: number, seg = 8) => {
+export const cone = (r: number, h: number, seg = 8) => {
   const k = `${r},${h},${seg}`;
   let g = cones.get(k);
   if (!g) cones.set(k, (g = new ConeGeometry({ radius: r, height: h, radialSegments: seg })));
   return g;
 };
 
-function put(parent: Container3D, geometry: Mesh3D['geometry'], material: Material3D, x: number, y: number, z: number, o: { ry?: number; sx?: number; sy?: number; sz?: number; shadow?: boolean } = {}): Mesh3D {
+export function put(parent: Container3D, geometry: Mesh3D['geometry'], material: Material3D, x: number, y: number, z: number, o: { ry?: number; sx?: number; sy?: number; sz?: number; shadow?: boolean } = {}): Mesh3D {
   const m = new Mesh3D({ geometry, material });
   m.position.set(x, y, z);
   if (o.ry) m.rotation.y = o.ry;
@@ -240,7 +240,7 @@ function leafTexture(kind: 'broad' | 'pine', palette: string[], seedN: number): 
   t.source.style.update();
   return t;
 }
-const BROAD = [
+export const BROAD = [
   leafTexture('broad', ['#4f9a3e', '#5eae48', '#3f8a35', '#74bb54', '#468f3a'], 1),
   leafTexture('broad', ['#5a9e3a', '#6fb344', '#4a8a30', '#86c050', '#c4a838'], 2),
   leafTexture('broad', ['#3e8a46', '#4d9c50', '#337a3c', '#62ad5a', '#2f7440'], 3),
@@ -249,9 +249,9 @@ const PINE = [
   leafTexture('pine', ['#2c6a3c', '#357a45', '#265e36', '#418a50'], 4),
   leafTexture('pine', ['#33733f', '#3f8449', '#2a6636', '#4c9658'], 5),
 ];
-const leafMat = (t: Texture, key: string) => mat(`leaf${key}`, () => M({ baseColor: 0xffffff, baseColorTexture: t, alphaMode: 'mask', alphaCutoff: 0.5, doubleSided: true, roughness: 1 }));
+export const leafMat = (t: Texture, key: string) => mat(`leaf${key}`, () => M({ baseColor: 0xffffff, baseColorTexture: t, alphaMode: 'mask', alphaCutoff: 0.5, doubleSided: true, roughness: 1 }));
 const quads = new Map<number, PlaneGeometry>();
-const quad = (size: number) => {
+export const quad = (size: number) => {
   let g = quads.get(size);
   if (!g) quads.set(size, (g = new PlaneGeometry({ width: size, height: size })));
   return g;

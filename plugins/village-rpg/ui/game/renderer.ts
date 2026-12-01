@@ -1158,7 +1158,7 @@ export class Renderer {
           const frames = this.cropFrames(def);
           // Ripe crops bob gently and glint so they read as "ready" at a glance.
           const bob = stage === 3 ? Math.round(Math.abs(Math.sin(st.time * 2.4 + x * 1.7 + y)) * -2 * S) : 0;
-          this.blit(ctx, frames[stage], X(s.x), Y(s.y) + bob);
+          if (!sc3) this.blit(ctx, frames[stage], X(s.x), Y(s.y) + bob);
           if (stage === 3 && Math.sin(st.time * 1.3 + x * 2.1 + y * 1.3) > 0.97) {
             this.particles.spawn(PType.Sparkle, s.x + (Math.random() - 0.5) * 12, s.y - 6, 18, 0, 0, 20, 0.7, 0.7, 0);
           }
@@ -1178,7 +1178,7 @@ export class Renderer {
           const s = tileToScreen(prop.x + (ai % prop.w) + ox, prop.y + prop.h + oy - 0.15 + Math.floor(ai / prop.w) * 0.35);
           const facing = Math.cos(t) - (-Math.sin(t * 0.8) * 0.8) * 0.25 >= 0 ? 0 : 1;
           const hop = kind === 'chicken' ? Math.round(Math.abs(Math.sin(st.time * 6 + ai)) * -1.5 * S) : 0;
-          this.blit(ctx, frames[facing], X(s.x), Y(s.y) + hop);
+          if (!sc3) this.blit(ctx, frames[facing], X(s.x), Y(s.y) + hop);
           break;
         }
         case 7: {
@@ -1284,9 +1284,9 @@ export class Renderer {
           const pop = Math.min(1, c.age / 0.3);
           // Fade out in the last seconds; a glint now and then says "take me".
           ctx.globalAlpha = Math.min(1, c.life / 5);
-          this.blit(ctx, art, X(sp.x), Y(sp.y) - Math.round((1 - pop) * 8 * S));
+          if (!sc3) this.blit(ctx, art, X(sp.x), Y(sp.y) - Math.round((1 - pop) * 8 * S));
           ctx.globalAlpha = 1;
-          if (Math.sin(st.time * 3 + c.id) > 0.85) {
+          if (!sc3 && Math.sin(st.time * 3 + c.id) > 0.85) {
             ctx.fillStyle = 'rgba(255,245,200,0.9)';
             ctx.fillRect(X(sp.x) + 8 * S, Y(sp.y) - 24 * S, 2 * S, 2 * S);
           }
@@ -1358,6 +1358,7 @@ export class Renderer {
     }
 
     if (sc3) {
+      sc3.syncFarm(st.farm?.village, st.farm?.content, st.chests, st.time);
       const g = screenToTile(this.cam.x, this.cam.y);
       sc3.render(g.x, g.y, cssW, cssH, this.env.night, this.env.rain ? 1 : 0, st.time, getViewAngle());
     }
@@ -1468,6 +1469,7 @@ export class Renderer {
       const sc = tileToScreen(x0 + w - 1, y0 + h - 1);
       this.blit(ctx, this.fx.sign, X(sc.x), Y(sc.y));
     }
+    if (this.scene3d) return; // soil is 3D now
     p.tiles.forEach((t, i) => {
       if (t.soil !== 'tilled') return;
       const tx = x0 + (i % w);

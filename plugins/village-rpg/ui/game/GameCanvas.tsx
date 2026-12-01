@@ -1242,6 +1242,13 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         for (const k of canvas.dataset.spawn.split(',')) field.spawnAt(k, player.x + (h.x / l) * 3, player.y + (h.y / l) * 3);
         delete canvas.dataset.spawn;
       }
+      // `canvas.dataset.chest = "gold,silver,wood"` does the same for chests.
+      if (canvas.dataset.chest) {
+        const h = heading();
+        const l = Math.hypot(h.x, h.y) || 1;
+        canvas.dataset.chest.split(',').forEach((tier, i) => chests.list.push({ id: 9000 + chests.list.length + i, tier, x: player.x + (h.x / l) * 3 + i * 1.3, y: player.y + (h.y / l) * 3 - i * 1.3, life: 60, age: 1 }));
+        delete canvas.dataset.chest;
+      }
       const forced = Number(canvas.dataset.forceScale) || fixedScale(mode);
       if (forced > 0) {
         if (renderer.scale !== forced) {

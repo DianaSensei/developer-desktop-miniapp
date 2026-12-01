@@ -11,6 +11,9 @@ import { ConeGeometry, Container3D, CubeGeometry, SphereGeometry, CylinderGeomet
 import { BloomEffect, FxaaEffect, SsaoEffect } from '@pixi/3d/extras';
 import { Application, Matrix, Texture } from 'pixi.js';
 import type { VillageState } from '../sim/village';
+import { Farm3D } from './farm3d';
+import type { Chest } from './chests';
+import type { Content } from '../sim/content';
 import { paintGround, TEX_PER_TILE } from './ground3d';
 import { buildProp, M, type Built, type Glow } from './props3d';
 import type { Sprite } from './sprites';
@@ -48,6 +51,7 @@ export class Scene3D {
   private sun: DirectionalLight;
   private bloom: BloomEffect;
   private structSig = '';
+  private farm: Farm3D;
 
   private constructor(
     readonly app: Application,
@@ -56,6 +60,7 @@ export class Scene3D {
   ) {
     this.view = view;
     view.root.addChild(this.worldRoot, this.structRoot);
+    this.farm = new Farm3D(view.root);
     this.sun = new DirectionalLight({ color: 0xffe2b0, intensity: 3.4, castShadow: true, shadow: { cascades: 3, maxDistance: 50 } });
     this.sun.rotation.set(-1.0, 0.75, 0);
     view.root.addChild(this.sun);
@@ -179,8 +184,7 @@ export class Scene3D {
     this.structSig = this.world.structSig;
     for (const e of this.structEntries) {
       this.glows = this.glows.filter((g) => g.e !== e);
-      this.structRoot.removeChild(e.built.root);
-      e.built.root.destroy?.({ children: true });
+      this.structRoot.removeChild(e.built.root); // geometry and materials are shared: never destroyed
     }
     this.structEntries = [];
     for (const p of this.world.structures) this.place(this.structRoot, p, this.structEntries);
@@ -235,6 +239,12 @@ export class Scene3D {
     b.shadow.visible = sh > 0;
     b.shadow.position.set(wx, 0.02, wy);
     b.shadow.scale.set(sh * 1.6, 1, sh * 1.6);
+  }
+
+  /** Soil, crops and animals from the village state, chests from the wilds. */
+  syncFarm(village: VillageState | undefined, content: Content | undefined, chests: readonly Chest[] | undefined, time: number): void {
+    this.farm.sync(village, content, time, this.world);
+    this.farm.syncChests(chests, time);
   }
 
   /** Per-frame state: resource nodes shrink to saplings until they regrow; pens show once built. */
