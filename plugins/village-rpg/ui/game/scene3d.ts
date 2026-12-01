@@ -21,6 +21,7 @@ import { Character3D, buildHuman, type Anim, type HumanSpec } from './chars3d';
 import { buildMonster } from './monsters3d';
 import { buildKayHuman, KAY_LOOKS } from './kayChars';
 import { kayReady, loadKay } from './kay';
+import { buildDecor } from './decor3d';
 import type { Prop, World } from './world';
 
 /** Screen px per world unit along the camera's right axis (a tile step along x is 32 px: 32·√2). */
@@ -190,6 +191,7 @@ export class Scene3D {
   }
 
   private buildProps(): void {
+    this.worldRoot.addChild(buildDecor());
     for (const p of this.world.props) this.place(this.worldRoot, p, this.entries);
     this.syncStructures();
   }

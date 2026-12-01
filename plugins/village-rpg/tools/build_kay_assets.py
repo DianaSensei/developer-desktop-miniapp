@@ -210,10 +210,14 @@ def build_anim(adv, out):
 # ------------------------------------------------------------------------ props
 WEAPONS = ['sword_1handed', 'sword_2handed', 'axe_1handed', 'axe_2handed', 'staff', 'wand', 'bow', 'dagger', 'shield_round_color', 'shield_badge_color', 'shield_square_color', 'shield_spikes_color', 'spellbook_closed', 'mug_full', 'quiver']
 NATURE = ['Tree_1_A_Color1', 'Tree_1_B_Color1', 'Tree_2_A_Color1', 'Tree_2_B_Color1', 'Tree_2_C_Color1', 'Tree_3_A_Color1', 'Tree_3_B_Color1', 'Tree_4_A_Color1', 'Tree_4_B_Color1', 'Tree_Bare_1_A_Color1', 'Tree_Bare_2_A_Color1', 'Bush_1_A_Color1', 'Bush_2_A_Color1', 'Bush_3_A_Color1', 'Bush_4_A_Color1', 'Bush_4_C_Color1', 'Rock_1_A_Color1', 'Rock_1_D_Color1', 'Rock_1_G_Color1', 'Rock_2_A_Color1', 'Rock_2_D_Color1', 'Rock_3_A_Color1', 'Rock_3_D_Color1', 'Rock_3_J_Color1', 'Grass_1_A_Color1', 'Grass_2_A_Color1']
-RESOURCES = ['Copper_Nuggets', 'Iron_Nuggets', 'Silver_Nuggets', 'Gold_Nuggets', 'Stone_Chunks_Large', 'Wood_Log_Stack', 'Wood_Planks_Stack_Medium', 'Fuel_A_Barrel', 'Textiles_Stack_Small']
+RESOURCES = ['Copper_Nuggets', 'Iron_Nuggets', 'Silver_Nuggets', 'Gold_Nuggets', 'Stone_Chunks_Large', 'Wood_Log_Stack', 'Wood_Planks_Stack_Medium', 'Wood_Planks_Stack_Small', 'Fuel_A_Barrel', 'Textiles_Stack_Small', 'Iron_Bars_Stack_Small', 'Copper_Bars_Stack_Small', 'Stone_Bricks_Stack_Small']
 
 
 HALLOWEEN = ['tree_dead_large', 'tree_dead_medium', 'tree_dead_small', 'gravestone', 'grave_A', 'gravemarker_A', 'pumpkin_orange', 'pumpkin_orange_jackolantern', 'lantern_standing', 'skull', 'bone_A', 'ribcage', 'fence_broken', 'coffin']
+
+
+# (colour folder, model) pairs from the Platformer pack: banners and signposts for the village
+PLATFORMER = [('red', 'flag_A_red'), ('blue', 'flag_C_red'.replace('red', 'blue')), ('green', 'flag_B_green'), ('yellow', 'signage_arrow_stand_yellow'), ('yellow', 'signage_arrows_right_yellow'), ('neutral', 'sign')]
 
 
 def pack_models(folder, names, out):
@@ -240,6 +244,12 @@ def main():
     pack_models(os.path.join(pk('KayKit_Forest_Nature_Pack_1.0_FREE'), 'Assets', 'gltf'), NATURE, os.path.join(out, 'nature.glb'))
     pack_models(os.path.join(pk('KayKit_ResourceBits_1.0_FREE'), 'Assets', 'gltf'), RESOURCES, os.path.join(out, 'resources.glb'))
     pack_models(os.path.join(pk('KayKit_HalloweenBits_1.0_FREE'), 'Assets', 'gltf'), HALLOWEEN, os.path.join(out, 'halloween.glb'))
+    pf = os.path.join(pk('KayKit_Platformer_Pack_1.0_FREE'), 'Assets', 'gltf')
+    p = Packer()
+    for col, n in PLATFORMER:
+        js, buf = read_gltf(os.path.join(pf, col, n + '.gltf'))
+        p.add_model(n, js, buf, os.path.join(pf, col))
+    p.save(os.path.join(out, 'platformer.glb'))
     for f in sorted(os.listdir(out)):
         print(f, os.path.getsize(os.path.join(out, f)))
 

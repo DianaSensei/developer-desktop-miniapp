@@ -374,7 +374,7 @@ from an allowed host.
 
 ## KayKit models (CC0)
 
-The player and the nine residents are KayKit adventurers (Knight, Mage, Barbarian, Rogue, Rogue_Hooded, Ranger) with their own clips (idle, walk, run, slash, stab, chop, spin, cast, block, hit, dodge). Trees, rocks, ore, the dead trees of the wilds and held weapons come from the KayKit Forest Nature, Resource Bits, Halloween Bits and Adventurers packs. Credit: **Kay Lousberg, www.kaylousberg.com** (CC0, credit optional; licence in `ui/game/kay/LICENSE-KayKit.txt`).
+The player and the nine residents are KayKit adventurers (Knight, Mage, Barbarian, Rogue, Rogue_Hooded, Ranger) with their own clips (idle, walk, run, slash, stab, chop, spin, cast, block, hit, dodge). Trees, rocks, ore, the dead trees of the wilds and held weapons come from the KayKit Forest Nature, Resource Bits, Halloween Bits and Adventurers packs; the Platformer pack gives banners and signposts. `game/decor3d.ts` mixes them by place: workshop stock, pumpkins and banners in the village, lanterns at the bridge and the thorn gate, a graveyard by the lair. Credit: **Kay Lousberg, www.kaylousberg.com** (CC0, credit optional; licence in `ui/game/kay/LICENSE-KayKit.txt`).
 
 - `ui/game/kay/*.glb` are packed from the original archives by `tools/build_kay_assets.py` (`python3 -I tools/build_kay_assets.py <unzipped packs> <out>`). Clips keep only rotations and the hips translation, as 16-bit quaternions.
 - The bundle inlines them as data URLs (`scripts/makePluginConfig.mjs`, `?inline` imports), which brings it to ~8.6 MB (3.3 MB gzipped).

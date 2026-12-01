@@ -16,6 +16,7 @@ import halloweenUrl from './kay/halloween.glb?inline';
 import knightUrl from './kay/Knight.glb?inline';
 import mageUrl from './kay/Mage.glb?inline';
 import natureUrl from './kay/nature.glb?inline';
+import platformerUrl from './kay/platformer.glb?inline';
 import rangerUrl from './kay/Ranger.glb?inline';
 import resourcesUrl from './kay/resources.glb?inline';
 import rogueHoodedUrl from './kay/Rogue_Hooded.glb?inline';
@@ -32,6 +33,7 @@ interface Loaded {
   nature: Scene3DSource;
   resources: Scene3DSource;
   halloween: Scene3DSource;
+  platformer: Scene3DSource;
 }
 let loaded: Loaded | null = null;
 let loading: Promise<boolean> | null = null;
@@ -50,7 +52,7 @@ export function loadKay(): Promise<boolean> {
   loading ??= (async () => {
     try {
       const load = (u: string) => Assets.load<Scene3DSource>({ src: u, alias: u.slice(0, 80) + u.length });
-      const [anim, weapons, nature, resources, halloween] = await Promise.all([load(animUrl), load(weaponsUrl), load(natureUrl), load(resourcesUrl), load(halloweenUrl)]);
+      const [anim, weapons, nature, resources, halloween, platformer] = await Promise.all([load(animUrl), load(weaponsUrl), load(natureUrl), load(resourcesUrl), load(halloweenUrl), load(platformerUrl)]);
       const names = nodeNames(animUrl);
       for (const a of Object.values(anim.animations)) {
         for (const t of a.tracks) {
@@ -61,7 +63,7 @@ export function loadKay(): Promise<boolean> {
       }
       const chars: Record<string, Scene3DSource> = {};
       for (const [k, u] of Object.entries(CHAR_URLS)) chars[k] = await load(u);
-      loaded = { chars, anim, weapons, nature, resources, halloween };
+      loaded = { chars, anim, weapons, nature, resources, halloween, platformer };
       return true;
     } catch (e) {
       console.warn('KayKit models unavailable, using built-in figures', e);
@@ -72,7 +74,7 @@ export function loadKay(): Promise<boolean> {
 }
 export const kayReady = (): boolean => loaded !== null;
 
-export type KayPack = 'weapons' | 'nature' | 'resources' | 'halloween';
+export type KayPack = 'weapons' | 'nature' | 'resources' | 'halloween' | 'platformer';
 /** One model of a pack (each is a scene named after the model). */
 export function kayProp(pack: KayPack, name: string): Model3D | null {
   if (!loaded) return null;
