@@ -18,7 +18,7 @@ import { autoInterval } from '../sim/fishing';
 import { timeOf } from '../sim/clock';
 import { KeyCap, sellable, SmallButton, STAR_COLOR } from './FarmHud';
 import { itemGlyph } from './icons';
-import { Chip, ItemIcon, ItemSlot, Section, SLOT_GRID } from './ui';
+import { Chip, ItemIcon, ItemSlot, Section, SLOT_GRID, PagedList } from './ui';
 import { DialogShell } from './DialogShell';
 
 const C = CONTENT;
@@ -354,11 +354,11 @@ export function NpcDialog({
 function SkillTeacher({ v, onLearn }: { v: VillageState; onLearn(skill: string): void }) {
   const ids = Object.keys(C.combat.skills);
   return (
-    <div style={{ maxHeight: 280, overflowY: 'auto', paddingRight: 4 }}>
+    <div>
       <div style={{ ...muted, marginBottom: 4 }}>
         Học bao nhiêu tuỳ ý, nhưng thanh phím tắt chỉ có {C.combat.hotbarSize} ô (phím 1–{C.combat.hotbarSize} khi ở vùng hoang). Xếp phím ở bảng Nhân vật (C).
       </div>
-      {ids.map((id) => {
+      <PagedList items={ids} text={(id) => C.combat.skills[id].name} perPage={5} render={(id) => {
         const sk = C.combat.skills[id];
         const known = v.combat.learned.includes(id);
         const conds = skillConditions(v, id, C);
@@ -387,7 +387,7 @@ function SkillTeacher({ v, onLearn }: { v: VillageState; onLearn(skill: string):
             )}
           </div>
         );
-      })}
+      }} />
     </div>
   );
 }
@@ -404,8 +404,8 @@ export function BuyDialog({ v, shop: shopId, onBuy, onClose }: { v: VillageState
         Hàng về mỗi sáng. Mua nhiều một món thì giá nhích lên, rồi hạ dần theo ngày.
         {off > 0 ? ` ${owner?.name} bớt cho bạn ${Math.round(off * 100)}% vì quen thân.` : ` Thân với ${owner?.name} sẽ được bớt giá.`}
       </div>
-      <div style={{ maxHeight: 'min(420px, calc(100vh - 230px))', overflowY: 'auto' }}>
-      {shop.stock.map((st) => {
+      <div>
+      <PagedList items={shop.stock} text={(st) => itemName(st.item, C)} perPage={6} render={(st) => {
         const left = stockLeft(v, shop, st.item, C);
         const one = buyQuote(v, shop, st.item, 1, C);
         const five = buyQuote(v, shop, st.item, Math.min(5, left), C);
@@ -445,7 +445,7 @@ export function BuyDialog({ v, shop: shopId, onBuy, onClose }: { v: VillageState
             )}
           </div>
         );
-      })}
+      }} />
       </div>
     </Dialog>
   );
@@ -729,9 +729,9 @@ export function TradeDialog({ v, trading, onClose }: { v: VillageState; trading:
         Món bạn đem bán được giữ lại khi đăng tin; ai nhận thì hàng tự về hộp thư của cả hai. Huỷ tin thì món quay về bạn.
       </div>
       {trading.error && <div style={{ fontSize: 12, color: '#ff8a7a', marginBottom: 6 }}>{trading.error}</div>}
-      <div style={{ maxHeight: 220, overflowY: 'auto', marginBottom: 10 }}>
+      <div style={{ marginBottom: 10 }}>
         {trading.offers.length === 0 && <div style={muted}>Chưa có tin rao nào. Đăng tin đầu tiên bên dưới.</div>}
-        {trading.offers.map((o) => {
+        <PagedList items={trading.offers} text={(o) => [...Object.keys(o.give), ...Object.keys(o.want)].map((k) => itemName(k, C)).join(' ')} perPage={4} render={(o) => {
           const mine = o.seller === trading.me;
           const canPay = Object.entries(o.want).every(([k, n]) => have(k) >= n);
           return (
@@ -749,7 +749,7 @@ export function TradeDialog({ v, trading, onClose }: { v: VillageState; trading:
               )}
             </div>
           );
-        })}
+        }} />
       </div>
       <div style={{ fontSize: 12, color: '#bfb6a3', marginBottom: 4 }}>Đăng tin</div>
       <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
@@ -1551,8 +1551,8 @@ export function BuildDialog({ v, starting = [], onPlace, onDemolish, onClose }: 
   return (
     <Dialog title="🔨 Xây dựng" right={<KeyCap>K</KeyCap>} width={520} onClose={onClose}>
       <div style={{ ...muted, marginBottom: 6 }}>Chọn món, rồi đặt trên đất trống trong làng (không phải ruộng, đường hay chỗ có người): di chuyển/Shift+hướng/chuột, E hoặc click để đặt, Esc để thôi. Dỡ công trình trả lại {pct}% vật liệu.</div>
-      <div style={{ maxHeight: 'min(260px, calc(100vh - 360px))', overflowY: 'auto' }}>
-        {rows.map((r) => {
+      <div>
+        <PagedList items={rows} text={(r) => r.name} perPage={5} render={(r) => {
           const can = !r.built && Object.entries(r.cost).every(([k, n]) => have(k) >= n);
           return (
             <div key={r.what} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderTop: '1px solid #2a2622', fontSize: 12.5 }}>
@@ -1564,21 +1564,21 @@ export function BuildDialog({ v, starting = [], onPlace, onDemolish, onClose }: 
               {r.built ? <Chip color="#9fe39a">✓ đã xây</Chip> : <SmallButton primary={can} disabled={!can} onClick={() => onPlace(r.what)}>Đặt</SmallButton>}
             </div>
           );
-        })}
+        }} />
       </div>
       <Section icon="🏗️" title={`Công trình của bạn (${mine.length})`} right="dỡ: trả lại một phần">
         {mine.length === 0 ? (
           <div style={muted}>Chưa có.</div>
         ) : (
-          <div style={{ maxHeight: 120, overflowY: 'auto' }}>
-            {mine.map((m) => (
+          <div style={{  }}>
+            <PagedList items={mine} text={(m) => m.label} perPage={4} render={(m) => (
               <div key={m.id ?? m.what} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, lineHeight: 1.9 }}>
                 <span style={{ flex: 1 }}>
                   {m.label} <span style={muted}>{m.extra}</span>
                 </span>
                 <SmallButton onClick={() => onDemolish(m.what, m.id)}>Dỡ</SmallButton>
               </div>
-            ))}
+            )} />
           </div>
         )}
       </Section>

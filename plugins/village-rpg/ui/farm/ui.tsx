@@ -14,6 +14,57 @@ import { itemIconUrl } from './itemIcons';
  * ItemSlot is one item as an icon with its count and a corner badge.
  */
 
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
+
+/**
+ * A list shown a page at a time (no scrolling) with a search box over the names. The page size is fixed,
+ * so the dialog keeps one height whatever the list holds; the search ignores case and accents ("ca chep" finds "Cá chép").
+ */
+export function PagedList<T>({ items, text, render, perPage = 6, empty = 'Không có gì.' }: { items: T[]; text(item: T): string; render(item: T, index: number): ReactNode; perPage?: number; empty?: ReactNode }) {
+  const [q, setQ] = useState('');
+  const [page, setPage] = useState(0);
+  const needle = plain(q.trim());
+  const shown = needle ? items.filter((it) => plain(text(it)).includes(needle)) : items;
+  const pages = Math.max(1, Math.ceil(shown.length / perPage));
+  const at = Math.min(page, pages - 1);
+  const btn = (off: boolean): CSSProperties => ({ width: 26, height: 24, padding: 0, border: 'none', borderRadius: 6, background: '#2a241c', color: off ? '#4a4237' : '#e8e2d4', fontSize: 14, cursor: off ? 'default' : 'pointer', fontFamily: 'inherit' });
+  return (
+    <div>
+      {items.length > Math.min(perPage, 4) && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '2px 0 6px' }}>
+          <span aria-hidden>🔍</span>
+          <input
+            aria-label="Tìm theo tên"
+            placeholder="Tìm theo tên…"
+            value={q}
+            onChange={(e) => (setQ(e.target.value), setPage(0))}
+            onKeyDown={(e) => e.stopPropagation()}
+            style={{ flex: 1, minWidth: 0, background: '#16130f', border: 'none', borderRadius: 6, color: '#e8e2d4', fontFamily: 'inherit', fontSize: 12, padding: '4px 8px', outline: 'none' }}
+          />
+          {q && (
+            <button type="button" title="Xoá tìm kiếm" onClick={() => (setQ(''), setPage(0))} style={btn(false)}>
+              ✕
+            </button>
+          )}
+        </div>
+      )}
+      {shown.length === 0 ? <div style={{ fontSize: 12, color: '#8a8272', padding: '6px 2px' }}>{q ? 'Không thấy món nào tên như vậy.' : empty}</div> : shown.slice(at * perPage, (at + 1) * perPage).map((it, i) => <div key={at * perPage + i}>{render(it, at * perPage + i)}</div>)}
+      {pages > 1 && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, marginTop: 6, fontFamily: GAME_MONO, fontSize: 11, color: '#bfb6a3' }}>
+          <span style={{ marginRight: 'auto', color: '#8a8272' }}>{shown.length} mục</span>
+          <button type="button" title="Trang trước" disabled={at === 0} onClick={() => setPage(at - 1)} style={btn(at === 0)}>
+            ‹
+          </button>
+          {at + 1}/{pages}
+          <button type="button" title="Trang sau" disabled={at >= pages - 1} onClick={() => setPage(at + 1)} style={btn(at >= pages - 1)}>
+            ›
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Section({ icon, title, right, children, dim }: { icon: string; title: string; right?: ReactNode; children: ReactNode; dim?: boolean }) {
   return (
     <div style={{ border: '1px solid #3a342c', background: 'rgba(255,255,255,0.025)', borderRadius: 4, padding: '6px 8px', marginTop: 8, opacity: dim ? 0.6 : 1 }}>

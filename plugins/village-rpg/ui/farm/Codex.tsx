@@ -5,7 +5,7 @@ import { itemName, seenKey, type VillageState } from '../sim/village';
 import { DialogShell } from './DialogShell';
 import { KeyCap, SmallButton } from './FarmHud';
 import { itemInfo } from './itemInfo';
-import { ItemIcon } from './ui';
+import { ItemIcon, PagedList } from './ui';
 
 const C = CONTENT;
 const mono = GAME_MONO;
@@ -90,9 +90,9 @@ export function CodexDialog({ v, onClose }: { v: VillageState; onClose(): void }
           );
         })}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: 10, height: 'min(380px, calc(100vh - 260px))' }}>
-        <div style={{ overflowY: 'auto', paddingRight: 4 }}>
-          {list.map((e) => {
+      <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: 10, alignItems: 'start' }}>
+        <div>
+          <PagedList items={list} text={(e) => (unlocked(e) ? nameOf(e) : '')} perPage={10} render={(e) => {
             const open = unlocked(e);
             return (
               <button
@@ -106,9 +106,9 @@ export function CodexDialog({ v, onClose }: { v: VillageState; onClose(): void }
                 {open && !e.monster && (v.items[e.card] ?? 0) > 0 && <span style={{ fontFamily: mono, fontSize: 10, color: '#9a917f' }}>×{v.items[e.card]}</span>}
               </button>
             );
-          })}
+          }} />
         </div>
-        <div style={{ overflowY: 'auto', borderLeft: '1px solid #3a342c', paddingLeft: 10 }}>{cur && <Detail v={v} e={cur} open={unlocked(cur)} />}</div>
+        <div style={{ borderLeft: '1px solid #3a342c', paddingLeft: 10 }}>{cur && <Detail v={v} e={cur} open={unlocked(cur)} />}</div>
       </div>
       <div style={{ textAlign: 'right', marginTop: 8 }}>
         <SmallButton onClick={onClose}>Đóng</SmallButton>

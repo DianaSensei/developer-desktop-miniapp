@@ -147,7 +147,8 @@ export function DialogShell({
   };
 
   const onPointerDown = (e: PointerEvent) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+    // Buttons and draggable things (skills, items) keep their own mouse: capturing the pointer here would cancel their drag.
+    if (e.button !== 0 || (e.target as HTMLElement).closest('button, [draggable="true"], input, select, textarea')) return;
     dragFrom.current = { px: e.clientX, py: e.clientY, ox: off.x, oy: off.y };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };

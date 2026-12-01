@@ -39,7 +39,7 @@ import {
   type VillageState,
 } from '../sim/village';
 import { toolStamina } from '../sim/shops';
-import { ItemIcon, ItemSlot, Section, SLOT_GRID } from './ui';
+import { ItemIcon, ItemSlot, PagedList, Section, SLOT_GRID } from './ui';
 
 const C = CONTENT;
 const mono = GAME_MONO;
@@ -586,10 +586,8 @@ export function WorkshopDialog({
         </div>
       )}
       <div style={{ fontSize: 11, color: '#bfb6a3', margin: '8px 0 2px' }}>CÔNG THỨC · làm 1, 5 hoặc tối đa theo nguyên liệu và chỗ trống</div>
-      <div style={{ maxHeight: 'min(300px, calc(100vh - 380px))', overflowY: 'auto' }}>
-        {C.recipes
-          .filter((rc) => rc.station === station)
-          .map((rc) => {
+      <div>
+        <PagedList items={C.recipes.filter((rc) => rc.station === station)} text={(rc) => C.goods.get(rc.output)?.name ?? ''} perPage={5} render={(rc) => {
             const canMake = Math.min(space, ...Object.entries(rc.inputs).map(([k, n]) => Math.floor(countInput(v.items, k) / n)));
             const out = C.goods.get(rc.output);
             return (
@@ -622,7 +620,7 @@ export function WorkshopDialog({
                 </SmallButton>
               </div>
             );
-          })}
+          }} />
       </div>
       <div style={{ fontSize: 11, color: '#9a917f', marginTop: 6 }}>Xưởng làm trong lúc bạn chơi; tắt game thì mọi thứ dừng lại, mở lại chạy tiếp.</div>
       <div style={{ textAlign: 'right', marginTop: 8 }}>
@@ -668,8 +666,8 @@ export function MarketDialog({ v, onSell, onClose }: { v: VillageState; onSell(k
           <span />
         </div>
       )}
-      <div style={{ maxHeight: 'min(420px, calc(100vh - 220px))', overflowY: 'auto' }}>
-      {goods.map(([k, n]) => {
+      <div>
+      <PagedList items={goods} text={([k]) => itemName(k, C)} perPage={7} render={([k, n]) => {
         const f = priceFactor(v, k, C);
         const all = sellQuote(v, k, n, C);
         const pct = Math.round(f * 100);
@@ -693,7 +691,7 @@ export function MarketDialog({ v, onSell, onClose }: { v: VillageState; onSell(k
             <SmallButton onClick={() => onSell(k, n)}>Hết +{all.total}</SmallButton>
           </div>
         );
-      })}
+      }} />
       </div>
       <div style={{ textAlign: 'right', marginTop: 8 }}>
         <SmallButton onClick={onClose}>Đóng</SmallButton>
