@@ -98,13 +98,9 @@ export function useVillage(
       // The world runs only while the game is open: a tick advances by the time
       // since the last one, capped so a sleeping laptop or a long freeze does
       // not count as play.
-      // Hidden (minimised, another window on top): not playing, so the world
-      // waits. Browsers also slow hidden timers to ~1/min, which would make
-      // the world crawl instead of either running or pausing.
-      const hidden = document.visibilityState === 'hidden';
-      // While hidden (another tool on top) the clock is left where it was, so coming back counts the time away
-      // like a close and reopen: the world caught up in the background, up to the offline cap.
-      if (hidden) return;
+      // Hidden or closed to the tray: the host may slow this timer to about once a minute, so a tick can find a long gap.
+      // A long gap is caught up in full (up to the offline cap), so the world keeps running in the background, and every
+      // catch-up is saved, so progress survives the window being torn down.
       if (now - v.lastRealMs > MAX_TICK_GAP_MS && scaleRef.current === 1 && CONTENT.rules.time.offlineCapHours > 0) {
         const back = catchUp(v, now, CONTENT);
         lastTick.current = now;
