@@ -99,6 +99,27 @@ export function refundOf(cost: Record<string, number>, content: Content): Record
   return Object.fromEntries(Object.entries(cost).map(([k, n]) => [k, Math.floor(n * content.building.refund)]).filter(([, n]) => (n as number) > 0));
 }
 
+/** What filling in a natural pond costs. */
+export const FILL_COST = { gold: 80, 'res:stone': 8 } as const;
+
+/** Fills a pond that is part of the map (a dug one is demolished instead). Returns a refusal reason, or null. */
+export function fillPondAct(s: VillageState, pond: string, content: Content): string | null {
+  if (!/^pond-\d+$/.test(pond)) return 'Chỉ lấp được ao có sẵn trên bản đồ ở đây (ao đào thì dỡ).';
+  if (s.filledPonds?.includes(pond)) return 'Ao này đã được lấp.';
+  if (s.autoFish?.pond === pond) return 'Lưới đang giăng ở ao này: thu lưới trước khi lấp.';
+  if (s.gold < FILL_COST.gold) return `Cần ${FILL_COST.gold} vàng để thuê người lấp ao.`;
+  if ((s.items['res:stone'] ?? 0) < FILL_COST['res:stone']) return `Thiếu đá (cần ${FILL_COST['res:stone']}, có ${s.items['res:stone'] ?? 0}).`;
+  s.gold -= FILL_COST.gold;
+  s.items['res:stone'] -= FILL_COST['res:stone'];
+  if (s.items['res:stone'] === 0) delete s.items['res:stone'];
+  s.filledPonds = [...(s.filledPonds ?? []), pond];
+  const { [pond]: _gone, ...rest } = s.nodes; // its fish go with it
+  void _gone;
+  s.nodes = rest;
+  void content;
+  return null;
+}
+
 /** Applies a build action to an already-cloned state. Returns a refusal reason, or null. */
 export function buildAct(s: VillageState, action: BuildAction, content: Content, events: VillageEvent[]): string | null {
   const pen = content.penById.get(action.what);

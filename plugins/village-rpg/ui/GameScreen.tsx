@@ -6,6 +6,7 @@ import { useSaveSync, type SyncStatus } from './data/useSaveSync';
 import { GameCanvas, type GameFx, type MonsterHint } from './game/GameCanvas';
 import { penAt, pondAt, type Npc, type World } from './game/world';
 import { placement } from './game/building';
+import { FILL_COST } from './sim/building';
 import { chip, panel } from './ItemTooltip';
 import { useEnter, type EnterKind } from './useEnter';
 import { KeyCap, STAR_COLOR } from './farm/FarmHud';
@@ -71,7 +72,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [pondDialog, setPondDialog] = useState<{ pond: string; tile: Vec2 } | null>(null);
   const [machine, setMachine] = useState<string | null>(null);
   /** Pulling a building down always asks first. */
-  const [confirmDemolish, setConfirmDemolish] = useState<{ name: string; extra: string; run(): void } | null>(null);
+  const [confirmDemolish, setConfirmDemolish] = useState<{ title: string; text: string; button: string; run(): void } | null>(null);
   const askDemolish = (what: string, id: string | undefined, confirmed = false): void => {
     if (confirmed) {
       perform({ kind: 'demolish', what, id });
@@ -79,7 +80,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     }
     const pen = CONTENT.penById.get(what);
     const name = pen?.name ?? CONTENT.building.buildables[what]?.name ?? CONTENT.building.defaults?.[what]?.name ?? what;
-    setConfirmDemolish({ name, extra: pen ? 'Các con vật trong chuồng được bán lại.' : '', run: () => perform({ kind: 'demolish', what, id }) });
+    setConfirmDemolish({ title: `🧹 Dỡ ${name}?`, text: `Công trình sẽ biến mất và bạn lấy lại ${Math.round(CONTENT.building.refund * 100)}% vật liệu. ${pen ? 'Các con vật trong chuồng được bán lại. ' : ''}Không hoàn tác được.`, button: 'Dỡ', run: () => perform({ kind: 'demolish', what, id }) });
   };
   const [sheetOpen, setSheetOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
@@ -880,6 +881,12 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
             const r = perform(kind === 'autoFishStart' ? { kind, pond: pondDialog!.pond } : { kind });
             if (r.ok && kind === 'autoFishStart') flash('Đã giăng lưới. Cá tự vào giỏ trong lúc bạn chơi (tắt game thì lưới dừng).');
           },
+          onFillPond: () => {
+            const d = pondDialog;
+            if (!d) return;
+            setPondDialog(null);
+            setConfirmDemolish({ title: '🪨 Lấp ao này?', text: `Tốn ${FILL_COST.gold} vàng và ${FILL_COST['res:stone']} đá. Ao biến thành đất cỏ, cá trong ao mất hết. Không hoàn tác được.`, button: 'Lấp ao', run: () => void perform({ kind: 'fillPond', pond: d.pond }) });
+          },
           onClosePond: () => setPondDialog(null),
           pen: penDialog,
           onPenAction: (a) => perform(a),
@@ -896,10 +903,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
 
       {confirmDemolish && (
         <DialogShell center width={320} onClose={() => setConfirmDemolish(null)} label="Dỡ công trình">
-          <div style={{ color: '#ff8a7a', fontSize: 15, marginBottom: 6 }}>🧹 Dỡ {confirmDemolish.name}?</div>
-          <div style={{ fontSize: 12.5, color: '#bfb6a3', lineHeight: 1.5, marginBottom: 12 }}>
-            Công trình sẽ biến mất và bạn lấy lại {Math.round(CONTENT.building.refund * 100)}% vật liệu. {confirmDemolish.extra} Không hoàn tác được.
-          </div>
+          <div style={{ color: '#ff8a7a', fontSize: 15, marginBottom: 6 }}>{confirmDemolish.title}</div>
+          <div style={{ fontSize: 12.5, color: '#bfb6a3', lineHeight: 1.5, marginBottom: 12 }}>{confirmDemolish.text}</div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <SmallButton onClick={() => setConfirmDemolish(null)}>Thôi (Esc)</SmallButton>
             <SmallButton
@@ -910,7 +915,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
                 c.run();
               }}
             >
-              Dỡ
+              {confirmDemolish.button}
             </SmallButton>
           </div>
         </DialogShell>

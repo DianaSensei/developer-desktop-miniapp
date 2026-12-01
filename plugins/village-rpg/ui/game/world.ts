@@ -101,6 +101,10 @@ export interface World {
   baseStations?: StationSpot[];
   /** The map's own ponds, before the ones the player dug are added. */
   basePonds?: World['ponds'];
+  /** Natural ponds already filled in on this map. */
+  filledPonds?: Set<string>;
+  /** Bumps whenever the ground itself changes (a pond filled), so the 3D ground is painted again. */
+  groundRev?: number;
   /** Signature of the structures last applied; changes when they do. */
   structSig: string;
   /** Region id per tile (index y * width + x); '' = the village side. */

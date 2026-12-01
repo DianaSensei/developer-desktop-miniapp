@@ -74,6 +74,8 @@ export class Scene3D {
   private sun: DirectionalLight;
   private bloom: BloomEffect;
   private structSig = '';
+  private groundTex: Texture | null = null;
+  private groundRev = 0;
   /** Grass tufts in 16×16 chunks, shown only near the camera. */
   private tuftChunks: { root: Container3D; x: number; y: number }[] = [];
   /** Where the camera looks (tiles), for hiding what is far away. */
@@ -186,6 +188,8 @@ export class Scene3D {
   private buildGround(): void {
     const w = this.world;
     const tex = Texture.from(paintGround(w));
+    this.groundTex = tex;
+    this.groundRev = w.groundRev ?? 0;
     tex.source.style.scaleMode = 'linear';
     tex.source.style.update();
     const plane = hasHills
@@ -473,6 +477,16 @@ export class Scene3D {
   }
 
   render(tx: number, ty: number, cssW: number, cssH: number, night: number, rain: number, time: number, turn = 0): void {
+    // A pond was filled in: paint the ground over again (into the same texture).
+    if (this.groundTex && (this.world.groundRev ?? 0) !== this.groundRev) {
+      this.groundRev = this.world.groundRev ?? 0;
+      const old = this.groundTex.source.resource as HTMLCanvasElement | undefined;
+      const ctx2 = old?.getContext?.('2d');
+      if (old && ctx2) {
+        ctx2.drawImage(paintGround(this.world), 0, 0);
+        this.groundTex.source.update();
+      }
+    }
     const cam = this.view.camera;
     this.focus.x = tx;
     this.focus.y = ty;

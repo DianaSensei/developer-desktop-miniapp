@@ -16,7 +16,7 @@ import { animalAct, dailyAnimals, emptyPens, type AnimalAction, type PenState } 
 import { advanceAutoFarm, autoFarmAct, type AutoFarm, type AutoFarmAction } from './autofarm';
 import { advanceAutoFish, basketCount, rollFish, type AutoFishState, type FishAction } from './fishing';
 import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolBonus, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
-import { buildAct, type BuildAction, type Structure } from './building';
+import { buildAct, fillPondAct, type BuildAction, type Structure } from './building';
 import { combatAct, emptyCombat, maxHp, regenHp, type CombatAction, type CombatState } from './combat';
 import { emptyStory, progressStory, type StoryAction, type StoryState } from './story';
 import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
@@ -182,6 +182,8 @@ export interface VillageState extends SocialState {
   autoFish: AutoFishState | null;
   /** Auto-farm machines by structure id (seeds, fertilizer and on/off). */
   autoFarm?: Record<string, AutoFarm>;
+  /** Natural ponds the player has filled in (their ids), for good. */
+  filledPonds?: string[];
   /** Coop / barn by pen id (animals.json). */
   pens: Record<string, PenState>;
   combat: CombatState;
@@ -283,7 +285,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = AutoFarmAction | TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
+export type Action = AutoFarmAction | { kind: 'fillPond'; pond: string } | TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -714,6 +716,7 @@ const cloneState = (s: VillageState): VillageState => ({
   shops: { day: s.shops.day, sold: { ...s.shops.sold }, factor: { ...s.shops.factor } },
   barter: { day: s.barter.day, used: { ...s.barter.used } },
   autoFish: s.autoFish ? { ...s.autoFish, basket: { ...s.autoFish.basket } } : null,
+  filledPonds: s.filledPonds ? [...s.filledPonds] : undefined,
   autoFarm: s.autoFarm ? Object.fromEntries(Object.entries(s.autoFarm).map(([k, m]) => [k, { ...m }])) : undefined,
   pens: { ...s.pens },
   nodes: Object.fromEntries(Object.entries(s.nodes).map(([k, n]) => [k, { ...n }])),
@@ -995,6 +998,13 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     if (reason) return { ok: false, reason };
     s.actions += 1;
     return { ok: true, state: s, events };
+  }
+  if (action.kind === 'fillPond') {
+    const s = cloneState(state);
+    const reason = fillPondAct(s, action.pond, content);
+    if (reason) return { ok: false, reason };
+    s.actions += 1;
+    return { ok: true, state: s, events: [] };
   }
   if (action.kind === 'autoSeed' || action.kind === 'autoLoad' || action.kind === 'autoPower') {
     const s = cloneState(state);

@@ -11,6 +11,7 @@ import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
 import { dayIndexOf } from '../sim/clock';
 import { useVillageState, type VillageApi } from './useVillage';
+import { hasStatusAlerts } from './SocialHud';
 import { BeaconDialog, BoardDialog, BuyDialog, BuildDrawer, ChapterDialog, CharacterSheet, SkillBar, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
 import { CodexDialog } from './Codex';
@@ -44,6 +45,7 @@ export interface SocialProps {
   onPondManual(): void;
   onPondAuto(kind: 'autoFishStart' | 'autoFishCollect' | 'autoFishStop'): void;
   onClosePond(): void;
+  onFillPond(): void;
   /** Pen dialog open for this pen id, or null. */
   pen: string | null;
   onPenAction(a: Parameters<Parameters<typeof PenDialog>[0]['onAction']>[0]): void;
@@ -238,7 +240,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
         <ToolButton icon="🎒" k="B" on={bagOpen} onClick={onToggleBag} title={bagOpen ? 'Đóng túi đồ (B)' : 'Mở túi đồ (B)'} />
         <ToolButton icon="🔨" k="K" on={buildOpen || !!placing} onClick={onToggleBuild} title={buildOpen ? 'Đóng Xây dựng (K)' : 'Xây dựng (K)'} />
         <ToolButton icon="📖" k="N" on={codexOpen} onClick={onToggleCodex} title={codexOpen ? 'Đóng Sổ tay (N)' : 'Sổ tay vật phẩm, quái vật (N)'} />
-        <ToolButton icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
+        <ToolButton icon="📊" k="I" dot={!showStatus && hasStatusAlerts(v)} on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
         <ToolButton icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn mục tiêu (G)' : 'Hiện mục tiêu (G)'} />
       </div>
       {buildOpen && <BuildDrawer v={v} starting={world.props.filter((p) => CONTENT.building.defaults?.[p.kind] && !(v.removedProps ?? []).includes(`${p.kind}@${p.x},${p.y}`)).map((p) => ({ id: `prop:${p.kind}@${p.x},${p.y}`, what: p.kind, label: CONTENT.building.defaults![p.kind].name, extra: `(${p.x}, ${p.y})` }))} placing={placing} onSelect={onStartPlacing} onDemolish={onDemolish} />}
@@ -249,7 +251,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       {sheetOpen && <CharacterSheet v={v} name={social.playerName} onClose={onToggleSheet} onEquip={onEquip} onUnequip={onUnequip} onSetHotbar={onSetHotbar} onEnhance={onEnhance} onDismantle={onDismantle} onSell={onSell} />}
       {v.story.unseen && <ChapterDialog v={v} onClose={onStorySeen} />}
       {social.pen && <PenDialog v={v} pen={social.pen} onAction={social.onPenAction} onClose={social.onClosePen} />}
-      {social.pond && <PondDialog v={v} pond={social.pond} onManual={social.onPondManual} onAuto={social.onPondAuto} onClose={social.onClosePond} />}
+      {social.pond && <PondDialog v={v} pond={social.pond} onManual={social.onPondManual} onAuto={social.onPondAuto} onFill={social.onFillPond} onClose={social.onClosePond} />}
       {social.tradeOpen && <TradeDialog v={v} trading={social.trading} onClose={social.onCloseTrade} />}
       {social.beaconOpen && <BeaconDialog v={v} onContribute={social.onContribute} onClose={social.onCloseBeacon} />}
       {social.journalOpen && <JournalDialog v={v} onClose={social.onCloseJournal} />}
@@ -257,7 +259,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
   );
 }
 
-function ToolButton({ icon, k, on, onClick, title }: { icon: string; k: string; on: boolean; onClick(): void; title: string }) {
+function ToolButton({ icon, k, on, onClick, title, dot }: { icon: string; k: string; on: boolean; onClick(): void; title: string; dot?: boolean }) {
   return (
     <button
       type="button"
@@ -267,6 +269,7 @@ function ToolButton({ icon, k, on, onClick, title }: { icon: string; k: string; 
       style={{ ...chip, position: 'relative', width: 28, height: 28, fontSize: 14, cursor: 'pointer', padding: 0, background: on ? ON_FILL : chip.background }}
     >
       {icon}
+      {dot && <span title="Có việc đang chờ" style={{ position: 'absolute', right: 2, top: 2, width: 7, height: 7, borderRadius: 4, background: '#ff5249' }} />}
       <span style={{ position: 'absolute', right: 1, bottom: 0, fontFamily: 'monospace', fontSize: 7.5, lineHeight: 1, color: '#bfb6a3' }}>{k}</span>
     </button>
   );

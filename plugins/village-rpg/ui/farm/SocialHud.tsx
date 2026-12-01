@@ -13,6 +13,7 @@ import type { Trading } from './useTrading';
 import { taskDef } from '../sim/tasks';
 import { fencesAround, isPasture } from '../sim/animals';
 import { biteTable, pondRegion } from '../sim/fishing';
+import { FILL_COST } from '../sim/building';
 import { characterLevel, itemName, itemValue, minutesLeft, nodeAt, skillLevel, type VillageState } from '../sim/village';
 import { autoInterval } from '../sim/fishing';
 import { timeOf } from '../sim/clock';
@@ -852,6 +853,9 @@ function statusRows(v: VillageState): StatusRow[] {
   return rows;
 }
 
+/** Whether anything in the status list waits for you (ripe crops, thirsty plots, finished workshops, hungry animals, open requests): a dot on its button, nothing more. */
+export const hasStatusAlerts = (v: VillageState): boolean => statusRows(v).some((r) => (r.tone === 'good' || r.tone === 'warn') && r.label !== 'Ngọn đèn');
+
 /** Full "what needs me" list, one line per thing. Toggled with I. */
 export function StatusPanel({ v, compact }: { v: VillageState; compact?: boolean }) {
   const rows = statusRows(v);
@@ -898,12 +902,15 @@ export function PondDialog({
   pond,
   onManual,
   onAuto,
+  onFill,
   onClose,
 }: {
   v: VillageState;
   pond: string;
   onManual(): void;
   onAuto(kind: 'autoFishStart' | 'autoFishCollect' | 'autoFishStop'): void;
+  /** Fill the pond in (natural ponds only; a dug one is demolished). */
+  onFill(): void;
   onClose(): void;
 }) {
   const n = nodeAt(v.nodes, pond, C);
@@ -964,6 +971,14 @@ export function PondDialog({
           {here && <SmallButton onClick={() => onAuto('autoFishStop')}>Thu</SmallButton>}
         </span>
       </div>
+      {/^pond-\d+$/.test(pond) && (
+        <div style={{ ...fishRow, fontSize: 12 }}>
+          <span style={{ flex: 1, color: '#9a917f' }}>🪨 Lấp ao: {FILL_COST.gold} vàng + {FILL_COST['res:stone']} đá, ao thành đất cỏ</span>
+          <SmallButton disabled={!!(auto && here) || v.gold < FILL_COST.gold || (v.items['res:stone'] ?? 0) < FILL_COST['res:stone']} onClick={onFill} title={auto && here ? 'Thu lưới trước' : undefined}>
+            Lấp ao
+          </SmallButton>
+        </div>
+      )}
       <div style={{ ...fishCols, color: '#8a8272', fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.8, borderBottom: '1px solid #3a342c', paddingBottom: 2, marginTop: 8 }}>
         <span />
         <span>Loài cá</span>

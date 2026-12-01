@@ -43,6 +43,23 @@ export function applyWorldState(world: World, v: VillageState): boolean {
     setBlocked(world, p.x, p.y, p.w, p.h, !gone);
     changed = true;
   }
+  // Natural ponds the player filled in: grass again, walkable, no fish.
+  for (const id of v.filledPonds ?? []) {
+    const fills = (world.filledPonds ??= new Set());
+    if (fills.has(id)) continue;
+    const pd = world.ponds.find((q) => q.id === id);
+    if (!pd) continue;
+    for (let ty = pd.y0; ty < pd.y0 + pd.h; ty++) for (let tx = pd.x0; tx < pd.x0 + pd.w; tx++) {
+      if (world.ground[ty]?.[tx] === 'water') world.ground[ty][tx] = 'grass';
+      if (world.blocked[ty]?.[tx] !== undefined && !world.props.some((p) => !p.hidden && tx >= p.x && tx < p.x + p.w && ty >= p.y && ty < p.y + p.h)) world.blocked[ty][tx] = false;
+    }
+    world.ponds = world.ponds.filter((q) => q.id !== id);
+    if (world.basePonds) world.basePonds = world.basePonds.filter((q) => q.id !== id);
+    world.nodes = world.nodes.filter((n) => n.id !== id);
+    fills.add(id);
+    world.groundRev = (world.groundRev ?? 0) + 1;
+    changed = true;
+  }
   const sig = v.structures.map((s) => `${s.id}@${s.x},${s.y}${s.r ? 'r' : ''}`).join('|');
   if (sig !== world.structSig) {
     // Taking old structures away: a bridge gives its water tile back (blocked again); anything else frees its tile.
