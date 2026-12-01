@@ -49,7 +49,7 @@ export interface Anim {
   /** Walk phase 0..1 (distance based) or time based for monsters. */
   phase: number;
   speed: number;
-  pose?: { kind: string; k: number; ang: number; flip: 1 | -1; weapon: string };
+  pose?: { kind: string; k: number; ang: number; flip: 1 | -1; weapon: string; dur?: number };
   guard?: boolean;
   flash?: 'none' | 'hit' | 'wind';
   /** A monster's own state tag, for models with attack animations. */
@@ -88,6 +88,8 @@ export class Character3D {
 
 export interface HumanSpec {
   pal: Palette;
+  /** Who this is ('player' or a resident id): picks a KayKit model when those are loaded. */
+  who?: string;
   weapon?: string;
   /** A sword shows on the back when nothing is wielded. */
 }

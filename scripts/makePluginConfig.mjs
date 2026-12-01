@@ -7,6 +7,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 
 // Re-exports every named export a plugin might pull from 'react'/'react-dom'
 // (not just default) — a namespace import (`import * as R from 'react'`) or a
@@ -69,6 +70,22 @@ const vendorShim = {
   },
 };
 
+// `import url from './model.glb?inline'` gives the file as a base64 data URL: a plugin is one
+// file with no folder to serve a model from.
+const glbInline = {
+  name: 'devtool-glb-inline',
+  enforce: 'pre',
+  resolveId(id, importer) {
+    if (!id.endsWith('.glb?inline') || !importer) return null;
+    return path.resolve(path.dirname(importer), id);
+  },
+  load(id) {
+    if (!id.endsWith('.glb?inline')) return null;
+    const bytes = readFileSync(id.slice(0, -'?inline'.length));
+    return `export default ${JSON.stringify(`data:model/gltf-binary;base64,${bytes.toString('base64')}`)};`;
+  },
+};
+
 /**
  * @param {string} pluginDir absolute path to the plugin's own folder (has entry.tsx, ui/)
  * @param {string} extraAliasFrom optional extra self-referencing alias, e.g. '@/components/tools/container'
@@ -82,7 +99,7 @@ export function makePluginConfig(pluginDir, extraAliasFrom) {
   alias.push({ find: '@', replacement: path.join(repoRoot, 'shared') });
 
   return defineConfig({
-    plugins: [vendorShim, react()],
+    plugins: [vendorShim, glbInline, react()],
     resolve: { alias },
     build: {
       outDir: path.join(pluginDir, 'dist'),

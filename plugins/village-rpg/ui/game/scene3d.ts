@@ -19,6 +19,8 @@ import { buildProp, M, type Built, type Glow } from './props3d';
 import type { Sprite } from './sprites';
 import { Character3D, buildHuman, type Anim, type HumanSpec } from './chars3d';
 import { buildMonster } from './monsters3d';
+import { buildKayHuman, KAY_LOOKS } from './kayChars';
+import { kayReady, loadKay } from './kay';
 import type { Prop, World } from './world';
 
 /** Screen px per world unit along the camera's right axis (a tile step along x is 32 px: 32·√2). */
@@ -87,6 +89,7 @@ export class Scene3D {
   }
 
   static async create(host: HTMLElement, world: World): Promise<Scene3D> {
+    await loadKay();
     const app = new Application();
     await app.init({ resizeTo: host, backgroundColor: 0x1a2716, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, preference: 'webgl' });
     app.ticker.stop(); // we render in step with the 2D canvas
@@ -265,7 +268,14 @@ export class Scene3D {
   }
 
   human(spec: HumanSpec): () => Character3D {
-    return () => buildHuman(spec);
+    return () => {
+      const look = spec.who ? KAY_LOOKS[spec.who] : undefined;
+      if (look && kayReady()) {
+        const c = buildKayHuman(look, spec.weapon);
+        if (c) return c;
+      }
+      return buildHuman(spec);
+    };
   }
   monster(id: string, sprite: string, m: number): () => Character3D {
     return () => buildMonster(id, sprite, m);

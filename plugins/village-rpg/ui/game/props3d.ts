@@ -5,6 +5,7 @@
  */
 import { ConeGeometry, Container3D, CubeGeometry, PlaneGeometry, CylinderGeometry, IcosahedronGeometry, Material3D, Mesh3D, SphereGeometry } from '@pixi/3d';
 import { Matrix, Texture } from 'pixi.js';
+import { kayProp } from './kay';
 import { hash2 } from './sprites';
 import type { Prop } from './world';
 
@@ -325,6 +326,37 @@ function bush(p: Prop, root: Container3D): void {
   for (let i = 0; i < 6; i++) put(root, new SphereGeometry({ radius: 0.05 }), flat([0xe86a8a, 0xf4d35e, 0xffffff, 0xb992ff][(i + Math.floor(h * 4)) % 4], 0.8), Math.cos(i * 1.1 + h * 5) * 0.36, 0.38 + (i % 3) * 0.06, Math.sin(i * 1.1 + h * 5) * 0.36, { shadow: false });
 }
 
+/** Trees, rocks and ore from the KayKit packs, sized to the village's tiles; false when they are not loaded. */
+function kayNature(p: Prop, root: Container3D): boolean {
+  if (p.kind !== 'tree' && p.kind !== 'deadtree' && p.kind !== 'rock' && p.kind !== 'ore') return false;
+  const h = hash2(p.x, p.y);
+  const pick = (list: string[]) => list[Math.floor(h * 997) % list.length];
+  const fit = (name: string, target: number, by: 'height' | 'width', pack: 'nature' | 'halloween' = 'nature'): Container3D | null => {
+    const m = kayProp(pack, name);
+    if (!m) return null;
+    const b = m.getLocalBounds().getSize();
+    const k = target / (by === 'height' ? b.y : Math.max(b.x, b.z));
+    m.scale.set(k, k, k);
+    m.rotation.set(0, h * 6.28, 0);
+    return m;
+  };
+  let node: Container3D | null = null;
+  if (p.kind === 'tree') node = fit(pick(['Tree_1_A_Color1', 'Tree_1_B_Color1', 'Tree_2_A_Color1', 'Tree_2_B_Color1', 'Tree_2_C_Color1', 'Tree_3_A_Color1', 'Tree_4_A_Color1', 'Tree_4_B_Color1']), 2.7 + h * 0.9, 'height');
+  else if (p.kind === 'deadtree') node = fit(pick(['tree_dead_large', 'tree_dead_medium', 'tree_dead_small']), 2.4, 'height', 'halloween');
+  else node = fit(pick(['Rock_1_G_Color1', 'Rock_2_D_Color1', 'Rock_3_J_Color1', 'Rock_3_A_Color1', 'Rock_1_D_Color1']), 1.1 + h * 0.4, 'width');
+  if (!node) return false;
+  root.addChild(node);
+  if (p.kind === 'ore') {
+    const ore = kayProp('resources', 'Iron_Nuggets');
+    if (ore) {
+      ore.position.set(0.15, 0.55, 0.1);
+      ore.scale.set(1.4, 1.4, 1.4);
+      root.addChild(ore);
+    }
+  }
+  return true;
+}
+
 export function buildProp(p: Prop): Built | null {
   const root = new Container3D();
   const glows: Glow[] = [];
@@ -333,16 +365,16 @@ export function buildProp(p: Prop): Built | null {
       house(p, root, glows);
       break;
     case 'tree':
-      tree(p, root);
+      if (!kayNature(p, root)) tree(p, root);
       break;
     case 'deadtree':
-      tree(p, root, true);
+      if (!kayNature(p, root)) tree(p, root, true);
       break;
     case 'rock':
-      rock(p, root);
+      if (!kayNature(p, root)) rock(p, root);
       break;
     case 'ore':
-      rock(p, root, true);
+      if (!kayNature(p, root)) rock(p, root, true);
       break;
     case 'bush':
       bush(p, root);

@@ -371,3 +371,12 @@ and return them as `Sprite`s (canvas + anchor) from the same functions. The
 renderer only blits sprites, so nothing else changes. A plugin bundle is a
 single JS file: either inline small sprite sheets as data URLs or fetch them
 from an allowed host.
+
+## KayKit models (CC0)
+
+The player and the nine residents are KayKit adventurers (Knight, Mage, Barbarian, Rogue, Rogue_Hooded, Ranger) with their own clips (idle, walk, run, slash, stab, chop, spin, cast, block, hit, dodge). Trees, rocks, ore, the dead trees of the wilds and held weapons come from the KayKit Forest Nature, Resource Bits, Halloween Bits and Adventurers packs. Credit: **Kay Lousberg, www.kaylousberg.com** (CC0, credit optional; licence in `ui/game/kay/LICENSE-KayKit.txt`).
+
+- `ui/game/kay/*.glb` are packed from the original archives by `tools/build_kay_assets.py` (`python3 -I tools/build_kay_assets.py <unzipped packs> <out>`). Clips keep only rotations and the hips translation, as 16-bit quaternions.
+- The bundle inlines them as data URLs (`scripts/makePluginConfig.mjs`, `?inline` imports), which brings it to ~8.6 MB (3.3 MB gzipped).
+- `game/kay.ts` loads them and renames each clip's tracks to bone names, so any clip plays on any character. `game/kayChars.ts` maps game state to clips and attaches weapons to `handslot.r/.l`. Monsters keep their built-in models. If loading fails, everything falls back to the built-in figures.
+- Not used: the Super Pixel Effects Gigapack (unTied Games licence: no redistribution of the files outside a game product, attribution required), pending a decision on whether this repository is public.
