@@ -11,7 +11,7 @@ import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
 import { dayIndexOf } from '../sim/clock';
 import { useVillageState, type VillageApi } from './useVillage';
-import { BeaconDialog, BoardDialog, BuyDialog, BuildDialog, ChapterDialog, CharacterSheet, SkillBar, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
+import { BeaconDialog, BoardDialog, BuyDialog, BuildDrawer, ChapterDialog, CharacterSheet, SkillBar, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
 import { CodexDialog } from './Codex';
 import { MiniMap } from './MiniMap';
@@ -103,7 +103,7 @@ interface Props {
   buildOpen: boolean;
   placing: string | null;
   onToggleBuild(): void;
-  onStartPlacing(what: string): void;
+  onStartPlacing(what: string | null): void;
   onDemolish(what: string, id?: string): void;
   onToggleCodex(): void;
   onToggleSheet(): void;
@@ -240,7 +240,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
         <ToolButton icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
         <ToolButton icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn mục tiêu (G)' : 'Hiện mục tiêu (G)'} />
       </div>
-      {buildOpen && <BuildDialog v={v} starting={world.props.filter((p) => CONTENT.building.defaults?.[p.kind] && !(v.removedProps ?? []).includes(`${p.kind}@${p.x},${p.y}`)).map((p) => ({ id: `prop:${p.kind}@${p.x},${p.y}`, what: p.kind, label: CONTENT.building.defaults![p.kind].name, extra: `(${p.x}, ${p.y})` }))} onPlace={onStartPlacing} onDemolish={onDemolish} onClose={onToggleBuild} />}
+      {buildOpen && <BuildDrawer v={v} starting={world.props.filter((p) => CONTENT.building.defaults?.[p.kind] && !(v.removedProps ?? []).includes(`${p.kind}@${p.x},${p.y}`)).map((p) => ({ id: `prop:${p.kind}@${p.x},${p.y}`, what: p.kind, label: CONTENT.building.defaults![p.kind].name, extra: `(${p.x}, ${p.y})` }))} placing={placing} onSelect={onStartPlacing} onDemolish={onDemolish} />}
       {placing && <PlacingBanner what={placing} reason={placing !== '__demolish' && hint ? canBuildAt(world, v, placing, hint.tile.x, hint.tile.y) : null} />}
       {showMap && <MiniMap v={v} world={world} poll={skillsRef as never}>{topRight}</MiniMap>}
       {mapOpen && <FullMap v={v} world={world} poll={skillsRef as never} onClose={onToggleFullMap} />}

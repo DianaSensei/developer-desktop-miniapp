@@ -913,6 +913,24 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       target = t;
       renderer.clickAt(t);
     };
+    // Dragging a building from the build panel onto the map: the ghost follows, dropping places it.
+    const onDragOver = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('text/x-build')) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      const t = tileAt(e as unknown as MouseEvent);
+      if (!hover || hover.x !== t.x || hover.y !== t.y) hover = t;
+    };
+    const onDrop = (e: DragEvent) => {
+      const what = e.dataTransfer?.getData('text/x-build');
+      if (!what) return;
+      e.preventDefault();
+      const t = tileAt(e as unknown as MouseEvent);
+      hover = t;
+      if (farmRef?.current) live.current.onPlace?.(what, t.x, t.y);
+    };
+    canvas.addEventListener('dragover', onDragOver);
+    canvas.addEventListener('drop', onDrop);
     canvas.addEventListener('mousemove', onMove);
     canvas.addEventListener('mouseleave', onLeave);
     canvas.addEventListener('click', onClick);
@@ -1443,6 +1461,8 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       setElevation(null);
       canvas.removeEventListener('mousedown', onDown);
       window.removeEventListener('mouseup', onUp);
+      canvas.removeEventListener('dragover', onDragOver);
+      canvas.removeEventListener('drop', onDrop);
       // Remember where the player stood even if they were mid-walk.
       live.current.onMoved({ x: Math.round(player.x * 100) / 100, y: Math.round(player.y * 100) / 100 });
     };

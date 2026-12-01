@@ -109,7 +109,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || !!machine || sheetOpen || codexOpen || mapOpen || buildOpen || !!penDialog;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || !!machine || sheetOpen || codexOpen || mapOpen || !!penDialog;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -138,7 +138,6 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     setMachine(null);
     setSheetOpen(false);
     setCodexOpen(false);
-    setBuildOpen(false);
     setPenDialog(null);
   };
   const [hint, setHint] = useState<{ tile: Vec2; x: number; y: number; keyboard?: boolean; monster?: MonsterHint } | null>(null);
@@ -618,6 +617,11 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         e.preventDefault();
         return;
       }
+      if (buildOpen) {
+        setBuildOpen(false);
+        e.preventDefault();
+        return;
+      }
       const open = anyDialog;
       closeDialogs();
       if (!open) setMenuOpen(true);
@@ -793,10 +797,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           setPlacing(null);
           setBuildOpen(!open);
         }}
-        onStartPlacing={(what) => {
-          setBuildOpen(false);
-          setPlacing(what);
-        }}
+        onStartPlacing={(what) => setPlacing(what)}
         onDemolish={(what, id) => perform({ kind: 'demolish', what, id })}
         mapOpen={mapOpen}
         onToggleFullMap={() => {
