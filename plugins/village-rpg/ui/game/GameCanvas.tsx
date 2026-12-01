@@ -723,7 +723,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           const prop = propById.get(n.id);
           if (!prop || prop.hidden || (vil && (vil.nodes[n.id]?.stock ?? 1) < 1)) continue;
           const v = renderer.tileToView(n.x, n.y);
-          const [halfW, up] = n.type === 'wood' || n.type === 'ash' ? [46, 125] : n.type === 'herb' ? [24, 30] : [34, 52];
+          const [halfW, up] = n.type === 'wood' || n.type === 'ash' ? [46, 125] : n.type === 'herb' || n.type === 'grain' ? [24, 36] : [34, 52];
           if (Math.abs(mx - v.x) > halfW || my < v.y - up || my > v.y + 10) continue;
           if (!best || v.y > best.depth) best = { x: n.x, y: n.y, depth: v.y };
         }
@@ -754,7 +754,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     /** Works a tile: the body chops, mines, digs or picks as the tile asks, then the farm layer acts. */
     const touch = (t: Vec2): void => {
       const n = world.nodes.find((q) => q.x === t.x && q.y === t.y);
-      const kind = n ? ({ wood: 'chop', ash: 'chop', stone: 'mine', ore: 'mine', herb: 'pick' } as Record<string, PoseKind>)[n.type] : isFarmTile(t) ? 'dig' : undefined;
+      const kind = n ? ({ wood: 'chop', ash: 'chop', stone: 'mine', ore: 'mine', herb: 'pick', grain: 'pick' } as Record<string, PoseKind>)[n.type] : isFarmTile(t) ? 'dig' : undefined;
       if (kind) {
         face(t.x - player.x, t.y - player.y);
         setPose(kind, 0.6, 0, 1);

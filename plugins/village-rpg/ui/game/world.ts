@@ -11,7 +11,7 @@ import { generateRegions } from './worldgen';
 
 export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water' | 'wild' | 'bridge' | 'ash' | 'mud' | 'crag';
 
-export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers' | 'path_wood' | 'path_stone' | 'bridge' | 'harvester' | 'path_brick' | 'sawmill' | 'kiln' | 'mill' | 'smokehouse' | 'dairy' | 'cliff';
+export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers' | 'path_wood' | 'path_stone' | 'bridge' | 'harvester' | 'path_brick' | 'sawmill' | 'kiln' | 'mill' | 'smokehouse' | 'dairy' | 'cliff' | 'grain';
 
 export interface Prop {
   /** Cliffs: how many terraces high (each about 0.9 tile). */
@@ -264,8 +264,8 @@ export function buildVillage(): World {
 
   const nodes: NodeSpot[] = [
     ...props
-      .filter((p) => p.id && (p.kind === 'tree' || p.kind === 'rock' || p.kind === 'ore' || p.kind === 'bush' || p.kind === 'deadtree'))
-      .map((p) => ({ id: p.id!, type: ({ tree: 'wood', rock: 'stone', ore: 'ore', bush: 'herb', deadtree: 'ash' } as Record<string, string>)[p.kind], x: p.x, y: p.y })),
+      .filter((p) => p.id && (p.kind === 'tree' || p.kind === 'rock' || p.kind === 'ore' || p.kind === 'bush' || p.kind === 'deadtree' || p.kind === 'grain'))
+      .map((p) => ({ id: p.id!, type: ({ tree: 'wood', rock: 'stone', ore: 'ore', bush: 'herb', deadtree: 'ash', grain: 'grain' } as Record<string, string>)[p.kind], x: p.x, y: p.y })),
     // A pond's stock is its fish; its spot is the first water tile.
     ...ponds.map((p) => ({ id: p.id, type: 'pond', x: p.x0, y: p.y0 })),
   ];

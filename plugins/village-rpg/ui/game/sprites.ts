@@ -1350,6 +1350,7 @@ function propArtRaw(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boolean
     case 'camp':
       return campArt(scale);
     case 'bush':
+    case 'grain': // the 2D fallback draws wild wheat as a bush
       return bushArt(scale, Math.floor(hash2(p.x, p.y) * 1e6));
     case 'ore':
       return oreArt(scale, Math.floor(hash2(p.x, p.y) * 1e6));

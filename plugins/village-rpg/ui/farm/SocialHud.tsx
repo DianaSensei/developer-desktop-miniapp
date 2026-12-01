@@ -686,7 +686,7 @@ function wantKeys(): string[] {
 const craftGrid: CSSProperties = { display: 'grid', gridTemplateColumns: '26px minmax(0, 1fr) 138px 66px', gap: 8, alignItems: 'center', fontSize: 12.5, padding: '4px 4px', borderRadius: 6 };
 const craftSub: CSSProperties = { color: '#9a917f', fontSize: 10.5, lineHeight: 1.3 };
 const craftCost: CSSProperties = { display: 'flex', flexDirection: 'column', fontFamily: mono, fontSize: 11, lineHeight: 1.35, textAlign: 'right' };
-const GATHER_LABEL: Record<string, string> = { till: 'Cuốc đất', water: 'Tưới', pond: 'Câu cá', wood: 'Chặt gỗ', ash: 'Thu tro', stone: 'Đập đá', ore: 'Đào quặng' };
+const GATHER_LABEL: Record<string, string> = { till: 'Cuốc đất', water: 'Tưới', pond: 'Câu cá', wood: 'Chặt gỗ', ash: 'Thu tro', stone: 'Đập đá', ore: 'Đào quặng', grain: 'Gặt lúa' };
 const field: CSSProperties = { background: '#1a1714', border: '1px solid #4a4237', color: '#e8e2d4', fontFamily: 'inherit', fontSize: 12, padding: '2px 4px' };
 
 /** Player market (online): open offers from everyone, and a form to post one. */

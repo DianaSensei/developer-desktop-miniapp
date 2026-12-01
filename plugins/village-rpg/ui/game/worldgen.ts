@@ -122,6 +122,7 @@ export function generateRegions(ground: Ground[][], props: Prop[], rules: WorldR
         else if (pick(d.rock * vein)) add('rock', x, y, 'rock');
         else if (pick(d.ore * vein)) add('ore', x, y, 'ore');
         else if (pick(d.herb * grove)) add('bush', x, y, 'herb');
+        else if (pick((d.wheat ?? 0) * grove)) add('grain', x, y, 'wheat'); // wild wheat: gather it for grain
         else if (pick(d.dead)) add('deadtree', x, y, 'ash');
       }
     }

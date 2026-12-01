@@ -211,7 +211,7 @@ export interface RegionDef {
   ground: string;
   stage: number;
   skip?: [number, number, number, number];
-  density: { tree: number; rock: number; ore: number; herb: number; dead: number; decor: number };
+  density: { tree: number; rock: number; ore: number; herb: number; dead: number; decor: number; wheat?: number };
 }
 export interface WorldRules {
   width: number;
@@ -669,7 +669,8 @@ export function buildContent(
   const gj = gathering as { nodes?: Record<string, NodeTypeDef>; skills?: Content['skills'] };
   if (!gj?.nodes || !Object.keys(gj.nodes).length) throw new ContentError('gathering.json has no nodes');
   for (const [id, n] of Object.entries(gj.nodes)) {
-    if (!goodMap.has(n.item)) throw new ContentError(`node ${id}: item ${n.item} is not in goods.json`);
+    const cropDrop = /^crop:([a-z_]+):[0-3]$/.exec(n.item); // a node may yield a crop's produce (wild wheat)
+    if (!goodMap.has(n.item) && !(cropDrop && seen.has(cropDrop[1]))) throw new ContentError(`node ${id}: item ${n.item} is not in goods.json`);
     for (const k of ['stock', 'regenMinutes', 'stamina', 'xp', 'bonusChance', 'bonusPerLevel'] as const) num(n[k], `node ${id}.${k}`);
     if (typeof n.idPrefix !== 'string' || !/^[a-z]+$/.test(n.idPrefix)) throw new ContentError(`node ${id}: needs an idPrefix (letters)`);
     if (n.vanishes) num(n.respawnMinutes, `node ${id}.respawnMinutes`, 0.1);
@@ -966,6 +967,7 @@ export function buildContent(
     if (r.skip) inMap(r.skip, `region ${r.id}.skip`);
     num(r.stage, `region ${r.id}.stage`);
     for (const k of ['tree', 'rock', 'ore', 'herb', 'dead', 'decor'] as const) num(r.density?.[k], `region ${r.id}.density.${k}`);
+    if (r.density?.wheat !== undefined) num(r.density.wheat, `region ${r.id}.density.wheat`);
   }
   if (!regionIds.size) throw new ContentError('world.json has no regions');
   (wj.trails ?? []).forEach((t, i) => inMap(t, `trail ${i}`));

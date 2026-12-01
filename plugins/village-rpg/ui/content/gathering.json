@@ -64,6 +64,18 @@
       "respawnMinutes": 8,
       "idPrefix": "herb"
     },
+    "grain": {
+      "name": "Lúa dại",
+      "item": "crop:wheat:0",
+      "stock": 3,
+      "regenMinutes": 12,
+      "stamina": 1,
+      "xp": 2,
+      "bonusChance": 0.3,
+      "bonusPerLevel": 0.05,
+      "vanishes": false,
+      "idPrefix": "wheat"
+    },
     "ash": {
       "name": "Cây cháy đen",
       "item": "res:ash",

@@ -397,6 +397,19 @@ export function buildProp(p: Prop): Built | null {
     case 'bush':
       bush(p, root);
       break;
+    case 'grain': {
+      // A tuft of ripe wild wheat: golden stalks with ears.
+      const h = hash2(p.x, p.y);
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4 + h * 7;
+        const rr = 0.06 + (i % 3) * 0.1;
+        const hh = 0.55 + (i % 4) * 0.08;
+        const st = put(root, cyl(0.012, 0.02, hh, 5), flat(0xc9a43a, 0.9), Math.cos(a) * rr, hh / 2, Math.sin(a) * rr, { shadow: false });
+        st.rotation.set(Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12);
+        put(root, cone(0.045, 0.2, 5), flat(0xe0b84a, 0.8), Math.cos(a) * rr, hh + 0.08, Math.sin(a) * rr, { shadow: false });
+      }
+      break;
+    }
     case 'fence':
       put(root, box(1, 0.08, 0.08), flat(0x8a5a30), 0, 0.5, 0);
       put(root, box(1, 0.08, 0.08), flat(0x8a5a30), 0, 0.3, 0);
