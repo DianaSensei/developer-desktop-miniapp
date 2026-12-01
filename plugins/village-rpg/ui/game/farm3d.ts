@@ -88,7 +88,7 @@ const sphere = (r: number) => {
   return g;
 };
 
-function buildCrop(def: { id: string; color: string; leaf: string }, stage: number, seed: number): Container3D {
+function buildCrop(def: { id: string; color: string; leaf: string; shape?: string }, stage: number, seed: number): Container3D {
   const root = new Container3D();
   const col = hex(def.color);
   put(root, sphere(0.2), soilMaterial(false, false), 0, 0.05, 0, { sy: 0.3, shadow: false });
@@ -115,12 +115,25 @@ function buildCrop(def: { id: string; color: string; leaf: string }, stage: numb
     q.rotation.set(0, a, 0);
   }
   if (stage === 3) {
-    if (def.id === 'turnip') {
+    const shape = def.shape ?? def.id;
+    if (shape === 'carrot') {
+      for (let i = 0; i < 3; i++) put(root, cone(0.07, 0.3, 6), flat(col, 0.5), Math.cos(i * 2.1) * 0.1, 0.1, Math.sin(i * 2.1) * 0.1).rotation.set(Math.PI, 0, 0);
+    } else if (shape === 'tuber') {
+      for (let i = 0; i < 3; i++) put(root, sphere(0.1), flat(col, 0.8), Math.cos(i * 2.1 + seed * 4) * 0.14, 0.09, Math.sin(i * 2.1 + seed * 4) * 0.14, { sy: 0.75, sx: 1.2 });
+    } else if (shape === 'berry') {
+      for (let i = 0; i < 6; i++) put(root, cone(0.045, 0.1, 6), flat(col, 0.4), Math.cos(i * 1.1 + seed * 5) * 0.18, 0.14 + (i % 2) * 0.05, Math.sin(i * 1.1 + seed * 5) * 0.18).rotation.set(Math.PI, 0, 0);
+    } else if (shape === 'head') {
+      put(root, sphere(0.2), flat(col, 0.8), 0, 0.2, 0, { sy: 0.9 });
+      for (let i = 0; i < 4; i++) put(root, sphere(0.12), flat(hex(def.leaf), 0.8), Math.cos(i * 1.6) * 0.2, 0.14, Math.sin(i * 1.6) * 0.2, { sy: 0.5 });
+    } else if (shape === 'stalk') {
+      put(root, cyl(0.025, 0.03, 0.9, 6), flat(hex(def.leaf), 0.9), 0, 0.45, 0);
+      for (const s of [-1, 1]) put(root, cyl(0.06, 0.05, 0.22, 6), flat(col, 0.5), s * 0.07, 0.5 + (s > 0 ? 0.1 : 0), 0.04);
+    } else if (shape === 'root' || def.id === 'turnip') {
       put(root, sphere(0.17), flat(col, 0.5), 0, 0.12, 0, { sy: 0.9 });
-      put(root, sphere(0.1), flat(0xb070c0, 0.5), 0, 0.2, 0, { sy: 0.4, shadow: false });
-    } else if (def.id === 'tomato') {
+      put(root, sphere(0.1), flat(def.id === 'turnip' ? 0xb070c0 : col, 0.5), 0, 0.2, 0, { sy: 0.4, shadow: false });
+    } else if (shape === 'bush' || def.id === 'tomato') {
       for (let i = 0; i < 5; i++) put(root, sphere(0.09), flat(col, 0.35), Math.cos(i * 1.3 + seed * 5) * 0.2, 0.25 + (i % 3) * 0.12, Math.sin(i * 1.3 + seed * 5) * 0.2);
-    } else if (def.id === 'pumpkin') {
+    } else if (shape === 'gourd' || def.id === 'pumpkin') {
       put(root, sphere(0.26), flat(col, 0.55), 0.04, 0.2, 0.04, { sy: 0.78 });
       put(root, cyl(0.03, 0.04, 0.1, 6), flat(0x5a7a30, 0.9), 0.04, 0.42, 0.04, { shadow: false });
     } else {

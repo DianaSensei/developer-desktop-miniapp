@@ -452,6 +452,56 @@
       "key": "res:ash",
       "name": "Tro",
       "sellPrice": 4
+    },
+    {
+      "key": "food:baked_potato",
+      "name": "Khoai tây nướng",
+      "sellPrice": 60,
+      "stamina": 35
+    },
+    {
+      "key": "food:carrot_soup",
+      "name": "Súp cà rốt",
+      "sellPrice": 70,
+      "stamina": 38
+    },
+    {
+      "key": "food:berry_jam",
+      "name": "Mứt dâu",
+      "sellPrice": 105,
+      "stamina": 28
+    },
+    {
+      "key": "food:garlic_bread",
+      "name": "Bánh mì tỏi",
+      "sellPrice": 120,
+      "stamina": 45
+    },
+    {
+      "key": "food:corn_bread",
+      "name": "Bánh ngô",
+      "sellPrice": 110,
+      "stamina": 60
+    },
+    {
+      "key": "food:melon_juice",
+      "name": "Nước dưa hấu",
+      "sellPrice": 170,
+      "stamina": 55
+    },
+    {
+      "key": "food:veggie_stew",
+      "name": "Hầm rau củ",
+      "sellPrice": 230,
+      "stamina": 90,
+      "rarity": "uncommon"
+    },
+    {
+      "key": "food:roast_squash",
+      "name": "Bí nướng",
+      "sellPrice": 150,
+      "stamina": 70,
+      "rarity": "uncommon"
     }
   ]
 }

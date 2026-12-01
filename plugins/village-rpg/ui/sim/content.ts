@@ -30,6 +30,8 @@ export interface CropDef {
   xp: number;
   color: string;
   leaf: string;
+  /** How the ripe plant is drawn: root, tuber, carrot, bush, berry, head, gourd, stalk or wheat. */
+  shape?: string;
 }
 
 export interface Rules {

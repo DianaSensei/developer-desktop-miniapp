@@ -12,7 +12,8 @@
       "seedPrice": 6,
       "xp": 4,
       "color": "#f2efe4",
-      "leaf": "#6fae4f"
+      "leaf": "#6fae4f",
+      "shape": "root"
     },
     {
       "id": "wheat",
@@ -27,7 +28,8 @@
       "seedPrice": 9,
       "xp": 6,
       "color": "#e2bf5a",
-      "leaf": "#9fbf55"
+      "leaf": "#9fbf55",
+      "shape": "wheat"
     },
     {
       "id": "tomato",
@@ -42,7 +44,8 @@
       "seedPrice": 24,
       "xp": 8,
       "color": "#e0473a",
-      "leaf": "#4f8f3a"
+      "leaf": "#4f8f3a",
+      "shape": "bush"
     },
     {
       "id": "pumpkin",
@@ -56,7 +59,185 @@
       "seedPrice": 40,
       "xp": 16,
       "color": "#e8892c",
-      "leaf": "#5b8c3a"
+      "leaf": "#5b8c3a",
+      "shape": "gourd"
+    },
+    {
+      "id": "carrot",
+      "name": "Cà rốt",
+      "seasons": [
+        0,
+        2
+      ],
+      "growMinutes": 8,
+      "sellPrice": 20,
+      "seedPrice": 8,
+      "xp": 5,
+      "color": "#f08a2a",
+      "leaf": "#6fae4f",
+      "shape": "carrot"
+    },
+    {
+      "id": "potato",
+      "name": "Khoai tây",
+      "seasons": [
+        0,
+        2
+      ],
+      "growMinutes": 14,
+      "sellPrice": 34,
+      "seedPrice": 14,
+      "xp": 7,
+      "color": "#c9a26a",
+      "leaf": "#5f9a45",
+      "shape": "tuber"
+    },
+    {
+      "id": "strawberry",
+      "name": "Dâu tây",
+      "seasons": [
+        0
+      ],
+      "growMinutes": 16,
+      "sellPrice": 28,
+      "seedPrice": 22,
+      "xp": 8,
+      "color": "#e03a52",
+      "leaf": "#4f9a40",
+      "shape": "berry",
+      "regrowMinutes": 8
+    },
+    {
+      "id": "cabbage",
+      "name": "Bắp cải",
+      "seasons": [
+        0,
+        2
+      ],
+      "growMinutes": 20,
+      "sellPrice": 48,
+      "seedPrice": 20,
+      "xp": 9,
+      "color": "#8ccf6a",
+      "leaf": "#5fae4a",
+      "shape": "head"
+    },
+    {
+      "id": "corn",
+      "name": "Bắp ngô",
+      "seasons": [
+        1
+      ],
+      "growMinutes": 24,
+      "sellPrice": 46,
+      "seedPrice": 30,
+      "xp": 10,
+      "color": "#f2d34a",
+      "leaf": "#7fae48",
+      "shape": "stalk",
+      "regrowMinutes": 12
+    },
+    {
+      "id": "eggplant",
+      "name": "Cà tím",
+      "seasons": [
+        1
+      ],
+      "growMinutes": 20,
+      "sellPrice": 36,
+      "seedPrice": 26,
+      "xp": 9,
+      "color": "#6a3a8a",
+      "leaf": "#4f8f3a",
+      "shape": "bush",
+      "regrowMinutes": 10
+    },
+    {
+      "id": "melon",
+      "name": "Dưa hấu",
+      "seasons": [
+        1
+      ],
+      "growMinutes": 34,
+      "sellPrice": 120,
+      "seedPrice": 48,
+      "xp": 18,
+      "color": "#3f9a4a",
+      "leaf": "#4f8f3a",
+      "shape": "gourd"
+    },
+    {
+      "id": "sweetpotato",
+      "name": "Khoai lang",
+      "seasons": [
+        2
+      ],
+      "growMinutes": 18,
+      "sellPrice": 42,
+      "seedPrice": 18,
+      "xp": 8,
+      "color": "#c0532a",
+      "leaf": "#6f9a45",
+      "shape": "tuber"
+    },
+    {
+      "id": "kale",
+      "name": "Cải xoăn",
+      "seasons": [
+        2,
+        3
+      ],
+      "growMinutes": 12,
+      "sellPrice": 30,
+      "seedPrice": 10,
+      "xp": 6,
+      "color": "#3f8f5a",
+      "leaf": "#3a7a4a",
+      "shape": "head"
+    },
+    {
+      "id": "garlic",
+      "name": "Tỏi",
+      "seasons": [
+        3
+      ],
+      "growMinutes": 16,
+      "sellPrice": 38,
+      "seedPrice": 12,
+      "xp": 7,
+      "color": "#f4efe0",
+      "leaf": "#6f9a55",
+      "shape": "root"
+    },
+    {
+      "id": "onion",
+      "name": "Hành tây",
+      "seasons": [
+        3,
+        0
+      ],
+      "growMinutes": 14,
+      "sellPrice": 32,
+      "seedPrice": 12,
+      "xp": 6,
+      "color": "#e2c88a",
+      "leaf": "#6f9a55",
+      "shape": "root"
+    },
+    {
+      "id": "butternut",
+      "name": "Bí đao vàng",
+      "seasons": [
+        2,
+        3
+      ],
+      "growMinutes": 28,
+      "sellPrice": 90,
+      "seedPrice": 36,
+      "xp": 14,
+      "color": "#e0a840",
+      "leaf": "#5b8c3a",
+      "shape": "gourd"
     }
   ]
 }

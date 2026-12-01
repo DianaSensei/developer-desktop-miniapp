@@ -383,6 +383,90 @@
       "output": "farm:fertilizer",
       "minutes": 1,
       "xp": 2
+    },
+    {
+      "id": "baked_potato",
+      "station": "kitchen",
+      "inputs": {
+        "crop:potato": 1
+      },
+      "output": "food:baked_potato",
+      "minutes": 1.5,
+      "xp": 4
+    },
+    {
+      "id": "carrot_soup",
+      "station": "kitchen",
+      "inputs": {
+        "crop:carrot": 2
+      },
+      "output": "food:carrot_soup",
+      "minutes": 2.0,
+      "xp": 5
+    },
+    {
+      "id": "berry_jam",
+      "station": "kitchen",
+      "inputs": {
+        "crop:strawberry": 2
+      },
+      "output": "food:berry_jam",
+      "minutes": 2.4,
+      "xp": 6
+    },
+    {
+      "id": "garlic_bread",
+      "station": "kitchen",
+      "inputs": {
+        "crop:garlic": 1,
+        "crop:wheat": 1
+      },
+      "output": "food:garlic_bread",
+      "minutes": 2.4,
+      "xp": 6
+    },
+    {
+      "id": "corn_bread",
+      "station": "kitchen",
+      "inputs": {
+        "crop:corn": 1,
+        "crop:wheat": 1
+      },
+      "output": "food:corn_bread",
+      "minutes": 2.8,
+      "xp": 7
+    },
+    {
+      "id": "melon_juice",
+      "station": "kitchen",
+      "inputs": {
+        "crop:melon": 1
+      },
+      "output": "food:melon_juice",
+      "minutes": 2.4,
+      "xp": 8
+    },
+    {
+      "id": "veggie_stew",
+      "station": "kitchen",
+      "inputs": {
+        "crop:cabbage": 1,
+        "crop:carrot": 1,
+        "crop:potato": 1
+      },
+      "output": "food:veggie_stew",
+      "minutes": 4.0,
+      "xp": 12
+    },
+    {
+      "id": "roast_squash",
+      "station": "kitchen",
+      "inputs": {
+        "crop:butternut": 1
+      },
+      "output": "food:roast_squash",
+      "minutes": 3.0,
+      "xp": 9
     }
   ]
 }
