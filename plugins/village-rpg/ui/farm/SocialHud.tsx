@@ -12,7 +12,7 @@ import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradabl
 import type { Trading } from './useTrading';
 import { taskDef } from '../sim/tasks';
 import { fencesAround, isPasture } from '../sim/animals';
-import { pondRegion } from '../sim/fishing';
+import { biteTable, pondRegion } from '../sim/fishing';
 import { characterLevel, itemName, itemValue, minutesLeft, nodeAt, skillLevel, type VillageState } from '../sim/village';
 import { autoInterval } from '../sim/fishing';
 import { timeOf } from '../sim/clock';
@@ -916,6 +916,10 @@ export function PondDialog({
   const fr = C.fishing;
   const now = (f: (typeof fr.species)[number]) =>
     f.seasons.includes(t.season) && (!f.hours || (f.hours[0] <= f.hours[1] ? t.hour >= f.hours[0] && t.hour < f.hours[1] : t.hour >= f.hours[0] || t.hour < f.hours[1]));
+  const species = fr.species.filter((f) => !f.regions || f.regions.includes(pondRegion(C, pond)));
+  const biting = biteTable(v, C, level, 'manual', pond); // what can bite right now for this angler
+  const fishRow: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
+  const fishCols: CSSProperties = { display: 'grid', gridTemplateColumns: '20px minmax(0, 1fr) 150px 40px', gap: 8, alignItems: 'center' };
   return (
     <Dialog
       title={
@@ -924,54 +928,64 @@ export function PondDialog({
         </>
       }
       right={<span style={{ fontSize: 12, color: n && n.stock > 0 ? '#9fd3f0' : '#9a917f' }}>{n && n.stock > 0 ? `còn ${n.stock} con` : 'vắng cá'}</span>}
-      width={440}
+      width={460}
       onClose={onClose}
     >
-      <div style={{ ...row, alignItems: 'flex-start' }}>
-        <span style={{ flex: 1 }}>
-          <b>Câu tay</b>
-          <div style={muted}>Chờ phao hiện “!” rồi nhấn E (hoặc click ao). Kéo ngay lúc cá cắn: hoàn hảo, dễ ra cá hiếm. −{C.nodeTypes.pond.stamina} thể lực/con.</div>
+      {/* Two ways to fish, one slim row each; the rules are in the tooltips. */}
+      <div style={{ ...fishRow }}>
+        <span style={{ flex: 1 }} title={`Chờ phao hiện “!” rồi nhấn E (hoặc click ao). Kéo ngay lúc cá cắn: hoàn hảo, dễ ra cá hiếm. −${C.nodeTypes.pond.stamina} thể lực/con.`}>
+          🎣 <b>Câu tay</b> <span style={muted}>· −{C.nodeTypes.pond.stamina} thể lực/con</span>
+          {n && n.stock > 0 && !biting.length && <div style={{ fontSize: 11, color: '#ffb347' }}>Giờ này chưa có cá nào cắn câu ở ao này.</div>}
         </span>
-        <SmallButton primary onClick={onManual} disabled={!n || n.stock < 1}>
-          Câu tay
+        <SmallButton primary onClick={onManual} disabled={!n || n.stock < 1 || !biting.length}>
+          Câu
         </SmallButton>
       </div>
-      <div style={{ ...row, alignItems: 'flex-start' }}>
-        <span style={{ flex: 1 }}>
-          <b>Giăng lưới tự động</b>
-          <div style={muted}>
-            Mỗi ~{every} phút lưới kéo 1–{fr.auto.netSize ?? 1} con vào giỏ ({fr.auto.basket} con) trong lúc bạn chơi; không tốn thể lực, ít ra cá hiếm. Cấp càng cao càng nhanh.
-            {auto && !here && ' Bạn đang giăng lưới ở ao khác.'}
-          </div>
-          {here && <div style={{ fontSize: 12, marginTop: 2 }}>Giỏ: {inBasket}/{fr.auto.basket} {inBasket ? `· ${Object.entries(auto!.basket).map(([k, q]) => `${q} ${itemName(k, C)}`).join(', ')}` : ''}</div>}
-        </span>
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {!auto && <SmallButton onClick={() => onAuto('autoFishStart')}>Giăng lưới</SmallButton>}
+      <div style={{ ...fishRow }}>
+        <span style={{ flex: 1, minWidth: 0 }} title={`Mỗi ~${every} phút lưới kéo 1–${fr.auto.netSize ?? 1} con vào giỏ (${fr.auto.basket} con) trong lúc bạn chơi; không tốn thể lực, ít ra cá hiếm. Cấp càng cao càng nhanh.${auto && !here ? ' Bạn đang giăng lưới ở ao khác.' : ''}`}>
+          🕸️ <b>Giăng lưới</b> <span style={muted}>· ~{every} phút/lần, giỏ {fr.auto.basket}</span>
+          {auto && !here && <div style={{ fontSize: 11, color: '#ffb347' }}>Lưới đang ở ao khác.</div>}
           {here && (
-            <SmallButton onClick={() => onAuto('autoFishCollect')} disabled={!inBasket}>
-              Lấy {inBasket} cá
+            <div style={{ fontSize: 11.5, marginTop: 2 }} title={inBasket ? Object.entries(auto!.basket).map(([k, q]) => `${q} ${itemName(k, C)}`).join(', ') : 'Giỏ trống'}>
+              Giỏ <span style={{ fontFamily: mono }}>{inBasket}/{fr.auto.basket}</span>
+              <span style={{ display: 'block', height: 5, borderRadius: 3, background: '#15120f', marginTop: 2, overflow: 'hidden' }}>
+                <span style={{ display: 'block', height: '100%', width: `${(inBasket / fr.auto.basket) * 100}%`, background: inBasket >= fr.auto.basket ? '#ffb347' : '#7ec8ff' }} />
+              </span>
+            </div>
+          )}
+        </span>
+        <span style={{ display: 'flex', gap: 4 }}>
+          {!auto && <SmallButton onClick={() => onAuto('autoFishStart')}>Giăng</SmallButton>}
+          {here && (
+            <SmallButton primary={inBasket > 0} onClick={() => onAuto('autoFishCollect')} disabled={!inBasket}>
+              Lấy {inBasket}
             </SmallButton>
           )}
-          {here && <SmallButton onClick={() => onAuto('autoFishStop')}>Thu lưới</SmallButton>}
+          {here && <SmallButton onClick={() => onAuto('autoFishStop')}>Thu</SmallButton>}
         </span>
       </div>
-      <div style={{ fontSize: 12, color: '#bfb6a3', margin: '8px 0 2px' }}>Các loài cá</div>
-      {fr.species.filter((f) => !f.regions || f.regions.includes(pondRegion(C, pond))).map((f) => {
+      <div style={{ ...fishCols, color: '#8a8272', fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.8, borderBottom: '1px solid #3a342c', paddingBottom: 2, marginTop: 8 }}>
+        <span />
+        <span>Loài cá</span>
+        <span>Mùa · giờ</span>
+        <span style={{ textAlign: 'right' }}>Giá</span>
+      </div>
+      {species.map((f) => {
         const locked = level < f.minLevel;
-        const biting = !locked && now(f);
+        const isBiting = !locked && now(f);
         return (
-          <div key={f.item} style={{ display: 'flex', gap: 8, fontSize: 12, lineHeight: 1.6, color: locked ? '#6b6458' : biting ? '#e8e2d4' : '#9a917f' }}>
-            <span style={{ width: 14 }}>{locked ? '🔒' : biting ? '🐟' : '·'}</span>
-            <span style={{ flex: 1 }}>
+          <div key={f.item} style={{ ...fishCols, fontSize: 12, lineHeight: 1.7, color: locked ? '#6b6458' : isBiting ? '#e8e2d4' : '#9a917f' }}>
+            <span title={locked ? `Cần câu cá cấp ${f.minLevel}` : isBiting ? 'Đang cắn câu' : 'Ngoài mùa hoặc ngoài giờ'} style={{ textAlign: 'center', color: isBiting ? '#7bd88f' : undefined }}>
+              {locked ? '🔒' : isBiting ? '●' : '○'}
+            </span>
+            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               <ItemIcon k={f.item} size={13} tip /> {itemName(f.item, C)}
-              {f.rare ? ' ★ hiếm' : ''}
+              {f.rare && <span style={{ color: '#ffd166' }} title="Cá hiếm"> ★</span>}
             </span>
-            <span>
-              {locked
-                ? `cần cấp ${f.minLevel}`
-                : `${f.seasons.length === 4 ? 'cả năm' : f.seasons.map((x) => C.rules.time.seasonNames[x]).join(', ')}${f.hours ? ` · ${f.hours[0]}h–${f.hours[1]}h` : ''}`}
+            <span style={{ fontSize: 11, whiteSpace: 'nowrap' }}>
+              {locked ? `cấp ${f.minLevel}` : `${f.seasons.length === 4 ? 'cả năm' : f.seasons.map((x) => C.rules.time.seasonNames[x]).join(', ')}${f.hours ? ` · ${f.hours[0]}–${f.hours[1]}h` : ''}`}
             </span>
-            <span style={{ fontFamily: mono, width: 34, textAlign: 'right' }}>{C.goods.get(f.item)?.sellPrice}</span>
+            <span style={{ fontFamily: mono, textAlign: 'right' }}>{C.goods.get(f.item)?.sellPrice}</span>
           </div>
         );
       })}

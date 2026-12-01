@@ -23,7 +23,8 @@ import { useVillage } from './farm/useVillage';
 import { CONTENT } from './sim/content';
 import { areaAt } from './sim/weather';
 import { hazardById } from './sim/hazards';
-import { canPlantNow, FERTILIZE, itemName, nodeAt, plotAt, rentOf, suggestAction, tileAt, type Action, type VillageEvent } from './sim/village';
+import { canPlantNow, FERTILIZE, itemName, nodeAt, plotAt, rentOf, skillLevel, suggestAction, tileAt, type Action, type VillageEvent } from './sim/village';
+import { biteTable } from './sim/fishing';
 
 const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 
@@ -334,6 +335,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     if (!cur || !n) return;
     if (n.stock < 1) return flash('Ao đang vắng cá, chờ cá về lại (xem số phút trên ao).');
     if (cur.stamina < (CONTENT.nodeTypes.pond?.stamina ?? 0)) return flash('Hết thể lực. Ăn gì đó hoặc nghỉ một lát.');
+    // Nothing bites at this hour or season for this angler: say so now, not after the wait.
+    if (!biteTable(cur, CONTENT, skillLevel(cur.skills.fishing, CONTENT), 'manual', pond).length) return flash('Giờ này chưa có cá nào cắn câu ở ao này (xem bảng các loài cá).');
     const fr = CONTENT.fishing;
     const wait = (fr.biteSeconds[0] + Math.random() * (fr.biteSeconds[1] - fr.biteSeconds[0])) * 1000;
     const bite = () => {

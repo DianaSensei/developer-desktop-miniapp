@@ -1041,7 +1041,8 @@ export class Renderer {
       if (p.hidden || p.maxX < view.minX || p.minX > view.maxX || p.maxY < view.minY || p.minY > view.maxY) continue;
       list.push({ depth: p.depth, kind: 0, index: i });
     }
-    for (let i = 0; i < this.wheat.length; i++) {
+    // The wild-wheat decor is 2D art with no depth or turning, and nothing to harvest: with the 3D world it is left out (the field shows its furrows).
+    for (let i = 0; !sc3 && i < this.wheat.length; i++) {
       const w = this.wheat[i];
       if (w.wx < view.minX - 40 || w.wx > view.maxX + 40 || w.wy < view.minY - 10 || w.wy > view.maxY + 40) continue;
       list.push({ depth: w.depth, kind: 1, index: i });
