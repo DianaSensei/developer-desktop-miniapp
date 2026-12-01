@@ -10,7 +10,7 @@ import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
 import { dayIndexOf } from '../sim/clock';
 import { useVillageState, type VillageApi } from './useVillage';
-import { BeaconDialog, BoardDialog, BuyDialog, BuildDialog, ChapterDialog, CharacterSheet, SkillBar, JournalDialog, NpcDialog, PenDialog, AlertsStrip, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
+import { BeaconDialog, BoardDialog, BuyDialog, BuildDialog, ChapterDialog, CharacterSheet, SkillBar, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
 import { CodexDialog } from './Codex';
 import { MiniMap } from './MiniMap';
@@ -175,7 +175,6 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       <ClockBar v={v} tuned={tuned} compact={compact} />
       <ItemCardLayer v={v} />
       <SkillBarLive v={v} skillsRef={skillsRef} />
-      <AlertsStrip v={v} top={40} onOpen={onToggleStatus} />
       {showStatus && <StatusPanel v={v} compact={compact} />}
       {showGoals && <PlayerPanel v={v} />}
       <SeedBar v={v} selected={selectedSeed} onSelect={onSelectSeed} onEat={onEat} onEquip={onEquip} open={bagOpen} />

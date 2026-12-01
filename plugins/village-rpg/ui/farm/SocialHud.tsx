@@ -817,34 +817,6 @@ function statusRows(v: VillageState): StatusRow[] {
   return rows;
 }
 
-/**
- * Always on, top centre under the clock: only what is waiting for you, as icon + number with the
- * full text in a tooltip. Empty when nothing is. Click opens the full list (I).
- */
-export function AlertsStrip({ v, top = 40, onOpen }: { v: VillageState; top?: number; onOpen?(): void }) {
-  const rows = statusRows(v).filter((r) => (r.tone === 'good' || r.tone === 'warn') && r.label !== 'Ngọn đèn');
-  if (!rows.length) return null;
-  return (
-    <div style={{ position: 'absolute', left: '50%', top, transform: 'translateX(-50%)', display: 'flex', gap: 3, maxWidth: 'calc(100% - 420px)', flexWrap: 'wrap', justifyContent: 'center', pointerEvents: 'none' }} data-hud="alerts">
-      {rows.map((r, i) => {
-        const n = typeof r.value === 'string' ? (r.value.match(/\d+/) ?? [''])[0] : '';
-        return (
-          <button
-            key={i}
-            type="button"
-            onClick={onOpen}
-            title={`${r.label}: ${typeof r.value === 'string' ? r.value : ''} (I: xem tất cả)`}
-            style={{ ...chip, padding: '0 6px', height: 20, fontSize: 10.5, whiteSpace: 'nowrap', cursor: 'pointer', pointerEvents: 'auto', color: r.tone === 'good' ? '#7bd88f' : '#ffb347' }}
-          >
-            {r.icon}
-            {n && ` ${n}`}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /** Full "what needs me" list, one line per thing. Toggled with I. */
 export function StatusPanel({ v, compact }: { v: VillageState; compact?: boolean }) {
   const rows = statusRows(v);

@@ -72,7 +72,7 @@ menu. Text fields keep their own keys.
 Six zones, 12 px margin, the middle of the screen stays free for the world.
 
 - Top left: avatar (38 px, click opens the character sheet) with the level and hard-status icons under it, and beside it the name, gold and two thin bars. Under that, one goal line (10 px, key G).
-- Top centre: the clock (22 px, icons and numbers, text in tooltips) and under it the alerts: icon and number chips, only for what waits for the player. A chip opens the status list (I). Empty means nothing is drawn.
+- Top centre: the clock (22 px, icons and numbers, text in tooltips). What waits for the player (ripe crops, thirsty plots, finished workshops) is only in the status list (I); there is no second always-on strip repeating it.
 - Top right: a slim cluster (status dot, save, update when there is one, menu) and under it the minimap (150 px by default, resizable from its bottom-left corner) with the area name and the camera rotation buttons beneath it.
 - Bottom centre: the hotbar. Bottom right: five 28 px buttons (bag B, build K, codex N, status I, goals G), each showing its key.
 - The bag opens above the toolbar and may stay open with any panel except the menu. The status list (I) opens under the goal line. Both start closed.
