@@ -208,6 +208,17 @@
       },
       "text": "Một cái hồ lớn có bờ đá: nhiều chỗ đứng câu, là ao riêng của bạn. Lấp hồ: dỡ công trình.",
       "pond": true
+    },
+    "lightning_rod": {
+      "name": "Cột thu lôi",
+      "icon": "⚡",
+      "w": 1,
+      "h": 1,
+      "cost": {
+        "mat:iron_bar": 3,
+        "mat:plank": 2
+      },
+      "text": "Hút sét trong ngày giông: công trình gỗ trong 8 ô quanh cột không bị sét đánh hỏng."
     }
   },
   "defaults": {

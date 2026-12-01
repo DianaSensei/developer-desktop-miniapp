@@ -171,7 +171,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         flash(`${hz?.icon ?? '⚠'} ${hz?.name ?? 'Sự cố'}${parts.length ? ': ' + parts.join(' · ') : ''}`);
       }
       if (e.type === 'newDay') {
-        const sky = e.weather.sky === 'rain' ? (e.rainHere === false ? 'Mưa ở một số vùng khác, làng không mưa' : 'Trời mưa: ruộng đã được tưới') : e.weather.sky === 'cloudy' ? 'Trời nhiều mây' : 'Trời nắng';
+        const sky = e.weather.severe === 'storm' ? 'Giông bão: sét và gió giật, che bạt cho ruộng' : e.weather.severe === 'blizzard' ? 'Bão tuyết: mặc ấm, phủ rơm cho ruộng' : e.weather.sky === 'rain' ? (e.rainHere === false ? 'Mưa ở một số vùng khác, làng không mưa' : 'Trời mưa: ruộng đã được tưới') : e.weather.sky === 'cloudy' ? 'Trời nhiều mây' : 'Trời nắng';
         const season = C.rules.time.seasonNames[e.season];
         const first = (e.day - 1) % C.rules.time.daysPerSeason === 0;
         flash(`${first ? `Sang mùa ${season} · ` : ''}Ngày ${e.day} · ${sky} · bảng tin có việc mới`);

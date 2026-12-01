@@ -8,6 +8,8 @@ export type Sky = 'sun' | 'cloudy' | 'rain';
 
 export interface Weather {
   sky: Sky;
+  /** A severe kind of precipitation day: thunderstorm (spring to autumn) or blizzard (winter). Both count as `rain` for watering. */
+  severe: 'storm' | 'blizzard' | null;
   /** Fog rolls in from the wilds after dark. */
   fogNight: boolean;
 }
@@ -29,8 +31,12 @@ export function weatherFor(seed: number, dayIndex: number, season: number, rules
   const r = hash01(seed, dayIndex, 1);
   const rain = rules.weather.rain[season];
   const cloudy = rules.weather.cloudy[season];
-  const sky: Sky = r < rain ? 'rain' : r < rain + cloudy ? 'cloudy' : 'sun';
-  return { sky, fogNight: hash01(seed, dayIndex, 2) < rules.weather.fogNight[season] };
+  let sky: Sky = r < rain ? 'rain' : r < rain + cloudy ? 'cloudy' : 'sun';
+  let severe: Weather['severe'] = null;
+  // Rainy days sometimes turn into thunderstorms; in winter wet or grey days can be blizzards.
+  if (sky === 'rain' && season < 3 && hash01(seed, dayIndex, 3) < [0.25, 0.45, 0.25][season]) severe = 'storm';
+  if (season === 3 && sky !== 'sun' && hash01(seed, dayIndex, 4) < (sky === 'rain' ? 0.55 : 0.15)) (severe = 'blizzard'), (sky = 'rain');
+  return { sky, severe, fogNight: hash01(seed, dayIndex, 2) < rules.weather.fogNight[season] };
 }
 
 const strHash = (s: string): number => {

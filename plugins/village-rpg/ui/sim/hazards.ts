@@ -16,7 +16,10 @@ export interface HazardDef {
   icon: string;
   seasons: number[];
   chance: number;
-  sky?: Sky;
+  /** Needs this weather: a sky, or 'storm' / 'blizzard'. */
+  sky?: Sky | 'storm' | 'blizzard';
+  /** Structures within this many tiles of a lightning rod are safe. */
+  rodRadius?: number;
   crops?: number;
   structures?: number;
   protect?: { item: string; per: number };
@@ -42,7 +45,8 @@ const seasonOf = (dayIndex: number, content: Content): number => Math.floor(dayI
 /** The incident on game day `dayIndex` (0-based), or null. */
 export function hazardOn(seed: number, dayIndex: number, content: Content): HazardDef | null {
   const season = seasonOf(dayIndex, content);
-  const sky = weatherFor(seed, dayIndex, season, content.rules).sky;
+  const w = weatherFor(seed, dayIndex, season, content.rules);
+  const sky = w.severe ?? w.sky;
   for (const h of HAZARDS) {
     if (!h.seasons.includes(season) || (h.sky && h.sky !== sky)) continue;
     if (hash01(seed, dayIndex, hashStr(h.id), 91) < h.chance) return h;
@@ -95,11 +99,12 @@ export function applyHazard(s: VillageState, dayIndex: number, content: Content,
   }
   if (h.structures) {
     const wells = s.structures.filter((st) => (content.building.buildables[st.kind]?.waterRadius ?? 0) > 0);
+    const rods = s.structures.filter((st) => st.kind === 'lightning_rod');
     const keep: typeof s.structures = [];
     let n = 0;
     for (const st of s.structures) {
       const exposed = WOODEN.has(st.kind) && hash01(s.seed, dayIndex, n++, 6 + hashStr(h.id)) < h.structures;
-      const safe = h.wellRadius ? wells.some((w) => Math.hypot(w.x - st.x, w.y - st.y) <= h.wellRadius!) : false;
+      const safe = (h.wellRadius ? wells.some((w) => Math.hypot(w.x - st.x, w.y - st.y) <= h.wellRadius!) : false) || (h.rodRadius ? rods.some((r) => Math.hypot(r.x - st.x, r.y - st.y) <= h.rodRadius!) : false);
       if (exposed && !safe) {
         lostStructures++;
         if (h.ash) s.items['res:ash'] = (s.items['res:ash'] ?? 0) + h.ash;

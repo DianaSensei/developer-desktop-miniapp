@@ -53,7 +53,7 @@ export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: strin
   const t = timeOf(v.gameMs, C.rules);
   const w = weatherToday(v, C);
   const rainElsewhere = w.sky === 'rain' && !rainAreasToday(v, C).has('village');
-  const [icon, label] = rainElsewhere ? ['⛅', 'Mưa ở vùng khác'] : SKY[w.sky];
+  const [icon, label] = rainElsewhere ? ['⛅', w.severe === 'blizzard' ? 'Bão tuyết ở vùng khác' : w.severe === 'storm' ? 'Giông ở vùng khác' : 'Mưa ở vùng khác'] : w.severe === 'storm' ? ['⛈', 'Giông bão: sấm sét, gió giật'] : w.severe === 'blizzard' ? ['🌨', 'Bão tuyết: lạnh buốt, tầm nhìn xa kém'] : SKY[w.sky];
   const ex = exposure(v, C);
   const hzToday = hazardToday(v, C);
   const hzNext = hazardTomorrow(v, C);

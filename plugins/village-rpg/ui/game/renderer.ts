@@ -127,6 +127,10 @@ interface Env {
   rain: boolean;
   cloudy: boolean;
   fog: boolean;
+  /** Blizzard here: snow instead of rain, and a white-out. */
+  snow: boolean;
+  /** Thunderstorm here: lightning. */
+  storm: boolean;
 }
 
 
@@ -289,7 +293,9 @@ export class Renderer {
   private labels = new Map<string, Sprite>();
   private occ: { x: number; y: number; w: number; h: number; H: number }[] = [];
   private occKey = '';
-  private env: Env = { night: 0, rain: false, cloudy: false, fog: false };
+  private env: Env = { night: 0, rain: false, cloudy: false, fog: false, snow: false, storm: false };
+  private lightning = 0;
+  private nextBolt = 6;
   private rainAreas = new Set<string>();
   private sky: 'sun' | 'cloudy' | 'rain' = 'sun';
   private bubbles = new Map<string, BubbleState>();
@@ -837,7 +843,8 @@ export class Renderer {
     // Rain falls on some areas only: it rains here when the area under the player is one of them.
     const areas = rainAreasToday(village, content);
     const here = areaAt(st.world.regionAt, st.world.width, st.player.x, st.player.y);
-    this.env = { night: t.night, rain: w.sky === 'rain' && areas.has(here), cloudy: w.sky !== 'sun', fog: w.fogNight && t.night > 0.2 };
+    const wet = w.sky === 'rain' && areas.has(here);
+    this.env = { night: t.night, rain: wet && w.severe !== 'blizzard', cloudy: w.sky !== 'sun', fog: w.fogNight && t.night > 0.2, snow: wet && w.severe === 'blizzard', storm: wet && w.severe === 'storm' };
     this.rainAreas = areas;
     this.sky = w.sky;
   }
@@ -853,6 +860,22 @@ export class Renderer {
         p.spawn(PType.Rain, this.cam.x + (Math.random() - 0.5) * (this.viewW + 80), this.cam.y + (Math.random() - 0.5) * this.viewH, 260 + Math.random() * 80, -60, 0, -700, 1, 1);
       }
     }
+    // Blizzard: dense swirling snow.
+    if (this.env.snow) {
+      const n = Math.min(40, Math.round(dt * 260 * (this.viewW * this.viewH) / 1_000_000));
+      for (let i = 0; i < n; i++) {
+        p.spawn(PType.Snow, this.cam.x + (Math.random() - 0.3) * (this.viewW + 160), this.cam.y + (Math.random() - 0.5) * this.viewH, 240 + Math.random() * 120, 40, 0, -90 - Math.random() * 60, 2, 1);
+      }
+    }
+    // Thunderstorm: now and then a flash (two quick pulses) lights the whole scene.
+    if (this.env.storm) {
+      this.nextBolt -= dt;
+      if (this.nextBolt <= 0) {
+        this.lightning = 1;
+        this.nextBolt = 5 + Math.random() * 10;
+      }
+    }
+    this.lightning = Math.max(0, this.lightning - dt * 3.2);
     // Night fog drifting in from the wilds.
     if (this.env.fog && p.countOf(PType.Fog) < 7 && Math.random() < dt * 2) {
       p.spawn(PType.Fog, this.cam.x + (Math.random() - 0.6) * this.viewW, this.cam.y + (Math.random() - 0.5) * this.viewH, 6, 0, 0, 0, 12 + Math.random() * 6, 6 + Math.random() * 3);
@@ -1407,14 +1430,24 @@ export class Renderer {
       sc3.syncFarm(st.farm?.village, st.farm?.content, st.chests, st.time);
       const g = screenToTile(this.cam.x, this.cam.y);
       const world3 = st.world;
-      sc3.setSky(this.sky === 'rain' ? 0.75 : this.sky === 'cloudy' ? 0.5 : 0.1, (x, z) => (this.sky === 'rain' && this.rainAreas.has(areaAt(world3.regionAt, world3.width, x, z)) ? 1 : 0));
+      sc3.setSky(this.sky === 'rain' ? (this.env.storm ? 0.95 : 0.75) : this.sky === 'cloudy' ? 0.5 : 0.1, (x, z) => (this.sky === 'rain' && this.rainAreas.has(areaAt(world3.regionAt, world3.width, x, z)) ? 1 : 0));
       sc3.render(g.x, g.y, cssW, cssH, this.env.night, this.env.rain ? 1 : 0, st.time, getViewAngle());
     }
 
     // 3b. Sky: darken for night and bad weather with one multiply fill, so
     // the lights drawn next stay bright against it.
     const env = this.env;
-    const sky = env.rain ? RAIN_TINT : env.cloudy ? CLOUD_TINT : 1;
+    const sky = env.rain ? (env.storm ? RAIN_TINT * 0.85 : RAIN_TINT) : env.cloudy ? CLOUD_TINT : 1;
+    if (env.snow) {
+      // White-out: the blizzard thickens the air.
+      ctx.fillStyle = 'rgba(214,228,250,0.2)';
+      ctx.fillRect(0, 0, devW, devH);
+    }
+    if (this.lightning > 0.02) {
+      const pulse = this.lightning > 0.6 ? 1 : this.lightning > 0.4 ? 0.2 : 0.7 * this.lightning;
+      ctx.fillStyle = `rgba(235,240,255,${(0.28 * pulse * this.lightning).toFixed(3)})`;
+      ctx.fillRect(0, 0, devW, devH);
+    }
     if (!sc3 && (env.night > 0.01 || sky < 1)) {
       const c = (i: number) => Math.round((255 + (NIGHT_TINT.at(i)! - 255) * env.night) * sky);
       ctx.globalCompositeOperation = 'multiply';
@@ -2178,6 +2211,10 @@ export class Renderer {
           break;
         case PType.Rain:
           sprite = this.fx.rain;
+          additive = false;
+          break;
+        case PType.Snow:
+          sprite = this.fx.mote;
           additive = false;
           break;
         case PType.Fog:

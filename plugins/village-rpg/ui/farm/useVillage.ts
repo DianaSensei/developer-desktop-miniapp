@@ -102,14 +102,20 @@ export function useVillage(
       // waits. Browsers also slow hidden timers to ~1/min, which would make
       // the world crawl instead of either running or pausing.
       const hidden = document.visibilityState === 'hidden';
-      const delta = hidden ? 0 : Math.min(Math.max(0, now - v.lastRealMs), MAX_TICK_GAP_MS) * scaleRef.current;
+      // While hidden (another tool on top) the clock is left where it was, so coming back counts the time away
+      // like a close and reopen: the world caught up in the background, up to the offline cap.
+      if (hidden) return;
+      if (now - v.lastRealMs > MAX_TICK_GAP_MS && scaleRef.current === 1 && CONTENT.rules.time.offlineCapHours > 0) {
+        const back = catchUp(v, now, CONTENT);
+        lastTick.current = now;
+        commit(back.state);
+        if (back.events.length || back.awayMs > 60_000) events.current(back.events, { awayMs: back.awayMs });
+        return;
+      }
+      const delta = Math.min(Math.max(0, now - v.lastRealMs), MAX_TICK_GAP_MS) * scaleRef.current;
       lastTick.current = now;
       const step = advance(v, delta, CONTENT);
       const r = { state: { ...step.state, lastRealMs: now }, events: step.events };
-      if (hidden) {
-        ref.current = r.state; // keep the clock anchored; nothing to redraw
-        return;
-      }
       ticks.current += 1;
       commit(r.state, r.events.length > 0 || ticks.current % COMMIT_EVERY_TICKS === 0);
       if (r.events.length) events.current(r.events, {});

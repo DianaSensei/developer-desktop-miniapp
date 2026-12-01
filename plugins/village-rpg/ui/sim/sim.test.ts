@@ -187,14 +187,14 @@ describe('farming', () => {
 });
 
 describe('time away and shop', () => {
-  it('the world pauses while the game is closed (offlineCapHours 0)', () => {
-    expect(C.rules.time.offlineCapHours).toBe(0);
+  it('the world catches up on time away, up to the offline cap, while the game is closed', () => {
+    const cap = C.rules.time.offlineCapHours;
+    expect(cap).toBeGreaterThan(0);
     const s = must(must(fresh(), { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
     const week = 7 * 24 * 3_600_000;
     const r = catchUp(s, s.lastRealMs + week, C);
-    expect(r.awayMs).toBe(0);
-    expect(r.state.gameMs).toBe(s.gameMs);
-    expect(tileAt(r.state, 6, 14)!.crop!.growth).toBe(0);
+    expect(r.awayMs).toBe(cap * 3_600_000); // a week away counts only the cap
+    expect(r.state.gameMs).toBeGreaterThan(s.gameMs);
     expect(r.state.lastRealMs).toBe(s.lastRealMs + week); // the clock resumes from here
   });
 
@@ -686,12 +686,14 @@ describe('fishing', () => {
     expect(koi('perfect')).toBeGreaterThan(koi('manual'));
   });
 
-  it('a net hauls on a timer into a basket while playing, stops while closed, costs no stamina', () => {
+  it('a net hauls on a timer into a basket while playing and while closed, costs no stamina', () => {
     let s = must(withPond(), { kind: 'autoFishStart', pond: 'pond-1' });
     expect(act(s, { kind: 'autoFishStart', pond: 'pond-1' }, C).ok).toBe(false);
     const every = C.fishing.auto.everyMinutes * MIN;
-    // Closed: nothing happens.
-    expect(catchUp(s, s.lastRealMs + every * 10, C).state.autoFish!.basket).toEqual({});
+    // Closed: the net keeps fishing, up to the offline cap and the basket size.
+    const away = catchUp(s, s.lastRealMs + every * 10, C).state.autoFish!;
+    expect(Object.values(away.basket).reduce((a, n) => a + n, 0)).toBeGreaterThan(0);
+    expect(Object.values(away.basket).reduce((a, n) => a + n, 0)).toBeLessThanOrEqual(C.fishing.auto.basket);
     s = advance(s, every * 3 + 1000, C).state;
     const basket = Object.values(s.autoFish!.basket).reduce((a, n) => a + n, 0);
     expect(basket).toBeGreaterThanOrEqual(3); // at least one fish per haul

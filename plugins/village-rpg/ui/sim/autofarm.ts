@@ -25,7 +25,7 @@ export type AutoFarmAction =
   | { kind: 'autoPower'; id: string; on: boolean };
 
 export const STEP_MS = 1500;
-const MAX_JOBS = 80;
+const MAX_JOBS = 400;
 export const emptyAutoFarm = (): AutoFarm => ({ on: false, seed: null, seeds: 0, fert: 0, ms: 0 });
 
 const machineOf = (s: VillageState, id: string, content: Content) => s.structures.find((st) => st.id === id && content.building.buildables[st.kind]?.inPlot);

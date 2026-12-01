@@ -397,6 +397,12 @@ export function buildProp(p: Prop): Built | null {
     case 'bush':
       bush(p, root);
       break;
+    case 'lightning_rod':
+      put(root, cyl(0.03, 0.05, 1.7, 6), flat(0x8a8f99, 0.4), 0, 0.85, 0);
+      put(root, cone(0.05, 0.3, 6), flat(0xd8dde6, 0.3), 0, 1.85, 0);
+      put(root, box(0.3, 0.05, 0.05), flat(0x8a8f99, 0.4), 0, 1.4, 0);
+      put(root, box(0.3, 0.1, 0.3), flat(0x5a5f69, 0.8), 0, 0.05, 0);
+      break;
     case 'pond':
     case 'lake': {
       // Dug water, tile by tile: an earth rim only on the edges that face dry land, so ponds built side by side become one pond.

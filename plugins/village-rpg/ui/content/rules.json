@@ -4,14 +4,14 @@
     "dayRealMinutes": 24,
     "daysPerSeason": 5,
     "startHour": 6,
-    "offlineCapHours": 0,
+    "offlineCapHours": 8,
     "seasonNames": [
       "Xuân",
       "Hạ",
       "Thu",
       "Đông"
     ],
-    "_offline": "offlineCapHours: hours of time away the world catches up on when the game opens. 0 = the world pauses while the game is closed (nothing grows, cooks, regrows or fishes); playing resumes the clock where it stopped."
+    "_offline": "offlineCapHours: hours of time away the world catches up on when the game opens (and when it comes back to the front after another tool was on top): crops grow, jobs finish, hung nets fish, auto-farm machines work. 0 = the world pauses while the game is closed. The catch-up is capped so a week away does not flood the plots."
   },
   "stamina": {
     "max": 100,
