@@ -933,7 +933,7 @@ const KEYS: [string, string][] = [
   ['Kỹ năng (1–8)', 'Ở vùng hoang: phím số hoặc click vào ô kỹ năng. Rê chuột lên ô để xem sát thương ước tính, hồi chiêu, thể lực. Ô viền trắng sáng = vừa hồi xong. Hiệu ứng đang có hiện thành thanh trên hàng ô.'],
   ['R', 'Uống thuốc / dùng món hồi máu tốt nhất.'],
   ['G', 'Hiện/ẩn bảng mục tiêu (nhiệm vụ chương).'],
-  ['B', 'Mở/đóng túi đồ (hoặc nút 🎒 góc dưới trái).'],
+  ['B', 'Mở/đóng túi đồ (hoặc nút 🎒 trên thanh bên trái).'],
   ['Chuồng (E ở chuồng)', 'Chuồng gà, chuồng bò cạnh ao: xây bằng hàng rào, ván, (đá), vàng. Mua thú, cho ăn lúa mì mỗi ngày; sáng hôm sau có trứng/sữa. Vuốt ve mỗi ngày để thân hơn, dễ được thêm sản phẩm.'],
   ['K', 'Xây dựng: chuồng, hàng rào, đèn, ghế, hoa; đặt trên đất trống (E / click đặt, Esc thôi), dỡ lấy lại một phần.'],
   ['N', 'Sổ tay: mọi vật phẩm và quái vật, cách dùng, nguồn gốc, tỉ lệ rơi. Mục mở ra khi bạn từng có món đó / từng hạ quái đó (hoặc nút 📖).'],

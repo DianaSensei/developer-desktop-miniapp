@@ -469,7 +469,7 @@ export function PlayerPanel({ v, name, compact }: { v: VillageState; name: strin
   const steps = C.tutorial;
   const done = v.tutorial >= steps.length;
   return (
-    <div style={{ ...panel, position: 'absolute', left: 12, top: 92, padding: compact ? '5px 9px' : '6px 10px', width: compact ? 224 : 262, pointerEvents: 'none' }}>
+    <div style={{ ...panel, position: 'absolute', left: 70, top: 92, padding: compact ? '5px 9px' : '6px 10px', width: compact ? 224 : 262, pointerEvents: 'none' }} data-hud="goals">
       {!done && (
         <div style={{ marginTop: 6 }}>
           <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 2 }}>Ngày đầu tiên</div>
@@ -1051,23 +1051,26 @@ export function CharacterSheet({
         {GEAR_SLOTS.map((slot) => {
           const k = v.combat.equip[slot];
           return (
-            <div key={slot} style={{ border: '1px solid #3a342c', borderRadius: 4, padding: '4px 6px', fontSize: 12, minHeight: 52 }}>
+            <div key={slot} style={{ border: '1px solid #3a342c', borderRadius: 4, padding: '5px 7px', fontSize: 12, minHeight: 52, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div style={{ color: '#8a8272', fontSize: 10.5 }}>
                 {SLOT_NAME[slot].icon} {SLOT_NAME[slot].name}
               </div>
               {k ? (
                 <>
-                  <div>
-                    <ItemIcon k={k} size={14} tip /> {itemName(k, C)}
-                    {(v.combat.upgrades[k] ?? 0) > 0 && <b style={{ color: '#ffd166' }}> +{v.combat.upgrades[k]}</b>}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                    <ItemIcon k={k} size={22} tip />
+                    <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {itemName(k, C)}
+                      {(v.combat.upgrades[k] ?? 0) > 0 && <b style={{ color: '#ffd166' }}> +{v.combat.upgrades[k]}</b>}
+                    </span>
                   </div>
                   <div style={{ ...muted, fontSize: 10.5 }}>{gearText(k, v.combat.upgrades[k] ?? 0)}</div>
                   {effectTexts(k, C).map((t) => (
-                    <div key={t} style={{ fontSize: 10.5, color: '#9fd3f0' }}>
+                    <div key={t} style={{ fontSize: 10.5, color: '#9fd3f0', lineHeight: 1.35, paddingLeft: 12, textIndent: -12 }}>
                       ✦ {t}
                     </div>
                   ))}
-                  <div style={{ display: 'flex', gap: 4, marginTop: 3 }}>
+                  <div style={{ display: 'flex', gap: 4, marginTop: 'auto', paddingTop: 4, flexWrap: 'wrap' }}>
                     <SmallButton onClick={() => onUnequip(slot)}>Tháo</SmallButton>
                     {(() => {
                       const cost = enhanceCost(v, k, C);
@@ -1086,7 +1089,7 @@ export function CharacterSheet({
                   </div>
                   {enhanceCost(v, k, C) && (
                     <div style={{ ...muted, fontSize: 10 }}>
-                      tôi luyện: {enhanceCost(v, k, C)!.bars} thỏi sắt · {enhanceCost(v, k, C)!.gold}●
+                      rèn: {enhanceCost(v, k, C)!.bars} thỏi sắt · {enhanceCost(v, k, C)!.gold}●
                     </div>
                   )}
                 </>
@@ -1433,7 +1436,7 @@ export function SkillBar({
   ].filter(Boolean);
   const hovered = hover === 'dodge' ? 'dodge' : hover && C.combat.skills[hover] ? hover : null;
   return (
-    <div style={{ position: 'absolute', left: '50%', marginLeft: 96, bottom: 12, transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, zIndex: 3, pointerEvents: 'none' }}>
+    <div style={{ position: 'absolute', left: '50%', marginLeft: 96, bottom: 12, transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, zIndex: 3, pointerEvents: 'none' }} data-hud="hotbar">
       <style>{'@keyframes vrpgShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}'}</style>
       {hovered && <div style={{ ...panel, padding: '6px 10px', width: 270, marginBottom: 2 }}>{card(hovered)}</div>}
       {chips.length > 0 && <div style={{ display: 'flex', gap: 5 }}>{chips}</div>}

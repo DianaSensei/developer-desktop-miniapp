@@ -194,12 +194,12 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       )}
       {social.buyShop && <BuyDialog v={v} shop={social.buyShop} onBuy={social.onBuyItem} onClose={social.onCloseBuy} />}
       {social.boardOpen && <BoardDialog v={v} onDeliver={social.onDeliver} onTrade={social.onOpenTrade} onClose={social.onCloseBoard} />}
-      {/* Floating dock: bag (B) is in SeedBar; the others follow it, each showing its key. */}
-      <DockButton left={66} icon="👤" k="C" on={sheetOpen} onClick={onToggleSheet} title={sheetOpen ? 'Đóng bảng nhân vật (C)' : 'Nhân vật, kỹ năng (C)'} />
-      <DockButton left={120} icon="🔨" k="K" on={buildOpen || !!placing} onClick={onToggleBuild} title={buildOpen ? 'Đóng Xây dựng (K)' : 'Xây dựng (K)'} />
-      <DockButton left={174} icon="📖" k="N" on={codexOpen} onClick={onToggleCodex} title={codexOpen ? 'Đóng Sổ tay (N)' : 'Sổ tay vật phẩm, quái vật (N)'} />
-      <DockButton left={228} icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn bảng mục tiêu (G)' : 'Hiện bảng mục tiêu (G)'} />
-      <DockButton left={282} icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
+      {/* Dock: a vertical bar down the left edge. The bag (B) is the first button, in FarmHud; the others follow, each showing its key. */}
+      <DockButton top={66} icon="👤" k="C" on={sheetOpen} onClick={onToggleSheet} title={sheetOpen ? 'Đóng bảng nhân vật (C)' : 'Nhân vật, kỹ năng (C)'} />
+      <DockButton top={120} icon="🔨" k="K" on={buildOpen || !!placing} onClick={onToggleBuild} title={buildOpen ? 'Đóng Xây dựng (K)' : 'Xây dựng (K)'} />
+      <DockButton top={174} icon="📖" k="N" on={codexOpen} onClick={onToggleCodex} title={codexOpen ? 'Đóng Sổ tay (N)' : 'Sổ tay vật phẩm, quái vật (N)'} />
+      <DockButton top={228} icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn bảng mục tiêu (G)' : 'Hiện bảng mục tiêu (G)'} />
+      <DockButton top={282} icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
       {buildOpen && <BuildDialog v={v} onPlace={onStartPlacing} onDemolish={onDemolish} onClose={onToggleBuild} />}
       {placing && <PlacingBanner what={placing} />}
       {showMap && <MiniMap v={v} world={world} poll={skillsRef as never} />}
@@ -216,14 +216,14 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
   );
 }
 
-function DockButton({ left, icon, k, on, onClick, title }: { left: number; icon: string; k: string; on: boolean; onClick(): void; title: string }) {
+function DockButton({ top, icon, k, on, onClick, title }: { top: number; icon: string; k: string; on: boolean; onClick(): void; title: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       title={title}
       aria-pressed={on}
-      style={{ ...panel, position: 'absolute', left, bottom: 12, width: 46, height: 46, fontSize: 22, cursor: 'pointer', padding: 0, opacity: on ? 1 : 0.8, zIndex: 4, boxShadow: on ? 'inset 0 0 0 1px #ffd166, 0 0 0 1px #000' : 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000' }}
+      style={{ ...panel, position: 'absolute', left: 12, top, width: 46, height: 46, fontSize: 22, cursor: 'pointer', padding: 0, opacity: on ? 1 : 0.8, zIndex: 4, boxShadow: on ? 'inset 0 0 0 1px #ffd166, 0 0 0 1px #000' : 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000' }}
     >
       {icon}
       <span style={{ position: 'absolute', right: -4, bottom: -4 }}>

@@ -356,7 +356,6 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       const lx = m.x - player.x;
       const ly = m.y - player.y;
       const ld = Math.hypot(lx, ly);
-      if (ld > 1.15) impulse(lx, ly, Math.min(1.1, ld - 1.1)); // a step into the blow
       face(lx, ly);
       const ang = screenAngle(lx, ly);
       // Each swing of the chain comes from the other side.
@@ -397,7 +396,6 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           const lx = target!.x - player.x;
           const ly = target!.y - player.y;
           face(lx, ly);
-          if (Math.hypot(lx, ly) > 1.2) impulse(lx, ly, Math.min(2.2, Math.hypot(lx, ly) - 1));
           const ang = screenAngle(lx, ly);
           fx.arc(player, ang, 40, COLORS.orange, 0.3, 3.6, 9);
           fx.ring(target!, 1.5, COLORS.orange, 0.4);
@@ -418,7 +416,6 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           const lx = target!.x - player.x;
           const ly = target!.y - player.y;
           face(lx, ly);
-          if (Math.hypot(lx, ly) > 1.2) impulse(lx, ly, Math.min(1.6, Math.hypot(lx, ly) - 1));
           fx.arc(player, screenAngle(lx, ly), 36, '#ff4d4d', 0.28, 3.2, 8);
           strike(target!, mult, '#ff6b6b', { heavy: true, force: 5, bleed: true });
           break;
@@ -427,7 +424,6 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           const lx = target!.x - player.x;
           const ly = target!.y - player.y;
           face(lx, ly);
-          if (Math.hypot(lx, ly) > 1.2) impulse(lx, ly, Math.min(2, Math.hypot(lx, ly) - 1));
           fx.arc(player, screenAngle(lx, ly), 44, '#ffd1d1', 0.34, 3.6, 10);
           fx.ring(target!, 1.8, '#ff3b3b', 0.5);
           fx.white = 0.5;
@@ -637,7 +633,10 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           scene3d = sc;
           renderer.scene3d = sc;
         })
-        .catch((e) => console.warn('[village-rpg] 3D unavailable, drawing in 2D', e));
+        .catch((e) => {
+          console.warn('[village-rpg] 3D unavailable, drawing in 2D', e);
+          renderer.floatText(`3D không khởi động (${String((e as Error)?.message ?? e).slice(0, 60)}) — đang vẽ 2D`, '#ff9f8a', player, true);
+        });
     }
     void loadSheetImages((id, e) => console.warn(`[village-rpg] could not load sprite sheet "${id}":`, e)).then((imgs) => {
       if (!disposed && imgs.size) renderer.setSheetImages(imgs);
@@ -647,6 +646,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         floatText: (text, color, big) => renderer.floatText(text, color, player, big),
         rotateView: (d) => {
           if (renderer.scene3d) viewTarget += d;
+          else renderer.floatText(off3d ? 'Xoay camera cần chế độ 3D (đang tắt)' : 'Xoay camera cần 3D (chưa khởi động xong hoặc không hỗ trợ)', '#ffd166', player);
         },
         moveCursor: (dxIn, dyIn) => {
           // The arrow keys are screen-aligned: turn them into tile steps for the current view.
@@ -700,7 +700,24 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     /** Mouse position → tile under it, using the renderer's camera. */
     const tileAt = (e: MouseEvent): Vec2 => {
       const r = canvas.getBoundingClientRect();
-      const t = renderer.screenToTile(e.clientX - r.left, e.clientY - r.top);
+      const mx = e.clientX - r.left;
+      const my = e.clientY - r.top;
+      // Trees, rocks, ore and herbs are tall: pointing at the crown or the boulder picks that node, not the ground tile behind it.
+      if (renderer.scene3d) {
+        const vil = farmRef?.current?.village;
+        let best: { x: number; y: number; depth: number } | null = null;
+        for (const n of world.nodes) {
+          if (n.type === 'pond') continue;
+          const prop = world.props.find((q) => q.id === n.id);
+          if (!prop || prop.hidden || (vil && (vil.nodes[n.id]?.stock ?? 1) < 1)) continue;
+          const v = renderer.tileToView(n.x, n.y);
+          const [halfW, up] = n.type === 'wood' ? [46, 125] : n.type === 'herb' ? [24, 30] : [34, 52];
+          if (Math.abs(mx - v.x) > halfW || my < v.y - up || my > v.y + 10) continue;
+          if (!best || v.y > best.depth) best = { x: n.x, y: n.y, depth: v.y };
+        }
+        if (best) return { x: best.x, y: best.y };
+      }
+      const t = renderer.screenToTile(mx, my);
       return { x: Math.round(t.x), y: Math.round(t.y) };
     };
 
@@ -741,7 +758,20 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if (t) goFarm(t);
     };
 
+    /** True when the pointer is over a HUD panel (minimap, status…): those sit above the canvas and must not steer the hero. */
+    const overHud = (e: MouseEvent): boolean => {
+      const host = canvas.parentElement?.parentElement ?? document;
+      for (const el of Array.from(host.querySelectorAll<HTMLElement>('[data-hud]'))) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return true;
+      }
+      return false;
+    };
     const onMove = (e: MouseEvent) => {
+      if (overHud(e)) {
+        if (hover) (hover = null), live.current.onHoverTile?.(null, null);
+        return;
+      }
       const t = tileAt(e);
       const r = canvas.getBoundingClientRect();
       if (kbMode) {
@@ -757,7 +787,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       }
     };
     const onDown = (e: MouseEvent) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || overHud(e)) return;
       kbMode = false;
       const t = tileAt(e);
       drag = isPlot(t) && !npcAtTile(world, t) ? { tiles: [t], moved: false } : null;
@@ -779,6 +809,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if (!kbMode) live.current.onHoverTile?.(null, null);
     };
     const onClick = (e: MouseEvent) => {
+      if (overHud(e)) return;
       if (suppressClick) {
         suppressClick = false;
         return;
@@ -1193,13 +1224,15 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         else if (focusMonster) attack(focusMonster); // held: keep swinging
         else if (!cursor && !focusNpc && focus && focusKey !== lastActedKey && isPlot(focus)) interact();
       }
-      // Attack with nothing in reach: in the wilds the nearest monster is chased down with a lunge.
+      // Attack with nothing in reach: in the wilds the player walks up to the nearest monster.
       if (down && !focus && !focusNpc && !live.current.placing && player.x >= world.wildsX - 1 && attackCd === 0) {
         const m = field.nearest(player, SEEK_RANGE);
         if (m) {
           face(m.x - player.x, m.y - player.y);
-          impulse(m.x - player.x, m.y - player.y, Math.min(3, Math.hypot(m.x - player.x, m.y - player.y) - 1));
-          attackTarget = m;
+          // Walk up to it like a click would (no lunge, no jump), then strike.
+          const dest = adjacentWalkable(world, { x: Math.round(m.x), y: Math.round(m.y) }, player);
+          const path = dest && findPath(world, player, dest);
+          if (path) (player.path = path), (attackTarget = m), (target = dest);
         }
       }
       interactHeld = down;
@@ -1302,13 +1335,15 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         const S = renderer.scale;
         ctx.setTransform(S, 0, 0, S, 0, 0);
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
-        ctx.fillRect(size.w - 212, size.h - 58, 200, 46);
+        // Top centre, under the clock: the corners are taken by the HUD (minimap, status, dock).
+        const fx0 = Math.round(size.w / 2 - 100);
+        ctx.fillRect(fx0, 56, 200, 46);
         ctx.font = `11px ${GAME_MONO}`;
         ctx.textAlign = 'left';
         ctx.fillStyle = stats.fps >= 55 || stats.fps === 0 ? '#7bd88f' : stats.fps >= 40 ? '#e9c46a' : '#ff8a7a';
-        ctx.fillText(`${stats.fps.toFixed(0)} fps  ${quality.avgMs.toFixed(1)} ms/frame`, size.w - 204, size.h - 40);
+        ctx.fillText(`${stats.fps.toFixed(0)} fps  ${quality.avgMs.toFixed(1)} ms/frame`, fx0 + 8, 74);
         ctx.fillStyle = '#d6d3cb';
-        ctx.fillText(`scale ${renderer.scale}x ${mode}  particles ${renderer.particles.count}`, size.w - 204, size.h - 22);
+        ctx.fillText(`scale ${renderer.scale}x ${mode}  particles ${renderer.particles.count}`, fx0 + 8, 92);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
       }
     };

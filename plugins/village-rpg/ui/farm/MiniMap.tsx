@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { GAME_MONO } from '../fonts';
 import { panel } from '../ItemTooltip';
@@ -63,8 +64,18 @@ export interface MapSnapshot {
   chests?: { x: number; y: number; tier: string }[];
 }
 
-const W = 196;
-const H = 147;
+const BASE_W = 196;
+const MIN_W = 130;
+const MAX_W = 460;
+
+function readWidth(): number {
+  try {
+    const n = Number(localStorage.getItem('village-rpg:pref:minimapWidth'));
+    return n >= MIN_W && n <= MAX_W ? n : BASE_W;
+  } catch {
+    return BASE_W;
+  }
+}
 /** Tiles across the minimap at each zoom level (+ / −). */
 const ZOOMS = [32, 48, 72];
 
@@ -82,6 +93,30 @@ export function MiniMap({ v, world, poll }: { v: VillageState; world: World; pol
   const ref = useRef<HTMLCanvasElement>(null);
   const [name, setName] = useState('');
   const [zoom, setZoom] = useState(readZoom);
+  const [W, setW] = useState(readWidth);
+  const H = Math.round((W * 3) / 4);
+  useEffect(() => {
+    try {
+      localStorage.setItem('village-rpg:pref:minimapWidth', String(W));
+    } catch {
+      // Storage blocked: the size lasts for this session.
+    }
+  }, [W]);
+  /** Drag the top-left corner to resize (the frame is anchored bottom-right). */
+  const startResize = (e: React.PointerEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const w0 = W;
+    const move = (ev: PointerEvent) => setW(Math.round(Math.max(MIN_W, Math.min(MAX_W, w0 + Math.max(x0 - ev.clientX, ((y0 - ev.clientY) * 4) / 3)))));
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
   useEffect(() => {
     try {
       localStorage.setItem('village-rpg:pref:minimapZoom', String(zoom));
@@ -228,15 +263,14 @@ export function MiniMap({ v, world, poll }: { v: VillageState; world: World; pol
     draw();
     const id = setInterval(draw, 120);
     return () => clearInterval(id);
-  }, [world, poll, v.explored, zoom, goal, v.beacon.stage]);
+  }, [world, poll, v.explored, zoom, goal, v.beacon.stage, W, H]);
   return (
-    <div style={{ ...panel, position: 'absolute', right: 12, bottom: 12, padding: 5, pointerEvents: 'none', zIndex: 3 }} data-hud="minimap">
+    <div style={{ ...panel, position: 'absolute', right: 12, bottom: 12, padding: 5, zIndex: 3, maxWidth: 'calc(100% - 140px)' }} data-hud="minimap">
+      <div onPointerDown={startResize} title="Kéo để đổi cỡ bản đồ" style={{ position: 'absolute', left: -2, top: -2, width: 16, height: 16, cursor: 'nwse-resize', zIndex: 2, background: 'linear-gradient(135deg, #ffd166 0 2px, transparent 2px 5px, #ffd166 5px 7px, transparent 7px)', opacity: 0.85 }} />
       <canvas ref={ref} width={W} height={H} style={{ width: W, height: H, display: 'block', imageRendering: 'pixelated' }} />
       <div style={{ fontFamily: GAME_MONO, fontSize: 11, marginTop: 3, display: 'flex', justifyContent: 'space-between', gap: 8, color: '#bfb6a3', whiteSpace: 'nowrap' }}>
-        <span>📍 {name}</span>
-        <span style={{ color: '#8a8272' }}>
-          <b>+</b>/<b>−</b> zoom · <b>M</b> toàn cảnh
-        </span>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>📍 {name}</span>
+        <span style={{ color: '#8a8272', flexShrink: 0 }}>{W >= 170 ? <><b>+</b>/<b>−</b> zoom · <b>M</b> toàn cảnh</> : <><b>+</b>/<b>−</b> · <b>M</b></>}</span>
       </div>
     </div>
   );

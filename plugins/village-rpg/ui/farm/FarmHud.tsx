@@ -93,7 +93,7 @@ export function VitalsPanel({ v, name, compact }: { v: VillageState; name: strin
   const hpMax = maxHp(v, C);
   const face = portraitUrl();
   return (
-    <div style={{ ...panel, position: 'absolute', left: 12, top: 12, padding: '7px 10px 7px 8px', width: compact ? 224 : 262, pointerEvents: 'none', display: 'grid', gridTemplateColumns: '56px 1fr', gap: 9, alignItems: 'center' }} data-hud="vitals">
+    <div style={{ ...panel, position: 'absolute', left: 70, top: 12, padding: '7px 10px 7px 8px', width: compact ? 224 : 262, pointerEvents: 'none', display: 'grid', gridTemplateColumns: '56px 1fr', gap: 9, alignItems: 'center' }} data-hud="vitals">
       <div style={{ width: 56, height: 56, border: '2px solid #080504', boxShadow: '0 0 0 1px #c9a227', background: '#27323f', overflow: 'hidden' }}>
         {face && <img src={face} alt="" draggable={false} style={{ width: 52, height: 52, imageRendering: 'pixelated', display: 'block' }} />}
       </div>
@@ -191,7 +191,7 @@ export function SeedBar({
           ...panel,
           position: 'absolute',
           left: 12,
-          bottom: 12,
+          top: 12,
           width: 46,
           height: 46,
           fontSize: 22,
@@ -212,7 +212,7 @@ export function SeedBar({
         </div>
       )}
       {open && (
-        <div style={{ ...panel, position: 'absolute', left: 12, bottom: 66, padding: '4px 8px 8px', width: 296, zIndex: 4, maxHeight: 'min(440px, calc(100% - 190px))', overflowY: 'auto' }} data-hud="bag">
+        <div style={{ ...panel, position: 'absolute', left: 70, bottom: 12, padding: '4px 8px 8px', width: 296, zIndex: 4, maxHeight: 'min(440px, calc(100% - 190px))', overflowY: 'auto' }} data-hud="bag">
           <div role="tablist" style={{ display: 'flex', gap: 2, borderBottom: '1px solid #3a342c', marginBottom: 6, position: 'sticky', top: -4, background: '#14110e', paddingTop: 2, zIndex: 1 }}>
             {TABS.map((t) => (
               <button
