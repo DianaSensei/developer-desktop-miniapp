@@ -133,7 +133,8 @@ export class MonsterField {
   }
 
   private radius(m: Monster): number {
-    return 0.28 * (this.defs[m.kind].scale ?? 1);
+    // A big body is drawn big but collides small, so a boss still fits between trees and rocks.
+    return Math.min(0.42, 0.28 * (this.defs[m.kind].scale ?? 1));
   }
 
   private blank(kind: string, zone: number, x: number, y: number, state: Monster['state'], owner = 0): Monster {
@@ -238,7 +239,7 @@ export class MonsterField {
     }
     m.stuck = moved ? Math.max(0, m.stuck - dt) : m.stuck + dt;
     if (m.stuck > 0.5) (m.path = null), (m.pathT = 0), (m.stuck = 0.2);
-    m.phase = (m.phase + step * 3) % 4;
+    if (moved) m.phase = (m.phase + step * 3) % 4; // legs only move when the body does
     return total - (moved ? step : 0);
   }
 

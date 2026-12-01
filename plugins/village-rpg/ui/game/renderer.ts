@@ -750,29 +750,57 @@ export class Renderer {
   /** Pre-rendered float-text sprites by text + colour (damage numbers repeat a lot). */
   private floatCache = new Map<string, { canvas: HTMLCanvasElement; ax: number; ay: number }>();
 
+  /**
+   * What a floating text is, from its words, so each kind reads at a glance:
+   * damage you deal (big, plain, a crit bigger and orange), damage you take (big and red),
+   * health (green), gold (gold on a dark pill), items (on a pill), stamina and status words.
+   */
+  private floatStyle(text: string, color: string, big: boolean): { size: number; fill: string; stroke: number; pill: string | null } {
+    if (/^Chí mạng/.test(text)) return { size: 27, fill: '#ff9f43', stroke: 5, pill: null };
+    if (/^(Chặn )?[-−]\d+/.test(text)) return { size: big ? 26 : 22, fill: text.startsWith('Chặn') ? '#9fd3f0' : '#ff5249', stroke: 5, pill: null };
+    if (/^\d+$/.test(text)) return { size: big ? 26 : 19, fill: color, stroke: 4, pill: null };
+    if (/^\+\d+ máu/.test(text)) return { size: 19, fill: '#5eea84', stroke: 4, pill: null };
+    if (/vàng/.test(text) && text.startsWith('+')) return { size: 16, fill: '#ffd54a', stroke: 0, pill: 'rgba(40,30,8,0.82)' };
+    if (/thể lực/.test(text) && text.startsWith('+')) return { size: 13, fill: '#7bd88f', stroke: 0, pill: 'rgba(10,28,14,0.8)' };
+    if (text.startsWith('+')) return { size: 14, fill: color, stroke: 0, pill: 'rgba(14,12,10,0.82)' };
+    return { size: big ? 19 : 14, fill: color, stroke: 0, pill: 'rgba(14,12,10,0.78)' };
+  }
+
   floatText(text: string, color: string, at: Vec2, big = false): void {
     const S = this.textScale;
-    const ck = `${S}|${color}|${big ? 'B' : 'n'}|${text}`;
+    const st = this.floatStyle(text, color, big);
+    const ck = `${S}|${st.fill}|${st.size}|${st.pill ?? ''}|${text}`;
     let sprite = this.floatCache.get(ck);
     if (!sprite) {
-      const font = `bold ${big ? 21 : 14}px ${GAME_MONO}`;
+      const font = `800 ${st.size}px ${GAME_MONO}`;
       const probe = makeCanvas(1, 1).getContext('2d')!;
       probe.font = font;
-      const w = Math.ceil(probe.measureText(text).width) + 8;
-      const hgt = big ? 30 : 22;
+      const tw = Math.ceil(probe.measureText(text).width);
+      const padX = st.pill ? 8 : 5;
+      const w = tw + padX * 2 + 2;
+      const hgt = Math.round(st.size * 1.5) + (st.pill ? 4 : 2);
       const c = makeCanvas(w * S, hgt * S);
       const ctx = c.getContext('2d')!;
       ctx.scale(S, S);
+      if (st.pill) {
+        ctx.fillStyle = st.pill;
+        ctx.beginPath();
+        ctx.roundRect(1, 1, w - 2, hgt - 2, (hgt - 2) / 2);
+        ctx.fill();
+      }
       ctx.font = font;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(10,8,6,0.9)';
-      ctx.strokeText(text, w / 2, hgt / 2);
-      ctx.fillStyle = color;
-      ctx.fillText(text, w / 2, hgt / 2);
+      ctx.lineJoin = 'round';
+      if (st.stroke) {
+        ctx.lineWidth = st.stroke;
+        ctx.strokeStyle = 'rgba(8,6,4,0.95)';
+        ctx.strokeText(text, w / 2, hgt / 2 + 1);
+      }
+      ctx.fillStyle = st.fill;
+      ctx.fillText(text, w / 2, hgt / 2 + 1);
       sprite = { canvas: c, ax: Math.round((w / 2) * S), ay: Math.round((hgt / 2) * S) };
-      if (this.floatCache.size > 120) this.floatCache.clear();
+      if (this.floatCache.size > 160) this.floatCache.clear();
       this.floatCache.set(ck, sprite);
     }
     const s = tileToScreen(at.x, at.y);

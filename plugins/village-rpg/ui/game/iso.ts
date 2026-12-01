@@ -64,10 +64,17 @@ export function tileToScreen(x: number, y: number): Vec2 {
 /** Inverse of `tileToScreen` (world pixels → fractional tile coordinates). */
 export function screenToTile(sx: number, sy: number): Vec2 {
   if (!elevFn) return flatScreenToTile(sx, sy);
-  // With hills the ground point under a pixel depends on its height: refine a few times.
-  let p = flatScreenToTile(sx, sy);
-  for (let k = 0; k < 4; k++) p = flatScreenToTile(sx, sy + elevFn(p.x, p.y) * ELEV_PX);
-  return p;
+  // With hills the ground point under a pixel depends on its height. Steep hills make a plain
+  // fixed-point refinement diverge, so bisect on how far down the screen the ground point lies.
+  let lo = -2 * ELEV_PX;
+  let hi = 6 * ELEV_PX;
+  for (let k = 0; k < 28; k++) {
+    const mid = (lo + hi) / 2;
+    const q = flatScreenToTile(sx, sy + mid);
+    if (mid - elevFn(q.x, q.y) * ELEV_PX < 0) lo = mid;
+    else hi = mid;
+  }
+  return flatScreenToTile(sx, sy + (lo + hi) / 2);
 }
 
 function flatScreenToTile(sx: number, sy: number): Vec2 {

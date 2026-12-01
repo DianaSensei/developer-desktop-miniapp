@@ -140,7 +140,7 @@ describe('hills', () => {
     const { setElevation, tileToScreen: t2s, screenToTile: s2t } = await import('./iso');
     expect(elevationAt(12, 14)).toBe(0); // village and fields stay flat
     expect(elevationAt(74, 6)).toBeGreaterThan(1); // top of a crag hill
-    expect(elevationAt(74 + 8, 6)).toBe(0); // its foot
+    expect(elevationAt(74 + 11, 6)).toBeLessThan(0.3); // its foot (hills are wide now, and neighbours overlap)
     expect(slopeAlong(70, 6, 1, 0)).toBeGreaterThan(0); // walking towards the top climbs
     expect(slopeAlong(78, 6, 1, 0)).toBeLessThan(0);
     setElevation(elevationAt);
