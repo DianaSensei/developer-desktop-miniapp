@@ -10,7 +10,7 @@ import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
 import { dayIndexOf } from '../sim/clock';
 import { useVillageState, type VillageApi } from './useVillage';
-import { BeaconDialog, BoardDialog, BuyDialog, BuildDialog, ChapterDialog, CharacterSheet, SkillBar, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
+import { BeaconDialog, BoardDialog, BuyDialog, BuildDialog, ChapterDialog, CharacterSheet, SkillBar, JournalDialog, NpcDialog, PenDialog, AlertsStrip, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
 import { CodexDialog } from './Codex';
 import { MiniMap } from './MiniMap';
@@ -175,6 +175,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       <ClockBar v={v} tuned={tuned} compact={compact} />
       <ItemCardLayer v={v} />
       <SkillBarLive v={v} skillsRef={skillsRef} />
+      <AlertsStrip v={v} top={compact ? 44 : 48} />
       {showStatus && <StatusPanel v={v} top={statusTop} compact={compact} />}
       {showGoals && <PlayerPanel v={v} name={social.playerName} compact={compact} />}
       <SeedBar v={v} selected={selectedSeed} onSelect={onSelectSeed} onEat={onEat} onEquip={onEquip} open={bagOpen} onToggle={onToggleBag} />
@@ -203,15 +204,15 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       {social.buyShop && <BuyDialog v={v} shop={social.buyShop} onBuy={social.onBuyItem} onClose={social.onCloseBuy} />}
       {social.boardOpen && <BoardDialog v={v} onDeliver={social.onDeliver} onClaim={social.onClaimTask} onTrade={social.onOpenTrade} onClose={social.onCloseBoard} />}
       {/* Dock: a vertical bar down the left edge. The bag (B) is the first button, in FarmHud; the others follow, each showing its key. */}
-      <DockButton top={66} icon="👤" k="C" on={sheetOpen} onClick={onToggleSheet} title={sheetOpen ? 'Đóng bảng nhân vật (C)' : 'Nhân vật, kỹ năng (C)'} />
-      <DockButton top={120} icon="🔨" k="K" on={buildOpen || !!placing} onClick={onToggleBuild} title={buildOpen ? 'Đóng Xây dựng (K)' : 'Xây dựng (K)'} />
-      <DockButton top={174} icon="📖" k="N" on={codexOpen} onClick={onToggleCodex} title={codexOpen ? 'Đóng Sổ tay (N)' : 'Sổ tay vật phẩm, quái vật (N)'} />
-      <DockButton top={228} icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn bảng mục tiêu (G)' : 'Hiện bảng mục tiêu (G)'} />
-      <DockButton top={282} icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
+      <DockButton top={54} icon="👤" k="C" on={sheetOpen} onClick={onToggleSheet} title={sheetOpen ? 'Đóng bảng nhân vật (C)' : 'Nhân vật, kỹ năng (C)'} />
+      <DockButton top={98} icon="🔨" k="K" on={buildOpen || !!placing} onClick={onToggleBuild} title={buildOpen ? 'Đóng Xây dựng (K)' : 'Xây dựng (K)'} />
+      <DockButton top={142} icon="📖" k="N" on={codexOpen} onClick={onToggleCodex} title={codexOpen ? 'Đóng Sổ tay (N)' : 'Sổ tay vật phẩm, quái vật (N)'} />
+      <DockButton top={186} icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn bảng mục tiêu (G)' : 'Hiện bảng mục tiêu (G)'} />
+      <DockButton top={230} icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
       {onRotate && (
         <>
-          <DockButton top={336} icon="↺" k="[" on={false} onClick={() => onRotate(-1)} title="Xoay camera sang trái (Shift+Q hoặc [)" />
-          <DockButton top={390} icon="↻" k="]" on={false} onClick={() => onRotate(1)} title="Xoay camera sang phải (Shift+E hoặc ])" />
+          <DockButton top={278} icon="↺" k="[" on={false} onClick={() => onRotate(-1)} title="Xoay camera sang trái (Shift+Q hoặc [)" />
+          <DockButton top={322} icon="↻" k="]" on={false} onClick={() => onRotate(1)} title="Xoay camera sang phải (Shift+E hoặc ])" />
         </>
       )}
       {buildOpen && <BuildDialog v={v} starting={world.props.filter((p) => CONTENT.building.defaults?.[p.kind] && !(v.removedProps ?? []).includes(`${p.kind}@${p.x},${p.y}`)).map((p) => ({ id: `prop:${p.kind}@${p.x},${p.y}`, what: p.kind, label: CONTENT.building.defaults![p.kind].name, extra: `(${p.x}, ${p.y})` }))} onPlace={onStartPlacing} onDemolish={onDemolish} onClose={onToggleBuild} />}
@@ -237,7 +238,7 @@ function DockButton({ top, icon, k, on, onClick, title }: { top: number; icon: s
       onClick={onClick}
       title={title}
       aria-pressed={on}
-      style={{ ...panel, position: 'absolute', left: 12, top, width: 46, height: 46, fontSize: 22, cursor: 'pointer', padding: 0, opacity: on ? 1 : 0.8, zIndex: 4, boxShadow: on ? 'inset 0 0 0 1px #ffd166, 0 0 0 1px #000' : 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000' }}
+      style={{ ...panel, position: 'absolute', left: 12, top, width: 38, height: 38, fontSize: 18, cursor: 'pointer', padding: 0, opacity: on ? 1 : 0.8, zIndex: 4, boxShadow: on ? 'inset 0 0 0 1px #ffd166, 0 0 0 1px #000' : 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000' }}
     >
       {icon}
       <span style={{ position: 'absolute', right: -4, bottom: -4 }}>

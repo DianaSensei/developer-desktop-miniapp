@@ -30,8 +30,8 @@ export interface MapSnapshot {
   chests?: { x: number; y: number; tier: string }[];
 }
 
-const BASE_W = 196;
-const MIN_W = 130;
+const BASE_W = 150;
+const MIN_W = 96;
 const MAX_W = 460;
 
 function readWidth(): number {
@@ -252,9 +252,9 @@ export function MiniMap({ v, world, poll }: { v: VillageState; world: World; pol
     <div style={{ ...panel, position: 'absolute', right: 12, bottom: 12, padding: 5, zIndex: 3, maxWidth: 'calc(100% - 140px)' }} data-hud="minimap">
       <div onPointerDown={startResize} title="Kéo để đổi cỡ bản đồ" style={{ position: 'absolute', left: -2, top: -2, width: 16, height: 16, cursor: 'nwse-resize', zIndex: 2, background: 'linear-gradient(135deg, #ffd166 0 2px, transparent 2px 5px, #ffd166 5px 7px, transparent 7px)', opacity: 0.85 }} />
       <canvas ref={ref} width={W} height={H} style={{ width: W, height: H, display: 'block', imageRendering: 'pixelated' }} />
-      <div style={{ fontFamily: GAME_MONO, fontSize: 11, marginTop: 3, display: 'flex', justifyContent: 'space-between', gap: 8, color: '#bfb6a3', whiteSpace: 'nowrap' }}>
+      <div style={{ fontFamily: GAME_MONO, fontSize: 11, marginTop: 3, display: 'flex', justifyContent: 'space-between', gap: 6, color: '#bfb6a3', whiteSpace: 'nowrap', width: W, overflow: 'hidden' }}>
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>📍 {name}</span>
-        <span style={{ color: '#8a8272', flexShrink: 0 }}>{W >= 170 ? <><b>+</b>/<b>−</b> zoom · <b>M</b> toàn cảnh</> : <><b>+</b>/<b>−</b> · <b>M</b></>}</span>
+        <span style={{ color: '#8a8272', flexShrink: 0 }}>{W >= 260 ? <><b>+</b>/<b>−</b> zoom · <b>M</b> toàn cảnh</> : <><b>M</b> map</>}</span>
       </div>
     </div>
   );

@@ -560,22 +560,20 @@ export function PlayerPanel({ v, name, compact }: { v: VillageState; name: strin
   const steps = C.tutorial;
   const done = v.tutorial >= steps.length;
   return (
-    <div style={{ ...panel, position: 'absolute', left: 70, top: 92, padding: compact ? '5px 9px' : '6px 10px', width: compact ? 224 : 262, pointerEvents: 'none' }} data-hud="goals">
+    <div style={{ ...panel, position: 'absolute', left: 62, top: 82, padding: '4px 9px', width: compact ? 224 : 262, pointerEvents: 'none' }} data-hud="goals">
       {!done && (
         <div style={{ marginTop: 6 }}>
-          <div style={{ fontSize: 11, color: '#bfb6a3', marginBottom: 2 }}>Ngày đầu tiên</div>
-          {steps.map((s, i) => compact && i !== v.tutorial ? null : (
+          {steps.map((s, i) => i !== v.tutorial ? null : (
             <div key={s.id} style={{ fontSize: 12, lineHeight: 1.45, color: i < v.tutorial ? '#7c8a6f' : i === v.tutorial ? '#fff3c4' : '#6b6458' }}>
               {i < v.tutorial ? '✓' : i === v.tutorial ? '▸' : '·'} {s.text}
             </div>
           ))}
-          <div style={{ ...muted, marginTop: 4 }}>Xong cả: +{C.tutorialReward.gold} vàng và một trang nhật ký</div>
         </div>
       )}
       {done && <StoryGoal v={v} compact={compact} />}
       {/* Instructions live in the H panel and in prompts by the target; only the way in stays on screen (see docs/UI_RULES.md). */}
-      <div style={{ fontSize: 11, color: '#8a8272', marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' }}>
-        <KeyCap>H</KeyCap> phím tắt và cách chơi
+      <div style={{ fontSize: 10.5, color: '#8a8272', marginTop: 3, display: 'flex', gap: 5, alignItems: 'center' }}>
+        <KeyCap>H</KeyCap> hướng dẫn
       </div>
     </div>
   );
@@ -775,8 +773,10 @@ export function TradeDialog({ v, trading, onClose }: { v: VillageState; trading:
   );
 }
 
-/** Compact "what needs me" summary: one line per thing, icon + label + value, never wrapping. Toggled with I. */
-export function StatusPanel({ v, top = 56, compact }: { v: VillageState; top?: number; compact?: boolean }) {
+type StatusRow = { icon: string; label: string; value: ReactNode; tone?: 'good' | 'warn' | 'info' | 'mute' };
+
+/** Every line of the status panel; the alerts strip shows only the ones that ask for action. */
+function statusRows(v: VillageState): StatusRow[] {
   const fz = C.shopRules.fertilizer.speedBonus;
   let ripe = 0;
   let growing = 0;
@@ -799,7 +799,7 @@ export function StatusPanel({ v, top = 56, compact }: { v: VillageState; top?: n
     }
   }
   const today = dayIndexOf(v.gameMs, C.rules);
-  const rows: { icon: string; label: string; value: ReactNode; tone?: 'good' | 'warn' | 'info' | 'mute' }[] = [];
+  const rows: StatusRow[] = [];
   rows.push({ icon: '🌾', label: 'Ruộng', value: `${ripe} chín · ${growing} đang lớn`, tone: ripe ? 'good' : undefined });
   if (growing) rows.push({ icon: '⏱️', label: 'Chín tiếp', value: `${Math.max(1, Math.ceil(soonest))} phút` });
   if (dry || empty) rows.push({ icon: '💧', label: 'Cần làm', value: [dry ? `${dry} chưa tưới` : '', empty ? `${empty} ô trống` : ''].filter(Boolean).join(' · '), tone: 'warn' });
@@ -839,6 +839,31 @@ export function StatusPanel({ v, top = 56, compact }: { v: VillageState; top?: n
     ? Math.round((Object.entries(stage.needs).reduce((a, [k, n]) => a + Math.min(n, v.beacon.given[k] ?? 0) / n, 0) / Object.keys(stage.needs).length) * 100)
     : 100;
   rows.push({ icon: '🏮', label: 'Ngọn đèn', value: stage ? `${stage.name} ${pct}%` : 'đã sáng ✓', tone: stage ? undefined : 'good' });
+  return rows;
+}
+
+/**
+ * Always on, top centre under the clock: only what is waiting for you (ripe crops, thirsty
+ * plots, finished workshops, hungry animals, open requests). Empty when nothing is, so the
+ * screen stays clear. The full list is the I panel.
+ */
+export function AlertsStrip({ v, top = 50 }: { v: VillageState; top?: number }) {
+  const rows = statusRows(v).filter((r) => (r.tone === 'good' || r.tone === 'warn') && r.label !== 'Ngọn đèn');
+  if (!rows.length) return null;
+  return (
+    <div style={{ position: 'absolute', left: '50%', top, transform: 'translateX(-50%)', display: 'flex', gap: 4, pointerEvents: 'none', maxWidth: 'calc(100% - 340px)', flexWrap: 'wrap', justifyContent: 'center' }} data-hud="alerts">
+      {rows.map((r, i) => (
+        <span key={i} title={`${r.label}: ${typeof r.value === 'string' ? r.value : ''}`} style={{ ...panel, padding: '1px 7px', fontSize: 11, whiteSpace: 'nowrap', color: r.tone === 'good' ? '#7bd88f' : '#ffb347' }}>
+          {r.icon} {r.value}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Full "what needs me" list, one line per thing. Toggled with I. */
+export function StatusPanel({ v, top = 56, compact }: { v: VillageState; top?: number; compact?: boolean }) {
+  const rows = statusRows(v);
   const color = { good: '#7bd88f', warn: '#ffb347', info: '#9fd3f0', mute: '#8a8272' };
   return (
     <div style={{ ...panel, position: 'absolute', right: 12, top, padding: '6px 10px', width: compact ? 210 : 250, pointerEvents: 'none' }} data-hud="status">

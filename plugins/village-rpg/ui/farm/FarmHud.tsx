@@ -96,10 +96,10 @@ function VitalBar({ icon, value, max, color, warn, title }: { icon: string; valu
   return (
     <div title={title} style={{ display: 'grid', gridTemplateColumns: '14px 1fr', gap: 5, alignItems: 'center' }}>
       <span style={{ fontSize: 11, textAlign: 'center' }}>{icon}</span>
-      <span style={{ position: 'relative', height: 15, background: '#0d0b09', border: '2px solid #050403', boxShadow: '0 0 0 1px #5a4a2e', display: 'block' }}>
+      <span style={{ position: 'relative', height: 12, background: '#0d0b09', border: '2px solid #050403', boxShadow: '0 0 0 1px #5a4a2e', display: 'block' }}>
         <span style={{ display: 'block', height: '100%', width: `${frac * 100}%`, background: `linear-gradient(180deg, ${fill} 0%, ${fill} 45%, rgba(0,0,0,0.28) 46%, rgba(0,0,0,0.28) 100%), ${fill}`, transition: 'width 250ms ease-out' }} />
         <span style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(90deg, transparent 0 13px, rgba(0,0,0,0.3) 13px 14px)' }} />
-        <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 10, fontWeight: 700, color: '#fff', textShadow: '0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000' }}>
+        <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 9, fontWeight: 700, color: '#fff', textShadow: '0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000' }}>
           {Math.floor(value)}/{max}
         </span>
       </span>
@@ -112,12 +112,12 @@ export function VitalsPanel({ v, name, compact }: { v: VillageState; name: strin
   const hpMax = maxHp(v, C);
   const face = portraitUrl();
   return (
-    <div style={{ ...panel, position: 'absolute', left: 70, top: 12, padding: '7px 10px 7px 8px', width: compact ? 224 : 262, pointerEvents: 'none', display: 'grid', gridTemplateColumns: '56px 1fr', gap: 9, alignItems: 'center' }} data-hud="vitals">
-      <div style={{ width: 56, height: 56, border: '2px solid #080504', boxShadow: '0 0 0 1px #c9a227', background: '#27323f', overflow: 'hidden' }}>
-        {face && <img src={face} alt="" draggable={false} style={{ width: 52, height: 52, imageRendering: 'pixelated', display: 'block' }} />}
+    <div style={{ ...panel, position: 'absolute', left: 62, top: 10, padding: '5px 8px', width: compact ? 200 : 232, pointerEvents: 'none', display: 'grid', gridTemplateColumns: '42px 1fr', gap: 8, alignItems: 'center' }} data-hud="vitals">
+      <div style={{ width: 42, height: 42, border: '2px solid #080504', boxShadow: '0 0 0 1px #c9a227', background: '#27323f', overflow: 'hidden' }}>
+        {face && <img src={face} alt="" draggable={false} style={{ width: 38, height: 38, imageRendering: 'pixelated', display: 'block' }} />}
       </div>
-      <div style={{ display: 'grid', gap: 4, minWidth: 0 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 12, whiteSpace: 'nowrap', gap: 6 }}>
+      <div style={{ display: 'grid', gap: 3, minWidth: 0 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 11, whiteSpace: 'nowrap', gap: 6 }}>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', textTransform: 'uppercase', letterSpacing: 0.5 }}>
             <b style={{ color: '#ffd166' }}>{name}</b> <span style={{ color: '#bfb6a3', fontSize: 11 }}>Cấp {characterLevel(v, C)}</span>
           </span>
@@ -210,10 +210,10 @@ export function SeedBar({
           ...panel,
           position: 'absolute',
           left: 12,
-          top: 12,
-          width: 46,
-          height: 46,
-          fontSize: 22,
+          top: 10,
+          width: 38,
+          height: 38,
+          fontSize: 18,
           cursor: 'pointer',
           padding: 0,
           boxShadow: open ? 'inset 0 0 0 1px #ffd166, 0 0 0 1px #000' : 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000',
@@ -231,7 +231,7 @@ export function SeedBar({
         </div>
       )}
       {open && (
-        <div style={{ ...panel, position: 'absolute', left: 70, bottom: 12, padding: '4px 8px 8px', width: 296, zIndex: 4, maxHeight: 'min(440px, calc(100% - 190px))', overflowY: 'auto' }} data-hud="bag">
+        <div style={{ ...panel, position: 'absolute', left: 58, bottom: 12, padding: '4px 8px 8px', width: 296, zIndex: 4, maxHeight: 'min(440px, calc(100% - 190px))', overflowY: 'auto' }} data-hud="bag">
           <div role="tablist" style={{ display: 'flex', gap: 2, borderBottom: '1px solid #3a342c', marginBottom: 6, position: 'sticky', top: -4, background: '#14110e', paddingTop: 2, zIndex: 1 }}>
             {TABS.map((t) => (
               <button

@@ -57,12 +57,12 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [renderQuality, setRenderQuality] = useState<RenderQuality>(() => readPref<RenderQuality>('style', 'pixel'));
   useEffect(() => writePref('style', renderQuality), [renderQuality]);
   const [showTimers, setShowTimers] = useState(() => readPref('timers', true));
-  const [showStatus, setShowStatus] = useState(() => readPref('status', true));
+  const [showStatus, setShowStatus] = useState(() => readPref('status', false));
   const [showMap, setShowMap] = useState(() => readPref('minimap', true));
   useEffect(() => writePref('minimap', showMap), [showMap]);
   const [showGoals, setShowGoals] = useState(() => readPref('goals', true));
   useEffect(() => writePref('goals', showGoals), [showGoals]);
-  const [bagOpen, setBagOpen] = useState(() => readPref('bag', true));
+  const [bagOpen, setBagOpen] = useState(() => readPref('bag', false));
   useEffect(() => writePref('bag', bagOpen), [bagOpen]);
   const [testOpen, setTestOpen] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
