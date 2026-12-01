@@ -11,7 +11,7 @@ import { generateRegions } from './worldgen';
 
 export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water' | 'wild' | 'bridge' | 'ash' | 'mud' | 'crag';
 
-export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers';
+export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers' | 'path_wood' | 'path_stone' | 'bridge';
 
 export interface Prop {
   /** Houses: wooden (honey planks) or brick (blue-grey blocks). */
@@ -224,10 +224,10 @@ export function buildVillage(): World {
     { kind: 'bush', x: 35, y: 18, w: 1, h: 1, id: 'herb-4' },
     { kind: 'bush', x: 33, y: 14, w: 1, h: 1, id: 'herb-5' },
     { kind: 'bush', x: 41, y: 17, w: 1, h: 1, id: 'herb-6' },
-    { kind: 'deadtree', x: 31, y: 1, w: 1, h: 1 },
-    { kind: 'deadtree', x: 37, y: 23, w: 1, h: 1 },
-    { kind: 'deadtree', x: 44, y: 8, w: 1, h: 1 },
-    { kind: 'deadtree', x: 46, y: 17, w: 1, h: 1 },
+    { kind: 'deadtree', x: 31, y: 1, w: 1, h: 1, id: 'ash-1' },
+    { kind: 'deadtree', x: 37, y: 23, w: 1, h: 1, id: 'ash-2' },
+    { kind: 'deadtree', x: 44, y: 8, w: 1, h: 1, id: 'ash-3' },
+    { kind: 'deadtree', x: 46, y: 17, w: 1, h: 1, id: 'ash-4' },
   ];
   // Black thorns wall off the deep woods (x 39), except the trail's gate.
   for (let y = 0; y < 40; y++) if (y < 11 || y > 13) props.push({ kind: 'deadtree', x: 39, y, w: 1, h: 1 });
@@ -252,8 +252,8 @@ export function buildVillage(): World {
 
   const nodes: NodeSpot[] = [
     ...props
-      .filter((p) => p.id && (p.kind === 'tree' || p.kind === 'rock' || p.kind === 'ore' || p.kind === 'bush'))
-      .map((p) => ({ id: p.id!, type: ({ tree: 'wood', rock: 'stone', ore: 'ore', bush: 'herb' } as Record<string, string>)[p.kind], x: p.x, y: p.y })),
+      .filter((p) => p.id && (p.kind === 'tree' || p.kind === 'rock' || p.kind === 'ore' || p.kind === 'bush' || p.kind === 'deadtree'))
+      .map((p) => ({ id: p.id!, type: ({ tree: 'wood', rock: 'stone', ore: 'ore', bush: 'herb', deadtree: 'ash' } as Record<string, string>)[p.kind], x: p.x, y: p.y })),
     // A pond's stock is its fish; its spot is the first water tile.
     ...ponds.map((p) => ({ id: p.id, type: 'pond', x: p.x0, y: p.y0 })),
   ];

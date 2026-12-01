@@ -306,6 +306,17 @@
       "output": "gear:serrated_blade",
       "minutes": 3,
       "xp": 14
+    },
+    {
+      "id": "ash_fertilizer",
+      "station": "kitchen",
+      "inputs": {
+        "res:ash": 3,
+        "res:herb": 1
+      },
+      "output": "farm:fertilizer",
+      "minutes": 1,
+      "xp": 2
     }
   ]
 }

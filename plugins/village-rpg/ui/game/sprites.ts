@@ -1361,7 +1361,40 @@ function propArtRaw(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boolean
       return benchArt(scale);
     case 'flowers':
       return flowersArt(scale, Math.floor(hash2(p.x, p.y) * 1e6));
+    case 'path_wood':
+    case 'path_stone':
+    case 'bridge':
+      return pavingArt(scale, p.kind);
   }
+}
+
+/** A flat paved tile (2D fallback): flagstones, boards, or a bridge deck. */
+function pavingArt(scale: number, kind: string): PropArt {
+  const sprite = makeSprite(scale, { left: 34, right: 34, top: 18, bottom: 18 }, (ctx) => {
+    const col = kind === 'path_stone' ? ['#8d8a84', '#b3b0a8'] : ['#946636', '#a87440'];
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.lineTo(32, 0);
+    ctx.lineTo(0, 16);
+    ctx.lineTo(-32, 0);
+    ctx.closePath();
+    ctx.fillStyle = col[0];
+    ctx.fill();
+    ctx.strokeStyle = col[1];
+    ctx.lineWidth = 1.5;
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 10 - 12, -8 + Math.abs(i));
+      ctx.lineTo(i * 10 + 12, 8 - Math.abs(i));
+      ctx.stroke();
+    }
+    if (kind === 'bridge') {
+      ctx.fillStyle = '#5e3d20';
+      ctx.fillRect(-30, -6, 3, 10);
+      ctx.fillRect(27, -6, 3, 10);
+    }
+  });
+  return { sprite };
 }
 
 /** A tuft of wheat for one field tile; swayed at draw time with a shear. */

@@ -711,7 +711,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           const prop = world.props.find((q) => q.id === n.id);
           if (!prop || prop.hidden || (vil && (vil.nodes[n.id]?.stock ?? 1) < 1)) continue;
           const v = renderer.tileToView(n.x, n.y);
-          const [halfW, up] = n.type === 'wood' ? [46, 125] : n.type === 'herb' ? [24, 30] : [34, 52];
+          const [halfW, up] = n.type === 'wood' || n.type === 'ash' ? [46, 125] : n.type === 'herb' ? [24, 30] : [34, 52];
           if (Math.abs(mx - v.x) > halfW || my < v.y - up || my > v.y + 10) continue;
           if (!best || v.y > best.depth) best = { x: n.x, y: n.y, depth: v.y };
         }
@@ -724,7 +724,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     /** Works a tile: the body chops, mines, digs or picks as the tile asks, then the farm layer acts. */
     const touch = (t: Vec2): void => {
       const n = world.nodes.find((q) => q.x === t.x && q.y === t.y);
-      const kind = n ? ({ wood: 'chop', stone: 'mine', ore: 'mine', herb: 'pick' } as Record<string, PoseKind>)[n.type] : isFarmTile(t) ? 'dig' : undefined;
+      const kind = n ? ({ wood: 'chop', ash: 'chop', stone: 'mine', ore: 'mine', herb: 'pick' } as Record<string, PoseKind>)[n.type] : isFarmTile(t) ? 'dig' : undefined;
       if (kind) {
         face(t.x - player.x, t.y - player.y);
         setPose(kind, 0.6, 0, 1);
@@ -992,6 +992,16 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       setViewAngle(viewAng);
     };
 
+    /** Speed factor from what the hero stands on: paved paths and bridges are faster than bare ground; the village's cobbled road a little. */
+    const footing = (): number => {
+      const tx = Math.round(player.x);
+      const ty = Math.round(player.y);
+      const st = world.structures.find((q) => q.x === tx && q.y === ty);
+      const def = st && CONTENT.building.buildables[st.kind];
+      if (def?.speed) return def.speed;
+      return world.ground[ty]?.[tx] === 'stone' ? 1.1 : 1;
+    };
+
     const step = (dt: number) => {
       updateView(dt);
       const wasMoving = player.moving;
@@ -1043,8 +1053,8 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         // Steer the velocity toward the input: accelerate, turn in an arc,
         // and glide to a stop on release instead of snapping.
         const len = Math.hypot(kx, ky) || 1;
-        const wantX = (kx / len) * MAX_SPEED;
-        const wantY = (ky / len) * MAX_SPEED;
+        const wantX = (kx / len) * MAX_SPEED * footing();
+        const wantY = (ky / len) * MAX_SPEED * footing();
         const dvx = wantX - vel.x;
         const dvy = wantY - vel.y;
         const dl = Math.hypot(dvx, dvy);
@@ -1072,7 +1082,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         for (let i = 1; i < player.path.length; i++) {
           remaining += Math.hypot(player.path[i].x - player.path[i - 1].x, player.path[i].y - player.path[i - 1].y);
         }
-        player.speed = approachSpeed(player.speed, Math.min(MAX_SPEED, Math.max(0.6, arrivalSpeed(remaining))), dt);
+        player.speed = approachSpeed(player.speed, Math.min(MAX_SPEED * footing(), Math.max(0.6, arrivalSpeed(remaining))), dt);
         let move = player.speed * dt;
         const ft = player.farmTarget;
         if (ft && Math.hypot(ft.x - player.x, ft.y - player.y) <= REACH - 0.3) {

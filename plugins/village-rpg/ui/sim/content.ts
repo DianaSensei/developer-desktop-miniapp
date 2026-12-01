@@ -332,6 +332,12 @@ export interface BuildableDef {
   cost: Record<string, number>;
   text: string;
   light?: boolean;
+  /** Can be walked over (paths, bridges): does not block its tile. */
+  walk?: boolean;
+  /** Speed factor while standing on it. */
+  speed?: number;
+  /** Goes on water instead of land (a bridge). */
+  water?: boolean;
 }
 export interface BuildingRules {
   refund: number;

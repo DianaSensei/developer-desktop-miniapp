@@ -447,6 +447,11 @@
           "crit": 0.06
         }
       }
+    },
+    {
+      "key": "res:ash",
+      "name": "Tro",
+      "sellPrice": 4
     }
   ]
 }

@@ -32,13 +32,14 @@ export function applyWorldState(world: World, v: VillageState): boolean {
   }
   const sig = v.structures.map((s) => `${s.id}@${s.x},${s.y}`).join('|');
   if (sig !== world.structSig) {
-    for (const p of world.structures) setBlocked(world, p.x, p.y, p.w, p.h, false);
+    // Taking old structures away: a bridge gives its water tile back (blocked again); anything else frees its tile.
+    for (const p of world.structures) setBlocked(world, p.x, p.y, p.w, p.h, world.ground[p.y]?.[p.x] === 'water');
     world.structures = v.structures.map((s): Prop => {
       const f = footprint(s.kind, CONTENT) ?? { w: 1, h: 1 };
       // Fences and benches are walkable-around; lamps, benches and fences block their tile, flowers do not.
       return { kind: (s.kind === 'fence' ? 'fence' : s.kind) as PropKind, x: s.x, y: s.y, w: f.w, h: f.h, id: `struct:${s.id}` };
     });
-    for (const p of world.structures) if (p.kind !== 'flowers') setBlocked(world, p.x, p.y, p.w, p.h, true);
+    for (const p of world.structures) setBlocked(world, p.x, p.y, p.w, p.h, !(p.kind === 'flowers' || CONTENT.building.buildables[p.kind]?.walk));
     world.structSig = sig;
     changed = true;
   }
@@ -49,11 +50,19 @@ export function applyWorldState(world: World, v: VillageState): boolean {
 export function canBuildAt(world: World, v: VillageState, what: string, x: number, y: number): { ok: boolean; reason: string } {
   const f = footprint(what, CONTENT);
   if (!f) return { ok: false, reason: 'Không xây được thứ này.' };
-  if (x < 1 || y < 1 || x + f.w > world.wildsX - 2 || y + f.h > world.height - 1) return { ok: false, reason: 'Ngoài khu đất của làng.' };
+  const onWater = !!CONTENT.building.buildables[what]?.water;
+  if (x < 1 || y < 1 || x + f.w > (onWater ? world.width - 1 : world.wildsX - 2) || y + f.h > world.height - 1) return { ok: false, reason: 'Ngoài khu đất của làng.' };
   const occupiedBy = [...world.props.filter((p) => !p.hidden), ...world.structures];
   for (let ty = y; ty < y + f.h; ty++) {
     for (let tx = x; tx < x + f.w; tx++) {
       const g = world.ground[ty][tx];
+      const water = !!CONTENT.building.buildables[what]?.water;
+      if (water) {
+        if (g !== 'water') return { ok: false, reason: 'Cầu phải đặt trên ô nước.' };
+        if (world.structures.some((p) => p.x === tx && p.y === ty)) return { ok: false, reason: 'Chỗ này đã có công trình.' };
+        if (world.ponds.some((pd) => tx === pd.x0 && ty === pd.y0)) return { ok: false, reason: 'Ô câu cá không đặt cầu được.' };
+        continue;
+      }
       if (g !== 'grass' && g !== 'dirt') return { ok: false, reason: g === 'stone' ? 'Không xây lên đường.' : 'Chỗ này không xây được.' };
       if (world.blocked[ty][tx] && !occupiedBy.some((p) => p.id === what && tx >= p.x && tx < p.x + p.w)) return { ok: false, reason: 'Có vật cản.' };
       if (plotAt(v, tx, ty)) return { ok: false, reason: 'Không xây lên đất ruộng.' };

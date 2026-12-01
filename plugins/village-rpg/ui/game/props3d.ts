@@ -403,6 +403,26 @@ export function buildProp(p: Prop): Built | null {
       put(root, box(0.1, 0.62, 0.1), flat(0x6a4426), -0.45, 0.31, 0);
       put(root, box(0.1, 0.62, 0.1), flat(0x6a4426), 0.45, 0.31, 0);
       break;
+    case 'path_stone': {
+      // Fitted flagstones, slightly raised over the ground.
+      put(root, box(0.98, 0.07, 0.98), flat(0x8d8a84, 0.95), 0, 0.035, 0, { shadow: false });
+      for (const [x, z, w, d] of [[-0.24, -0.24, 0.44, 0.44], [0.25, -0.22, 0.42, 0.46], [-0.22, 0.26, 0.46, 0.4], [0.26, 0.25, 0.4, 0.42]] as const) put(root, box(w, 0.04, d), flat(0xb3b0a8, 0.9), x, 0.085, z, { shadow: false });
+      break;
+    }
+    case 'path_wood': {
+      for (let i = 0; i < 4; i++) put(root, box(0.96, 0.05, 0.21), flat(i % 2 ? 0xa87440 : 0x946636, 0.9), 0, 0.03, -0.375 + i * 0.25, { shadow: false });
+      break;
+    }
+    case 'bridge': {
+      // Planks over the water, with a low rail on each side.
+      for (let i = 0; i < 5; i++) put(root, box(1.04, 0.09, 0.19), flat(i % 2 ? 0xa87440 : 0x946636, 0.9), 0, 0.02, -0.4 + i * 0.2, { shadow: false });
+      for (const s of [-0.5, 0.5]) {
+        put(root, box(0.06, 0.28, 0.06), flat(0x5e3d20, 0.9), s, 0.16, -0.4);
+        put(root, box(0.06, 0.28, 0.06), flat(0x5e3d20, 0.9), s, 0.16, 0.4);
+        put(root, box(0.04, 0.05, 0.9), flat(0x7a5230, 0.9), s, 0.3, 0);
+      }
+      break;
+    }
     case 'barrel':
       if (kayPut(root, 'barrel_large', 0.8, 'height')) break;
       put(root, cyl(0.28, 0.32, 0.7, 10), textured(T.planks, 'b', 1), 0, 0.35, 0);

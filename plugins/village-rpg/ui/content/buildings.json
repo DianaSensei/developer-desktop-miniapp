@@ -44,6 +44,43 @@
         "gold": 25
       },
       "text": "Cho làng thêm màu."
+    },
+    "path_wood": {
+      "name": "Lối ván gỗ",
+      "icon": "🟫",
+      "w": 1,
+      "h": 1,
+      "cost": {
+        "mat:plank": 1
+      },
+      "text": "Lát đường bằng ván gỗ: đi nhanh hơn đất thường (+15%).",
+      "walk": true,
+      "speed": 1.15
+    },
+    "path_stone": {
+      "name": "Đường lát đá",
+      "icon": "⬜",
+      "w": 1,
+      "h": 1,
+      "cost": {
+        "res:stone": 2
+      },
+      "text": "Đường đá lát: đi nhanh nhất (+30%), bền, không cần sửa.",
+      "walk": true,
+      "speed": 1.3
+    },
+    "bridge": {
+      "name": "Cầu gỗ",
+      "icon": "🌉",
+      "w": 1,
+      "h": 1,
+      "cost": {
+        "mat:plank": 3
+      },
+      "text": "Bắc qua sông hay ao: đặt trên ô nước, đi được và đi nhanh +15%.",
+      "walk": true,
+      "water": true,
+      "speed": 1.15
     }
   }
 }

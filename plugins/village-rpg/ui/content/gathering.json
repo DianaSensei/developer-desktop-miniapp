@@ -63,6 +63,18 @@
       "vanishes": true,
       "respawnMinutes": 8,
       "idPrefix": "herb"
+    },
+    "ash": {
+      "name": "Cây cháy đen",
+      "item": "res:ash",
+      "stock": 3,
+      "regenMinutes": 10,
+      "stamina": 2,
+      "xp": 2,
+      "bonusChance": 0.2,
+      "bonusPerLevel": 0.05,
+      "vanishes": false,
+      "idPrefix": "ash"
     }
   },
   "skills": {
