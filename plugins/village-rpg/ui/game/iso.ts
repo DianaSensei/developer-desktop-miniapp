@@ -13,6 +13,14 @@ export const TILE_H = 32;
 let angle = 0;
 let cos = 1;
 let sin = 0;
+/** The height of the ground at a tile point (tiles); set by the game, flat by default. */
+let elevFn: ((x: number, y: number) => number) | null = null;
+export function setElevation(fn: ((x: number, y: number) => number) | null): void {
+  elevFn = fn;
+}
+/** Screen pixels per tile of height: matches the 3D camera (30° up, so a unit of height is PX·cos30). */
+export const ELEV_PX = 32 * Math.SQRT2 * Math.cos(Math.PI / 6);
+export const groundHeight = (x: number, y: number): number => (elevFn ? elevFn(x, y) : 0);
 let pivotX = 47.5;
 let pivotY = 35.5;
 
@@ -49,11 +57,20 @@ export function tileToScreen(x: number, y: number): Vec2 {
   const dy = y - pivotY;
   const rx = dx * cos - dy * sin + pivotX;
   const ry = dx * sin + dy * cos + pivotY;
-  return { x: (rx - ry) * (TILE_W / 2), y: (rx + ry) * (TILE_H / 2) };
+  // Higher ground sits higher on screen.
+  return { x: (rx - ry) * (TILE_W / 2), y: (rx + ry) * (TILE_H / 2) - (elevFn ? elevFn(x, y) * ELEV_PX : 0) };
 }
 
 /** Inverse of `tileToScreen` (world pixels → fractional tile coordinates). */
 export function screenToTile(sx: number, sy: number): Vec2 {
+  if (!elevFn) return flatScreenToTile(sx, sy);
+  // With hills the ground point under a pixel depends on its height: refine a few times.
+  let p = flatScreenToTile(sx, sy);
+  for (let k = 0; k < 4; k++) p = flatScreenToTile(sx, sy + elevFn(p.x, p.y) * ELEV_PX);
+  return p;
+}
+
+function flatScreenToTile(sx: number, sy: number): Vec2 {
   const a = sx / (TILE_W / 2);
   const b = sy / (TILE_H / 2);
   const rx = (a + b) / 2 - pivotX;

@@ -221,6 +221,8 @@ export interface WorldRules {
   ponds: [number, number, number, number][];
   /** Stepped rock massifs: [x, y, w, h, tier]; stacked rectangles make terraces. Nobody can walk on them. */
   cliffs?: [number, number, number, number, number][];
+  /** Smooth hills (and hollows if negative): [centre x, centre y, radius x, radius y, height in tiles]. */
+  hills?: [number, number, number, number, number][];
   gates: { x0: number; y0: number; x1: number; y1: number; stage: number; label: string }[];
   landmarks: { id: string; name: string; kind: string; x: number; y: number; w: number; h: number; center: [number, number]; r: number; clear: number }[];
 }

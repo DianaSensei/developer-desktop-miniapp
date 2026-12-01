@@ -3,6 +3,7 @@ import { portraitUrl } from './portrait';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { GAME_MONO } from '../fonts';
 import { CLIMATE, exposure } from '../sim/climate';
+import { hazardToday, hazardTomorrow } from '../sim/hazards';
 import { panel } from '../ItemTooltip';
 import { DialogShell } from './DialogShell';
 import { pad2, timeOf } from '../sim/clock';
@@ -53,6 +54,8 @@ export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: strin
   const rainElsewhere = w.sky === 'rain' && !rainAreasToday(v, C).has('village');
   const [icon, label] = rainElsewhere ? ['⛅', 'Mưa ở vùng khác'] : SKY[w.sky];
   const ex = exposure(v, C);
+  const hzToday = hazardToday(v, C);
+  const hzNext = hazardTomorrow(v, C);
   const tempColor = ex.deficit > 0 ? '#7cc4ff' : ex.excess > 0 ? '#ff8a6a' : '#9fe39a';
   const tempTip = `Nhiệt độ ${ex.temp.toFixed(1)}°C ở ${C.world.regions.find((r) => r.id === ex.area)?.name ?? 'làng'} · chống lạnh +${ex.warm}° · chống nóng +${ex.cool}° · thoải mái ${CLIMATE.comfort[0]}–${CLIMATE.comfort[1]}°${ex.deficit > 0 ? ` · THIẾU ẤM ${ex.deficit.toFixed(0)}° (hao thể lực)` : ex.excess > 0 ? ` · QUÁ NÓNG ${ex.excess.toFixed(0)}° (hao thể lực)` : ''}`;
   return (
@@ -72,6 +75,11 @@ export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: strin
       <span title={tempTip} style={{ color: tempColor, fontFamily: mono }}>
         🌡 {Math.round(ex.temp)}°{ex.deficit > 0 ? ' ❄' : ex.excess > 0 ? ' 🔥' : ''}
       </span>
+      {(hzToday || hzNext) && (
+        <span title={hzToday ? `${hzToday.name}: ${hzToday.text}` : `Dự báo ngày mai: ${hzNext!.name}. ${hzNext!.text}`} style={{ color: hzToday ? '#ff8a6a' : '#ffd166', border: `1px solid ${hzToday ? '#ff8a6a' : '#ffd166'}`, padding: '0 5px', fontSize: 11 }}>
+          {hzToday ? `${hzToday.icon} ${hzToday.name} hôm nay` : `⚠ Mai: ${hzNext!.icon} ${hzNext!.name}`}
+        </span>
+      )}
       {tuned && (
         <span style={{ color: '#7cc4ff', fontFamily: mono, border: '1px solid #7cc4ff', padding: '0 4px' }} title="Đang bật chế độ thử nghiệm (P)">
           » {tuned}

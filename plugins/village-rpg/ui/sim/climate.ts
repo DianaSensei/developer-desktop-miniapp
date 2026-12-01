@@ -7,6 +7,7 @@ import climateJson from '../content/climate.json';
 import { timeOf } from './clock';
 import type { Content } from './content';
 import type { VillageState } from './village';
+import { hazardTemp } from './hazards';
 import { hash01, rainAreas, weatherFor } from './weather';
 
 export interface ClimateRules {
@@ -29,7 +30,7 @@ export function temperatureAt(s: VillageState, content: Content, area: string): 
   const sky = weatherFor(s.seed, day, t.season, content.rules).sky;
   const rainy = rainAreas(s.seed, day, sky, areasOf(content)).has(area);
   const wobble = (hash01(s.seed, day, 77) - 0.5) * 2 * CLIMATE.wobble;
-  return CLIMATE.base[t.season] + (CLIMATE.area[area] ?? 0) + t.night * CLIMATE.night + (rainy ? CLIMATE.rain : 0) + wobble;
+  return CLIMATE.base[t.season] + hazardTemp(s, content) + (CLIMATE.area[area] ?? 0) + t.night * CLIMATE.night + (rainy ? CLIMATE.rain : 0) + wobble;
 }
 
 /** Degrees of protection from cold (warm) and heat (cool): worn gear and a dish still in effect. */

@@ -104,6 +104,11 @@
           "item": "food:herb_tea",
           "price": 22,
           "daily": 6
+        },
+        {
+          "item": "farm:pesticide",
+          "price": 34,
+          "daily": 4
         }
       ]
     },
@@ -174,6 +179,16 @@
         {
           "item": "mat:brick",
           "price": 46,
+          "daily": 6
+        },
+        {
+          "item": "farm:tarp",
+          "price": 38,
+          "daily": 4
+        },
+        {
+          "item": "farm:mulch",
+          "price": 12,
           "daily": 6
         }
       ]

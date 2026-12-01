@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import cropsJson from '../content/crops.json';
 import rulesJson from '../content/rules.json';
-import { dayMs, nightAt, timeOf } from './clock';
+import { dayMs, gameMinutesPerRealMs, nightAt, timeOf } from './clock';
 import { buildContent, CONTENT, ContentError } from './content';
 import { weatherFor } from './weather';
 import { taskDef, trackTasks, validateTasks } from './tasks';
@@ -10,6 +10,9 @@ import { rainAreas } from './weather';
 import { exposure, temperatureAt } from './climate';
 import { fencesAround } from './animals';
 import { toolBonus, toolStamina } from './shops';
+import { HAZARDS, hazardOn, hazardTomorrow } from './hazards';
+import { CLIMATE } from './climate';
+import { dayIndexOf } from './clock';
 import { weatherAreas, stationQueueCap, stationSlots, nodeAt, act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, staminaCost, suggestAction, tileAt, VILLAGE_VERSION, FERTILIZE, type VillageEvent, type VillageState } from './village';
 import { barterLeft, buyQuote, stockLeft } from './shops';
 
@@ -200,6 +203,8 @@ describe('time away and shop', () => {
     rules.time.offlineCapHours = 8;
     const content = buildContent(cropsJson, rules);
     const s = must(must(newVillage(content, PARCELS, SEED, 1_000, NODES), { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
+    // Protected from incidents (storm, frost, pests) so the crop survives whatever days pass.
+    s.items = { ...s.items, 'farm:tarp': 9, 'farm:mulch': 9, 'farm:pesticide': 9 };
     const r = catchUp(s, s.lastRealMs + 7 * 24 * 3_600_000, content);
     expect(r.awayMs).toBe(8 * 3_600_000);
     expect(tileAt(r.state, 6, 14)!.crop!.growth).toBe(1);
@@ -1016,5 +1021,56 @@ describe('tool upgrades', () => {
     expect(act(s, { kind: 'upgradeTool', tool: 'tool:axe' }, C)).toMatchObject({ ok: false });
     expect(act(fresh(), { kind: 'upgradeTool', tool: 'tool:axe' }, C)).toMatchObject({ ok: false }); // not owned
     expect(s.gold).toBeLessThan(5000);
+  });
+});
+
+describe('incidents', () => {
+  /** Game ms at which day `d` (0-based) begins, i.e. the midnight before it. */
+  const atMidnight = (d: number) => (d * 1440 - C.rules.time.startHour * 60) / gameMinutesPerRealMs(C.rules);
+  const find = (id: string) => {
+    for (let d = 0; d < 2000; d++) if (hazardOn(SEED, d, C)?.id === id) return d;
+    throw new Error(`no ${id} day in 2000`);
+  };
+  it('every incident happens now and then, is known a day ahead, and only in its seasons', () => {
+    for (const h of HAZARDS) {
+      const d = find(h.id);
+      expect(h.seasons).toContain(Math.floor(d / C.rules.time.daysPerSeason) % 4);
+    }
+    const s = fresh();
+    expect(hazardTomorrow(s, C)).toEqual(hazardOn(SEED, dayIndexOf(s.gameMs, C.rules) + 1, C));
+  });
+
+  it('frost kills crops unless straw covers them; preparing saves them', () => {
+    const d = find('frost');
+    const run = (mulch: number) => {
+      let s = fresh();
+      s.gameMs = atMidnight(d) - 1; // just before the frost day starts (in the right season to plant kale)
+      s.items = { 'seed:kale': 8, ...(mulch ? { 'farm:mulch': mulch } : {}) };
+      const tiles: [number, number][] = [[6, 14], [7, 14], [8, 14], [9, 14], [6, 15], [7, 15], [8, 15], [9, 15]];
+      for (const [x, y] of tiles) s = must(must(s, { kind: 'till', x, y }), { kind: 'plant', x, y, crop: 'kale' });
+      const r = advance(s, 3000, C);
+      const crops = tiles.filter(([x, y]) => tileAt(r.state, x, y)!.crop).length;
+      return { crops, ev: r.events.find((e) => e.type === 'hazard'), left: r.state.items['farm:mulch'] ?? 0 };
+    };
+    const bare = run(0);
+    const covered = run(9);
+    expect(bare.ev).toMatchObject({ type: 'hazard', id: 'frost' });
+    expect(covered.crops).toBeGreaterThanOrEqual(bare.crops);
+    expect(covered.left).toBeLessThanOrEqual(9);
+  });
+
+  it('a drought stops rain and wells from watering; a heat wave raises the temperature', () => {
+    const d = find('drought');
+    let s = fresh();
+    s.structures.push({ id: 'w', kind: 'well', x: 7, y: 14 });
+    s.gameMs = atMidnight(d) - 1;
+    s = must(s, { kind: 'till', x: 6, y: 14 });
+    const after = advance(s, 3000, C);
+    expect(after.events.some((e) => e.type === 'newDay')).toBe(true);
+    expect(tileAt(after.state, 6, 14)!.watered).toBe(false);
+    const hw = find('heatwave');
+    const base = fresh();
+    base.gameMs = atMidnight(hw) + (12 * 60) / gameMinutesPerRealMs(C.rules); // noon of the heat-wave day
+    expect(temperatureAt(base, C, 'village')).toBeGreaterThan(CLIMATE.base[1] + 4);
   });
 });

@@ -22,6 +22,7 @@ import { needName } from './farm/SocialHud';
 import { useVillage } from './farm/useVillage';
 import { CONTENT } from './sim/content';
 import { areaAt } from './sim/weather';
+import { hazardById } from './sim/hazards';
 import { canPlantNow, FERTILIZE, itemName, nodeAt, plotAt, rentOf, suggestAction, tileAt, type Action, type VillageEvent } from './sim/village';
 
 const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
@@ -161,6 +162,11 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       return;
     }
     for (const e of events) {
+      if (e.type === 'hazard') {
+        const hz = hazardById(e.id);
+        const parts = [e.lostCrops ? `mất ${e.lostCrops} cây` : '', e.savedCrops ? `giữ được ${e.savedCrops} cây nhờ chuẩn bị` : '', e.lostStructures ? `hỏng ${e.lostStructures} công trình (xây lại ở K)` : ''].filter(Boolean);
+        flash(`${hz?.icon ?? '⚠'} ${hz?.name ?? 'Sự cố'}${parts.length ? ': ' + parts.join(' · ') : ''}`);
+      }
       if (e.type === 'newDay') {
         const sky = e.weather.sky === 'rain' ? (e.rainHere === false ? 'Mưa ở một số vùng khác, làng không mưa' : 'Trời mưa: ruộng đã được tưới') : e.weather.sky === 'cloudy' ? 'Trời nhiều mây' : 'Trời nắng';
         const season = C.rules.time.seasonNames[e.season];

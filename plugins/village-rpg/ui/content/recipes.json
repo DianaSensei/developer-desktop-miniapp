@@ -863,6 +863,41 @@
       "output": "gear:rabbit_scarf",
       "minutes": 2.4,
       "xp": 6
+    },
+    {
+      "id": "tarp",
+      "station": "carpenter",
+      "inputs": {
+        "mat:plank": 1,
+        "res:hay": 4
+      },
+      "output": "farm:tarp",
+      "outputQty": 2,
+      "minutes": 1.8,
+      "xp": 4
+    },
+    {
+      "id": "mulch",
+      "station": "carpenter",
+      "inputs": {
+        "res:hay": 3
+      },
+      "output": "farm:mulch",
+      "outputQty": 3,
+      "minutes": 1.2,
+      "xp": 3
+    },
+    {
+      "id": "pesticide",
+      "station": "kitchen",
+      "inputs": {
+        "res:herb": 2,
+        "res:ash": 1
+      },
+      "output": "farm:pesticide",
+      "outputQty": 2,
+      "minutes": 1.8,
+      "xp": 4
     }
   ]
 }

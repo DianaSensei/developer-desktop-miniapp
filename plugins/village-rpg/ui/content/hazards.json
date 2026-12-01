@@ -1,0 +1,12 @@
+{
+  "_comment": "Incidents, picked per game day from the world seed (so tomorrow's is known today: the clock bar shows the forecast). seasons: 0 spring … 3 winter. chance: that day. sky: needs that sky (sun, cloudy, rain) if given. crops / structures: share lost. protect: a bag item that saves `per` crop tiles each (used up automatically when the day comes). scarecrow: a scarecrow's reach also protects. wellRadius: structures within it of a well are saved. dry: no rain or well watering that day. temp: °C added to every area that day. ash: ash dropped per lost structure.",
+  "hazards": [
+    { "id": "storm", "name": "Bão", "icon": "🌪", "seasons": [0, 1, 2], "chance": 0.06, "sky": "rain", "crops": 0.4, "structures": 0.15, "protect": { "item": "farm:tarp", "per": 4 }, "text": "Gió giật làm hỏng cây trồng và hàng rào. Phủ bạt che trước." },
+    { "id": "frost", "name": "Sương giá", "icon": "❄", "seasons": [2, 3], "chance": 0.12, "crops": 0.5, "protect": { "item": "farm:mulch", "per": 3 }, "text": "Đêm giá làm chết cây. Phủ rơm lên ruộng trước." },
+    { "id": "pests", "name": "Sâu bệnh", "icon": "🐛", "seasons": [0, 1], "chance": 0.1, "crops": 0.3, "protect": { "item": "farm:pesticide", "per": 4 }, "scarecrow": true, "text": "Sâu ăn lá. Thuốc trừ sâu hoặc bù nhìn gặt gần ruộng sẽ bảo vệ." },
+    { "id": "drought", "name": "Hạn hán", "icon": "🏜", "seasons": [1], "chance": 0.12, "sky": "sun", "dry": true, "text": "Một ngày không có mưa hay giếng tưới: phải tưới tay." },
+    { "id": "fire", "name": "Cháy", "icon": "🔥", "seasons": [1, 2], "chance": 0.05, "sky": "sun", "structures": 0.25, "wellRadius": 8, "ash": 2, "text": "Lửa lan qua công trình gỗ. Giếng gần đó dập được lửa." },
+    { "id": "heatwave", "name": "Nắng nóng", "icon": "🥵", "seasons": [1], "chance": 0.1, "temp": 8, "text": "Nóng thêm 8°. Mang đồ chống nóng và món mát." },
+    { "id": "coldsnap", "name": "Rét đậm", "icon": "🥶", "seasons": [3, 2], "chance": 0.1, "temp": -8, "text": "Lạnh thêm 8°. Mang đồ chống lạnh và món ấm." }
+  ]
+}

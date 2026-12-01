@@ -1370,7 +1370,7 @@ export class Renderer {
       sc3.syncFarm(st.farm?.village, st.farm?.content, st.chests, st.time);
       const g = screenToTile(this.cam.x, this.cam.y);
       const world3 = st.world;
-      sc3.setSky(this.sky === 'rain' ? 0.75 : this.sky === 'cloudy' ? 0.55 : 0.18, (x, z) => (this.sky === 'rain' && this.rainAreas.has(areaAt(world3.regionAt, world3.width, x, z)) ? 1 : 0));
+      sc3.setSky(this.sky === 'rain' ? 0.75 : this.sky === 'cloudy' ? 0.5 : 0.1, (x, z) => (this.sky === 'rain' && this.rainAreas.has(areaAt(world3.regionAt, world3.width, x, z)) ? 1 : 0));
       sc3.render(g.x, g.y, cssW, cssH, this.env.night, this.env.rain ? 1 : 0, st.time, getViewAngle());
     }
 

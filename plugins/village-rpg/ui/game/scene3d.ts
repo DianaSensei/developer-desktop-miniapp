@@ -7,7 +7,7 @@
  * is 32 px right and 16 px down), so picking, effects, floating text and
  * health bars keep working in the same screen coordinates on a canvas above.
  */
-import { ConeGeometry, Container3D, CubeGeometry, SphereGeometry, CylinderGeometry, DirectionalLight, Material3D, Mesh3D, PlaneGeometry, PointLight, Sprite3D, View3D } from '@pixi/3d';
+import { ConeGeometry, Container3D, CubeGeometry, Geometry3D, SphereGeometry, CylinderGeometry, DirectionalLight, Material3D, Mesh3D, PlaneGeometry, PointLight, Sprite3D, View3D } from '@pixi/3d';
 import { BloomEffect, FxaaEffect, SsaoEffect } from '@pixi/3d/extras';
 import { Application, Matrix, Texture } from 'pixi.js';
 import type { VillageState } from '../sim/village';
@@ -20,6 +20,8 @@ import type { Sprite } from './sprites';
 import { Character3D, buildHuman, type Anim, type HumanSpec } from './chars3d';
 import { buildMonster } from './monsters3d';
 import { Sky3D } from './sky3d';
+import { groundHeight } from './iso';
+import { elevationAt, hasHills } from './terrain';
 import { buildKayHuman, KAY_LOOKS } from './kayChars';
 import { kayReady, loadKay } from './kay';
 import { buildDecor } from './decor3d';
@@ -101,7 +103,8 @@ export class Scene3D {
   }
 
   static async create(host: HTMLElement, world: World): Promise<Scene3D> {
-    await loadKay();
+    // The models must never hold the 3D world back: wait for them a while, then go on without.
+    await Promise.race([loadKay(), new Promise((r) => setTimeout(r, 12_000))]);
     const app = new Application();
     await app.init({ resizeTo: host, backgroundColor: 0x1a2716, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, preference: 'webgl' });
     app.ticker.stop(); // we render in step with the 2D canvas
@@ -131,19 +134,67 @@ export class Scene3D {
     return s;
   }
 
+  /** The ground as a grid of vertices lifted by the hills; the painted map is its texture. */
+  private terrainGeometry(): Geometry3D {
+    const { width: W, height: H } = this.world;
+    const nx = W + 1;
+    const nz = H + 1;
+    const pos = new Float32Array(nx * nz * 3);
+    const nor = new Float32Array(nx * nz * 3);
+    const uv = new Float32Array(nx * nz * 2);
+    const e = 0.25;
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const x = i - 0.5;
+        const z = j - 0.5;
+        const k = j * nx + i;
+        pos[k * 3] = x;
+        pos[k * 3 + 1] = elevationAt(x, z);
+        pos[k * 3 + 2] = z;
+        const dhx = (elevationAt(x + e, z) - elevationAt(x - e, z)) / (2 * e);
+        const dhz = (elevationAt(x, z + e) - elevationAt(x, z - e)) / (2 * e);
+        const l = Math.hypot(dhx, 1, dhz);
+        nor[k * 3] = -dhx / l;
+        nor[k * 3 + 1] = 1 / l;
+        nor[k * 3 + 2] = -dhz / l;
+        uv[k * 2] = i / W;
+        uv[k * 2 + 1] = j / H;
+      }
+    }
+    const idx = new Uint16Array(W * H * 6);
+    let n = 0;
+    for (let j = 0; j < H; j++) {
+      for (let i = 0; i < W; i++) {
+        const a = j * nx + i;
+        const b = a + 1;
+        const c = a + nx;
+        const d = c + 1;
+        idx[n++] = a;
+        idx[n++] = c;
+        idx[n++] = b;
+        idx[n++] = b;
+        idx[n++] = c;
+        idx[n++] = d;
+      }
+    }
+    return new Geometry3D({ positions: pos, normals: nor, uvs: uv, indices: idx });
+  }
+
   private buildGround(): void {
     const w = this.world;
     const tex = Texture.from(paintGround(w));
     tex.source.style.scaleMode = 'linear';
     tex.source.style.update();
-    const plane = new Mesh3D({
-      geometry: new PlaneGeometry({ width: w.width, height: w.height }),
-      material: M({ baseColor: 0xffffff, baseColorTexture: tex, roughness: 1 }),
-      rotation: { x: -Math.PI / 2, y: 0, z: 0 },
-      position: { x: (w.width - 1) / 2, y: 0, z: (w.height - 1) / 2 },
-      castShadow: false,
-      receiveShadow: true,
-    });
+    const plane = hasHills
+      ? new Mesh3D({ geometry: this.terrainGeometry(), material: M({ baseColor: 0xffffff, baseColorTexture: tex, roughness: 1 }), castShadow: false, receiveShadow: true })
+      : new Mesh3D({
+          geometry: new PlaneGeometry({ width: w.width, height: w.height }),
+          material: M({ baseColor: 0xffffff, baseColorTexture: tex, roughness: 1 }),
+          rotation: { x: -Math.PI / 2, y: 0, z: 0 },
+          position: { x: (w.width - 1) / 2, y: 0, z: (w.height - 1) / 2 },
+          castShadow: false,
+          receiveShadow: true,
+        });
     this.worldRoot.addChild(plane);
     void TEX_PER_TILE;
     // Grass apron around the map so the edge is never a hard cut.
@@ -161,7 +212,7 @@ export class Scene3D {
   private place(root: Container3D, p: Prop, list: Entry[]): void {
     const built = buildProp(p);
     if (!built) return;
-    built.root.position.set(p.x + (p.w - 1) / 2, 0, p.y + (p.h - 1) / 2);
+    built.root.position.set(p.x + (p.w - 1) / 2, groundHeight(p.x + (p.w - 1) / 2, p.y + (p.h - 1) / 2), p.y + (p.h - 1) / 2);
     root.addChild(built.root);
     const e: Entry = { prop: p, built, x: p.x, y: p.y, scale: 1 };
     list.push(e);
@@ -198,13 +249,13 @@ export class Scene3D {
         const oy = (((h1 >> 9) % 100) / 100 - 0.5) * 0.8;
         for (let i = 0; i < 3; i++) {
           const m = new Mesh3D({ geometry: blade, material: greens[(h1 >> (i + 2)) % 4], castShadow: false, receiveShadow: false });
-          m.position.set(x + ox + (i - 1) * 0.07, 0.15, y + oy + (i % 2) * 0.05);
+          m.position.set(x + ox + (i - 1) * 0.07, 0.15 + groundHeight(x, y), y + oy + (i % 2) * 0.05);
           m.rotation.set(((i - 1) * 0.25), (h1 % 7), ((i - 1) * 0.2));
           chunkOf(x, y).addChild(m);
         }
         if (r < 0.03 && k === 'grass') {
           const f = new Mesh3D({ geometry: dot, material: petals[h1 % 4], castShadow: false, receiveShadow: false });
-          f.position.set(x + oy, 0.2, y + ox);
+          f.position.set(x + oy, 0.2 + groundHeight(x, y), y + ox);
           chunkOf(x, y).addChild(f);
         }
       }
@@ -277,7 +328,8 @@ export class Scene3D {
     l.c.yaw.rotation.y = l.c.heading;
     l.x = wx;
     l.z = wy;
-    l.c.root.position.set(wx, o.lift ?? 0, wy);
+    const gh = groundHeight(wx, wy);
+    l.c.root.position.set(wx, (o.lift ?? 0) + gh, wy);
     const s = o.scale ?? 1;
     if (s !== 1) l.c.root.scale.set(s, s, s);
     l.c.root.visible = true;
@@ -286,7 +338,7 @@ export class Scene3D {
     l.c.setFlash(a.flash ?? 'none');
     const sh = o.shadow ?? 0.5;
     l.shadow.visible = sh > 0;
-    l.shadow.position.set(wx, 0.02, wy);
+    l.shadow.position.set(wx, 0.02 + gh, wy);
     l.shadow.scale.set(sh * 1.6, 1, sh * 1.6);
   }
 
@@ -368,7 +420,7 @@ export class Scene3D {
       if (p.x !== e.x || p.y !== e.y) {
         e.x = p.x;
         e.y = p.y;
-        r.position.set(p.x + (p.w - 1) / 2, 0, p.y + (p.h - 1) / 2);
+        r.position.set(p.x + (p.w - 1) / 2, groundHeight(p.x + (p.w - 1) / 2, p.y + (p.h - 1) / 2), p.y + (p.h - 1) / 2);
       }
       let visible = !p.hidden && (e.built.root.position.x - this.focus.x) ** 2 + (e.built.root.position.z - this.focus.y) ** 2 < CULL * CULL;
       let sc = 1;
@@ -432,8 +484,9 @@ export class Scene3D {
     // The camera orbits the target by the view angle (the 2D side turns the tiles by the same angle).
     const c = Math.cos(turn);
     const sn = Math.sin(turn);
-    cam.position.set(tx + k * c + k * sn, Math.sin(el) * D, ty - k * sn + k * c);
-    cam.lookAt({ x: tx, y: 0, z: ty });
+    const eh = groundHeight(tx, ty);
+    cam.position.set(tx + k * c + k * sn, Math.sin(el) * D + eh, ty - k * sn + k * c);
+    cam.lookAt({ x: tx, y: eh, z: ty });
     this.fadeCover(tx, ty, cam.position.x - tx, cam.position.z - ty);
     // Day and night: the sun dims and cools, the sky and ground fill follow, warm lights take over.
     const dim = 1 - night * 0.86;

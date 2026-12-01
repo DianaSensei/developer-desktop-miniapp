@@ -6,6 +6,7 @@
  * Pure decoration: nothing here blocks a tile.
  */
 import { Container3D } from '@pixi/3d';
+import { groundHeight } from './iso';
 import { kayProp, type KayPack } from './kay';
 
 type D = [pack: KayPack, name: string, x: number, z: number, ry?: number, scale?: number];
@@ -62,7 +63,7 @@ export function buildDecor(): Container3D {
   for (const [pack, name, x, z, ry = 0, s = 1] of DECOR) {
     const m = kayProp(pack, name);
     if (!m) continue;
-    m.position.set(x, 0, z);
+    m.position.set(x, groundHeight(x, z), z);
     m.rotation.set(0, ry, 0);
     m.scale.set(s, s, s);
     root.addChild(m);

@@ -438,3 +438,9 @@ The map is now 96 × 216 (three times the area). South of the village, peaceful 
 
 - **Tools** (hoe, axe, pickaxe, watering can, new **scythe** and **fishing rod**) can be upgraded at the smith, only there (Borra, "Nâng cấp" tab; gold and iron bars): upgraded axes and picks swing cheaper and give an extra unit more often (+20% / +40%), the hoe tills and harvests for no stamina.
 - Balance: the strongest resale loops of the new workshops were trimmed (bulk planks 3→3, bulk fences 4 planks→3, bricks 3 stone→1 brick, Bram's iron-for-bricks 1→2); `npm run sim` lists every buy → craft → sell margin.
+
+## Hills, incidents and fixes
+
+- **Hills** (`hills` in `content/world.json`, `game/terrain.ts`): smooth rises in the crag and the southern lands; the ground mesh, props, characters, shadows and the camera follow the height, uphill is slower (down to ×0.65) and downhill faster (up to ×1.25). The 2D overlays and mouse picking account for height (`game/iso.ts`), so clicks still land on the tile under the pointer. The village and its fields are flat.
+- **Incidents** (`content/hazards.json`, `sim/hazards.ts`): storm, frost, pests, drought, fire, heat wave and cold snap, per day from the seed, so tomorrow's is shown in the clock bar. Preparing: tarps (storm), straw mulch (frost; both made from hay you grow), pesticide (herbs + ash), a scarecrow in reach (pests), a well near buildings (fire); the bag's items are used up automatically. After a loss: replant, rebuild with K; fire leaves ash. Heat waves and cold snaps move the temperature by 8°, so warm or cool gear and dishes matter.
+- The full map (M) keeps its size while the mouse moves; clouds fade over the hero; when the camera cannot turn the game now says why (3D off, still starting, or the reason it failed to start).

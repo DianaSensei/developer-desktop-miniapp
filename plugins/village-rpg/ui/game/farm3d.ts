@@ -8,6 +8,7 @@ import { Matrix, Texture } from 'pixi.js';
 import type { Content } from '../sim/content';
 import type { VillageState } from '../sim/village';
 import type { Chest } from './chests';
+import { groundHeight } from './iso';
 import { kayProp } from './kay';
 import { BROAD, M, T, box, cone, cyl, flat, glow, leafMat, put, quad, textured } from './props3d';
 import { hash2 } from './sprites';
@@ -363,7 +364,7 @@ export class Farm3D {
       }
       o.seen = true;
       const pop = Math.min(1, c.age / 0.3);
-      o.root.position.set(c.x, (1 - pop) * 0.25, c.y);
+      o.root.position.set(c.x, (1 - pop) * 0.25 + groundHeight(c.x, c.y), c.y);
       o.root.rotation.y = 0.5;
       // it blinks out in its last seconds; a glint now and then says "take me"
       o.root.visible = c.life > 2 || Math.floor(time * 6) % 2 === 0;

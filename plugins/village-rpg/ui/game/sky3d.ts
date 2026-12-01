@@ -4,6 +4,7 @@
  * cloud cells moves with the wind and only the cells near the camera get a cloud from a small pool.
  */
 import { Container3D, CylinderGeometry, Material3D, Mesh3D, SphereGeometry } from '@pixi/3d';
+import { ELEV_PX, tileToScreen } from './iso';
 
 const CELL = 15;
 const RADIUS = 46;
@@ -60,6 +61,7 @@ export class Sky3D {
    */
   update(dt: number, cover: number, storm: (x: number, z: number) => number, fx: number, fz: number): void {
     this.t += dt;
+    const centre = tileToScreen(fx, fz);
     const shift = WIND * this.t;
     const need = new Set<string>();
     const i0 = Math.floor((fx - RADIUS - shift) / CELL);
@@ -112,7 +114,12 @@ export class Sky3D {
       // grey-white to slate as the storm grows
       const g = Math.round(255 - s * 150);
       c.mat.baseColor = (g << 16) | (Math.round(g * 1.02 > 255 ? 255 : g * 1.02) << 8) | Math.min(255, Math.round(g * 1.08));
-      c.mat.alpha = 0.62 + s * 0.2;
+      // Clouds that would sit over the middle of the screen (the hero) fade away.
+      const at = tileToScreen(x, z);
+      const dx = (at.x - centre.x) / 340;
+      const dy = (at.y - HEIGHT * ELEV_PX - centre.y) / 230;
+      const near = Math.min(1, Math.max(0.1, (Math.hypot(dx, dy) - 0.55) / 0.7));
+      c.mat.alpha = (0.55 + s * 0.2) * near;
       c.shadow.position.set(x + 2, 0.04, z + 2);
       c.shadow.scale.set(6.5 * big, 1, 4.5 * big);
     }

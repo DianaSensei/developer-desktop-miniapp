@@ -7,7 +7,8 @@ import { MonsterField, type Monster, type MonsterEnv } from './monsters';
 import { screenAngle } from './combatFx';
 import type { PoseKind } from './renderer';
 import { Scene3D } from './scene3d';
-import { setViewAngle, setViewPivot, sideOf, unrotateDelta } from './iso';
+import { setElevation, setViewAngle, setViewPivot, sideOf, unrotateDelta } from './iso';
+import { elevationAt, hasHills, slopeAlong } from './terrain';
 import { applyWorldState, canBuildAt } from './building';
 import { footprint as footprintOf } from '../sim/building';
 import { pickNodeSpot } from './nodeSpots';
@@ -621,21 +622,27 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     let scene3d: Scene3D | null = null;
     const host3d = host3dRef.current;
     let off3d = false;
+    let creating3d = false;
+    let err3d = '';
     try {
       off3d = localStorage.getItem('village-rpg:pref:3d') === 'off';
     } catch {
       // storage blocked: 3D stays on
     }
     if (host3d && !off3d) {
+      creating3d = true;
       Scene3D.create(host3d, world)
         .then((sc) => {
+          creating3d = false;
           if (disposed) return sc.destroy();
           scene3d = sc;
           renderer.scene3d = sc;
         })
         .catch((e) => {
+          creating3d = false;
+          err3d = String((e as Error)?.message ?? e).slice(0, 90);
           console.warn('[village-rpg] 3D unavailable, drawing in 2D', e);
-          renderer.floatText(`3D không khởi động (${String((e as Error)?.message ?? e).slice(0, 60)}) — đang vẽ 2D`, '#ff9f8a', player, true);
+          renderer.floatText(`3D không khởi động (${err3d.slice(0, 60)}) — đang vẽ 2D`, '#ff9f8a', player, true);
         });
     }
     void loadSheetImages((id, e) => console.warn(`[village-rpg] could not load sprite sheet "${id}":`, e)).then((imgs) => {
@@ -646,7 +653,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         floatText: (text, color, big) => renderer.floatText(text, color, player, big),
         rotateView: (d) => {
           if (renderer.scene3d) viewTarget += d;
-          else renderer.floatText(off3d ? 'Xoay camera cần chế độ 3D (đang tắt)' : 'Xoay camera cần 3D (chưa khởi động xong hoặc không hỗ trợ)', '#ffd166', player);
+          else renderer.floatText(off3d ? 'Xoay camera cần chế độ 3D (đang tắt trong cài đặt)' : creating3d ? 'Cảnh 3D đang khởi động, thử lại sau vài giây' : err3d ? `3D không chạy: ${err3d}` : 'Xoay camera cần 3D: máy hoặc trình duyệt này không chạy được WebGL', '#ffd166', player);
         },
         moveCursor: (dxIn, dyIn) => {
           // The arrow keys are screen-aligned: turn them into tile steps for the current view.
@@ -974,6 +981,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
 
     // View turning (Shift + Q / E): the angle eases to the next quarter turn.
     setViewPivot((world.width - 1) / 2, (world.height - 1) / 2);
+    setElevation(hasHills ? elevationAt : null);
     setViewAngle(0);
     let viewTarget = 0;
     let viewAng = 0;
@@ -998,8 +1006,10 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       const ty = Math.round(player.y);
       const st = world.structures.find((q) => q.x === tx && q.y === ty);
       const def = st && CONTENT.building.buildables[st.kind];
-      if (def?.speed) return def.speed;
-      return world.ground[ty]?.[tx] === 'stone' ? 1.1 : 1;
+      // Uphill is slower, downhill a little faster.
+      const slope = hasHills ? Math.max(0.65, Math.min(1.25, 1 - 0.55 * slopeAlong(player.x, player.y, dir.x, dir.y))) : 1;
+      if (def?.speed) return def.speed * slope;
+      return (world.ground[ty]?.[tx] === 'stone' ? 1.1 : 1) * slope;
     };
 
     const step = (dt: number) => {
@@ -1370,6 +1380,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       canvas.removeEventListener('mousemove', onMove);
       canvas.removeEventListener('mouseleave', onLeave);
       canvas.removeEventListener('click', onClick);
+      setElevation(null);
       canvas.removeEventListener('mousedown', onDown);
       window.removeEventListener('mouseup', onUp);
       // Remember where the player stood even if they were mid-walk.

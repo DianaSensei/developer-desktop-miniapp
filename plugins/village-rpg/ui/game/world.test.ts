@@ -133,3 +133,25 @@ describe('the southern lands', () => {
     expect(findPath(open, w.spawn, stand)).not.toBeNull();
   });
 });
+
+describe('hills', () => {
+  it('the ground rises smoothly on hills, is flat in the village, and picking still finds the tile under a point', async () => {
+    const { elevationAt, slopeAlong } = await import('./terrain');
+    const { setElevation, tileToScreen: t2s, screenToTile: s2t } = await import('./iso');
+    expect(elevationAt(12, 14)).toBe(0); // village and fields stay flat
+    expect(elevationAt(74, 6)).toBeGreaterThan(1); // top of a crag hill
+    expect(elevationAt(74 + 8, 6)).toBe(0); // its foot
+    expect(slopeAlong(70, 6, 1, 0)).toBeGreaterThan(0); // walking towards the top climbs
+    expect(slopeAlong(78, 6, 1, 0)).toBeLessThan(0);
+    setElevation(elevationAt);
+    try {
+      for (const [x, y] of [[74, 6], [70, 5], [30, 135], [12, 14], [80, 140]] as const) {
+        const s = t2s(x, y);
+        const back = s2t(s.x, s.y);
+        expect(Math.hypot(back.x - x, back.y - y)).toBeLessThan(0.05);
+      }
+    } finally {
+      setElevation(null);
+    }
+  });
+});

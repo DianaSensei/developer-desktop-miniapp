@@ -105,7 +105,7 @@ export function FullMap({ v, world, poll, onClose }: { v: VillageState; world: W
       onClick={onClose}
       data-hud="fullmap"
     >
-      <div style={{ ...panel, padding: 10 }} onClick={(e) => e.stopPropagation()}>
+      <div style={{ ...panel, padding: 10, boxSizing: 'content-box', width: Math.max(W, 640), maxWidth: 'calc(100vw - 60px)' }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6, color: '#ffe9a3', fontSize: 14 }}>
           <b>🗺️ Bản đồ</b>
           <span style={{ color: '#bfb6a3', fontSize: 11.5 }}>
@@ -116,7 +116,7 @@ export function FullMap({ v, world, poll, onClose }: { v: VillageState; world: W
           ref={ref}
           width={W}
           height={H}
-          style={{ width: W, height: H, display: 'block', imageRendering: 'pixelated', cursor: 'crosshair' }}
+          style={{ width: W, height: H, display: 'block', margin: '0 auto', imageRendering: 'pixelated', cursor: 'crosshair' }}
           onMouseMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             const x = (e.clientX - r.left) / k;
@@ -133,8 +133,9 @@ export function FullMap({ v, world, poll, onClose }: { v: VillageState; world: W
           <span><b style={{ color: '#e05a4a' }}>●</b> quái <b style={{ color: '#ff2d2d' }}>◉</b> boss</span>
           <span><b style={{ color: '#ffd24a' }}>■</b> rương</span>
           <span><b style={{ color: '#ff8a5b' }}>■</b> 🔒 cổng chưa mở</span>
-          <span style={{ marginLeft: 'auto', color: '#e8dcc0' }}>{hover}</span>
         </div>
+        {/* Fixed height, so the text changing under the mouse never resizes the window. */}
+        <div style={{ height: 18, marginTop: 4, color: '#e8dcc0', fontSize: 12, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{hover || ' '}</div>
       </div>
     </div>
   );

@@ -800,6 +800,21 @@
       "key": "tool:scythe",
       "name": "Liềm",
       "sellPrice": 0
+    },
+    {
+      "key": "farm:tarp",
+      "name": "Bạt che",
+      "sellPrice": 20
+    },
+    {
+      "key": "farm:mulch",
+      "name": "Rơm phủ",
+      "sellPrice": 8
+    },
+    {
+      "key": "farm:pesticide",
+      "name": "Thuốc trừ sâu",
+      "sellPrice": 24
     }
   ]
 }

@@ -7,6 +7,7 @@
  * `act()` and rejects what the rules reject.
  */
 import { CLIMATE, exposure } from './climate';
+import { applyHazard, hazardOn } from './hazards';
 import { claimTask, emptyTasks, ensureTasks, trackTasks, type TasksState } from './tasks';
 import { SKILLS, type Content, type CropDef, type SkillId } from './content';
 import { dayIndexOf, dayMs as dayMsOf, gameMinutesPerRealMs, timeOf } from './clock';
@@ -240,6 +241,7 @@ export type VillageEvent =
   | { type: 'enhanced'; item: string; level: number }
   | { type: 'built'; what: string; x: number; y: number }
   | { type: 'taskClaimed'; id: string; gold: number }
+  | { type: 'hazard'; id: string; lostCrops: number; savedCrops: number; lostStructures: number }
   | { type: 'demolished'; what: string; refund: Record<string, number> }
   | { type: 'nodeGone'; node: string; name: string; minutes: number }
   | { type: 'nodeBack'; node: string; name: string }
@@ -839,8 +841,11 @@ export function advance(state: VillageState, realMs: number, content: Content): 
       const t = timeOf(s.gameMs, rules);
       const weather = weatherFor(s.seed, t.day - 1, t.season, rules);
       const wells = wellsOf(s, content);
-      const villageRain = rainAreas(s.seed, t.day - 1, weather.sky, weatherAreas(content)).has('village');
-      forEachTile(s, (tile, tx, ty) => (tile.watered = tile.soil === 'tilled' && (villageRain || nearWell(wells, tx, ty))));
+      // Today's incident: drought dries the fields, others destroy crops or buildings.
+      const dry = hazardOn(s.seed, t.day - 1, content)?.dry === true;
+      const villageRain = !dry && rainAreas(s.seed, t.day - 1, weather.sky, weatherAreas(content)).has('village');
+      forEachTile(s, (tile, tx, ty) => (tile.watered = tile.soil === 'tilled' && (villageRain || (!dry && nearWell(wells, tx, ty)))));
+      applyHazard(s, t.day - 1, content, events);
       events.push({ type: 'newDay', day: t.day, season: t.season, weather, rainHere: rainAreas(s.seed, t.day - 1, weather.sky, weatherAreas(content)).has('village') });
       // Pens: yesterday's fed animals give their products.
       dailyAnimals(s, t.day - 1, content);
