@@ -81,6 +81,18 @@
       "walk": true,
       "water": true,
       "speed": 1.15
+    },
+    "well": {
+      "name": "Giếng nước",
+      "icon": "⛲",
+      "w": 1,
+      "h": 1,
+      "cost": {
+        "res:stone": 8,
+        "mat:plank": 2
+      },
+      "text": "Mỗi sáng tự tưới mọi ô đất cuốc trong 5 ô quanh giếng: đỡ tốn thể lực tưới cây.",
+      "waterRadius": 5
     }
   }
 }

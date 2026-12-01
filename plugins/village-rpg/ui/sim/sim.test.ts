@@ -106,6 +106,23 @@ describe('farming', () => {
     expect(act(wet, { kind: 'water', x: 6, y: 14 }, C)).toMatchObject({ ok: false, reason: 'Hôm nay đã tưới rồi.' });
   });
 
+  it('a well waters the tilled tiles around it each morning and when tilling, but not farther away', () => {
+    let s = fresh();
+    s.structures.push({ id: 'w1', kind: 'well', x: 7, y: 14 });
+    s = must(must(s, { kind: 'till', x: 6, y: 14 }), { kind: 'till', x: 9, y: 17 });
+    const radius = C.building.buildables.well.waterRadius!;
+    expect(tileAt(s, 6, 14)!.watered).toBe(true); // 1 tile from the well
+    expect(Math.hypot(9 - 7, 17 - 14)).toBeLessThanOrEqual(radius); // 9,17 is still inside the radius
+    expect(tileAt(s, 9, 17)!.watered).toBe(true);
+    // Next morning the well waters again (rain or not).
+    const r = advance(s, 18 * MIN + 1_000, C);
+    expect(tileAt(r.state, 6, 14)!.watered).toBe(true);
+    // Without the well, the same tile is only wet when it rains.
+    const dry = fresh();
+    const d = advance(must(dry, { kind: 'till', x: 6, y: 14 }), 18 * MIN + 1_000, C);
+    expect(tileAt(d.state, 6, 14)!.watered).toBe(weatherFor(SEED, 1, 0, C.rules).sky === 'rain');
+  });
+
   it('resets watering at midnight (or waters everything when it rains)', () => {
     let s = must(must(must(fresh(), { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'wheat' }), { kind: 'water', x: 6, y: 14 });
     // Day 1 starts at 06:00, so midnight is 18 game hours = 18 real minutes away.

@@ -386,3 +386,9 @@ Polish in 1.0: trees between the camera and the hero turn see-through, the hero 
 1.1: the KayKit Skeletons pack gives the bone archer (rogue with a bow), bone knight (warrior with sword and shield), the bone minion and the wraith (a tinted skeleton mage), with clips by state (idle, walk, attack by type, stagger, death). The Dungeon pack gives the chests (wood, silver, gold), barrels, crates, a keg and coins at the market, torches in the wilds and a sword-and-shield stand by the guard. Both are CC0, credit Kay Lousberg.
 
 Combat feel (after 1.1): monsters are no longer knocked back and the player is not shoved when hit (a hit still builds poise and can stagger); screen shake is about a third as strong and hit-stop freezes for less than half as long. The `knock` gear stat and skill shoves therefore no longer move monsters.
+
+## Building and land (work in progress)
+
+Buildable with K: fence, lamp, bench, flowers, **wooden path** (+15% speed), **stone path** (+30%; the village's cobbled road is +10%), **bridge** (on river or pond water, +15%) and **well** (waters every tilled tile within 5 tiles each morning and when tilling). Paths and bridges can be walked over; demolishing a bridge blocks its water tile again. **Ash** (tro) comes from the burnt trees of the wilds (`ash-n` nodes, 3 each, regrowing) and makes fertilizer at the kitchen (3 ash + 1 herb).
+
+Decided direction, not built yet: land stays rented or bought, but a plot can have different uses (field, pasture, orchard, building lot); several animal kinds, free-range and self-built fenced pens; plantable trees, hedges and grass; crafting split into tools and gear with more kinds, upgrades only at the smith; more daily and weekly quests; an economy where every item has a use and a way to be sold.

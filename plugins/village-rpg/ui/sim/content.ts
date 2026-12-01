@@ -338,6 +338,8 @@ export interface BuildableDef {
   speed?: number;
   /** Goes on water instead of land (a bridge). */
   water?: boolean;
+  /** A well: waters every tilled tile within this many tiles each morning. */
+  waterRadius?: number;
 }
 export interface BuildingRules {
   refund: number;

@@ -492,6 +492,15 @@ export function parseVillage(input: unknown, content: Content): VillageState {
 // ── Queries ───────────────────────────────────────────────────────────────
 
 /** The plot containing tile (x, y), if any (owned or not). */
+/** Wells the player has built: where they are and how far each waters. */
+function wellsOf(s: VillageState, content: Content): { x: number; y: number; r: number }[] {
+  return s.structures.flatMap((st) => {
+    const r = content.building.buildables[st.kind]?.waterRadius;
+    return r ? [{ x: st.x, y: st.y, r }] : [];
+  });
+}
+const nearWell = (wells: { x: number; y: number; r: number }[], x: number, y: number) => wells.some((w) => Math.hypot(w.x - x, w.y - y) <= w.r);
+
 export function plotAt(s: VillageState, x: number, y: number): Plot | null {
   return s.plots.find((p) => x >= p.x0 && y >= p.y0 && x < p.x0 + p.w && y < p.y0 + p.h) ?? null;
 }
@@ -758,7 +767,8 @@ export function advance(state: VillageState, realMs: number, content: Content): 
     if (dayIndexOf(s.gameMs, rules) !== before) {
       const t = timeOf(s.gameMs, rules);
       const weather = weatherFor(s.seed, t.day - 1, t.season, rules);
-      forEachTile(s, (tile) => (tile.watered = weather.sky === 'rain' && tile.soil === 'tilled'));
+      const wells = wellsOf(s, content);
+      forEachTile(s, (tile, tx, ty) => (tile.watered = tile.soil === 'tilled' && (weather.sky === 'rain' || nearWell(wells, tx, ty))));
       events.push({ type: 'newDay', day: t.day, season: t.season, weather });
       // Pens: yesterday's fed animals give their products.
       dailyAnimals(s, t.day - 1, content);
@@ -928,7 +938,7 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
       if (tile.soil === 'tilled') return { ok: false, reason: 'Đất đã được cuốc.' };
       tile.soil = 'tilled';
       // Today's rain also wets freshly tilled soil.
-      tile.watered = weatherToday(s, content).sky === 'rain';
+      tile.watered = weatherToday(s, content).sky === 'rain' || nearWell(wellsOf(s, content), action.x, action.y);
       break;
     case 'plant': {
       const def = content.cropById.get(action.crop);
