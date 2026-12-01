@@ -551,6 +551,68 @@
       "name": "Cá chép than hồng",
       "sellPrice": 380,
       "rarity": "rare"
+    },
+    {
+      "key": "mat:brick",
+      "name": "Gạch nung",
+      "sellPrice": 30
+    },
+    {
+      "key": "res:charcoal",
+      "name": "Than củi",
+      "sellPrice": 16
+    },
+    {
+      "key": "farm:flour",
+      "name": "Bột mì",
+      "sellPrice": 26
+    },
+    {
+      "key": "farm:cornmeal",
+      "name": "Bột ngô",
+      "sellPrice": 24
+    },
+    {
+      "key": "food:smoked_fish",
+      "name": "Cá hun khói",
+      "sellPrice": 110,
+      "stamina": 45
+    },
+    {
+      "key": "food:cheese",
+      "name": "Phô mai",
+      "sellPrice": 120,
+      "stamina": 40
+    },
+    {
+      "key": "food:butter",
+      "name": "Bơ",
+      "sellPrice": 64,
+      "stamina": 20
+    },
+    {
+      "key": "food:pancake",
+      "name": "Bánh kếp",
+      "sellPrice": 150,
+      "stamina": 60
+    },
+    {
+      "key": "food:corn_porridge",
+      "name": "Cháo ngô",
+      "sellPrice": 78,
+      "stamina": 40
+    },
+    {
+      "key": "food:flour_bread",
+      "name": "Bánh mì bột",
+      "sellPrice": 95,
+      "stamina": 45
+    },
+    {
+      "key": "food:cheese_toast",
+      "name": "Bánh mì phô mai",
+      "sellPrice": 210,
+      "stamina": 75
     }
   ]
 }

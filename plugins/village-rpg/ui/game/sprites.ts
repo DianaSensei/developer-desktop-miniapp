@@ -1367,7 +1367,34 @@ function propArtRaw(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boolean
       return pavingArt(scale, p.kind);
     case 'harvester':
       return scarecrowArt(scale);
+    case 'path_brick':
+      return pavingArt(scale, 'path_wood');
+    case 'sawmill':
+    case 'kiln':
+    case 'mill':
+    case 'smokehouse':
+    case 'dairy':
+      return stationArt(scale, p.kind);
   }
+}
+
+/** A 2×2 processing building (2D fallback): a box with a roof in the trade's colour. */
+function stationArt(scale: number, kind: string): PropArt {
+  const roof = ({ sawmill: '#7a5230', kiln: '#9a6a4a', mill: '#b04a32', smokehouse: '#5a3a22', dairy: '#7a9a5a' } as Record<string, string>)[kind] ?? '#7a5230';
+  const sprite = makeSprite(scale, { left: 40, right: 40, top: 44, bottom: 10 }, (ctx) => {
+    ctx.fillStyle = kind === 'kiln' ? '#8a8780' : '#b98650';
+    ctx.fillRect(-30, -22, 60, 24);
+    ctx.fillStyle = roof;
+    ctx.beginPath();
+    ctx.moveTo(-36, -20);
+    ctx.lineTo(0, -44);
+    ctx.lineTo(36, -20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#3a2a1c';
+    ctx.fillRect(-5, -12, 10, 14);
+  });
+  return { sprite };
 }
 
 /** A scarecrow (2D fallback). */

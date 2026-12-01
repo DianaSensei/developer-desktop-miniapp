@@ -75,6 +75,7 @@ export function NpcDialog({
   onBuy,
   onBarter,
   onLearnSkill,
+  onEnhance,
   onClose,
 }: {
   v: VillageState;
@@ -88,6 +89,8 @@ export function NpcDialog({
   onBuy?(shop: string): void;
   onBarter(offer: string): void;
   onLearnSkill(skill: string): void;
+  /** The smith upgrades worn and carried gear (only here, not in the character sheet). */
+  onEnhance?(item: string): void;
   onClose(): void;
 }) {
   const r = C.residentById.get(npc);
@@ -117,6 +120,7 @@ export function NpcDialog({
     { id: 'shop', icon: '🛒', label: 'Mua bán', show: !!(onShop || onMarket || (shop && onBuy)) },
     { id: 'barter', icon: '🔁', label: 'Đổi đồ', badge: offers.some((b) => barterUnlocked(v, b.id, C) && barterLeft(v, b.id, C) > 0) ? '•' : undefined, show: offers.length > 0 },
     { id: 'skills', icon: '⚔️', label: 'Dạy kỹ năng', badge: teaches && Object.keys(C.combat.skills).some((id) => !v.combat.learned.includes(id) && skillConditions(v, id, C).every((c) => c.ok)) ? '!' : undefined, show: teaches },
+    { id: 'upgrade', icon: '⚒', label: 'Nâng cấp', show: npc === 'smith' && !!onEnhance },
     { id: 'gift', icon: '🎁', label: 'Tặng quà', show: true },
   ].filter((t) => t.show);
   const [tab, setTab] = useState(() => (req ? 'request' : tabs.find((t) => t.id === 'shop') ? 'shop' : teaches ? 'skills' : 'gift'));
@@ -189,6 +193,37 @@ export function NpcDialog({
               <div style={muted}>✓ Đã giao hôm nay. Mai có việc mới.</div>
             )}
             <div style={{ ...muted, marginTop: 6 }}>Giao xong: +{C.social.requestPoints} điểm thân thiết, và vàng. Việc nhờ cũng có trên bảng tin.</div>
+          </div>
+        )}
+
+        {cur === 'upgrade' && onEnhance && (
+          <div style={{ display: 'grid', gap: 5 }}>
+            <div style={muted}>Tôi luyện bằng thỏi sắt và vàng: mỗi cấp tăng chỉ số chính của món đồ. Chỉ thợ rèn mới làm được.</div>
+            {[...new Set([...GEAR_SLOTS.map((sl) => v.combat.equip[sl]).filter((k): k is string => !!k), ...Object.keys(v.items).filter((k) => C.goods.get(k)?.gear && v.items[k] > 0)])].map((k) => {
+              const cost = enhanceCost(v, k, C);
+              const lvl = v.combat.upgrades[k] ?? 0;
+              return (
+                <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, borderBottom: '1px solid #2a2622', padding: '3px 0' }}>
+                  <ItemIcon k={k} size={20} tip />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    {itemName(k, C)} {lvl > 0 && <b style={{ color: '#ffd166' }}>+{lvl}</b>}
+                    <div style={{ ...muted, fontSize: 10.5 }}>{gearText(k, lvl)}</div>
+                  </span>
+                  {cost ? (
+                    <>
+                      <span style={{ ...muted, fontFamily: mono, fontSize: 11 }}>
+                        {cost.bars} thỏi sắt ({v.items['mat:iron_bar'] ?? 0}) · {cost.gold}●
+                      </span>
+                      <SmallButton primary={(v.items['mat:iron_bar'] ?? 0) >= cost.bars && v.gold >= cost.gold} disabled={(v.items['mat:iron_bar'] ?? 0) < cost.bars || v.gold < cost.gold} onClick={() => onEnhance(k)}>
+                        ⚒ +{cost.level}
+                      </SmallButton>
+                    </>
+                  ) : (
+                    <Chip color="#ffd166">tối đa</Chip>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -1102,26 +1137,9 @@ export function CharacterSheet({
                   ))}
                   <div style={{ display: 'flex', gap: 4, marginTop: 'auto', paddingTop: 4, flexWrap: 'wrap' }}>
                     <SmallButton onClick={() => onUnequip(slot)}>Tháo</SmallButton>
-                    {(() => {
-                      const cost = enhanceCost(v, k, C);
-                      return cost ? (
-                        <SmallButton
-                          primary={(v.items['mat:iron_bar'] ?? 0) >= cost.bars && v.gold >= cost.gold}
-                          disabled={(v.items['mat:iron_bar'] ?? 0) < cost.bars || v.gold < cost.gold}
-                          onClick={() => onEnhance(k)}
-                        >
-                          ⚒ +{cost.level}
-                        </SmallButton>
-                      ) : (
-                        <Chip color="#ffd166">tối đa</Chip>
-                      );
-                    })()}
+                    {!enhanceCost(v, k, C) && <Chip color="#ffd166">tối đa</Chip>}
                   </div>
-                  {enhanceCost(v, k, C) && (
-                    <div style={{ ...muted, fontSize: 10 }}>
-                      rèn: {enhanceCost(v, k, C)!.bars} thỏi sắt · {enhanceCost(v, k, C)!.gold}●
-                    </div>
-                  )}
+                  {enhanceCost(v, k, C) && <div style={{ ...muted, fontSize: 10 }}>⚒ Nâng cấp ở thợ rèn Borra</div>}
                 </>
               ) : (
                 <div style={muted}>trống</div>

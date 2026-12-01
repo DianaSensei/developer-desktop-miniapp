@@ -41,6 +41,9 @@ export function applyWorldState(world: World, v: VillageState): boolean {
     });
     for (const p of world.structures) setBlocked(world, p.x, p.y, p.w, p.h, !(p.kind === 'flowers' || CONTENT.building.buildables[p.kind]?.walk));
     world.structSig = sig;
+    // Processing buildings are workshops too: each tile of their footprint opens the workshop.
+    const base = world.baseStations ?? (world.baseStations = world.stations.slice());
+    world.stations = [...base, ...world.structures.filter((p) => CONTENT.building.buildables[p.kind]?.station).flatMap((p) => Array.from({ length: p.w * p.h }, (_, i) => ({ id: p.kind, x: p.x + (i % p.w), y: p.y + Math.floor(i / p.w) })))];
     changed = true;
   }
   return changed;

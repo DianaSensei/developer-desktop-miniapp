@@ -345,6 +345,8 @@ export interface BuildableDef {
   water?: boolean;
   /** A well: waters every tilled tile within this many tiles each morning. */
   waterRadius?: number;
+  /** A processing building: its kind is the id of a station in recipes.json; one can stand. */
+  station?: boolean;
   /** A scarecrow: harvests ripe crops within this many tiles by itself. */
   harvestRadius?: number;
 }

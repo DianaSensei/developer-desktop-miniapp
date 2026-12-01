@@ -58,6 +58,7 @@ export function buildProblem(s: VillageState, what: string, x: number, y: number
   if (![x, y].every((v) => Number.isInteger(v) && v >= 0 && v < MAX_COORD)) return 'Vị trí không hợp lệ.';
   const rect = { x, y, w: f.w, h: f.h };
   for (let ty = y; ty < y + f.h; ty++) for (let tx = x; tx < x + f.w; tx++) if (plotAt(s, tx, ty)) return 'Không xây lên đất ruộng.';
+  if (content.building.buildables[what]?.station && s.structures.some((st) => st.kind === what)) return 'Đã có công trình này (mỗi loại chỉ xây một).';
   const others = builtRects(s, content).filter((r) => r.id !== what);
   if (others.some((r) => overlap(r, rect))) return 'Chỗ này đã có công trình.';
   return null;
@@ -114,6 +115,8 @@ export function buildAct(s: VillageState, action: BuildAction, content: Content,
   }
   const st = s.structures.find((x) => x.id === action.id);
   if (!st) return 'Không có công trình này.';
+  const ws = s.stations[st.kind];
+  if (content.building.buildables[st.kind]?.station && ws && (ws.queue.length > 0 || Object.keys(ws.output).length > 0)) return 'Xưởng còn việc đang làm hoặc thành phẩm chưa lấy: xong hết rồi hãy phá.';
   const back = refundOf(content.building.buildables[st.kind]?.cost ?? {}, content);
   for (const [k, n] of Object.entries(back)) give(s, k, n);
   s.structures = s.structures.filter((x) => x !== st);

@@ -403,6 +403,43 @@ export function buildProp(p: Prop): Built | null {
       put(root, box(0.1, 0.62, 0.1), flat(0x6a4426), -0.45, 0.31, 0);
       put(root, box(0.1, 0.62, 0.1), flat(0x6a4426), 0.45, 0.31, 0);
       break;
+    case 'sawmill':
+    case 'kiln':
+    case 'mill':
+    case 'smokehouse':
+    case 'dairy': {
+      // A 2×2 building: a timber or stone base with the sign of its trade on top.
+      const stone = p.kind === 'kiln';
+      put(root, box(1.7, 0.7, 1.7), stone ? flat(0x8a8780, 0.95) : textured(T.planks, 'ws', 1), 0.5, 0.35, 0.5);
+      put(root, box(1.8, 0.1, 1.8), flat(stone ? 0x6a6862 : 0x6e4a28, 0.9), 0.5, 0.74, 0.5);
+      if (p.kind === 'sawmill') {
+        for (let i = 0; i < 4; i++) put(root, cyl(0.12, 0.12, 1.0, 8), flat(0xb98650, 0.9), 0.1 + i * 0.07, 0.95 + (i % 2) * 0.2, 0.2 + i * 0.2).rotation.set(0, 0, Math.PI / 2);
+        put(root, cyl(0.38, 0.38, 0.05, 16), M({ baseColor: 0xcfd6e0, metallic: 0.8, roughness: 0.3 }), 0.95, 1.1, 0.5).rotation.set(Math.PI / 2, 0, 0);
+      } else if (p.kind === 'kiln') {
+        put(root, new SphereGeometry({ radius: 0.62 }), flat(0x9a6a4a, 0.9), 0.5, 1.0, 0.5, { sy: 0.8 });
+        put(root, cyl(0.16, 0.2, 0.7, 8), flat(0x5a5650, 0.9), 0.9, 1.4, 0.8);
+        put(root, box(0.34, 0.3, 0.1), glow(0xff8a3a, 2.2), 0.5, 0.95, 1.15, { shadow: false });
+      } else if (p.kind === 'mill') {
+        put(root, cyl(0.1, 0.1, 0.12, 8), flat(0x3a2a1c, 0.9), 0.5, 1.7, 1.3).rotation.set(Math.PI / 2, 0, 0);
+        put(root, box(0.1, 1.6, 0.04), flat(0xe8dcc0, 0.9), 0.5, 1.7, 1.37);
+        put(root, box(1.6, 0.1, 0.04), flat(0xe8dcc0, 0.9), 0.5, 1.7, 1.37);
+        put(root, cone(0.75, 0.7, 4), flat(0xb04a32, 0.9), 0.5, 1.2, 0.5).rotation.set(0, Math.PI / 4, 0);
+      } else if (p.kind === 'smokehouse') {
+        put(root, cone(0.95, 0.6, 4), flat(0x5a3a22, 0.9), 0.5, 1.1, 0.5).rotation.set(0, Math.PI / 4, 0);
+        put(root, cyl(0.12, 0.14, 0.6, 8), flat(0x4a4640, 0.9), 0.9, 1.4, 0.2);
+        put(root, new SphereGeometry({ radius: 0.16 }), flat(0xb8b8b8, 0.5), 0.9, 1.85, 0.2, { shadow: false });
+      } else {
+        put(root, cone(0.95, 0.6, 4), flat(0x7a9a5a, 0.9), 0.5, 1.1, 0.5).rotation.set(0, Math.PI / 4, 0);
+        put(root, cyl(0.2, 0.2, 0.4, 10), flat(0xe8e0c8, 0.8), 0.2, 0.95, 1.2);
+        put(root, cyl(0.2, 0.2, 0.4, 10), flat(0xe0b060, 0.8), 0.8, 0.95, 1.2);
+      }
+      break;
+    }
+    case 'path_brick': {
+      put(root, box(0.98, 0.07, 0.98), flat(0x9a3f32, 0.95), 0, 0.035, 0, { shadow: false });
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) put(root, box(0.42, 0.03, 0.2), flat(r % 2 ? 0xc0583f : 0xb34c38, 0.9), -0.24 + c * 0.48 + (r % 2) * 0.12, 0.085, -0.37 + r * 0.25, { shadow: false });
+      break;
+    }
     case 'harvester': {
       // A scarecrow: a post, a cross-arm, a sack head and a straw hat.
       put(root, cyl(0.04, 0.05, 1.3, 6), flat(0x6e4a28, 0.9), 0, 0.65, 0);

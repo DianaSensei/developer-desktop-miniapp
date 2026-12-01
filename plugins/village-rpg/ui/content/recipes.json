@@ -87,6 +87,151 @@
           }
         }
       ]
+    },
+    {
+      "id": "sawmill",
+      "name": "Xưởng cưa",
+      "queue": 8,
+      "skill": "carpentry",
+      "slots": 2,
+      "upgrades": [
+        {
+          "gold": 200,
+          "items": {
+            "mat:plank": 10
+          }
+        },
+        {
+          "gold": 500,
+          "items": {
+            "mat:plank": 20,
+            "mat:iron_bar": 4
+          }
+        },
+        {
+          "gold": 1000,
+          "items": {
+            "mat:plank": 40,
+            "mat:iron_bar": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "kiln",
+      "name": "Lò nung",
+      "queue": 8,
+      "skill": "carpentry",
+      "slots": 2,
+      "upgrades": [
+        {
+          "gold": 200,
+          "items": {
+            "mat:plank": 10
+          }
+        },
+        {
+          "gold": 500,
+          "items": {
+            "mat:plank": 20,
+            "mat:iron_bar": 4
+          }
+        },
+        {
+          "gold": 1000,
+          "items": {
+            "mat:plank": 40,
+            "mat:iron_bar": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "mill",
+      "name": "Cối xay",
+      "queue": 8,
+      "skill": "cooking",
+      "slots": 2,
+      "upgrades": [
+        {
+          "gold": 200,
+          "items": {
+            "mat:plank": 10
+          }
+        },
+        {
+          "gold": 500,
+          "items": {
+            "mat:plank": 20,
+            "mat:iron_bar": 4
+          }
+        },
+        {
+          "gold": 1000,
+          "items": {
+            "mat:plank": 40,
+            "mat:iron_bar": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "smokehouse",
+      "name": "Lò hun khói",
+      "queue": 8,
+      "skill": "cooking",
+      "slots": 2,
+      "upgrades": [
+        {
+          "gold": 200,
+          "items": {
+            "mat:plank": 10
+          }
+        },
+        {
+          "gold": 500,
+          "items": {
+            "mat:plank": 20,
+            "mat:iron_bar": 4
+          }
+        },
+        {
+          "gold": 1000,
+          "items": {
+            "mat:plank": 40,
+            "mat:iron_bar": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "dairy",
+      "name": "Xưởng sữa",
+      "queue": 8,
+      "skill": "cooking",
+      "slots": 2,
+      "upgrades": [
+        {
+          "gold": 200,
+          "items": {
+            "mat:plank": 10
+          }
+        },
+        {
+          "gold": 500,
+          "items": {
+            "mat:plank": 20,
+            "mat:iron_bar": 4
+          }
+        },
+        {
+          "gold": 1000,
+          "items": {
+            "mat:plank": 40,
+            "mat:iron_bar": 10
+          }
+        }
+      ]
     }
   ],
   "recipes": [
@@ -467,6 +612,145 @@
       "output": "food:roast_squash",
       "minutes": 3.0,
       "xp": 9
+    },
+    {
+      "id": "planks_bulk",
+      "station": "sawmill",
+      "inputs": {
+        "res:log": 3
+      },
+      "output": "mat:plank",
+      "minutes": 1.5,
+      "xp": 3,
+      "outputQty": 4
+    },
+    {
+      "id": "fence_bulk",
+      "station": "sawmill",
+      "inputs": {
+        "mat:plank": 3
+      },
+      "output": "mat:fence",
+      "minutes": 1.5,
+      "xp": 3,
+      "outputQty": 4
+    },
+    {
+      "id": "bricks",
+      "station": "kiln",
+      "inputs": {
+        "res:stone": 3
+      },
+      "output": "mat:brick",
+      "minutes": 2.0,
+      "xp": 4,
+      "outputQty": 2
+    },
+    {
+      "id": "charcoal",
+      "station": "kiln",
+      "inputs": {
+        "res:log": 2
+      },
+      "output": "res:charcoal",
+      "minutes": 1.5,
+      "xp": 3
+    },
+    {
+      "id": "flour",
+      "station": "mill",
+      "inputs": {
+        "crop:wheat": 2
+      },
+      "output": "farm:flour",
+      "minutes": 1.2,
+      "xp": 3,
+      "outputQty": 2
+    },
+    {
+      "id": "cornmeal",
+      "station": "mill",
+      "inputs": {
+        "crop:corn": 1
+      },
+      "output": "farm:cornmeal",
+      "minutes": 1.2,
+      "xp": 3,
+      "outputQty": 2
+    },
+    {
+      "id": "smoked_fish",
+      "station": "smokehouse",
+      "inputs": {
+        "fish:*": 2,
+        "res:charcoal": 1
+      },
+      "output": "food:smoked_fish",
+      "minutes": 3.0,
+      "xp": 6
+    },
+    {
+      "id": "cheese",
+      "station": "dairy",
+      "inputs": {
+        "animal:milk": 2
+      },
+      "output": "food:cheese",
+      "minutes": 3.0,
+      "xp": 6
+    },
+    {
+      "id": "butter",
+      "station": "dairy",
+      "inputs": {
+        "animal:milk": 1
+      },
+      "output": "food:butter",
+      "minutes": 1.5,
+      "xp": 3
+    },
+    {
+      "id": "pancake",
+      "station": "kitchen",
+      "inputs": {
+        "farm:flour": 1,
+        "animal:egg": 1,
+        "animal:milk": 1
+      },
+      "output": "food:pancake",
+      "minutes": 2.4,
+      "xp": 7
+    },
+    {
+      "id": "corn_porridge",
+      "station": "kitchen",
+      "inputs": {
+        "farm:cornmeal": 2
+      },
+      "output": "food:corn_porridge",
+      "minutes": 1.8,
+      "xp": 4
+    },
+    {
+      "id": "flour_bread",
+      "station": "kitchen",
+      "inputs": {
+        "farm:flour": 3
+      },
+      "output": "food:flour_bread",
+      "minutes": 2.0,
+      "xp": 5
+    },
+    {
+      "id": "cheese_toast",
+      "station": "kitchen",
+      "inputs": {
+        "food:cheese": 1,
+        "farm:flour": 1
+      },
+      "output": "food:cheese_toast",
+      "minutes": 2.4,
+      "xp": 8
     }
   ]
 }

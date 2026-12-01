@@ -11,7 +11,7 @@ import { generateRegions } from './worldgen';
 
 export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water' | 'wild' | 'bridge' | 'ash' | 'mud' | 'crag';
 
-export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers' | 'path_wood' | 'path_stone' | 'bridge' | 'harvester';
+export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers' | 'path_wood' | 'path_stone' | 'bridge' | 'harvester' | 'path_brick' | 'sawmill' | 'kiln' | 'mill' | 'smokehouse' | 'dairy';
 
 export interface Prop {
   /** Houses: wooden (honey planks) or brick (blue-grey blocks). */
@@ -93,6 +93,8 @@ export interface World {
   wildsX: number;
   /** Things the player built (fences, lamps…), kept in step with the village state (game/building.ts). */
   structures: Prop[];
+  /** The workshops standing from the start (the player's own come from structures). */
+  baseStations?: StationSpot[];
   /** Signature of the structures last applied; changes when they do. */
   structSig: string;
   /** Region id per tile (index y * width + x); '' = the village side. */
@@ -162,7 +164,7 @@ export function buildVillage(): World {
     { kind: 'house', x: 3, y: 2, w: 4, h: 3, tint: '#c4623a', style: 'wood' },
     { kind: 'house', x: 16, y: 3, w: 4, h: 4, tint: '#a8492c', style: 'brick' },
     { kind: 'house', x: 3, y: 16, w: 3, h: 4, tint: '#b8683c', style: 'wood' },
-    { kind: 'forge', x: 7, y: 5, w: 1, h: 1 },
+    { kind: 'forge', x: 7, y: 5, w: 1, h: 1, id: 'forge' },
     { kind: 'anvil', x: 8, y: 8, w: 1, h: 1 },
     { kind: 'barrel', x: 5, y: 9, w: 1, h: 1 },
     { kind: 'barrel', x: 6, y: 10, w: 1, h: 1 },
@@ -257,7 +259,7 @@ export function buildVillage(): World {
     // A pond's stock is its fish; its spot is the first water tile.
     ...ponds.map((p) => ({ id: p.id, type: 'pond', x: p.x0, y: p.y0 })),
   ];
-  const stations: StationSpot[] = props.filter((p) => p.id && (p.kind === 'stove' || p.kind === 'workbench')).map((p) => ({ id: p.id!, x: p.x, y: p.y }));
+  const stations: StationSpot[] = props.filter((p) => p.id && (p.kind === 'stove' || p.kind === 'workbench' || p.kind === 'forge')).map((p) => ({ id: p.id!, x: p.x, y: p.y }));
 
   const blocked: boolean[][] = Array.from({ length: height }, () => Array.from({ length: width }, () => false));
   for (const p of props) {

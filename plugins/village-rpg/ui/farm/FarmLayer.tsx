@@ -194,6 +194,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
           onBuy={social.onOpenBuy}
           onBarter={social.onBarter}
           onLearnSkill={(skill) => onLearnSkill(skill)}
+          onEnhance={onEnhance}
           onClose={social.onCloseNpc}
         />
       )}

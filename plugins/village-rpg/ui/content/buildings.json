@@ -88,7 +88,7 @@
       "w": 1,
       "h": 1,
       "cost": {
-        "res:stone": 8,
+        "mat:brick": 6,
         "mat:plank": 2
       },
       "text": "Mỗi sáng tự tưới mọi ô đất cuốc trong 5 ô quanh giếng: đỡ tốn thể lực tưới cây.",
@@ -106,6 +106,82 @@
       },
       "text": "Tự thu hoạch cây chín trong 4 ô quanh nó, bỏ thẳng vào túi, không tốn thể lực (tối đa 8 cây mỗi lần).",
       "harvestRadius": 4
+    },
+    "sawmill": {
+      "name": "Xưởng cưa",
+      "icon": "🪚",
+      "w": 2,
+      "h": 2,
+      "cost": {
+        "mat:plank": 12,
+        "mat:iron_bar": 3,
+        "gold": 250
+      },
+      "text": "Xưởng chế biến: cưa gỗ hàng loạt (3 gỗ → 4 ván), làm hàng rào số lượng lớn.",
+      "station": true
+    },
+    "kiln": {
+      "name": "Lò nung",
+      "icon": "🧱",
+      "w": 2,
+      "h": 2,
+      "cost": {
+        "res:stone": 20,
+        "gold": 200
+      },
+      "text": "Xưởng chế biến: nung gạch từ đá, đốt than củi từ gỗ.",
+      "station": true
+    },
+    "mill": {
+      "name": "Cối xay",
+      "icon": "🌾",
+      "w": 2,
+      "h": 2,
+      "cost": {
+        "mat:plank": 14,
+        "res:stone": 6,
+        "gold": 300
+      },
+      "text": "Xưởng chế biến: xay lúa mì và bắp thành bột cho nhà bếp.",
+      "station": true
+    },
+    "smokehouse": {
+      "name": "Lò hun khói",
+      "icon": "🐟",
+      "w": 2,
+      "h": 2,
+      "cost": {
+        "mat:plank": 10,
+        "res:stone": 4,
+        "gold": 220
+      },
+      "text": "Xưởng chế biến: hun cá bằng than thành món bán giá cao.",
+      "station": true
+    },
+    "dairy": {
+      "name": "Xưởng sữa",
+      "icon": "🧀",
+      "w": 2,
+      "h": 2,
+      "cost": {
+        "mat:plank": 10,
+        "mat:fence": 4,
+        "gold": 260
+      },
+      "text": "Xưởng chế biến: làm phô mai và bơ từ sữa bò.",
+      "station": true
+    },
+    "path_brick": {
+      "name": "Đường lát gạch",
+      "icon": "🟥",
+      "w": 1,
+      "h": 1,
+      "cost": {
+        "mat:brick": 1
+      },
+      "text": "Lát gạch nung: đi nhanh nhất (+40%).",
+      "walk": true,
+      "speed": 1.4
     }
   }
 }

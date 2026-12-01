@@ -404,3 +404,9 @@ Decided direction, not built yet: land stays rented or bought, but a plot can ha
 ## Fishing: regional ponds and nets
 
 Every area now has ponds of different sizes (wilds, deep woods, crag, swamp, ash fields; `ponds` in `content/world.json`) and its own fish (`regions` per species in `content/fishing.json`; the pond dialog lists only that pond's fish): sunfish (wilds), eel and glowfin (deep woods), icefish and golden trout (crag), mudskipper and swamp gar (swamp), lava eel and ember carp (ash fields), besides carp, perch, trout, catfish and koi. The "hung rod" is now a **net**: every 3 real minutes it hauls 1 to 3 fish into a basket of 24, with no stamina cost.
+
+## Processing buildings, brick paths and the smith's upgrades
+
+- **Processing buildings** (K, one of each, 2×2): sawmill (3 logs → 4 planks, bulk fences), kiln (stone → bricks, logs → charcoal), mill (wheat and corn → flour and cornmeal), smokehouse (fish + charcoal → smoked fish) and dairy (milk → cheese, butter). They are workshops (slots, queue, upgrades like the others). Flour, cheese and cornmeal feed new kitchen dishes (pancake, flour bread, cheese toast, corn porridge). A building with jobs or goods inside cannot be demolished. **Brick path** (+40%) uses the kiln's bricks, and so does the well.
+- The forge (Lò rèn) is now an actual workshop on the map: gear recipes (swords, armour, charms) are made there.
+- **Gear upgrades only at the smith** (Borra, "Nâng cấp" tab); the character sheet only shows the gear.
