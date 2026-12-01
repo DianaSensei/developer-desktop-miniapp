@@ -3,7 +3,7 @@
  * primitives with flat colours and a few procedural textures, so the look stays
  * hand-made and consistent: hard-edged, warm light, soft shadows.
  */
-import { ConeGeometry, Container3D, CubeGeometry, CylinderGeometry, IcosahedronGeometry, Material3D, Mesh3D, SphereGeometry } from '@pixi/3d';
+import { ConeGeometry, Container3D, CubeGeometry, PlaneGeometry, CylinderGeometry, IcosahedronGeometry, Material3D, Mesh3D, SphereGeometry } from '@pixi/3d';
 import { Matrix, Texture } from 'pixi.js';
 import { hash2 } from './sprites';
 import type { Prop } from './world';
@@ -190,30 +190,114 @@ function house(p: Prop, root: Container3D, glows: Glow[]): void {
   put(root, box(0.5, 0.5, 0.1), glow(0xffc866, 1.2), 0, base + 0.95, -d / 2 - 0.03, { shadow: false });
 }
 
+/** Leaf cards: cut-out textures of leaves or needles, so crowns have ragged edges and gaps instead of smooth plastic lumps. */
+function leafTexture(kind: 'broad' | 'pine', palette: string[], seedN: number): Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  let sd = seedN * 977 + 13;
+  const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  if (kind === 'broad') {
+    for (let i = 0; i < 170; i++) {
+      const cx = 64 + (r() - 0.5) * 100;
+      const cy = 64 + (r() - 0.5) * 100;
+      if ((cx - 64) ** 2 + (cy - 64) ** 2 > 56 * 56) continue;
+      const light = 1 - (cy / 128) * 0.55 + (r() - 0.5) * 0.25;
+      const col = palette[Math.floor(r() * palette.length)];
+      g.save();
+      g.translate(cx, cy);
+      g.rotate(r() * 6.28);
+      g.fillStyle = col;
+      g.beginPath();
+      g.ellipse(0, 0, 6 + r() * 5, 3.5 + r() * 2.5, 0, 0, 7);
+      g.fill();
+      g.fillStyle = `rgba(${light > 0.8 ? '255,255,200' : '10,30,10'},${Math.abs(light - 0.8) * 0.8})`;
+      g.fill();
+      g.strokeStyle = 'rgba(15,40,15,0.55)';
+      g.lineWidth = 1;
+      g.stroke();
+      g.restore();
+    }
+  } else {
+    // a drooping fan of needles
+    for (let tier = 0; tier < 3; tier++) {
+      for (let i = 0; i < 90; i++) {
+        const a = -Math.PI / 2 + (r() - 0.5) * (2.0 - tier * 0.25);
+        const len = 30 + r() * 30 - tier * 6;
+        const x0 = 64;
+        const y0 = 22 + tier * 30;
+        g.strokeStyle = palette[Math.floor(r() * palette.length)];
+        g.lineWidth = 2.2;
+        g.beginPath();
+        g.moveTo(x0, y0);
+        g.quadraticCurveTo(x0 + Math.cos(a) * len * 0.6, y0 + Math.sin(a) * len * 0.3 + len * 0.3, x0 + Math.cos(a) * len, y0 + len * 0.55 + (r() - 0.5) * 6);
+        g.stroke();
+      }
+    }
+  }
+  const t = Texture.from(c);
+  t.source.style.scaleMode = 'linear';
+  t.source.style.update();
+  return t;
+}
+const BROAD = [
+  leafTexture('broad', ['#4f9a3e', '#5eae48', '#3f8a35', '#74bb54', '#468f3a'], 1),
+  leafTexture('broad', ['#5a9e3a', '#6fb344', '#4a8a30', '#86c050', '#c4a838'], 2),
+  leafTexture('broad', ['#3e8a46', '#4d9c50', '#337a3c', '#62ad5a', '#2f7440'], 3),
+];
+const PINE = [
+  leafTexture('pine', ['#2c6a3c', '#357a45', '#265e36', '#418a50'], 4),
+  leafTexture('pine', ['#33733f', '#3f8449', '#2a6636', '#4c9658'], 5),
+];
+const leafMat = (t: Texture, key: string) => mat(`leaf${key}`, () => M({ baseColor: 0xffffff, baseColorTexture: t, alphaMode: 'mask', alphaCutoff: 0.5, doubleSided: true, roughness: 1 }));
+const quads = new Map<number, PlaneGeometry>();
+const quad = (size: number) => {
+  let g = quads.get(size);
+  if (!g) quads.set(size, (g = new PlaneGeometry({ width: size, height: size })));
+  return g;
+};
+
 function tree(p: Prop, root: Container3D, dead = false): void {
   const h = hash2(p.x, p.y);
   const s = 0.85 + h * 0.5;
-  put(root, cyl(0.12 * s, 0.2 * s, 1.0 * s, 8), textured(T.bark, 'k', 2), 0, 0.5 * s, 0);
-  // roots flare
-  for (let i = 0; i < 3; i++) put(root, cyl(0.04, 0.09, 0.3, 5), textured(T.bark, 'k', 2), Math.cos(i * 2.1 + h * 7) * 0.14 * s, 0.08, Math.sin(i * 2.1 + h * 7) * 0.14 * s, { shadow: false });
+  put(root, cyl(0.11 * s, 0.2 * s, 1.0 * s, 8), textured(T.bark, 'k', 2, 0xffffff, 1), 0, 0.5 * s, 0);
+  for (let i = 0; i < 3; i++) put(root, cyl(0.04, 0.09, 0.3, 5), textured(T.bark, 'k', 2, 0xffffff, 1), Math.cos(i * 2.1 + h * 7) * 0.14 * s, 0.08, Math.sin(i * 2.1 + h * 7) * 0.14 * s, { shadow: false });
   if (dead) {
-    put(root, cyl(0.07, 0.1, 1.2, 6), flat(0x4a3c34), 0, 1.4, 0);
+    put(root, cyl(0.07, 0.1, 1.2, 6), flat(0x4a3c34, 1), 0, 1.4, 0);
     for (const [rz, ry, hy] of [[0.8, 0.4, 1.5], [-0.9, 2.3, 1.9], [0.7, 4.2, 1.2], [-0.6, 5.2, 2.1]] as const) {
-      const b = put(root, cyl(0.025, 0.06, 0.9, 5), flat(0x4a3c34), 0, hy, 0);
+      const b = put(root, cyl(0.025, 0.06, 0.9, 5), flat(0x4a3c34, 1), 0, hy, 0);
       b.rotation.set(0, ry, rz);
       b.position.set(Math.sin(ry) * 0.28, hy, Math.cos(ry) * 0.28);
     }
     return;
   }
   const pine = h > 0.45;
+  const variant = Math.floor(h * 1000) % 3;
   if (pine) {
-    const cols = [[0x2a6a3a, 0x347a44, 0x438a4c, 0x55a05a], [0x2f6b3e, 0x3b7f48, 0x4a9252, 0x62aa62]][h > 0.75 ? 1 : 0];
-    for (let i = 0; i < 4; i++) put(root, cone((0.95 - i * 0.2) * s, 1.0 * s, 10), flat(cols[i], 0.95), 0, (1.1 + i * 0.5) * s, 0, { ry: h * 6 + i * 0.8 });
+    // a dark core, then tiers of needle fans turned a different way each time
+    put(root, cone(0.5 * s, 2.3 * s, 8), flat(0x1f4a2c, 1), 0, 1.7 * s, 0);
+    const mt = leafMat(PINE[variant % 2], `p${variant % 2}`);
+    for (let tier = 0; tier < 5; tier++) {
+      const ty = (0.95 + tier * 0.42) * s;
+      const size = (1.9 - tier * 0.28) * s;
+      for (let k = 0; k < 3; k++) {
+        const q = put(root, quad(size), mt, 0, ty, 0, { shadow: true });
+        q.rotation.set(-1.15, (k * Math.PI) / 3 + tier * 0.7 + h * 6, 0);
+        q.position.set(0, ty, 0);
+      }
+    }
+    put(root, cone(0.16 * s, 0.5 * s, 6), flat(0x2f6b3a, 1), 0, (3.2 - 0.0) * s * 0.78, 0);
   } else {
-    // broadleaf: a crown of overlapping blobs in a few greens
-    const greens = [0x4a9a42, 0x58a94a, 0x3f8a3e, 0x66b552];
-    const blobs: [number, number, number, number][] = [[0, 1.75, 0, 0.78], [0.5, 1.5, 0.2, 0.55], [-0.45, 1.55, -0.2, 0.58], [0.1, 2.2, -0.1, 0.5], [-0.2, 1.4, 0.5, 0.5]];
-    blobs.forEach(([x, y, z, r], i) => put(root, new IcosahedronGeometry({ radius: r * s, detail: 1 }), flat(greens[(i + Math.floor(h * 4)) % 4], 0.95), x * s, y * s, z * s, { ry: i }));
+    put(root, new IcosahedronGeometry({ radius: 0.7 * s, detail: 1 }), flat(0x2c6a30, 1), 0, 1.75 * s, 0); // shadowed heart of the crown
+    const mt = leafMat(BROAD[variant], `b${variant}`);
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + h * 7;
+      const rr = i === 0 ? 0 : 0.32 * s;
+      const y = (1.75 + (i % 3 - 1) * 0.35 + (i === 0 ? 0.3 : 0)) * s;
+      const q = put(root, quad(1.7 * s), mt, Math.cos(a) * rr, y, Math.sin(a) * rr);
+      q.rotation.set(((i % 3) - 1) * 0.55, a, ((i % 2) - 0.5) * 0.7);
+    }
   }
 }
 
@@ -231,9 +315,14 @@ function rock(p: Prop, root: Container3D, ore = false): void {
 
 function bush(p: Prop, root: Container3D): void {
   const h = hash2(p.x, p.y);
-  const greens = [0x3f7d44, 0x4a8d4c, 0x58a050];
-  for (let i = 0; i < 4; i++) put(root, new SphereGeometry({ radius: 0.3 + (i % 2) * 0.08 }), flat(greens[i % 3], 0.95), Math.cos(i * 1.6 + h * 5) * 0.26, 0.26, Math.sin(i * 1.6 + h * 5) * 0.26, { sy: 0.78 });
-  for (let i = 0; i < 6; i++) put(root, new SphereGeometry({ radius: 0.06 }), flat([0xe86a8a, 0xf4d35e, 0xffffff, 0xb992ff][(i + Math.floor(h * 4)) % 4]), Math.cos(i * 1.1 + h * 5) * 0.42, 0.34 + (i % 3) * 0.06, Math.sin(i * 1.1 + h * 5) * 0.42, { shadow: false });
+  put(root, new SphereGeometry({ radius: 0.28 }), flat(0x2f6a34, 1), 0, 0.25, 0, { sy: 0.8 });
+  const mt = leafMat(BROAD[Math.floor(h * 1000) % 3], `b${Math.floor(h * 1000) % 3}`);
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.9 + h * 7;
+    const q = put(root, quad(0.8), mt, Math.cos(a) * 0.12, 0.3, Math.sin(a) * 0.12);
+    q.rotation.set(((i % 3) - 1) * 0.5, a, ((i % 2) - 0.5) * 0.6);
+  }
+  for (let i = 0; i < 6; i++) put(root, new SphereGeometry({ radius: 0.05 }), flat([0xe86a8a, 0xf4d35e, 0xffffff, 0xb992ff][(i + Math.floor(h * 4)) % 4], 0.8), Math.cos(i * 1.1 + h * 5) * 0.36, 0.38 + (i % 3) * 0.06, Math.sin(i * 1.1 + h * 5) * 0.36, { shadow: false });
 }
 
 export function buildProp(p: Prop): Built | null {
