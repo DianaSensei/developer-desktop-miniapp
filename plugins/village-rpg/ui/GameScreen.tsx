@@ -941,7 +941,7 @@ const KEYS: [string, string][] = [
   ['Chuồng (E ở chuồng)', 'Chuồng gà, chuồng bò cạnh ao: xây bằng hàng rào, ván, (đá), vàng. Mua thú, cho ăn lúa mì mỗi ngày; sáng hôm sau có trứng/sữa. Vuốt ve mỗi ngày để thân hơn, dễ được thêm sản phẩm.'],
   ['K', 'Xây dựng: chuồng, hàng rào, đèn, ghế, hoa; đặt trên đất trống (E / click đặt, Esc thôi), dỡ lấy lại một phần.'],
   ['N', 'Sổ tay: mọi vật phẩm và quái vật, cách dùng, nguồn gốc, tỉ lệ rơi. Mục mở ra khi bạn từng có món đó / từng hạ quái đó (hoặc nút 📖).'],
-  ['C', 'Nhân vật: cấp, thể lực, kỹ năng và tác dụng của từng cấp, dụng cụ, mức thân thiết (hoặc nút 👤).'],
+  ['C', 'Nhân vật: cấp, thể lực, kỹ năng và tác dụng của từng cấp, dụng cụ, mức thân thiết (hoặc bấm vào avatar góc trái trên).'],
   ['F', 'Ăn món hồi thể lực tốt nhất.'],
   ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],
   ['V', 'Hiện/ẩn thời gian còn lại trên ô ruộng, xưởng, cây đá đang mọc lại.'],
