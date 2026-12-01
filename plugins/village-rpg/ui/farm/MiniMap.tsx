@@ -249,7 +249,8 @@ export function MiniMap({ v, world, poll, onRotate, children }: { v: VillageStat
     return () => clearInterval(id);
   }, [world, poll, v.explored, zoom, goal, v.beacon.stage, W, H]);
   return (
-    <div style={{ ...panel, position: 'absolute', right: 12, top: 12, padding: 5, zIndex: 3, maxWidth: 'calc(100% - 140px)' }} data-hud="minimap">
+    <div style={{ position: 'absolute', right: 12, top: 12, zIndex: 3, maxWidth: 'calc(100% - 140px)', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+    <div style={{ ...panel, position: 'relative', padding: 5 }} data-hud="minimap">
       <div onPointerDown={startResize} title="Kéo để đổi cỡ bản đồ" style={{ position: 'absolute', left: -2, bottom: -2, width: 16, height: 16, cursor: 'nesw-resize', zIndex: 2, background: 'linear-gradient(45deg, #ffd166 0 2px, transparent 2px 5px, #ffd166 5px 7px, transparent 7px)', opacity: 0.85 }} />
       <canvas ref={ref} width={W} height={H} style={{ width: W, height: H, display: 'block', imageRendering: 'pixelated' }} />
       <div style={{ fontFamily: GAME_MONO, fontSize: 9, marginTop: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, color: '#bfb6a3', whiteSpace: 'nowrap', width: W, overflow: 'hidden' }}>
@@ -261,7 +262,8 @@ export function MiniMap({ v, world, poll, onRotate, children }: { v: VillageStat
           </span>
         )}
       </div>
-      {children && <div style={{ width: W, marginTop: 4, paddingTop: 4, borderTop: '1px solid #3a342c', display: 'flex', justifyContent: 'flex-end' }}>{children}</div>}
+    </div>
+      {children && <div data-hud="system" style={{ display: 'flex', justifyContent: 'flex-end' }}>{children}</div>}
     </div>
   );
 }

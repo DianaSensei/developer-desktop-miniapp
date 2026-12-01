@@ -625,8 +625,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
 
   /** Save, menu and sync dot: sits under the minimap (or alone top right when the minimap is hidden). */
   const systemCluster = (
-    <span style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 11 }}>
-      <span style={{ color: statusColor }} title={`${repo.mode === 'online' ? 'ONLINE' : 'OFFLINE'} · ${sync.error ?? statusText}`}>
+    <span style={{ display: 'flex', gap: 3, alignItems: 'center', fontSize: 11 }}>
+      <span style={{ color: statusColor, marginRight: 3 }} title={`${repo.mode === 'online' ? 'ONLINE' : 'OFFLINE'} · ${sync.error ?? statusText}`}>
         ●
       </span>
       <HudButton onClick={sync.saveNow} title="Lưu (Ctrl+S)">💾</HudButton>
@@ -712,7 +712,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         </Enter>
       )}
 
-      {!showMap && <div style={{ ...chip, position: 'absolute', right: 12, top: 12, padding: '0 6px', height: 22, zIndex: 3 }}>{systemCluster}</div>}
+      {!showMap && <div data-hud="system" style={{ position: 'absolute', right: 12, top: 12, zIndex: 3 }}>{systemCluster}</div>}
 
       <FarmLayer
         topRight={systemCluster}
@@ -913,7 +913,7 @@ function HudButton({ children, onClick, title }: { children: ReactNode; onClick(
       type="button"
       title={title}
       onClick={onClick}
-      style={{ background: '#2a2622', border: '1px solid #4a4237', color: '#e8e2d4', padding: '0 6px', height: 18, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}
+      style={{ ...chip, width: 24, height: 22, padding: 0, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' }}
     >
       {children}
     </button>

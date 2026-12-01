@@ -93,8 +93,11 @@ function VitalBar({ value, max, color, warn, title }: { value: number; max: numb
   const frac = Math.max(0, Math.min(1, value / max));
   const fill = frac < 0.3 && warn ? warn : color;
   return (
-    <span title={`${title} (${Math.floor(value)}/${max})`} style={{ position: 'relative', height: 7, background: '#0d0b09', border: '1px solid #050403', boxShadow: '0 0 0 1px #5a4a2e', display: 'block' }}>
+    <span title={title} style={{ position: 'relative', height: 13, background: '#0d0b09', border: '1px solid #050403', boxShadow: '0 0 0 1px #5a4a2e', display: 'block' }}>
       <span style={{ display: 'block', height: '100%', width: `${frac * 100}%`, background: fill, transition: 'width 250ms ease-out' }} />
+      <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: mono, fontSize: 9.5, fontWeight: 700, color: '#fff', textShadow: '0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000' }}>
+        {Math.floor(value)}/{max}
+      </span>
     </span>
   );
 }

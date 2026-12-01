@@ -571,7 +571,7 @@ export function PlayerPanel({ v }: { v: VillageState; name?: string; compact?: b
   if (!text) return null;
   const chapter = v.tutorial >= steps.length ? C.chapters[v.story.chapter]?.title : 'Ngày đầu tiên';
   return (
-    <div style={{ ...chip, position: 'absolute', left: 12, top: 74, width: 164, padding: '2px 6px', display: 'flex', gap: 4, alignItems: 'center', fontSize: 10, color: '#fff3c4', whiteSpace: 'nowrap', pointerEvents: 'none' }} data-hud="goals">
+    <div style={{ ...chip, position: 'absolute', left: 12, top: 80, width: 164, padding: '2px 6px', display: 'flex', gap: 4, alignItems: 'center', fontSize: 10, color: '#fff3c4', whiteSpace: 'nowrap', pointerEvents: 'none' }} data-hud="goals">
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }} title={`${chapter ? `${chapter}: ` : ''}${text}`}>▸ {text}</span>
       <KeyCap>G</KeyCap>
     </div>
