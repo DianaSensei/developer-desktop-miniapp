@@ -6,45 +6,11 @@ import { CONTENT } from '../sim/content';
 import { CELL, type VillageState } from '../sim/village';
 import type { World } from '../game/world';
 import { currentStep } from '../sim/story';
+import { drawChest, drawLandmark, drawLock, drawMonster, drawNpc, MAP_S, worldImage } from './mapArt';
 
 const C = CONTENT;
 
-const GROUND_COLOR: Record<string, string> = {
-  grass: '#4d7a37',
-  stone: '#8e8b83',
-  dirt: '#8a6a48',
-  field: '#6e5232',
-  water: '#3d7591',
-  wild: '#2f5a2c',
-  bridge: '#8a7a64',
-  ash: '#4a403c',
-  mud: '#5a5a30',
-  crag: '#7d7a78',
-};
-const PROP_COLOR: Record<string, string> = { tree: '#1f4a24', deadtree: '#2a2220', rock: '#a9a7a2', ore: '#c0703a', bush: '#6fbf6f', house: '#a04a3a', beacon: '#ffcf7a', lair: '#b8312b', camp: '#d9c28a' };
-
-const images = new WeakMap<World, HTMLCanvasElement>();
-/** One pixel per tile: ground colour, with props on top. Built once per map. */
-export function worldImage(world: World): HTMLCanvasElement {
-  let img = images.get(world);
-  if (img) return img;
-  img = document.createElement('canvas');
-  img.width = world.width;
-  img.height = world.height;
-  const g = img.getContext('2d')!;
-  for (let y = 0; y < world.height; y++) for (let x = 0; x < world.width; x++) {
-    g.fillStyle = GROUND_COLOR[world.ground[y][x]] ?? '#333';
-    g.fillRect(x, y, 1, 1);
-  }
-  for (const p of world.props) {
-    const c = PROP_COLOR[p.kind];
-    if (!c || p.hidden) continue;
-    g.fillStyle = c;
-    g.fillRect(p.x, p.y, p.kind === 'house' ? p.w : 1, p.kind === 'house' ? p.h : 1);
-  }
-  images.set(world, img);
-  return img;
-}
+export { worldImage };
 
 /** Name of the area at a tile: a region, the village, or the river. */
 export function areaName(world: World, x: number, y: number): string {
@@ -151,10 +117,10 @@ export function MiniMap({ v, world, poll }: { v: VillageState; world: World; pol
       const k = W / TILES_W;
       const X = (x: number) => (x + 0.5 - sx) * k;
       const Y = (y: number) => (y + 0.5 - sy) * k;
-      g.imageSmoothingEnabled = false;
+      g.imageSmoothingEnabled = true;
       g.fillStyle = '#0b0907';
       g.fillRect(0, 0, W, H);
-      g.drawImage(src, sx, sy, TILES_W, TILES_H, 0, 0, W, H);
+      g.drawImage(src, sx * MAP_S, sy * MAP_S, TILES_W * MAP_S, TILES_H * MAP_S, 0, 0, W, H);
       // Fog: cells never seen are dimmed, not blacked out, so the terrain still hints where to go.
       const cols = Math.ceil(world.width / CELL);
       g.fillStyle = 'rgba(8,6,4,0.68)';
@@ -206,8 +172,13 @@ export function MiniMap({ v, world, poll }: { v: VillageState; world: World; pol
       // Shut gates, landmarks, residents, chests.
       for (const gate of world.gates) {
         if (world.openStage >= gate.stage) continue;
-        g.fillStyle = '#ff8a5b';
-        g.fillRect((gate.x0 - sx) * k, (gate.y0 - sy) * k, Math.max(2, (gate.x1 - gate.x0 + 1) * k), Math.max(2, (gate.y1 - gate.y0 + 1) * k));
+        g.fillStyle = 'rgba(255,138,91,0.55)';
+        const gw = Math.max(2, (gate.x1 - gate.x0 + 1) * k);
+        const gh = Math.max(2, (gate.y1 - gate.y0 + 1) * k);
+        g.fillRect((gate.x0 - sx) * k, (gate.y0 - sy) * k, gw, gh);
+        const lx = (gate.x0 - sx) * k + gw / 2;
+        const ly = (gate.y0 - sy) * k + gh / 2;
+        if (inside(lx, ly)) drawLock(g, lx, ly, Math.max(3, Math.min(6, k * 0.6)));
       }
       g.font = '9px monospace';
       g.textAlign = 'center';
@@ -215,8 +186,7 @@ export function MiniMap({ v, world, poll }: { v: VillageState; world: World; pol
         const x = X(l.center[0]);
         const y = Y(l.center[1]);
         if (!inside(x, y) || v.explored[Math.floor(l.center[1] / CELL) * cols + Math.floor(l.center[0] / CELL)] !== '1') continue;
-        g.fillStyle = '#ffd166';
-        g.fillRect(x - 2, y - 2, 5, 5);
+        drawLandmark(g, x, y, 4.5, l.kind === 'lair');
         if (zoom < 2) {
           g.lineWidth = 2.5;
           g.strokeStyle = 'rgba(10,8,6,0.9)';
@@ -225,17 +195,31 @@ export function MiniMap({ v, world, poll }: { v: VillageState; world: World; pol
           g.fillText(l.name, x, y + 11);
         }
       }
-      g.fillStyle = '#ffd166';
       for (const n of world.npcs) {
         const x = X(n.x - 0.5);
         const y = Y(n.y - 0.5);
-        if (inside(x, y)) g.fillRect(x - 1, y - 1, 2, 2);
+        if (inside(x, y)) drawNpc(g, x, y, Math.max(3, Math.min(6, k * 0.7)), W >= 280 ? n.name.replace(/^(Già|Lão|Sơ)\s+/, '')[0] : undefined);
       }
-      for (const c of st.chests ?? []) mark(c.x, c.y, c.tier === 'gold' ? '#ffd24a' : c.tier === 'silver' ? '#dfe6ee' : '#c58a4a', 'dot', 2);
-      for (const m of st.mon ?? []) if (!m.boss) mark(m.x, m.y, '#e05a4a', 'dot', 2);
+      for (const c of st.chests ?? []) {
+        const x = X(c.x);
+        const y = Y(c.y);
+        if (inside(x, y)) drawChest(g, x, y, 3.6, c.tier);
+      }
+      for (const m of st.mon ?? []) {
+        if (m.boss) continue;
+        const x = X(m.x);
+        const y = Y(m.y);
+        if (inside(x, y)) drawMonster(g, x, y, 3, false);
+      }
       // Bosses pulse and point from the edge.
-      const pulse = 3.5 + Math.sin(performance.now() / 200);
-      for (const m of st.mon ?? []) if (m.boss) mark(m.x, m.y, '#ff2d2d', 'dot', pulse, true);
+      const pulse = 5 + Math.sin(performance.now() / 200);
+      for (const m of st.mon ?? []) {
+        if (!m.boss) continue;
+        const x = X(m.x);
+        const y = Y(m.y);
+        if (inside(x, y)) drawMonster(g, x, y, pulse, true);
+        else mark(m.x, m.y, '#ff2d2d', 'dot', pulse, true);
+      }
       if (goal) mark(goal.x, goal.y, '#7be0ff', 'diamond', 4 + Math.sin(performance.now() / 250), true);
       // You: an arrow showing the way you face.
       const px = X(st.x);

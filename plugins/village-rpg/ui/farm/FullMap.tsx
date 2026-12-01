@@ -4,7 +4,8 @@ import { panel } from '../ItemTooltip';
 import { CONTENT } from '../sim/content';
 import { CELL, type VillageState } from '../sim/village';
 import type { World } from '../game/world';
-import { areaName, worldImage, type MapSnapshot } from './MiniMap';
+import { areaName, type MapSnapshot } from './MiniMap';
+import { drawChest, drawLandmark, drawLock, drawMonster, drawNpc, worldImage } from './mapArt';
 
 const REGION_TINT: Record<string, string> = { wilds: '#cfe8b0', deep: '#9fd3a0', crag: '#e0d6c8', swamp: '#d6d68a', ash: '#f2b49a' };
 
@@ -28,7 +29,7 @@ export function FullMap({ v, world, poll, onClose }: { v: VillageState; world: W
       const cv = ref.current;
       if (!st || !cv) return;
       const g = cv.getContext('2d')!;
-      g.imageSmoothingEnabled = false;
+      g.imageSmoothingEnabled = true;
       g.drawImage(worldImage(world), 0, 0, W, H);
       const cols = Math.ceil(world.width / CELL);
       g.fillStyle = 'rgba(8,6,4,0.9)';
@@ -58,40 +59,26 @@ export function FullMap({ v, world, poll, onClose }: { v: VillageState; world: W
         const cx = Math.floor(l.center[0] / CELL);
         const cy = Math.floor(l.center[1] / CELL);
         if (v.explored[cy * cols + cx] !== '1') continue;
-        g.fillStyle = l.kind === 'lair' ? '#ff5a3c' : '#ffd166';
-        g.fillRect(l.center[0] * k - 3, l.center[1] * k - 3, 7, 7);
-        label(l.name, l.center[0] * k, l.center[1] * k + 11, '#f0e6cc');
+        drawLandmark(g, l.center[0] * k, l.center[1] * k, Math.max(5, k * 0.8), l.kind === 'lair');
+        label(l.name, l.center[0] * k, l.center[1] * k + Math.max(11, k * 1.4), '#f0e6cc');
       }
       // Locked gates.
       for (const gate of world.gates) {
         if (world.openStage >= gate.stage) continue;
-        g.fillStyle = '#ff8a5b';
-        g.fillRect(gate.x0 * k, gate.y0 * k, Math.max(3, (gate.x1 - gate.x0 + 1) * k), (gate.y1 - gate.y0 + 1) * k);
-        label('🔒', gate.x0 * k + 4, gate.y0 * k - 8, '#ffb08a');
+        g.fillStyle = 'rgba(255,138,91,0.55)';
+        const gw = Math.max(3, (gate.x1 - gate.x0 + 1) * k);
+        const gh = (gate.y1 - gate.y0 + 1) * k;
+        g.fillRect(gate.x0 * k, gate.y0 * k, gw, gh);
+        drawLock(g, gate.x0 * k + gw / 2, gate.y0 * k + gh / 2, Math.max(4, k * 0.7));
       }
       // Beacon, residents.
       g.fillStyle = '#ffcf7a';
       g.beginPath();
       g.arc((world.beacon.x + 0.5) * k, (world.beacon.y + 0.5) * k, Math.max(3, k * 0.6), 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = '#ffd166';
-      for (const n of world.npcs) g.fillRect(n.x * k - 1, n.y * k - 1, 3, 3);
-      for (const c of st.chests ?? []) {
-        g.fillStyle = c.tier === 'gold' ? '#ffd24a' : c.tier === 'silver' ? '#dfe6ee' : '#c58a4a';
-        g.fillRect(c.x * k - 2, c.y * k - 2, 5, 5);
-      }
-      for (const m of st.mon ?? []) {
-        g.fillStyle = m.boss ? '#ff2d2d' : '#e05a4a';
-        const r = m.boss ? 5 : 2.5;
-        g.beginPath();
-        g.arc((m.x + 0.5) * k, (m.y + 0.5) * k, r, 0, Math.PI * 2);
-        g.fill();
-        if (m.boss) {
-          g.strokeStyle = '#fff';
-          g.lineWidth = 1.5;
-          g.stroke();
-        }
-      }
+      for (const n of world.npcs) drawNpc(g, n.x * k, n.y * k, Math.max(5, k * 0.9), n.name.replace(/^(Già|Lão|Sơ)\s+/, '')[0]);
+      for (const c of st.chests ?? []) drawChest(g, c.x * k, c.y * k, Math.max(4, k * 0.7), c.tier);
+      for (const m of st.mon ?? []) drawMonster(g, (m.x + 0.5) * k, (m.y + 0.5) * k, m.boss ? Math.max(7, k * 1.2) : Math.max(3.5, k * 0.55), m.boss);
       // You: a pulsing marker.
       const px = (st.x + 0.5) * k;
       const py = (st.y + 0.5) * k;
@@ -142,7 +129,7 @@ export function FullMap({ v, world, poll, onClose }: { v: VillageState; world: W
         />
         <div style={{ display: 'flex', gap: 12, marginTop: 6, fontSize: 11, color: '#bfb6a3', flexWrap: 'wrap' }}>
           <span><b style={{ color: '#ff5a3c' }}>■</b> bạn</span>
-          <span><b style={{ color: '#ffd166' }}>■</b> cư dân · địa danh</span>
+          <span><b style={{ color: '#ffd166' }}>●</b> cư dân (chữ cái đầu) · ⚑ địa danh · <b style={{ color: '#d2382e' }}>◆</b> hang quái</span>
           <span><b style={{ color: '#e05a4a' }}>●</b> quái <b style={{ color: '#ff2d2d' }}>◉</b> boss</span>
           <span><b style={{ color: '#ffd24a' }}>■</b> rương</span>
           <span><b style={{ color: '#ff8a5b' }}>■</b> 🔒 cổng chưa mở</span>
