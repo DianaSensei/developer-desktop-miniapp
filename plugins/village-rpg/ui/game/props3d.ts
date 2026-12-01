@@ -430,30 +430,35 @@ export function buildProp(p: Prop): Built | null {
     case 'mill':
     case 'smokehouse':
     case 'dairy': {
-      // A 2×2 building: a timber or stone base with the sign of its trade on top.
+      // A building of any footprint: a timber or stone base, with the sign of its trade on top. Local (0, 0) is the footprint centre.
+      const W = p.w;
+      const D = p.h;
+      const fx = (f: number) => f * (W / 2 - 0.25);
+      const fz = (f: number) => f * (D / 2 - 0.25);
       const stone = p.kind === 'kiln';
-      put(root, box(1.7, 0.7, 1.7), stone ? flat(0x8a8780, 0.95) : textured(T.planks, 'ws', 1), 0.5, 0.35, 0.5);
-      put(root, box(1.8, 0.1, 1.8), flat(stone ? 0x6a6862 : 0x6e4a28, 0.9), 0.5, 0.74, 0.5);
+      put(root, box(W - 0.3, 0.7, D - 0.3), stone ? flat(0x8a8780, 0.95) : textured(T.planks, 'ws', 1), 0, 0.35, 0);
+      put(root, box(W - 0.2, 0.1, D - 0.2), flat(stone ? 0x6a6862 : 0x6e4a28, 0.9), 0, 0.74, 0);
+      const mid = Math.min(W, D);
       if (p.kind === 'sawmill') {
-        for (let i = 0; i < 4; i++) put(root, cyl(0.12, 0.12, 1.0, 8), flat(0xb98650, 0.9), 0.1 + i * 0.07, 0.95 + (i % 2) * 0.2, 0.2 + i * 0.2).rotation.set(0, 0, Math.PI / 2);
-        put(root, cyl(0.38, 0.38, 0.05, 16), M({ baseColor: 0xcfd6e0, metallic: 0.8, roughness: 0.3 }), 0.95, 1.1, 0.5).rotation.set(Math.PI / 2, 0, 0);
+        for (let i = 0; i < 4; i++) put(root, cyl(0.12, 0.12, Math.max(0.8, W - 0.8), 8), flat(0xb98650, 0.9), fx(-0.3), 0.95 + (i % 2) * 0.2, fz(-0.7 + i * 0.28)).rotation.set(0, 0, Math.PI / 2);
+        put(root, cyl(0.38, 0.38, 0.05, 16), M({ baseColor: 0xcfd6e0, metallic: 0.8, roughness: 0.3 }), fx(0.7), 1.1, 0).rotation.set(Math.PI / 2, 0, 0);
       } else if (p.kind === 'kiln') {
-        put(root, new SphereGeometry({ radius: 0.62 }), flat(0x9a6a4a, 0.9), 0.5, 1.0, 0.5, { sy: 0.8 });
-        put(root, cyl(0.16, 0.2, 0.7, 8), flat(0x5a5650, 0.9), 0.9, 1.4, 0.8);
-        put(root, box(0.34, 0.3, 0.1), glow(0xff8a3a, 2.2), 0.5, 0.95, 1.15, { shadow: false });
+        put(root, new SphereGeometry({ radius: 0.3 * mid }), flat(0x9a6a4a, 0.9), 0, 1.0, 0, { sy: 0.8 });
+        put(root, cyl(0.16, 0.2, 0.7, 8), flat(0x5a5650, 0.9), fx(0.7), 1.4, fz(0.5));
+        put(root, box(0.34, 0.3, 0.1), glow(0xff8a3a, 2.2), 0, 0.95, D / 2 - 0.12, { shadow: false });
       } else if (p.kind === 'mill') {
-        put(root, cyl(0.1, 0.1, 0.12, 8), flat(0x3a2a1c, 0.9), 0.5, 1.7, 1.3).rotation.set(Math.PI / 2, 0, 0);
-        put(root, box(0.1, 1.6, 0.04), flat(0xe8dcc0, 0.9), 0.5, 1.7, 1.37);
-        put(root, box(1.6, 0.1, 0.04), flat(0xe8dcc0, 0.9), 0.5, 1.7, 1.37);
-        put(root, cone(0.75, 0.7, 4), flat(0xb04a32, 0.9), 0.5, 1.2, 0.5).rotation.set(0, Math.PI / 4, 0);
+        put(root, cone(mid * 0.4, 0.7, 4), flat(0xb04a32, 0.9), 0, 1.2, 0).rotation.set(0, Math.PI / 4, 0);
+        put(root, cyl(0.1, 0.1, 0.12, 8), flat(0x3a2a1c, 0.9), 0, 1.7, D / 2 - 0.1).rotation.set(Math.PI / 2, 0, 0);
+        put(root, box(0.1, 1.6, 0.04), flat(0xe8dcc0, 0.9), 0, 1.7, D / 2 - 0.03);
+        put(root, box(1.6, 0.1, 0.04), flat(0xe8dcc0, 0.9), 0, 1.7, D / 2 - 0.03);
       } else if (p.kind === 'smokehouse') {
-        put(root, cone(0.95, 0.6, 4), flat(0x5a3a22, 0.9), 0.5, 1.1, 0.5).rotation.set(0, Math.PI / 4, 0);
-        put(root, cyl(0.12, 0.14, 0.6, 8), flat(0x4a4640, 0.9), 0.9, 1.4, 0.2);
-        put(root, new SphereGeometry({ radius: 0.16 }), flat(0xb8b8b8, 0.5), 0.9, 1.85, 0.2, { shadow: false });
+        put(root, cone(mid * 0.5, 0.6, 4), flat(0x5a3a22, 0.9), 0, 1.1, 0).rotation.set(0, Math.PI / 4, 0);
+        put(root, cyl(0.12, 0.14, 0.6, 8), flat(0x4a4640, 0.9), fx(0.6), 1.4, fz(-0.5));
+        put(root, new SphereGeometry({ radius: 0.16 }), flat(0xb8b8b8, 0.5), fx(0.6), 1.85, fz(-0.5), { shadow: false });
       } else {
-        put(root, cone(0.95, 0.6, 4), flat(0x7a9a5a, 0.9), 0.5, 1.1, 0.5).rotation.set(0, Math.PI / 4, 0);
-        put(root, cyl(0.2, 0.2, 0.4, 10), flat(0xe8e0c8, 0.8), 0.2, 0.95, 1.2);
-        put(root, cyl(0.2, 0.2, 0.4, 10), flat(0xe0b060, 0.8), 0.8, 0.95, 1.2);
+        put(root, cone(mid * 0.5, 0.6, 4), flat(0x7a9a5a, 0.9), 0, 1.1, 0).rotation.set(0, Math.PI / 4, 0);
+        put(root, cyl(0.2, 0.2, 0.4, 10), flat(0xe8e0c8, 0.8), fx(-0.5), 0.95, D / 2 - 0.2);
+        put(root, cyl(0.2, 0.2, 0.4, 10), flat(0xe0b060, 0.8), fx(0.5), 0.95, D / 2 - 0.2);
       }
       break;
     }

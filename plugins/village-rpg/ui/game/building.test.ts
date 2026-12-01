@@ -60,8 +60,9 @@ describe('processing buildings', () => {
     expect(spot).toBeTruthy();
     v = must(v, { kind: 'build', what: 'sawmill', ...spot! });
     applyWorldState(world, v);
-    expect(world.stations.filter((s) => s.id === 'sawmill')).toHaveLength(4);
-    expect(act(v, { kind: 'build', what: 'sawmill', x: spot!.x + 8, y: spot!.y }, CONTENT)).toMatchObject({ ok: false }); // one of each
+    const sz = CONTENT.building.buildables.sawmill;
+    expect(world.stations.filter((s) => s.id === 'sawmill')).toHaveLength(sz.w * sz.h);
+    expect(act(v, { kind: 'build', what: 'sawmill', x: spot!.x + 9, y: spot!.y }, CONTENT)).toMatchObject({ ok: false }); // one of each
     v = must(v, { kind: 'queue', station: 'sawmill', recipe: 'planks_bulk', qty: 2 });
     const id = v.structures.find((s) => s.kind === 'sawmill')!.id;
     expect(act(v, { kind: 'demolish', what: 'sawmill', id }, CONTENT)).toMatchObject({ ok: false });

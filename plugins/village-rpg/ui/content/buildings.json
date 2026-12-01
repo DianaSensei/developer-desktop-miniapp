@@ -110,7 +110,7 @@
     "sawmill": {
       "name": "Xưởng cưa",
       "icon": "🪚",
-      "w": 2,
+      "w": 3,
       "h": 2,
       "cost": {
         "mat:plank": 12,
@@ -136,7 +136,7 @@
       "name": "Cối xay",
       "icon": "🌾",
       "w": 2,
-      "h": 2,
+      "h": 3,
       "cost": {
         "mat:plank": 14,
         "res:stone": 6,
@@ -149,7 +149,7 @@
       "name": "Lò hun khói",
       "icon": "🐟",
       "w": 2,
-      "h": 2,
+      "h": 1,
       "cost": {
         "mat:plank": 10,
         "res:stone": 4,
@@ -161,7 +161,7 @@
     "dairy": {
       "name": "Xưởng sữa",
       "icon": "🧀",
-      "w": 2,
+      "w": 3,
       "h": 2,
       "cost": {
         "mat:plank": 10,
