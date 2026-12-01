@@ -985,16 +985,29 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     setViewAngle(0);
     let viewTarget = 0;
     let viewAng = 0;
+    // A turn is a timed ease-in-out (smootherstep), not a chase: it starts and stops gently and always takes the same time.
+    const TURN_SECONDS = 1.0;
+    let turnFrom = 0;
+    let turnGoal = 0;
+    let turnT = 1;
     const updateView = (dt: number) => {
       if (!renderer.scene3d && viewTarget !== 0) viewTarget = 0; // no 3D, no turning: the 2D sprites cannot turn
       const goal = (viewTarget * Math.PI) / 2;
-      if (viewAng === goal) return;
-      viewAng += (goal - viewAng) * (1 - Math.exp(-dt * 10));
-      if (Math.abs(goal - viewAng) < 0.003) {
-        viewAng = goal;
+      if (goal !== turnGoal) {
+        turnFrom = viewAng;
+        turnGoal = goal;
+        turnT = 0;
+      }
+      if (turnT >= 1) return;
+      turnT = Math.min(1, turnT + Math.min(dt, 0.05) / TURN_SECONDS);
+      const u = turnT * turnT * turnT * (turnT * (turnT * 6 - 15) + 10);
+      viewAng = turnFrom + (turnGoal - turnFrom) * u;
+      if (turnT >= 1) {
+        viewAng = turnGoal;
         if (Math.abs(viewTarget) >= 4) {
           viewTarget -= Math.sign(viewTarget) * 4;
           viewAng = (viewTarget * Math.PI) / 2;
+          turnGoal = viewAng;
         }
       }
       setViewAngle(viewAng);
