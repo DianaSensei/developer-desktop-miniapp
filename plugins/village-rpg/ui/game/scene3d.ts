@@ -7,6 +7,8 @@
  * is 32 px right and 16 px down), so picking, effects, floating text and
  * health bars keep working in the same screen coordinates on a canvas above.
  */
+// The host app forbids unsafe-eval: pixi runs on its eval-free build, extended for the 3D uniform types.
+import { patchPixiForCsp } from './unsafeEval';
 import { ConeGeometry, Container3D, CubeGeometry, Geometry3D, SphereGeometry, CylinderGeometry, DirectionalLight, Material3D, Mesh3D, PlaneGeometry, PointLight, Sprite3D, View3D } from '@pixi/3d';
 import { BloomEffect, FxaaEffect, SsaoEffect } from '@pixi/3d/extras';
 import { Application, Matrix, Texture } from 'pixi.js';
@@ -105,6 +107,7 @@ export class Scene3D {
   static async create(host: HTMLElement, world: World): Promise<Scene3D> {
     // The models must never hold the 3D world back: wait for them a while, then go on without.
     await Promise.race([loadKay(), new Promise((r) => setTimeout(r, 12_000))]);
+    patchPixiForCsp();
     const app = new Application();
     await app.init({ resizeTo: host, backgroundColor: 0x1a2716, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, preference: 'webgl' });
     app.ticker.stop(); // we render in step with the 2D canvas

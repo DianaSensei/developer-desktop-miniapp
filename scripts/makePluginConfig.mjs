@@ -97,6 +97,9 @@ export function makePluginConfig(pluginDir, extraAliasFrom) {
     alias.push({ find: extraAliasFrom, replacement: path.join(pluginDir, 'ui') });
   }
   alias.push({ find: '@', replacement: path.join(repoRoot, 'shared') });
+  // Pixi's eval-free uniform tables are not in its public exports; a plugin that adds its own uniform types (3D) extends them.
+  alias.push({ find: 'pixi-unsafe-uniforms', replacement: path.join(repoRoot, 'node_modules/pixi.js/lib/unsafe-eval/uniforms/uniformSyncFunctions.mjs') });
+  alias.push({ find: 'pixi-unsafe-ubo', replacement: path.join(repoRoot, 'node_modules/pixi.js/lib/unsafe-eval/ubo/uboSyncFunctions.mjs') });
 
   return defineConfig({
     plugins: [vendorShim, glbInline, react()],
