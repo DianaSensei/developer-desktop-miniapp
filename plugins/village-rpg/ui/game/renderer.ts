@@ -15,7 +15,7 @@ import { CONTENT, type Content } from '../sim/content';
 import { minutesLeft, nodeAt, nodeRegenLeftMs, rainAreasToday, weatherToday, type VillageState } from '../sim/village';
 import { areaAt } from '../sim/weather';
 import { parcelUnlockStage } from '../sim/social';
-import { TILE_H, TILE_W, getViewAngle, screenToTile, sideOf, tileToScreen } from './iso';
+import { ELEV_PX, TILE_H, TILE_W, getViewAngle, groundHeight, screenToTile, sideOf, tileToScreen } from './iso';
 import { ITEM_DEFS, RARITY_COLOR } from './items';
 import { ParticlePool, PType } from './particles';
 import {
@@ -287,6 +287,8 @@ export class Renderer {
   private soil: { dry: Sprite[]; wet: Sprite[] } = { dry: [], wet: [] };
   private crops = new Map<string, Sprite[]>();
   private labels = new Map<string, Sprite>();
+  private occ: { x: number; y: number; w: number; h: number; H: number }[] = [];
+  private occKey = '';
   private env: Env = { night: 0, rain: false, cloudy: false, fog: false };
   private rainAreas = new Set<string>();
   private sky: 'sun' | 'cloudy' | 'rain' = 'sun';
@@ -1439,8 +1441,70 @@ export class Renderer {
     this.cfx.drawOverlay(ctx, devW, devH, vv && vv.combat.hp < maxHp(vv, st.farm!.content) * 0.3 ? low : 0, st.time);
   }
 
+
+  /** Tall buildings and cliffs, as footprints with a height in tiles: the 2D overlays hide behind them. */
+  private occluderList(): { x: number; y: number; w: number; h: number; H: number }[] {
+    const key = `${this.world.structSig}|${this.world.props.length}`;
+    if (this.occKey === key) return this.occ;
+    const HEIGHT: Partial<Record<string, number>> = { house: 3.4, barn: 3, coop: 2.1, forge: 2.4, sawmill: 2.4, kiln: 2.4, mill: 2.8, smokehouse: 2.4, dairy: 2.4, harvester: 2 };
+    this.occ = [];
+    for (const p of [...this.world.props, ...this.world.structures]) {
+      const H = p.kind === 'cliff' ? (p.tier ?? 1) * 0.9 + 0.2 : HEIGHT[p.kind];
+      if (H) this.occ.push({ x: p.x, y: p.y, w: p.w, h: p.h, H });
+    }
+    this.occKey = key;
+    return this.occ;
+  }
+
+  /** Whether a point (a tile, `lift` tiles up) is hidden from the camera behind a building or cliff. */
+  private hiddenBehind(tx: number, ty: number, lift = 0): boolean {
+    const a = getViewAngle();
+    const ux = (Math.cos(a) + Math.sin(a)) / Math.SQRT2;
+    const uy = (Math.cos(a) - Math.sin(a)) / Math.SQRT2;
+    const base = groundHeight(tx, ty) + lift;
+    for (const o of this.occluderList()) {
+      if (tx < o.x - 8 || tx > o.x + o.w + 8 || ty < o.y - 8 || ty > o.y + o.h + 8) continue;
+      const top = o.H + groundHeight(o.x + (o.w - 1) / 2, o.y + (o.h - 1) / 2);
+      for (let t = 0.3; t <= 7; t += 0.3) {
+        const px = tx + ux * t;
+        const py = ty + uy * t;
+        if (px >= o.x - 0.5 && px < o.x + o.w - 0.5 && py >= o.y - 0.5 && py < o.y + o.h - 0.5 && base + 0.577 * t < top) return true;
+      }
+    }
+    return false;
+  }
+
+  /** Clips later drawing so it does not show through the silhouettes of buildings that stand in front of (tx, ty). Pair with ctx.restore(). */
+  private clipBehindBuildings(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, tx: number, ty: number): void {
+    ctx.save();
+    const here = tileToScreen(tx, ty).y;
+    const polys: Vec2[][] = [];
+    for (const o of this.occluderList()) {
+      const c = tileToScreen(o.x + (o.w - 1) / 2, o.y + (o.h - 1) / 2);
+      if (c.y <= here || Math.abs(o.x - tx) > 14 || Math.abs(o.y - ty) > 14) continue;
+      const pts: Vec2[] = [];
+      for (const [cx, cy] of [[o.x - 0.5, o.y - 0.5], [o.x + o.w - 0.5, o.y - 0.5], [o.x + o.w - 0.5, o.y + o.h - 0.5], [o.x - 0.5, o.y + o.h - 0.5]]) {
+        const g = tileToScreen(cx, cy);
+        pts.push({ x: g.x, y: g.y }, { x: g.x, y: g.y - o.H * ELEV_PX });
+      }
+      polys.push(convexHull(pts));
+    }
+    if (!polys.length) return;
+    ctx.beginPath();
+    ctx.rect(-1e5, -1e5, 2e5, 2e5);
+    for (const poly of polys) {
+      poly.forEach((q, i) => (i ? ctx.lineTo(X(q.x), Y(q.y)) : ctx.moveTo(X(q.x), Y(q.y))));
+      ctx.closePath();
+    }
+    ctx.clip('evenodd');
+  }
+
   private drawPlot(ctx: CanvasRenderingContext2D, X: (n: number) => number, Y: (n: number) => number, v: VillageState, content: Content): void {
-    for (const p of v.plots) this.drawOnePlot(ctx, X, Y, p, parcelUnlockStage(p.id, content) > v.beacon.stage);
+    for (const p of v.plots) {
+      this.clipBehindBuildings(ctx, X, Y, p.x0 + (p.w - 1) / 2, p.y0 + (p.h - 1) / 2);
+      this.drawOnePlot(ctx, X, Y, p, parcelUnlockStage(p.id, content) > v.beacon.stage);
+      ctx.restore();
+    }
   }
 
   /**
@@ -1887,6 +1951,7 @@ export class Renderer {
     for (const p of v.plots) {
       p.tiles.forEach((t, i) => {
         if (!t.crop) return;
+        if (this.hiddenBehind(p.x0 + (i % p.w), p.y0 + Math.floor(i / p.w), 0.7)) return;
         const s = tileToScreen(p.x0 + (i % p.w), p.y0 + Math.floor(i / p.w));
         const sp =
           t.crop.growth >= 1
@@ -2098,3 +2163,20 @@ function rarityIndex(defId: string): number {
 }
 
 export { rarityIndex };
+
+/** Convex hull of screen points (monotone chain). */
+function convexHull(pts: Vec2[]): Vec2[] {
+  const p = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o: Vec2, a: Vec2, b: Vec2) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lo: Vec2[] = [];
+  for (const q of p) {
+    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop();
+    lo.push(q);
+  }
+  const up: Vec2[] = [];
+  for (const q of p.reverse()) {
+    while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop();
+    up.push(q);
+  }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
