@@ -86,7 +86,7 @@ export function ItemCardLayer({ v }: { v: VillageState }) {
   const groups = ORDER.map((g) => ({ g, lines: info.lines.filter((l) => l.label !== 'Giá gốc' && (GROUP_OF[l.label] ?? 'THÔNG TIN') === g) })).filter((x) => x.lines.length);
   const bullet = (l: { label: string; ok?: boolean }) => (l.ok === true ? '#9fe39a' : l.ok === false ? '#ff8a7a' : l.label === 'Hiệu ứng' ? '#9fd3f0' : '#a9a2ff');
   return (
-    <div ref={ref} style={{ ...panel, position: 'fixed', left, top, width: W, padding: 0, zIndex: 50, pointerEvents: 'none', fontSize: 12, visibility: height ? 'visible' : 'hidden', borderColor: '#080504', boxShadow: `inset 0 0 0 1px ${color}88, 0 0 0 1px #000, 0 8px 24px rgba(0,0,0,0.6)` }} data-hud="item-card">
+    <div ref={ref} style={{ ...panel, position: 'fixed', left, top, width: W, padding: 0, zIndex: 50, pointerEvents: 'none', fontSize: 12, visibility: height ? 'visible' : 'hidden', borderColor: '#080504', boxShadow: `inset 0 0 0 1px ${color}88, 0 0 0 1px #000` }} data-hud="item-card">
       <div style={{ textAlign: 'center', padding: '9px 12px 6px' }}>
         <div style={{ color, fontSize: 15, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, textShadow: '0 1px 0 #000' }}>
           {info.name}

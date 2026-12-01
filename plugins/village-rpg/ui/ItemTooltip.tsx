@@ -18,7 +18,7 @@ export const panel: CSSProperties = {
     'linear-gradient(180deg, #211c17 0%, #14110e 100%)',
   ].join(','),
   border: '2px solid #080504',
-  boxShadow: 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000, 0 8px 24px rgba(0,0,0,0.6)',
+  boxShadow: 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000',
   color: '#e8e2d4',
   fontFamily: GAME_MONO,
 };
