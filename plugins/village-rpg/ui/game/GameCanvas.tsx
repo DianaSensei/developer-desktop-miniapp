@@ -565,6 +565,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       speed: 0,
       phase: 0,
       facing: 1,
+      heading: Math.PI / 4,
       path: [],
       talkTo: null,
       farmTarget: null,
@@ -925,6 +926,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     const face = (dx: number, dy: number) => {
       const side = sideOf(dx, dy);
       if (Math.abs(side) > 0.15 * Math.hypot(dx, dy)) player.facing = side > 0 ? 1 : -1;
+      if (dx || dy) player.heading = Math.atan2(dx, dy);
     };
 
     // View turning (Shift + Q / E): the angle eases to the next quarter turn.
@@ -1212,7 +1214,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         const p = renderer.tileToView(focus.x, focus.y);
         if (Math.hypot(p.x - reported.x, p.y - reported.y) > 3 && now - reported.at > 80) reportFocus();
       }
-      renderer.render(ctx, { ghost: (() => {
+      renderer.render(ctx, { weapon: weaponType(), ghost: (() => {
         const what = live.current.placing;
         const t = ghostTile();
         const farm2 = farmRef?.current;

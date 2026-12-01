@@ -2,6 +2,7 @@ import type { Monster } from './monsters';
 import type { Chest } from './chests';
 import { CombatFx } from './combatFx';
 import type { Scene3D } from './scene3d';
+import { POSES } from './poses';
 import { maxHp } from '../sim/combat';
 import type { Vec2 } from '../data/model';
 import { GAME_MONO } from '../fonts';
@@ -66,6 +67,8 @@ import type { Ground, World } from './world';
 export type PoseKind = 'none' | 'swing' | 'thrust' | 'spin' | 'smash' | 'roll' | 'hurt' | 'cast';
 
 export interface PlayerView {
+  /** The way the figure faces, as an angle in tile space (atan2(dx, dy)); only the 3D figure uses it. */
+  heading?: number;
   x: number;
   y: number;
   moving: boolean;
@@ -77,6 +80,8 @@ export interface PlayerView {
 }
 
 export interface FrameState {
+  /** Type of the wielded weapon (sword, dagger, spear, hammer, blade), for the 3D figure. */
+  weapon?: string;
   world: World;
   player: PlayerView;
   lootTaken: ReadonlySet<string>;
@@ -138,16 +143,6 @@ const PLAYER: Palette = {
   sword: true,
   scarf: '#b3412e',
   trim: '#8a5a1e',
-};
-
-/** Arm positions through each action (radians, see CharPose): a wind-up, the blow, the follow-through. */
-const POSES: Record<string, CharPose[]> = {
-  swing: [{ armF: 2.5, armB: -0.7, stance: 2.5 }, { armF: 1.9, armB: -0.5, stance: 3 }, { armF: 0.6, armB: 0, stance: 3 }, { armF: -1, armB: 0.4, stance: 3 }, { armF: -1.7, armB: 0.6, stance: 3 }, { armF: -1.45, armB: 0.4, stance: 2 }],
-  thrust: [{ armF: 1.1, armB: -0.4, stance: 3 }, { armF: 0.3, armB: 0, stance: 3.5 }, { armF: -1.2, armB: 0.5, stance: 4 }, { armF: -1.55, armB: 0.6, stance: 4 }, { armF: -1.55, armB: 0.6, stance: 4 }, { armF: -1.1, armB: 0.3, stance: 3 }],
-  smash: [{ armF: 3.0, armB: 2.6, stance: 2 }, { armF: 2.9, armB: 2.4, stance: 2.5 }, { armF: 1.7, armB: 1.4, crouch: 1, stance: 3 }, { armF: -0.2, armB: -0.2, crouch: 3, stance: 4 }, { armF: -1.1, armB: -0.9, crouch: 4, stance: 4 }, { armF: -0.9, armB: -0.7, crouch: 2, stance: 3 }],
-  cast: [{ armF: -1.1, armB: 1.1, stance: 1 }, { armF: -2.1, armB: 2.1, stance: 1.5 }, { armF: -2.8, armB: 2.8, stance: 2 }, { armF: -2.8, armB: 2.8, stance: 2 }, { armF: -2.2, armB: 2.2, stance: 1.5 }],
-  guard: [{ armF: -1.95, armB: -1.4, stance: 3, crouch: 1 }],
-  hurt: [{ armF: 0.7, armB: 0.7, stance: 1, crouch: 1 }],
 };
 
 /** How each kind of monster attack looks while it winds up: colour of the danger area and a sign over its head. */
@@ -1118,7 +1113,7 @@ export class Renderer {
           const stepping = !!n.moving || (n.phase !== undefined && n.phase !== 0 && n.phase !== 0.5 && n.phase !== 1);
           const breathe = !stepping && f.breathe ? Math.round(Math.sin(st.time * 2 + n.id.length) * 0.8 * S) : 0;
           const facings = stepping ? frameAt(f.walk, (n.phase ?? 0) * cycleDuration(f.walk)) : frameAt(f.idle, st.time + n.id.length);
-          if (sc3) sc3.billboard(`npc:${n.id}`, facings[b.facing === 1 ? 0 : 1], n.x, n.y, S, 0, breathe / S);
+          if (sc3) sc3.character(`npc:${n.id}`, n.id, sc3.human({ pal: NPC_PALETTES[n.id] ?? { skin: '#f1c9a5', hair: n.hair, tunic: n.body, pants: '#3b2c22', boots: '#2a1a10' } }), n.x, n.y, { time: st.time + n.id.length, moving: stepping, phase: n.phase ?? 0, speed: stepping ? 1.7 : 0 }, { look: near ? { x: st.player.x, y: st.player.y } : null });
           else this.blit(ctx, facings[b.facing === 1 ? 0 : 1], bx, by + breathe);
           // Speech bubble: small and faint at a distance, pops to full size up close.
           const k = 0.55 + 0.45 * easeOutBack(b.shown);
@@ -1197,8 +1192,11 @@ export class Renderer {
           const leap = m.state === 'act' && m.atk?.type === 'pounce' ? -Math.round(Math.sin((1 - Math.max(0, m.t) / 0.18) * Math.PI) * 16 * S) : 0;
           const crouch = m.state === 'windup' ? Math.round(Math.min(1, 1 - m.t / (m.wt || 1)) * 2 * S) : m.state === 'stagger' ? Math.round(2 * S) : 0;
           const mscale = st.farm?.content.combat.monsters[m.kind].scale ?? 1;
-          if (sc3) sc3.billboard(`mon:${m.id}`, fr, m.x, m.y, S, jig / S, (bob + leap + crouch) / S, { shadow: 0.45 * Math.max(1, mscale * 0.9), tint: m.hitT > 0 ? 0xffb0a0 : 0xffffff, alpha: ctx.globalAlpha });
-          else this.blit(ctx, fr, X(sp.x) + jig, Y(sp.y) + bob + leap + crouch);
+          if (sc3) {
+            const mdef = st.farm?.content.combat.monsters[m.kind];
+            const aiming = m.state === 'windup' || m.state === 'act';
+            sc3.character(`mon:${m.id}`, m.kind, sc3.monster(m.kind, mdef?.sprite ?? m.kind, mscale), m.x, m.y, { time: st.time + m.id, moving: m.state === 'chase' || m.state === 'act' || m.state === 'recover' && m.kx !== 0, phase: m.phase / 4, speed: 1, state: m.state, flash: m.hitT > 0 ? 'hit' : (m.state === 'windup' || (m.state === 'act' && m.atk?.type === 'charge')) && Math.floor(st.time * 10) % 2 === 0 ? 'wind' : 'none' }, { look: aiming ? { x: m.ax, y: m.ay } : m.state === 'dead' || m.state === 'idle' ? null : { x: st.player.x, y: st.player.y }, shadow: 0.45 * Math.max(1, mscale * 0.9), lift: m.state === 'act' && m.atk?.type === 'pounce' ? Math.sin((1 - Math.max(0, m.t) / 0.18) * Math.PI) * 0.8 : 0, scale: m.state === 'dead' ? Math.max(0.01, m.t / 0.6) : 1 });
+          } else this.blit(ctx, fr, X(sp.x) + jig, Y(sp.y) + bob + leap + crouch);
           if (m.hitT > 0 && !sc3) {
             // White flash on the frame it is hit.
             ctx.globalCompositeOperation = 'lighter';
@@ -1574,12 +1572,15 @@ export class Renderer {
       drawn = list[idx][pl.facing === 1 ? 0 : 1];
       pose = poseList[idx];
     }
-    if (this.scene3d) this.scene3d.billboard('player', drawn, pl.x, pl.y, S, ox / S, (breathe + oy) / S, { shadow: 0.5, alpha: ctx.globalAlpha });
-    else this.blit(ctx, drawn, bx, by);
-    if (p && pose && (p.kind === 'swing' || p.kind === 'thrust' || p.kind === 'smash' || p.kind === 'spin')) this.drawWeapon(ctx, bx + dir * handOf(PLAYER, pose).x * S, by + handOf(PLAYER, pose).y * S, p, dir, st.time, true);
-    else if (p && (p.kind === 'swing' || p.kind === 'thrust' || p.kind === 'smash' || p.kind === 'spin')) this.drawWeapon(ctx, bx, by, p, dir, st.time);
+    const sc3 = this.scene3d;
+    if (sc3) {
+      // The 3D figure poses its own joints; the 2D sprite and weapon overlay are not drawn.
+      sc3.character('player', `player:${st.weapon ?? ''}`, sc3.human({ pal: PLAYER, weapon: st.weapon }), pl.x, pl.y, { time: st.time, moving: stepping, phase: pl.phase, speed: pl.speed, pose: p, guard: (st.buffs?.guard ?? 0) > 0 || (st.buffs?.parry ?? 0) > 0, flash: p?.kind === 'hurt' && k < 0.4 ? 'hit' : 'none' }, { heading: pl.heading });
+    } else this.blit(ctx, drawn, bx, by);
+    if (!sc3 && p && pose && (p.kind === 'swing' || p.kind === 'thrust' || p.kind === 'smash' || p.kind === 'spin')) this.drawWeapon(ctx, bx + dir * handOf(PLAYER, pose).x * S, by + handOf(PLAYER, pose).y * S, p, dir, st.time, true);
+    else if (!sc3 && p && (p.kind === 'swing' || p.kind === 'thrust' || p.kind === 'smash' || p.kind === 'spin')) this.drawWeapon(ctx, bx, by, p, dir, st.time);
     ctx.restore();
-    if (p?.kind === 'hurt' && k < 0.5) {
+    if (!sc3 && p?.kind === 'hurt' && k < 0.5) {
       // A red flash on the body for the first moments.
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';

@@ -17,6 +17,8 @@ import type { Content } from '../sim/content';
 import { paintGround, TEX_PER_TILE } from './ground3d';
 import { buildProp, M, type Built, type Glow } from './props3d';
 import type { Sprite } from './sprites';
+import { Character3D, buildHuman, type Anim, type HumanSpec } from './chars3d';
+import { buildMonster } from './monsters3d';
 import type { Prop, World } from './world';
 
 /** Screen px per world unit along the camera's right axis (a tile step along x is 32 px: 32·√2). */
@@ -32,6 +34,14 @@ interface Entry {
   y: number;
   scale: number;
 }
+interface Live {
+  c: Character3D;
+  sig: string;
+  used: boolean;
+  x: number;
+  z: number;
+  shadow: Mesh3D;
+}
 interface Bill {
   sprite: Sprite3D;
   shadow: Mesh3D;
@@ -41,6 +51,9 @@ interface Bill {
 
 export class Scene3D {
   private bills = new Map<string, Bill>();
+  private live = new Map<string, Live>();
+  private shadowGeo = new CylinderGeometry({ radiusTop: 0.5, radiusBottom: 0.5, height: 0.01, radialSegments: 20 });
+  private shadowMat = new Material3D({ baseColor: 0x000000, alpha: 0.32, alphaMode: 'blend', roughness: 1 });
   private entries: Entry[] = [];
   private structEntries: Entry[] = [];
   private lights: PointLight[] = [];
@@ -204,6 +217,72 @@ export class Scene3D {
   /** Starts a frame: billboards not set again before `render` are hidden. */
   begin(): void {
     for (const b of this.bills.values()) b.used = false;
+    for (const l of this.live.values()) l.used = false;
+  }
+
+  /**
+   * A 3D figure standing at a tile: built once per `sig`, then moved and posed each frame.
+   * It turns toward `heading`, else where it is walking, else toward `look`.
+   */
+  character(key: string, sig: string, make: () => Character3D, wx: number, wy: number, a: Anim, o: { heading?: number; look?: { x: number; y: number } | null; shadow?: number; lift?: number; scale?: number } = {}): void {
+    let l = this.live.get(key);
+    if (!l || l.sig !== sig) {
+      if (l) {
+        this.view.root.removeChild(l.c.root);
+        this.view.root.removeChild(l.shadow);
+      }
+      const c = make();
+      this.view.root.addChild(c.root);
+      const shadow = new Mesh3D({ geometry: this.shadowGeo, material: this.shadowMat, castShadow: false, receiveShadow: false, parent: this.view.root });
+      l = { c, sig, used: true, x: wx, z: wy, shadow };
+      this.live.set(key, l);
+    }
+    l.used = true;
+    const dx = wx - l.x;
+    const dz = wy - l.z;
+    const moved = Math.hypot(dx, dz);
+    let want = l.c.heading;
+    if (o.heading !== undefined) want = o.heading;
+    else if (moved > 0.004) want = Math.atan2(dx, dz);
+    else if (o.look) want = Math.atan2(o.look.x - wx, o.look.y - wy);
+    let d = want - l.c.heading;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    l.c.heading += d * 0.3;
+    l.c.yaw.rotation.y = l.c.heading;
+    l.x = wx;
+    l.z = wy;
+    l.c.root.position.set(wx, o.lift ?? 0, wy);
+    const s = o.scale ?? 1;
+    if (s !== 1) l.c.root.scale.set(s, s, s);
+    l.c.root.visible = true;
+    a.moving = a.moving || moved > 0.004;
+    l.c.animate(a, l.c);
+    l.c.setFlash(a.flash ?? 'none');
+    const sh = o.shadow ?? 0.5;
+    l.shadow.visible = sh > 0;
+    l.shadow.position.set(wx, 0.02, wy);
+    l.shadow.scale.set(sh * 1.6, 1, sh * 1.6);
+  }
+
+  human(spec: HumanSpec): () => Character3D {
+    return () => buildHuman(spec);
+  }
+  monster(id: string, sprite: string, m: number): () => Character3D {
+    return () => buildMonster(id, sprite, m);
+  }
+
+  /** Hides the billboards and figures that were not set this frame. */
+  end(): void {
+    for (const [k, l] of this.live) {
+      if (l.used) continue;
+      l.c.root.visible = false;
+      l.shadow.visible = false;
+      if (!l.used) {
+        this.view.root.removeChild(l.c.root);
+        this.view.root.removeChild(l.shadow);
+        this.live.delete(k);
+      }
+    }
   }
 
   /**
@@ -318,6 +397,7 @@ export class Scene3D {
       l.intensity = n.g.g.intensity * boost * (1 + 0.06 * Math.sin(time * 9 + i));
       l.position.set(n.wx, n.g.g.y, n.wz);
     }
+    this.end();
     this.app.render();
   }
 
