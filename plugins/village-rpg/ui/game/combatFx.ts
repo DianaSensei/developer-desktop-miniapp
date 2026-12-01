@@ -6,7 +6,7 @@
  * its tile → screen mapping to `draw`.
  */
 import type { Vec2 } from '../data/model';
-import { TILE_H, TILE_W, tileToScreen } from './iso';
+import { TILE_H, TILE_W, rotateDelta, tileToScreen } from './iso';
 
 interface Ring {
   x: number;
@@ -71,7 +71,10 @@ interface Star {
 }
 
 /** Screen angle (radians) of a tile-space direction. */
-export const screenAngle = (dx: number, dy: number) => Math.atan2((dx + dy) * (TILE_H / 2), (dx - dy) * (TILE_W / 2));
+export const screenAngle = (dx: number, dy: number) => {
+  const r = rotateDelta(dx, dy);
+  return Math.atan2((r.x + r.y) * (TILE_H / 2), (r.x - r.y) * (TILE_W / 2));
+};
 
 export class CombatFx {
   private rings: Ring[] = [];

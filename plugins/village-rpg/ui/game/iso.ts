@@ -4,14 +4,59 @@ import type { Vec2 } from '../data/model';
 export const TILE_W = 64;
 export const TILE_H = 32;
 
+/**
+ * The view can turn in quarter turns (Shift + Q / E) about the middle of the
+ * map: every tile ↔ screen conversion goes through `tileToScreen` and
+ * `screenToTile`, so the 2D effects drawn over the 3D world, picking and the
+ * camera all turn together. `viewAngle` eases between quarter turns.
+ */
+let angle = 0;
+let cos = 1;
+let sin = 0;
+let pivotX = 47.5;
+let pivotY = 35.5;
+
+export function setViewPivot(x: number, y: number): void {
+  pivotX = x;
+  pivotY = y;
+}
+export function setViewAngle(a: number): void {
+  angle = a;
+  cos = Math.cos(a);
+  sin = Math.sin(a);
+}
+export const getViewAngle = (): number => angle;
+
+/** A tile-space vector as the view sees it (turned by the view angle). */
+export function rotateDelta(dx: number, dy: number): Vec2 {
+  return { x: dx * cos - dy * sin, y: dx * sin + dy * cos };
+}
+/** The inverse: a vector in view space (screen diagonals) → tile space. Tiny values snap to 0. */
+export function unrotateDelta(a: number, b: number): Vec2 {
+  const x = a * cos + b * sin;
+  const y = -a * sin + b * cos;
+  return { x: Math.abs(x) < 1e-9 ? 0 : x, y: Math.abs(y) < 1e-9 ? 0 : y };
+}
+/** Which way a tile-space step points on screen: > 0 right, < 0 left (the sign of its horizontal component). */
+export function sideOf(dx: number, dy: number): number {
+  const r = rotateDelta(dx, dy);
+  return r.x - r.y;
+}
+
 /** Tile coordinates (can be fractional) → world pixels, before the camera. */
 export function tileToScreen(x: number, y: number): Vec2 {
-  return { x: (x - y) * (TILE_W / 2), y: (x + y) * (TILE_H / 2) };
+  const dx = x - pivotX;
+  const dy = y - pivotY;
+  const rx = dx * cos - dy * sin + pivotX;
+  const ry = dx * sin + dy * cos + pivotY;
+  return { x: (rx - ry) * (TILE_W / 2), y: (rx + ry) * (TILE_H / 2) };
 }
 
 /** Inverse of `tileToScreen` (world pixels → fractional tile coordinates). */
 export function screenToTile(sx: number, sy: number): Vec2 {
   const a = sx / (TILE_W / 2);
   const b = sy / (TILE_H / 2);
-  return { x: (a + b) / 2, y: (b - a) / 2 };
+  const rx = (a + b) / 2 - pivotX;
+  const ry = (b - a) / 2 - pivotY;
+  return { x: rx * cos + ry * sin + pivotX, y: -rx * sin + ry * cos + pivotY };
 }

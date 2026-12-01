@@ -7,6 +7,7 @@ import { MonsterField, type Monster, type MonsterEnv } from './monsters';
 import { screenAngle } from './combatFx';
 import type { PoseKind } from './renderer';
 import { Scene3D } from './scene3d';
+import { setViewAngle, setViewPivot, sideOf, unrotateDelta } from './iso';
 import { applyWorldState, canBuildAt } from './building';
 import { footprint as footprintOf } from '../sim/building';
 import { pickNodeSpot } from './nodeSpots';
@@ -60,6 +61,8 @@ export interface GameFx {
   skillStatus(): SkillStatus;
   /** The roll (X). */
   dodge(): void;
+  /** Turns the view a quarter turn (Shift + Q / E): +1 clockwise, −1 the other way. Only with the 3D world. */
+  rotateView(dir: 1 | -1): void;
   /** Puts the player at a tile (fainting carries you home); monsters calm down. */
   teleport(x: number, y: number): void;
 }
@@ -210,6 +213,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if (keys.has('s') || keys.has('arrowdown')) (kx += 1), (ky += 1);
       if (keys.has('a') || keys.has('arrowleft')) (kx -= 1), (ky += 1);
       if (keys.has('d') || keys.has('arrowright')) (kx += 1), (ky -= 1);
+      ({ x: kx, y: ky } = unrotateDelta(kx, ky));
       if (kx || ky) return { x: kx, y: ky };
       return { x: dir.x || 1, y: dir.y || 1 };
     };
@@ -640,7 +644,14 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     if (fxRef) {
       fxRef.current = {
         floatText: (text, color, big) => renderer.floatText(text, color, player, big),
-        moveCursor: (dx, dy) => {
+        rotateView: (d) => {
+          if (renderer.scene3d) viewTarget += d;
+        },
+        moveCursor: (dxIn, dyIn) => {
+          // The arrow keys are screen-aligned: turn them into tile steps for the current view.
+          const r = unrotateDelta(dxIn, dyIn);
+          const dx = Math.round(r.x);
+          const dy = Math.round(r.y);
           kbMode = true;
           const from = cursor ?? aim ?? { x: Math.round(player.x), y: Math.round(player.y) };
           cursor = { x: Math.max(0, Math.min(world.width - 1, from.x + dx)), y: Math.max(0, Math.min(world.height - 1, from.y + dy)) };
@@ -912,11 +923,32 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     };
     /** Turn only on a clear sideways component, so straight up/down moves do not flicker. */
     const face = (dx: number, dy: number) => {
-      const side = dx - dy;
+      const side = sideOf(dx, dy);
       if (Math.abs(side) > 0.15 * Math.hypot(dx, dy)) player.facing = side > 0 ? 1 : -1;
     };
 
+    // View turning (Shift + Q / E): the angle eases to the next quarter turn.
+    setViewPivot((world.width - 1) / 2, (world.height - 1) / 2);
+    setViewAngle(0);
+    let viewTarget = 0;
+    let viewAng = 0;
+    const updateView = (dt: number) => {
+      if (!renderer.scene3d && viewTarget !== 0) viewTarget = 0; // no 3D, no turning: the 2D sprites cannot turn
+      const goal = (viewTarget * Math.PI) / 2;
+      if (viewAng === goal) return;
+      viewAng += (goal - viewAng) * (1 - Math.exp(-dt * 10));
+      if (Math.abs(goal - viewAng) < 0.003) {
+        viewAng = goal;
+        if (Math.abs(viewTarget) >= 4) {
+          viewTarget -= Math.sign(viewTarget) * 4;
+          viewAng = (viewTarget * Math.PI) / 2;
+        }
+      }
+      setViewAngle(viewAng);
+    };
+
     const step = (dt: number) => {
+      updateView(dt);
       const wasMoving = player.moving;
       const fv = farmRef?.current?.village;
       world.openStage = fv?.beacon.stage ?? 0;
@@ -949,6 +981,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if (keys.has('s') || keys.has('arrowdown')) (kx += 1), (ky += 1);
       if (keys.has('a') || keys.has('arrowleft')) (kx -= 1), (ky += 1);
       if (keys.has('d') || keys.has('arrowright')) (kx += 1), (ky -= 1);
+      ({ x: kx, y: ky } = unrotateDelta(kx, ky));
 
       if (kx || ky || (!player.path.length && (vel.x || vel.y))) {
         if (kx || ky) {
@@ -1264,6 +1297,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       disposed = true;
       renderer.scene3d = null;
       scene3d?.destroy();
+      setViewAngle(0);
       if (fxRef) fxRef.current = null;
       cancelAnimationFrame(raf);
       ro.disconnect();

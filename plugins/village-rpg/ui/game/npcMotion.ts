@@ -3,6 +3,7 @@ import type { Content, ResidentDef } from '../sim/content';
 import { timeOf } from '../sim/clock';
 import { findPath, walkable, type Npc, type World } from './world';
 import { advancePhase, settlePhase } from './anim/motion';
+import { sideOf } from './iso';
 
 /** Residents stroll, slower than the player. */
 const NPC_SPEED = 1.7;
@@ -51,7 +52,7 @@ export function stepNpcs(world: World, content: Content, gameMs: number, player:
       const dx = next.x - n.x;
       const dy = next.y - n.y;
       const dist = Math.hypot(dx, dy);
-      const side = dx - dy;
+      const side = sideOf(dx, dy);
       if (Math.abs(side) > 0.15 * dist) n.facing = side > 0 ? 1 : -1;
       if (dist <= move) {
         n.x = next.x;

@@ -226,13 +226,16 @@ export class Scene3D {
   }
 
   /** Draws the world for a camera centred on ground point (tx, ty) in tiles. */
-  render(tx: number, ty: number, cssW: number, cssH: number, night: number, rain: number, time: number): void {
+  render(tx: number, ty: number, cssW: number, cssH: number, night: number, rain: number, time: number, turn = 0): void {
     const cam = this.view.camera;
     cam.orthographicSize = cssW / 2 / PX;
     const el = Math.PI / 6;
     const D = 140;
     const k = (Math.cos(el) / Math.SQRT2) * D;
-    cam.position.set(tx + k, Math.sin(el) * D, ty + k);
+    // The camera orbits the target by the view angle (the 2D side turns the tiles by the same angle).
+    const c = Math.cos(turn);
+    const sn = Math.sin(turn);
+    cam.position.set(tx + k * c + k * sn, Math.sin(el) * D, ty - k * sn + k * c);
     cam.lookAt({ x: tx, y: 0, z: ty });
     // Day and night: the sun dims and cools, the sky and ground fill follow, warm lights take over.
     const dim = 1 - night * 0.86;

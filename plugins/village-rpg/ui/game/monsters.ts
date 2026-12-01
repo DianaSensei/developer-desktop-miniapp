@@ -11,6 +11,7 @@
  */
 import type { Vec2 } from '../data/model';
 import type { MonsterAttackDef, MonsterDef, SpawnZoneDef } from '../sim/content';
+import { sideOf } from './iso';
 import { findPath, walkable, type World } from './world';
 
 export interface Monster {
@@ -227,7 +228,7 @@ export class MonsterField {
         m.x = nx;
         m.y = ny;
         moved = true;
-        if (Math.abs(vx - vy) > 0.1) m.facing = vx - vy > 0 ? 1 : -1;
+        if (Math.abs(sideOf(vx, vy)) > 0.1) m.facing = sideOf(vx, vy) > 0 ? 1 : -1;
         break;
       }
     }
@@ -298,7 +299,7 @@ export class MonsterField {
     m.ay = player.y;
     m.cds[a.id] = a.cd ?? 0;
     m.hitDone = false;
-    if (Math.abs(player.x - player.y - (m.x - m.y)) > 0.1) m.facing = player.x - player.y - (m.x - m.y) > 0 ? 1 : -1;
+    { const sd = sideOf(player.x - m.x, player.y - m.y); if (Math.abs(sd) > 0.1) m.facing = sd > 0 ? 1 : -1; }
   }
 
   /** The windup ends: the attack happens. */
@@ -518,7 +519,7 @@ export class MonsterField {
             m.ax = player.x;
             m.ay = player.y;
           }
-          if (Math.abs(m.ax - m.ay - (m.x - m.y)) > 0.1) m.facing = m.ax - m.ay - (m.x - m.y) > 0 ? 1 : -1;
+          if (Math.abs(sideOf(m.ax - m.x, m.ay - m.y)) > 0.1) m.facing = sideOf(m.ax - m.x, m.ay - m.y) > 0 ? 1 : -1;
           if (m.t <= 0) this.release(m, a, player, d, env);
           break;
         }
@@ -531,7 +532,7 @@ export class MonsterField {
           const step = Math.min(m.t, dt);
           m.t -= dt;
           const ok = this.slide(m, m.dx, m.dy, m.v * step);
-          if (Math.abs(m.dx - m.dy) > 0.1) m.facing = m.dx - m.dy > 0 ? 1 : -1;
+          if (Math.abs(sideOf(m.dx, m.dy)) > 0.1) m.facing = sideOf(m.dx, m.dy) > 0 ? 1 : -1;
           m.phase = (m.phase + dt * 14) % 4;
           if (a.type === 'charge' && !m.hitDone && d <= (a.width ?? 1) / 2 + 0.45 + (this.defs[m.kind].scale ?? 1) * 0.15) {
             m.hitDone = true;

@@ -13,7 +13,7 @@ import { dayIndexOf, timeOf } from '../sim/clock';
 import { CONTENT, type Content } from '../sim/content';
 import { minutesLeft, nodeAt, nodeRegenLeftMs, weatherToday, type VillageState } from '../sim/village';
 import { parcelUnlockStage } from '../sim/social';
-import { TILE_H, TILE_W, screenToTile, tileToScreen } from './iso';
+import { TILE_H, TILE_W, getViewAngle, screenToTile, sideOf, tileToScreen } from './iso';
 import { ITEM_DEFS, RARITY_COLOR } from './items';
 import { ParticlePool, PType } from './particles';
 import {
@@ -253,6 +253,7 @@ export class Renderer {
   /** Camera centre in world px (smoothed toward the player). */
   cam = { x: 0, y: 0 };
   private camReady = false;
+  private lastView = 0;
 
   private groundChunks = new Map<string, { canvas: HTMLCanvasElement; dx: number; dy: number; used: number }>();
   private groundGrid = { cols: 0, rows: 0, totalW: 0, totalH: 0 };
@@ -902,10 +903,13 @@ export class Renderer {
       this.cam = { ...target };
       this.camReady = true;
     } else {
-      const k = 1 - Math.exp(-st.dt * 8);
+      // While the view turns, the camera sticks to the player so the world swings around them.
+      const turning = getViewAngle() !== this.lastView;
+      const k = turning ? 1 : 1 - Math.exp(-st.dt * 8);
       this.cam.x += (target.x - this.cam.x) * k;
       this.cam.y += (target.y - this.cam.y) * k;
     }
+    this.lastView = getViewAngle();
     this.cfx.update(st.dt);
     const sh = this.cfx.shakeOffset();
     const ox = Math.round((cssW / 2 - this.cam.x + sh.x) * S);
@@ -1104,7 +1108,7 @@ export class Renderer {
           const b = this.bubbles.get(n.id) ?? { shown: 0, facing: -1 as const };
           // Notice the player: turn toward them and pop the talk bubble in.
           const near = Math.hypot(st.player.x - n.x, st.player.y - n.y) < NOTICE_RANGE;
-          if (near) b.facing = st.player.x - st.player.y >= n.x - n.y ? 1 : -1;
+          if (near) b.facing = sideOf(st.player.x - n.x, st.player.y - n.y) >= 0 ? 1 : -1;
           b.shown = Math.max(0, Math.min(1, b.shown + (near ? 1 : -1) * st.dt * 3.5));
           this.bubbles.set(n.id, b);
           const bx = X(s.x);
@@ -1355,7 +1359,7 @@ export class Renderer {
 
     if (sc3) {
       const g = screenToTile(this.cam.x, this.cam.y);
-      sc3.render(g.x, g.y, cssW, cssH, this.env.night, this.env.rain ? 1 : 0, st.time);
+      sc3.render(g.x, g.y, cssW, cssH, this.env.night, this.env.rain ? 1 : 0, st.time, getViewAngle());
     }
 
     // 3b. Sky: darken for night and bad weather with one multiply fill, so
