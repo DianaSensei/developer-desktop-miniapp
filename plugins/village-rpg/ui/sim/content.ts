@@ -363,6 +363,8 @@ export interface BuildableDef {
   speed?: number;
   /** Goes on water instead of land (a bridge). */
   water?: boolean;
+  /** A pond the player digs: a water spot to fish at (fill it by demolishing). */
+  pond?: boolean;
   /** A well: waters every tilled tile within this many tiles each morning. */
   waterRadius?: number;
   /** A processing building: its kind is the id of a station in recipes.json; one can stand. */

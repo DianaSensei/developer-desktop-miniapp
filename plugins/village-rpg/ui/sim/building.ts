@@ -15,6 +15,9 @@ export interface Structure {
   y: number;
 }
 
+/** The pond node id of a dug pond (ids read 'pond-…' so the fishing rules treat it as a pond). */
+export const dugPondId = (structId: string): string => `pond-d${structId}`;
+
 export type BuildAction = { kind: 'build'; what: string; x: number; y: number } | { kind: 'demolish'; what: string; id?: string };
 
 const MAX_COORD = 200;
@@ -129,6 +132,12 @@ export function buildAct(s: VillageState, action: BuildAction, content: Content,
   if (!st) return 'Không có công trình này.';
   const ws = s.stations[st.kind];
   if (content.building.buildables[st.kind]?.station && ws && (ws.queue.length > 0 || Object.keys(ws.output).length > 0)) return 'Xưởng còn việc đang làm hoặc thành phẩm chưa lấy: xong hết rồi hãy phá.';
+  if (content.building.buildables[st.kind]?.pond) {
+    if (s.autoFish?.pond === dugPondId(st.id)) return 'Lưới đang giăng ở ao này: thu lưới trước khi lấp.';
+    const { [dugPondId(st.id)]: _gone, ...rest } = s.nodes; // its fish go with it
+    void _gone;
+    s.nodes = rest;
+  }
   const back = refundOf(content.building.buildables[st.kind]?.cost ?? {}, content);
   for (const [k, n] of Object.entries(back)) give(s, k, n);
   s.structures = s.structures.filter((x) => x !== st);

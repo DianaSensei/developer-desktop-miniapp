@@ -1552,7 +1552,7 @@ export function BuildDialog({ v, starting = [], onPlace, onDemolish, onClose }: 
     <Dialog title="🔨 Xây dựng" right={<KeyCap>K</KeyCap>} width={520} onClose={onClose}>
       <div style={{ ...muted, marginBottom: 6 }}>Chọn món, rồi đặt trên đất trống trong làng (không phải ruộng, đường hay chỗ có người): di chuyển/Shift+hướng/chuột, E hoặc click để đặt, Esc để thôi. Dỡ công trình trả lại {pct}% vật liệu.</div>
       <div>
-        <PagedList items={rows} text={(r) => r.name} perPage={5} render={(r) => {
+        <PagedList items={rows} text={(r) => r.name} perPage={4} render={(r) => {
           const can = !r.built && Object.entries(r.cost).every(([k, n]) => have(k) >= n);
           return (
             <div key={r.what} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderTop: '1px solid #2a2622', fontSize: 12.5 }}>
@@ -1571,7 +1571,7 @@ export function BuildDialog({ v, starting = [], onPlace, onDemolish, onClose }: 
           <div style={muted}>Chưa có.</div>
         ) : (
           <div style={{  }}>
-            <PagedList items={mine} text={(m) => m.label} perPage={4} render={(m) => (
+            <PagedList items={mine} text={(m) => m.label} perPage={3} render={(m) => (
               <div key={m.id ?? m.what} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, lineHeight: 1.9 }}>
                 <span style={{ flex: 1 }}>
                   {m.label} <span style={muted}>{m.extra}</span>

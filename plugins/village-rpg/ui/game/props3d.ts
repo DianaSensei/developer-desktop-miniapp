@@ -397,6 +397,21 @@ export function buildProp(p: Prop): Built | null {
     case 'bush':
       bush(p, root);
       break;
+    case 'pond':
+    case 'lake': {
+      // A dug basin: an earth rim around still water, with a few stones on the bigger one.
+      const w = p.w - 0.1;
+      const d = p.h - 0.1;
+      put(root, box(w, 0.06, d), flat(0x6a4a2e, 0.95), 0, 0.03, 0);
+      put(root, box(w - 0.3, 0.05, d - 0.3), flat(0x3f86c9, 0.2), 0, 0.075, 0, { shadow: false });
+      put(root, box(w - 0.7, 0.01, d - 0.7), flat(0x7ab8e8, 0.15), 0, 0.105, 0, { shadow: false });
+      const n = p.kind === 'lake' ? 8 : 3;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + hash2(p.x, p.y) * 3;
+        put(root, new SphereGeometry({ radius: 0.11 }), flat(0x9a9a94, 0.9), Math.cos(a) * (w / 2 - 0.05), 0.1, Math.sin(a) * (d / 2 - 0.05), { sy: 0.6 });
+      }
+      break;
+    }
     case 'grain': {
       // A tuft of ripe wild wheat: golden stalks with ears.
       const h = hash2(p.x, p.y);

@@ -2,7 +2,7 @@
  * The built world: keeps the map (pens, player-built structures, blocked
  * tiles) in step with the village state, and says where building is allowed.
  */
-import { buildProblem, footprint, penSpot } from '../sim/building';
+import { buildProblem, dugPondId, footprint, penSpot } from '../sim/building';
 import { CONTENT } from '../sim/content';
 import { plotAt, type VillageState } from '../sim/village';
 import { applyNodeStates } from './nodeSpots';
@@ -50,6 +50,11 @@ export function applyWorldState(world: World, v: VillageState): boolean {
       return { kind: (s.kind === 'fence' ? 'fence' : s.kind) as PropKind, x: s.x, y: s.y, w: f.w, h: f.h, id: `struct:${s.id}` };
     });
     for (const p of world.structures) setBlocked(world, p.x, p.y, p.w, p.h, !(p.kind === 'flowers' || CONTENT.building.buildables[p.kind]?.walk));
+    // Dug ponds are ponds: fishable water with a spot to cast from. Filled ones go.
+    const basePonds = world.basePonds ?? (world.basePonds = world.ponds.slice());
+    const dug = v.structures.filter((s) => CONTENT.building.buildables[s.kind]?.pond);
+    world.ponds = [...basePonds, ...dug.map((s) => { const f = footprint(s.kind, CONTENT) ?? { w: 1, h: 1 }; return { id: dugPondId(s.id), x0: s.x, y0: s.y, w: f.w, h: f.h }; })];
+    world.nodes = [...world.nodes.filter((n) => !n.id.startsWith('pond-d')), ...dug.map((s) => ({ id: dugPondId(s.id), type: 'pond', x: s.x, y: s.y }))];
     world.structSig = sig;
     // Processing buildings are workshops too: each tile of their footprint opens the workshop.
     const base = world.baseStations ?? (world.baseStations = world.stations.slice());

@@ -11,7 +11,7 @@ import { generateRegions } from './worldgen';
 
 export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water' | 'wild' | 'bridge' | 'ash' | 'mud' | 'crag';
 
-export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers' | 'path_wood' | 'path_stone' | 'bridge' | 'harvester' | 'path_brick' | 'sawmill' | 'kiln' | 'mill' | 'smokehouse' | 'dairy' | 'cliff' | 'grain';
+export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers' | 'path_wood' | 'path_stone' | 'bridge' | 'harvester' | 'path_brick' | 'sawmill' | 'kiln' | 'mill' | 'smokehouse' | 'dairy' | 'cliff' | 'grain' | 'pond' | 'lake';
 
 export interface Prop {
   /** Cliffs: how many terraces high (each about 0.9 tile). */
@@ -97,6 +97,8 @@ export interface World {
   structures: Prop[];
   /** The workshops standing from the start (the player's own come from structures). */
   baseStations?: StationSpot[];
+  /** The map's own ponds, before the ones the player dug are added. */
+  basePonds?: World['ponds'];
   /** Signature of the structures last applied; changes when they do. */
   structSig: string;
   /** Region id per tile (index y * width + x); '' = the village side. */
