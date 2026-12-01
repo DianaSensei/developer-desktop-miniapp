@@ -238,6 +238,7 @@ export type VillageEvent =
   | { type: 'storyStep'; chapter: string; step: string }
   | { type: 'chapterDone'; chapter: string }
   | { type: 'skillLearned'; skill: string; slot: number }
+  | { type: 'skillLevel'; skill: string; level: number }
   | { type: 'enhanced'; item: string; level: number }
   | { type: 'built'; what: string; x: number; y: number }
   | { type: 'taskClaimed'; id: string; gold: number }
@@ -444,6 +445,7 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   // Early v8 saves (before combat skills): fill them in.
   if (isObj(raw.combat) && !Array.isArray(raw.combat.learned)) raw = { ...raw, combat: { ...raw.combat, learned: [], hotbar: emptyCombat(content).hotbar } };
   if (isObj(raw.combat) && !isObj(raw.combat.upgrades)) raw = { ...raw, combat: { ...raw.combat, upgrades: {} } };
+  if (isObj(raw.combat) && !isObj(raw.combat.skillXp)) raw = { ...raw, combat: { ...raw.combat, skillXp: {} } };
   if (isObj(raw.combat) && !isObj(raw.combat.chests)) raw = { ...raw, combat: { ...raw.combat, chests: {} } };
   if (typeof raw.explored !== 'string' || raw.explored.length !== exploredDims(content).cols * exploredDims(content).rows) {
     // Older saves, or a map that grew: keep what is known, the village is known.

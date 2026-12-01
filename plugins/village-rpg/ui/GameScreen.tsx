@@ -255,6 +255,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         const got = Object.entries(e.items).map(([k, n]) => `+${n} ${itemName(k, C)}`);
         fxRef.current?.floatText([`+${e.gold} vàng`, ...got].join(' '), '#ffd166');
         flash(`${C.combat.chests.tiers[e.tier]?.name ?? 'Rương'}: ${e.gold} vàng${got.length ? ', ' + got.join(', ') : ''}`);
+      } else if (e.type === 'skillLevel') {
+        fxRef.current?.floatText(`${C.combat.skills[e.skill]?.name ?? e.skill} cấp ${e.level}!`, '#ffd166');
       } else if (e.type === 'enhanced') {
         fxRef.current?.floatText(`${itemName(e.item, C)} +${e.level}!`, '#ffd166');
       } else if (e.type === 'dismantled') {

@@ -14,7 +14,7 @@ import { footprint as footprintOf } from '../sim/building';
 import { pickNodeSpot } from './nodeSpots';
 import { ChestField, type Chest } from './chests';
 import { CONTENT } from '../sim/content';
-import { bossAvailable, damageDealt, damageTaken, effectSum } from '../sim/combat';
+import { bossAvailable, damageDealt, damageTaken, effectSum, scaleSkill, skillLevelOf } from '../sim/combat';
 import { PIXEL_SCALE, initialQuality, nativeScale, qualityScales, stepQuality, type RenderQuality } from './quality';
 import { convexHull, Renderer, type FrameState, type PlayerView } from './renderer';
 import { plotAt } from '../sim/village';
@@ -368,9 +368,10 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     };
     /** Why a skill cannot be used now, or null. Chosen target is returned through `out`. */
     const useSkill = (id: string) => {
-      const sk = CONTENT.combat.skills[id];
+      const base = CONTENT.combat.skills[id];
       const v = farmRef?.current?.village;
-      if (!sk || !v || !v.combat.learned.includes(id)) return;
+      if (!base || !v || !v.combat.learned.includes(id)) return;
+      const sk = scaleSkill(base, skillLevelOf(v, id)); // the level makes it stronger, longer and quicker to come back
       if ((cd[id] ?? 0) > 0) return failWith(id, `${sk.name}: còn ${Math.ceil(cd[id])}s`);
       const near = (r: number) => field.list.filter((m) => m.state !== 'dead' && Math.hypot(m.x - player.x, m.y - player.y) <= r);
       const target = focusMonster ?? field.nearest(player, 3.8);

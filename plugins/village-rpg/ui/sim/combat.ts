@@ -4,7 +4,7 @@
  * that persists or can be cheated: health, damage taken (from the monster's
  * attack and the player's armour), rewards for a defeat, fainting.
  */
-import { GEAR_SLOTS, type Content, type GearEffect, type GearSlot } from './content';
+import { GEAR_SLOTS, type CombatSkillDef, type Content, type GearEffect, type GearSlot } from './content';
 import { dayIndexOf } from './clock';
 import { hash01 } from './weather';
 import type { VillageEvent, VillageState } from './village';
@@ -24,6 +24,8 @@ export interface CombatState {
   chests: Record<string, number>;
   /** Skills on the hotbar (keys 1–8 in the wilds); null = empty slot. */
   hotbar: (string | null)[];
+  /** Times each skill has been cast: its level (1–10) comes from this. */
+  skillXp: Record<string, number>;
 }
 
 export type CombatAction =
@@ -53,7 +55,76 @@ export const emptyCombat = (content: Content): CombatState => ({
   upgrades: {},
   chests: {},
   hotbar: Array.from({ length: content.combat.hotbarSize }, () => null),
+  skillXp: {},
 });
+
+export const SKILL_MAX = 10;
+/** Casts at which a skill reaches each level (level 1 at 0 casts, level 10 at 240). */
+const CASTS_AT = [0, 8, 20, 36, 56, 80, 110, 146, 190, 240];
+
+export function skillLevelOf(s: VillageState, id: string): number {
+  const xp = s.combat.skillXp?.[id] ?? 0;
+  let lvl = 1;
+  for (let i = 1; i < CASTS_AT.length; i++) if (xp >= CASTS_AT[i]) lvl = i + 1;
+  return lvl;
+}
+
+/** Casts so far, the casts this level started at, and where the next level starts (null at the top). */
+export function skillProgress(s: VillageState, id: string): { xp: number; from: number; to: number | null } {
+  const xp = s.combat.skillXp?.[id] ?? 0;
+  const lvl = skillLevelOf(s, id);
+  return { xp, from: CASTS_AT[lvl - 1], to: lvl >= SKILL_MAX ? null : CASTS_AT[lvl] };
+}
+
+/** A skill at a level: +10% power per level, +5% duration, +3% reach, −3% cooldown. */
+export function scaleSkill(sk: CombatSkillDef, level: number): CombatSkillDef {
+  const n = Math.max(0, Math.min(SKILL_MAX, level) - 1);
+  return {
+    ...sk,
+    mult: sk.mult === undefined ? undefined : Math.round(sk.mult * (1 + 0.1 * n) * 100) / 100,
+    hp: sk.hp === undefined ? undefined : Math.round(sk.hp * (1 + 0.1 * n)),
+    seconds: sk.seconds === undefined ? undefined : Math.round(sk.seconds * (1 + 0.05 * n) * 10) / 10,
+    radius: sk.radius === undefined ? undefined : Math.round(sk.radius * (1 + 0.03 * n) * 10) / 10,
+    tiles: sk.tiles === undefined ? undefined : Math.round(sk.tiles * (1 + 0.03 * n) * 10) / 10,
+    cooldown: Math.round(sk.cooldown * (1 - 0.03 * n) * 10) / 10,
+  };
+}
+
+/** How far from the hero a skill finds its target (tiles). */
+export const SKILL_TARGET_RANGE = 3.8;
+
+/**
+ * What a skill does at a level, as short label/value rows for its tooltip: damage, control, heal,
+ * stamina, cooldown, cast range, area of effect, and the condition to use it (rows appear only when they apply).
+ */
+export function skillRows(sk: CombatSkillDef, level: number, atk: number): { label: string; text: string }[] {
+  const s = scaleSkill(sk, level);
+  const m = s.mult ?? 1;
+  const dmg = `×${m} công (≈${Math.round(atk * m)})`;
+  const rows: { label: string; text: string }[] = [];
+  const e = s.effect;
+  if (['strike', 'stun', 'sweep', 'wave', 'lunge', 'quake', 'rend', 'execute'].includes(e)) rows.push({ label: 'Sát thương', text: dmg });
+  if (e === 'parry') rows.push({ label: 'Sát thương', text: `${dmg} phản lại` });
+  if (e === 'strike') rows.push({ label: 'Khống chế', text: 'đẩy lùi mạnh' });
+  if (e === 'stun' || e === 'quake') rows.push({ label: 'Khống chế', text: `choáng ${s.seconds}s` });
+  if (e === 'rend') rows.push({ label: 'Khống chế', text: 'chảy máu 4s' });
+  if (e === 'parry') rows.push({ label: 'Khống chế', text: 'choáng kẻ đánh 1,5s' });
+  if (e === 'heal') rows.push({ label: 'Hồi máu', text: `${s.hp}` });
+  if (e === 'guard') rows.push({ label: 'Hiệu ứng', text: `giảm ${Math.round((s.reduce ?? 0) * 100)}% sát thương, ${s.seconds}s` });
+  if (e === 'rally') rows.push({ label: 'Hiệu ứng', text: `công ×${m}, ${s.seconds}s` });
+  if (e === 'frenzy') rows.push({ label: 'Hiệu ứng', text: `đánh nhanh +${Math.round((m - 1) * 100)}%, ${s.seconds}s` });
+  if (e === 'dash') rows.push({ label: 'Hiệu ứng', text: 'không bị trúng đòn ~0,45s' });
+  if (e === 'lunge') rows.push({ label: 'Hiệu ứng', text: 'không bị trúng đòn lúc lao' });
+  rows.push({ label: 'Thể lực', text: `${s.stamina}` });
+  rows.push({ label: 'Hồi chiêu', text: `${s.cooldown}s` });
+  const cast = ['strike', 'stun', 'rend', 'execute'].includes(e) ? `${SKILL_TARGET_RANGE} ô (cần mục tiêu)` : e === 'dash' || e === 'lunge' ? `lao ${s.tiles} ô theo hướng đi` : e === 'wave' ? `bắn ra phía trước` : 'tại chỗ';
+  rows.push({ label: 'Tầm thi triển', text: cast });
+  const area = e === 'sweep' || e === 'quake' ? `vòng ${s.radius} ô quanh bạn` : e === 'wave' ? `đường dài ${s.radius} ô` : e === 'lunge' ? `đường ${s.tiles} ô, rộng ~2 ô` : ['strike', 'stun', 'rend', 'execute'].includes(e) ? '1 mục tiêu' : e === 'parry' ? 'kẻ đánh trúng đòn' : 'bản thân';
+  rows.push({ label: 'Phạm vi', text: area });
+  if (e === 'execute') rows.push({ label: 'Điều kiện', text: `mục tiêu dưới ${Math.round((s.below ?? 0.4) * 100)}% máu` });
+  else if (['sweep', 'quake'].includes(e)) rows.push({ label: 'Điều kiện', text: 'có quái trong phạm vi' });
+  return rows;
+}
 
 /** Each condition for learning a skill, met or not (for the teacher's dialog). */
 export function skillConditions(s: VillageState, id: string, content: Content): { text: string; ok: boolean }[] {
@@ -321,7 +392,12 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
       if (!sk || !s.combat.learned.includes(action.skill)) return 'Bạn chưa học kỹ năng này.';
       if (s.stamina < sk.stamina) return `Không đủ thể lực cho ${sk.name} (cần ${sk.stamina}).`;
       s.stamina -= sk.stamina;
-      if (sk.effect === 'heal' && sk.hp) s.combat = { ...s.combat, hp: Math.min(maxHp(s, content), s.combat.hp + sk.hp) };
+      const before = skillLevelOf(s, action.skill);
+      const scaled = scaleSkill(sk, before);
+      if (sk.effect === 'heal' && scaled.hp) s.combat = { ...s.combat, hp: Math.min(maxHp(s, content), s.combat.hp + scaled.hp) };
+      s.combat = { ...s.combat, skillXp: { ...s.combat.skillXp, [action.skill]: (s.combat.skillXp[action.skill] ?? 0) + 1 } };
+      const after = skillLevelOf(s, action.skill);
+      if (after > before) events.push({ type: 'skillLevel', skill: action.skill, level: after });
       return null;
     }
     case 'dodge': {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as C } from './content';
-import { attackPower, damageDealt, dismantleYield, damageTaken, effectSum, enhanceCost, maxHp } from './combat';
+import { attackPower, damageDealt, dismantleYield, damageTaken, effectSum, enhanceCost, maxHp, SKILL_MAX, scaleSkill, skillLevelOf, skillRows } from './combat';
 import { act, advance, exploredDims, newVillage, parseVillage, type VillageState } from './village';
 import { buildVillage, findPath, walkable as walkableAt } from '../game/world';
 import { applyNodeStates, pickNodeSpot } from '../game/nodeSpots';
@@ -426,5 +426,23 @@ describe('story', () => {
     expect(v.story.chapter).toBe(1);
     expect(v.story.unseen).toBe('ch1');
     expect(v.skills.combat).toBe(0);
+  });
+
+  it('skills level up by use (1 to 10) and get stronger and quicker at each level', () => {
+    let s = fresh();
+    s.combat = { ...s.combat, learned: ['power_strike'], hotbar: ['power_strike', ...s.combat.hotbar.slice(1)] };
+    expect(skillLevelOf(s, 'power_strike')).toBe(1);
+    for (let i = 0; i < 8; i++) {
+      s.stamina = C.rules.stamina.max;
+      s = must(s, { kind: 'useSkill', skill: 'power_strike' });
+    }
+    expect(skillLevelOf(s, 'power_strike')).toBe(2);
+    s.combat = { ...s.combat, skillXp: { power_strike: 9999 } };
+    expect(skillLevelOf(s, 'power_strike')).toBe(SKILL_MAX);
+    const base = C.combat.skills.power_strike;
+    const top = scaleSkill(base, SKILL_MAX);
+    expect(top.mult!).toBeGreaterThan(base.mult!);
+    expect(top.cooldown).toBeLessThan(base.cooldown);
+    expect(skillRows(base, 1, 10).map((r) => r.label)).toEqual(expect.arrayContaining(['Sát thương', 'Thể lực', 'Hồi chiêu', 'Tầm thi triển', 'Phạm vi']));
   });
 });

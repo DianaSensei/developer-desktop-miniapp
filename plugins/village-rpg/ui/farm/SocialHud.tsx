@@ -4,7 +4,7 @@ import { chip, panel } from '../ItemTooltip';
 import { dayIndexOf } from '../sim/clock';
 import { CONTENT, GEAR_SLOTS, SKILLS, type GearSlot, type SkillId } from '../sim/content';
 import type { SkillStatus } from '../game/GameCanvas';
-import { attackPower, defense, dismantleYield, effectTexts, enhanceCost, enhancedStat, maxHp, skillConditions } from '../sim/combat';
+import { attackPower, defense, dismantleYield, effectTexts, enhanceCost, enhancedStat, maxHp, SKILL_MAX, skillConditions, skillLevelOf, skillProgress, skillRows } from '../sim/combat';
 import { currentStep } from '../sim/story';
 import { Portrait } from './Portrait';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
@@ -1104,65 +1104,54 @@ export function CharacterSheet({
       </div>
       {tab === 'me' && (
         <>
-      <div style={section}>Trạng thái</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 16px', fontSize: 12 }}>
-        <span>
-          ⚡ Thể lực{' '}
-          <b style={{ fontFamily: mono }}>
-            {Math.floor(v.stamina)}/{C.rules.stamina.max}
-          </b>
+      {/* Core numbers only; what each one means is in its tooltip. */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 14px', fontSize: 12, marginTop: 6 }}>
+        <span title={`Thể lực: hồi ${C.rules.stamina.regenPerGameHour}/giờ trong game · ăn để hồi nhanh (F)`}>
+          ⚡ <b style={{ fontFamily: mono }}>{Math.floor(v.stamina)}/{C.rules.stamina.max}</b>
           <Bar value={v.stamina / C.rules.stamina.max} color="#7bd88f" />
         </span>
-        <span style={{ color: '#9a917f', fontSize: 11 }}>hồi {C.rules.stamina.regenPerGameHour}/giờ trong game · ăn để hồi nhanh (F)</span>
-        <span>
-          ❤️ Máu{' '}
-          <b style={{ fontFamily: mono }}>
-            {Math.floor(v.combat.hp)}/{hpMax}
-          </b>
+        <span title={`Máu: hồi ${C.combat.regenPerMinute}/phút · thuốc, món ăn (R: uống thuốc tốt nhất)`}>
+          ❤️ <b style={{ fontFamily: mono }}>{Math.floor(v.combat.hp)}/{hpMax}</b>
           <Bar value={v.combat.hp / hpMax} color="#e85d5d" />
         </span>
-        <span style={{ color: '#9a917f', fontSize: 11 }}>hồi {C.combat.regenPerMinute}/phút · thuốc, món ăn (R: uống thuốc tốt nhất)</span>
-        <span>
-          ● Vàng <b style={{ fontFamily: mono, color: '#ffd166' }}>{v.gold}</b>
+        <span title="Vàng">
+          ● <b style={{ fontFamily: mono, color: '#ffd166' }}>{v.gold}</b>
         </span>
-        <span>
-          🏡 Đất: {owned} của bạn · {rented} đang thuê
+        <span title={`Đất: ${owned} của bạn · ${rented} đang thuê`}>
+          🏡 <b style={{ fontFamily: mono }}>{owned}</b>
+          <span style={muted}> + {rented} thuê</span>
         </span>
       </div>
 
-      <div style={section}>Kỹ năng</div>
-      {SKILLS.map((k) => {
-        const level = skillLevel(v.skills[k], C);
-        const a = C.skills.base * (level - 1) ** 2;
-        const b = C.skills.base * level ** 2;
-        return (
-          <div key={k} style={{ display: 'grid', gridTemplateColumns: '22px 96px 1fr 64px', gap: 8, alignItems: 'center', padding: '3px 0', borderBottom: '1px solid #2a2622' }}>
-            <span style={{ fontSize: 16 }}>{SKILL_INFO[k].icon}</span>
-            <span style={{ fontSize: 12 }}>
-              {C.skills.names[k]} <b style={{ color: '#ffd166' }}>{level}</b>
-            </span>
-            <span>
-              <Bar value={(v.skills[k] - a) / (b - a)} />
-              <span style={{ fontSize: 10.5, color: '#bfb6a3' }} title={`Lên cấp bằng: ${SKILL_INFO[k].how}`}>
-                {skillEffect(k, level)}
+      <div style={{ ...section, marginTop: 10 }}>Kỹ năng</div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 14px' }}>
+        {SKILLS.map((k) => {
+          const level = skillLevel(v.skills[k], C);
+          const a = C.skills.base * (level - 1) ** 2;
+          const b = C.skills.base * level ** 2;
+          return (
+            <div key={k} title={`${C.skills.names[k]} cấp ${level}: ${skillEffect(k, level)}\n${v.skills[k] - a}/${b - a} kinh nghiệm\nLên cấp bằng: ${SKILL_INFO[k].how}`} style={{ display: 'grid', gridTemplateColumns: '20px 1fr', gap: 6, alignItems: 'center', fontSize: 12 }}>
+              <span style={{ fontSize: 15 }}>{SKILL_INFO[k].icon}</span>
+              <span>
+                {C.skills.names[k]} <b style={{ color: '#ffd166' }}>{level}</b>
+                <Bar value={(v.skills[k] - a) / (b - a)} />
               </span>
-            </span>
-            <span style={{ fontFamily: mono, fontSize: 11, color: '#9a917f', textAlign: 'right' }}>
-              {v.skills[k] - a}/{b - a}
-            </span>
-          </div>
-        );
-      })}
+            </div>
+          );
+        })}
+      </div>
 
-      <div style={section}>Dụng cụ</div>
+      <div style={{ ...section, marginTop: 10 }}>Dụng cụ</div>
       {tools.length === 0 ? (
         <div style={muted}>Chưa có. Borra bán dụng cụ giúp tốn ít thể lực hơn.</div>
       ) : (
-        tools.map((k) => (
-          <div key={k} style={{ fontSize: 12, lineHeight: 1.6 }}>
-            <ItemIcon k={k} size={14} tip /> {itemName(k, C)} <span style={muted}>· {C.shopRules.tools[k].text}</span>
-          </div>
-        ))
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {tools.map((k) => (
+            <span key={k} title={`${itemName(k, C)}: ${C.shopRules.tools[k].text}`} style={{ width: 36, height: 36, borderRadius: 8, background: '#2a241c', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <ItemIcon k={k} size={20} tip />
+            </span>
+          ))}
+        </div>
       )}
 
         </>
@@ -1247,42 +1236,7 @@ export function CharacterSheet({
       )}
       {tab === 'combat' && (
         <>
-      <div style={section}>
-        Kỹ năng chiến đấu <span style={muted}>· {v.combat.learned.length} đã học · phím 1–{C.combat.hotbarSize} ở vùng hoang</span>
-      </div>
-      {v.combat.learned.length === 0 ? (
-        <div style={muted}>Chưa học. Kael ở đầu cầu đá dạy kỹ năng (cần cấp, vàng, vật phẩm…).</div>
-      ) : (
-        <>
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${C.combat.hotbarSize}, 1fr)`, gap: 4 }}>
-            {v.combat.hotbar.map((id, i) => {
-              const learned = v.combat.learned;
-              // Click: next learned skill (or empty after the last); the skill moves here from its old slot.
-              const next = id === null ? learned[0] : learned[learned.indexOf(id) + 1];
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  title={id ? `${C.combat.skills[id].name} · bấm để đổi sang kỹ năng kế` : 'Trống · bấm để gán kỹ năng'}
-                  onClick={() => onSetHotbar(i, next ?? null)}
-                  style={{ position: 'relative', height: 38, background: '#1a1714', border: `1px solid ${id ? '#8a7f6a' : '#3a342c'}`, color: '#e8e2d4', fontSize: 18, cursor: 'pointer', fontFamily: 'inherit' }}
-                >
-                  {id ? C.combat.skills[id].icon : <span style={{ color: '#4a4237' }}>·</span>}
-                  <span style={{ position: 'absolute', left: 3, top: 0, fontSize: 9, color: '#bfb6a3', fontFamily: mono }}>{i + 1}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div style={{ marginTop: 4 }}>
-            {v.combat.learned.map((id) => (
-              <div key={id} style={{ fontSize: 11.5, lineHeight: 1.6 }}>
-                {C.combat.skills[id].icon} <b style={{ color: '#ffd166' }}>{C.combat.skills[id].name}</b> <span style={muted}>· {C.combat.skills[id].text} · hồi {C.combat.skills[id].cooldown}s</span>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
+      <CombatTab v={v} onSetHotbar={onSetHotbar} />
         </>
       )}
       {tab === 'bond' && (
@@ -1497,35 +1451,18 @@ export function SkillBar({
     }
     const sk = C.combat.skills[id];
     if (!sk) return null;
-    const m = sk.mult ?? 1;
-    const lines: string[] = [];
-    if (sk.effect === 'strike') lines.push(`≈ ${Math.round(atk * m)} sát thương (trừ giáp) lên mục tiêu, đẩy lùi mạnh`);
-    if (sk.effect === 'stun') lines.push(`≈ ${Math.round(atk * m)} sát thương, choáng ${sk.seconds}s: quái đứng im, không đánh`);
-    if (sk.effect === 'sweep') lines.push(`≈ ${Math.round(atk * m)} sát thương cho MỌI quái trong ${sk.radius} ô quanh bạn`);
-    if (sk.effect === 'wave') lines.push(`≈ ${Math.round(atk * m)} sát thương cho mọi quái trên đường dài ${sk.radius} ô phía trước`);
-    if (sk.effect === 'lunge') lines.push(`Lao ${sk.tiles} ô, ≈ ${Math.round(atk * m)} sát thương cho mọi quái trên đường, không bị trúng đòn lúc lao`);
-    if (sk.effect === 'quake') lines.push(`≈ ${Math.round(atk * m)} sát thương, choáng ${sk.seconds}s mọi quái trong ${sk.radius} ô`);
-    if (sk.effect === 'rend') lines.push(`≈ ${Math.round(atk * m)} sát thương và chắc chắn gây chảy máu (4s)`);
-    if (sk.effect === 'execute') lines.push(`≈ ${Math.round(atk * m)} sát thương, chỉ dùng được lên mục tiêu dưới ${Math.round((sk.below ?? 0.4) * 100)}% máu`);
-    if (sk.effect === 'parry') lines.push(`Trong ${sk.seconds}s chặn hẳn một đòn; kẻ đánh choáng 1,5s và nhận ≈ ${Math.round(atk * m)} sát thương`);
-    if (sk.effect === 'frenzy') lines.push(`Đánh nhanh +${Math.round((m - 1) * 100)}% trong ${sk.seconds}s, đòn thường đẩy lùi mạnh hơn`);
-    if (sk.effect === 'dash') lines.push(`Lướt ${sk.tiles} ô theo hướng đang đi, không bị trúng đòn ~0,45s`);
-    if (sk.effect === 'guard') lines.push(`Nhận −${Math.round((sk.reduce ?? 0) * 100)}% sát thương trong ${sk.seconds}s (có khiên xanh quanh người)`);
-    if (sk.effect === 'rally') lines.push(`Công ×${m} trong ${sk.seconds}s: mọi đòn đánh và kỹ năng đều mạnh hơn (có vòng lửa quanh chân)`);
-    if (sk.effect === 'heal') lines.push(`Hồi ${sk.hp} máu ngay lập tức`);
+    const lvl = skillLevelOf(v, id);
     return (
       <div>
         <b style={{ color: '#ffd166' }}>
-          {sk.icon} {sk.name}
+          {sk.icon} {sk.name} <span style={{ fontFamily: mono, fontSize: 11 }}>Lv {lvl}</span>
         </b>
-        {lines.map((l) => (
-          <div key={l} style={{ fontSize: 11.5, lineHeight: 1.5 }}>
-            {l}
+        {skillRows(sk, lvl, atk).map((r) => (
+          <div key={r.label} style={{ display: 'grid', gridTemplateColumns: '78px 1fr', fontSize: 11.5, lineHeight: 1.45 }}>
+            <span style={{ color: '#8a8272' }}>{r.label}</span>
+            <span>{r.text}</span>
           </div>
         ))}
-        <div style={{ ...muted, fontSize: 11 }}>
-          hồi {sk.cooldown}s · {sk.stamina} thể lực{(['strike', 'stun', 'rend', 'execute'].includes(sk.effect)) && ' · cần mục tiêu trong ~4 ô'}
-        </div>
       </div>
     );
   };
@@ -1632,5 +1569,107 @@ export function BuildDialog({ v, starting = [], onPlace, onDemolish, onClose }: 
         )}
       </Section>
     </Dialog>
+  );
+}
+
+/**
+ * The combat tab: the hotbar slots on top, the learned skills below as icons with their level.
+ * Drag a skill into a slot (or click a skill, then a slot); drag a slot's skill back to the list to empty it.
+ * Hover any icon for the full numbers: damage, control, heal, stamina, ranges and conditions.
+ */
+function CombatTab({ v, onSetHotbar }: { v: VillageState; onSetHotbar(slot: number, skill: string | null): void }) {
+  const [pick, setPick] = useState<string | null>(null);
+  const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
+  const atk = attackPower(v, C);
+  const tile = (id: string, extra?: { slot?: number }) => {
+    const sk = C.combat.skills[id];
+    const lvl = skillLevelOf(v, id);
+    return (
+      <span
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData('text/plain', id);
+          e.dataTransfer.effectAllowed = 'move';
+          setTip(null);
+        }}
+        onMouseEnter={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setTip({ id, x: r.left + r.width / 2, y: r.bottom });
+        }}
+        onMouseLeave={() => setTip(null)}
+        onClick={extra?.slot === undefined ? () => setPick(pick === id ? null : id) : undefined}
+        style={{ position: 'relative', width: 40, height: 40, borderRadius: 8, background: pick === id ? '#5a4a28' : '#2a241c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, cursor: 'grab', flex: 'none' }}
+      >
+        {sk.icon}
+        <span style={{ position: 'absolute', right: 3, bottom: 1, fontSize: 9, fontFamily: mono, color: lvl >= SKILL_MAX ? '#ffd166' : '#bfb6a3' }}>{lvl}</span>
+      </span>
+    );
+  };
+  const drop = (slot: number | null) => (e: React.DragEvent) => {
+    e.preventDefault();
+    const id = e.dataTransfer.getData('text/plain');
+    if (!C.combat.skills[id]) return;
+    if (slot === null) {
+      const at = v.combat.hotbar.indexOf(id);
+      if (at >= 0) onSetHotbar(at, null);
+    } else onSetHotbar(slot, id);
+  };
+  const tipSk = tip ? C.combat.skills[tip.id] : null;
+  const prog = tip ? skillProgress(v, tip.id) : null;
+  return (
+    <>
+      <div style={{ fontSize: 12, color: '#bfb6a3', marginBottom: 4 }} title={`Kéo kỹ năng vào ô, hoặc bấm kỹ năng rồi bấm ô. Phím 1–${C.combat.hotbarSize} ở vùng hoang. Dùng càng nhiều, kỹ năng càng lên cấp (tối đa ${SKILL_MAX}).`}>
+        ⚔ Thanh phím <span style={{ color: '#8a8272' }}>· kéo thả</span>
+      </div>
+      {v.combat.learned.length === 0 ? (
+        <div style={muted}>Chưa học. Kael ở đầu cầu đá dạy kỹ năng (cần cấp, vàng, vật phẩm…).</div>
+      ) : (
+        <>
+          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+            {v.combat.hotbar.map((id, i) => (
+              <span
+                key={i}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={drop(i)}
+                onClick={() => pick && onSetHotbar(i, pick)}
+                style={{ position: 'relative', width: 44, height: 44, borderRadius: 9, background: '#1b1713', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: pick ? 'copy' : 'default' }}
+              >
+                <span style={{ position: 'absolute', left: 4, top: 1, fontSize: 9, color: '#8a8272', fontFamily: mono }}>{i + 1}</span>
+                {id ? tile(id, { slot: i }) : <span style={{ color: '#4a4237' }}>·</span>}
+              </span>
+            ))}
+          </div>
+          <div style={{ fontSize: 12, color: '#bfb6a3', margin: '10px 0 4px' }}>
+            Đã học <span style={{ color: '#8a8272' }}>· {v.combat.learned.length}</span>
+          </div>
+          <div onDragOver={(e) => e.preventDefault()} onDrop={drop(null)} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', minHeight: 44, padding: 4, borderRadius: 9, background: '#16130f' }}>
+            {v.combat.learned.map((id) => (
+              <span key={id}>{tile(id)}</span>
+            ))}
+          </div>
+        </>
+      )}
+      {/* Details of the skill under the pointer: inside the tab, so the dialog's scroll never clips it. */}
+      <div style={{ ...chip, marginTop: 10, padding: '7px 10px', minHeight: 168, fontSize: 11.5 }}>
+        {tip && tipSk && prog ? (
+          <>
+            <div style={{ color: '#ffd166', fontSize: 13 }}>
+              {tipSk.icon} {tipSk.name} <span style={{ fontFamily: mono, fontSize: 11 }}>Cấp {skillLevelOf(v, tip.id)}/{SKILL_MAX}</span>
+            </div>
+            <div style={{ color: '#9a917f', fontSize: 10.5, margin: '1px 0 4px' }}>
+              {prog.to === null ? 'Đã tối đa' : `${prog.xp - prog.from}/${prog.to - prog.from} lần dùng để lên cấp`}
+            </div>
+            {skillRows(tipSk, skillLevelOf(v, tip.id), atk).map((r) => (
+              <div key={r.label} style={{ display: 'grid', gridTemplateColumns: '104px 1fr', lineHeight: 1.45 }}>
+                <span style={{ color: '#8a8272' }}>{r.label}</span>
+                <span>{r.text}</span>
+              </div>
+            ))}
+          </>
+        ) : (
+          <span style={{ color: '#6b6458' }}>Rê chuột vào một kỹ năng để xem sát thương, khống chế, hồi máu, thể lực, tầm và phạm vi.</span>
+        )}
+      </div>
+    </>
   );
 }
