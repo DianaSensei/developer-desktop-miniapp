@@ -199,6 +199,8 @@ A* paths) and residents give each other room. **M** opens the whole map
 (regions, places, locked gates, chests, monsters, explored share); **Shift+M**
 toggles the minimap, which now shows monsters, chests and shut gates.
 
+**Characters and monsters (art).** The player and all eight residents have their own build and gear (smith: broad with hammer; healer: robe; farmer: hoe and straw hat; merchant: satchel; guard: helmet, spear, shield; herbalist: basket; hermit: stooped, long beard, cane; miner: lamp helmet and pickaxe) — set in `Palette` (`game/sprites.ts`) and `NPC_PALETTES` (`game/renderer.ts`). Bosses and the bone knight are drawn as variants (`MONSTER_VARIANTS`: base drawing plus horns, mane, crystals, armour) and picked with `sprite` in `combat.json`.
+
 **Story.** `content/quests.json` holds chapters of steps (first day, beacon,
 talk, equip, defeat, visit, items); the goals panel (G) shows the current
 step and a finished chapter shows its ending and the next one. Chapters 1–3

@@ -1353,6 +1353,20 @@ export interface Palette {
   apron?: boolean;
   staff?: boolean;
   sword?: boolean;
+  /** Body shape: broad (smith, miner), stooped (the old hermit); default slim. */
+  build?: 'broad' | 'stooped';
+  /** A long robe instead of trousers. */
+  robe?: boolean;
+  /** Something held or worn: tools of the trade. */
+  prop?: 'hammer' | 'hoe' | 'spear' | 'pickaxe' | 'basket' | 'cane' | 'satchel';
+  helmet?: 'iron' | 'mining';
+  shield?: boolean;
+  scarf?: string;
+  headband?: string;
+  /** A beard down to the chest. */
+  longBeard?: boolean;
+  /** Bracers / trim colour. */
+  trim?: string;
 }
 
 export const WALK_FRAMES = 8;
@@ -1363,11 +1377,14 @@ export function characterSprite(scale: number, pal: Palette, frame: number, walk
 }
 
 function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking: boolean): Sprite {
-  return makeSprite(scale, { left: 26, right: 26, top: 70, bottom: 6 }, (ctx) => {
+  return makeSprite(scale, { left: 28, right: 34, top: 84, bottom: 6 }, (ctx) => {
     const phase = walking ? (frame / WALK_FRAMES) * Math.PI * 2 : 0;
     const swing = Math.sin(phase) * 4;
     const lift = walking ? Math.abs(Math.cos(phase)) * 1.5 : 0;
     const by = -lift; // body offset
+    const tw = pal.build === 'broad' ? 10.5 : 8; // torso half-width
+    const hx = pal.build === 'stooped' ? 3 : 0; // head pushed forward when stooped
+    const hd = pal.build === 'stooped' ? 4 : 0; // …and lowered
     const ol = 'rgba(25,15,10,0.9)';
 
     if (pal.cape) {
@@ -1407,18 +1424,36 @@ function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking:
     };
     leg(-3, -swing, true);
     leg(3, swing, false);
+    if (pal.robe) {
+      // A long robe swaying with the step, boots peeking out.
+      const g2 = ctx.createLinearGradient(-tw, 0, tw, 0);
+      g2.addColorStop(0, shade(pal.tunic, 1.1));
+      g2.addColorStop(1, shade(pal.tunic, 0.78));
+      poly(ctx, [{ x: -tw - 1, y: by - 20 }, { x: tw + 1, y: by - 20 }, { x: tw + 5 + swing * 0.5, y: by - 3 }, { x: -tw - 5 + swing * 0.5, y: by - 3 }], g2, ol, 1.2);
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      ctx.fillRect(-1, by - 18, 2, 14);
+    }
     // Back arm.
     ctx.fillStyle = shade(pal.tunic, 0.75);
     ctx.strokeStyle = ol;
     ctx.beginPath();
-    ctx.rect(-11 - swing * 0.3, by - 31, 4, 13);
+    ctx.rect(-tw - 3 - swing * 0.3, by - 31 + hd, 4, 13 - hd * 0.5);
     ctx.fill();
     ctx.stroke();
     // Torso with side shading and belt.
     const tg = ctx.createLinearGradient(-8, 0, 8, 0);
     tg.addColorStop(0, shade(pal.tunic, 1.12));
     tg.addColorStop(1, shade(pal.tunic, 0.78));
-    poly(ctx, [{ x: -8, y: by - 33 }, { x: 8, y: by - 33 }, { x: 9, y: by - 14 }, { x: -9, y: by - 14 }], tg, ol, 1.2);
+    poly(ctx, [{ x: -tw, y: by - 33 + hd }, { x: tw, y: by - 33 + hd }, { x: tw + 1, y: by - 14 }, { x: -tw - 1, y: by - 14 }], tg, ol, 1.2);
+    // Shoulder highlight and a seam, so the torso is not a flat slab.
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fillRect(-tw + 1, by - 32 + hd, tw * 0.8, 3);
+    ctx.fillStyle = 'rgba(0,0,0,0.14)';
+    ctx.fillRect(tw - 3, by - 30 + hd, 2, 15);
+    if (pal.trim) {
+      ctx.fillStyle = pal.trim;
+      ctx.fillRect(-tw, by - 33 + hd, tw * 2, 2.2);
+    }
     if (pal.apron) poly(ctx, [{ x: -5, y: by - 28 }, { x: 5, y: by - 28 }, { x: 6, y: by - 10 }, { x: -6, y: by - 10 }], '#4a3424', ol, 1);
     ctx.fillStyle = '#3b2616';
     ctx.fillRect(-9, by - 18, 18, 3);
@@ -1427,11 +1462,11 @@ function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking:
     // Front arm.
     ctx.fillStyle = pal.tunic;
     ctx.beginPath();
-    ctx.rect(7 + swing * 0.3, by - 31, 4, 13);
+    ctx.rect(tw - 1 + swing * 0.3, by - 31 + hd, 4, 13 - hd * 0.5);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = pal.skin;
-    ctx.fillRect(7 + swing * 0.3, by - 19, 4, 3);
+    ctx.fillRect(tw - 1 + swing * 0.3, by - 19, 4, 3);
     if (pal.staff) {
       ctx.strokeStyle = '#8a6a3a';
       ctx.lineWidth = 2.5;
@@ -1448,7 +1483,9 @@ function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking:
       ctx.stroke();
     }
     // Head.
-    const hy = by - 42;
+    ctx.save();
+    ctx.translate(hx, 0);
+    const hy = by - 42 + hd;
     ctx.fillStyle = pal.skin;
     ctx.strokeStyle = ol;
     ctx.lineWidth = 1.2;
@@ -1513,6 +1550,133 @@ function characterSpriteRaw(scale: number, pal: Palette, frame: number, walking:
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+    }
+    // Neck scarf, headband, helmets, long beard.
+    if (pal.scarf) {
+      ctx.fillStyle = pal.scarf;
+      ctx.fillRect(-7, hy + 7, 14, 4);
+      ctx.fillRect(-8 - swing * 0.2, hy + 9, 4, 8);
+    }
+    if (pal.headband) {
+      ctx.fillStyle = pal.headband;
+      ctx.fillRect(-9, hy - 4, 18, 3);
+    }
+    if (pal.longBeard) {
+      ctx.fillStyle = pal.hair;
+      ctx.beginPath();
+      ctx.moveTo(-8, hy + 3);
+      ctx.quadraticCurveTo(0, hy + 30, 8, hy + 3);
+      ctx.lineTo(4, hy + 8);
+      ctx.lineTo(-4, hy + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (pal.helmet) {
+      const mine = pal.helmet === 'mining';
+      ctx.fillStyle = mine ? '#d9a21f' : '#aab1bd';
+      ctx.beginPath();
+      ctx.arc(0, hy - 2, 10, Math.PI, Math.PI * 2);
+      ctx.lineTo(10, hy + 1);
+      ctx.lineTo(-10, hy + 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = mine ? '#a77a14' : '#8a919c';
+      ctx.fillRect(-10, hy - 1, 20, 2.5);
+      if (mine) {
+        ctx.fillStyle = '#fff3b0';
+        ctx.beginPath();
+        ctx.arc(7, hy - 7, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,240,160,0.3)';
+        ctx.beginPath();
+        ctx.arc(7, hy - 7, 7, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#aab1bd';
+        ctx.fillRect(2, hy, 3, 8); // nose guard
+        poly(ctx, [{ x: -2, y: hy - 12 }, { x: 0, y: hy - 18 }, { x: 2, y: hy - 12 }], '#c0392b', ol, 1); // plume
+      }
+    }
+    ctx.restore();
+    // Held and carried things, over everything.
+    const hxp = tw + 1 + swing * 0.3;
+    const hyp = by - 18;
+    if (pal.prop === 'hammer') {
+      ctx.strokeStyle = '#6b4423';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(hxp, hyp + 3);
+      ctx.lineTo(hxp + 9, hyp - 20);
+      ctx.stroke();
+      poly(ctx, [{ x: hxp + 3, y: hyp - 23 }, { x: hxp + 16, y: hyp - 27 }, { x: hxp + 18, y: hyp - 18 }, { x: hxp + 5, y: hyp - 14 }], '#8a919c', ol, 1.2);
+    } else if (pal.prop === 'hoe') {
+      ctx.strokeStyle = '#8a6a3a';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(hxp, hyp + 6);
+      ctx.lineTo(hxp + 8, hyp - 38);
+      ctx.stroke();
+      poly(ctx, [{ x: hxp + 8, y: hyp - 38 }, { x: hxp + 17, y: hyp - 36 }, { x: hxp + 16, y: hyp - 32 }, { x: hxp + 8, y: hyp - 33 }], '#9aa3ad', ol, 1);
+    } else if (pal.prop === 'spear') {
+      ctx.strokeStyle = '#8a6a3a';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(hxp + 1, hyp + 10);
+      ctx.lineTo(hxp + 3, hyp - 46);
+      ctx.stroke();
+      poly(ctx, [{ x: hxp + 3, y: hyp - 56 }, { x: hxp + 6, y: hyp - 46 }, { x: hxp, y: hyp - 46 }], '#cfd6e0', ol, 1);
+    } else if (pal.prop === 'pickaxe') {
+      ctx.strokeStyle = '#6b4423';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(hxp, hyp + 4);
+      ctx.lineTo(hxp + 8, hyp - 26);
+      ctx.stroke();
+      ctx.strokeStyle = '#9aa3ad';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(hxp - 3, hyp - 28);
+      ctx.quadraticCurveTo(hxp + 8, hyp - 36, hxp + 19, hyp - 27);
+      ctx.stroke();
+    } else if (pal.prop === 'cane') {
+      ctx.strokeStyle = '#7a5a30';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(hxp + 1, hyp + 10);
+      ctx.lineTo(hxp + 2, hyp - 18);
+      ctx.quadraticCurveTo(hxp + 2, hyp - 24, hxp + 7, hyp - 22);
+      ctx.stroke();
+    } else if (pal.prop === 'basket') {
+      ctx.fillStyle = '#b98650';
+      ctx.beginPath();
+      ctx.ellipse(-tw - 3, by - 12, 6, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#5fae5a';
+      for (const dx of [-3, 0, 3]) ctx.fillRect(-tw - 5 + dx, by - 19, 2, 5);
+    } else if (pal.prop === 'satchel') {
+      ctx.strokeStyle = '#4a3424';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-tw + 1, by - 32 + hd);
+      ctx.lineTo(tw - 1, by - 14);
+      ctx.stroke();
+      poly(ctx, [{ x: tw - 5, y: by - 18 }, { x: tw + 4, y: by - 18 }, { x: tw + 4, y: by - 8 }, { x: tw - 5, y: by - 8 }], '#8a5a30', ol, 1);
+      ctx.fillStyle = '#e0b04a';
+      ctx.fillRect(tw - 1, by - 15, 3, 2);
+    }
+    if (pal.shield) {
+      ctx.fillStyle = '#4a5f8a';
+      ctx.beginPath();
+      ctx.ellipse(-tw - 4, by - 22, 6, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = ol;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#e0b04a';
+      ctx.fillRect(-tw - 5, by - 25, 2, 6);
     }
   });
 }
@@ -2007,8 +2171,150 @@ function lairArt(scale: number): PropArt {
 }
 
 /** Monster sprite, frame 0–3 (idle bounce / pulse), `flash` = winding up an attack. */
+/** Bigger, named variants: a base drawing plus extra pieces drawn over it (horns, armour, crystals). */
+const MONSTER_VARIANTS: Record<string, { base: string; pad: { top: number; side: number }; deco: (ctx: Ctx, flash: boolean, t: number) => void }> = {
+  alpha_wolf: {
+    base: 'wolf',
+    pad: { top: 14, side: 6 },
+    deco: (ctx, flash, t) => {
+      // A bristling silver mane, a scar over the eye, burning eyes.
+      ctx.fillStyle = flash ? '#ffd0c0' : '#c9d3e0';
+      ctx.strokeStyle = '#11131a';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 6; i++) {
+        const x = -13 + i * 4.6;
+        poly(ctx, [{ x: x - 2.4, y: -19 + (i > 3 ? 3 : 0) }, { x: x + 0.6 + Math.sin(t) * 0.4, y: -29 - (i === 3 ? 4 : 0) }, { x: x + 3, y: -19 + (i > 3 ? 3 : 0) }], ctx.fillStyle, '#11131a', 1);
+      }
+      ctx.strokeStyle = '#d33';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(14, -25);
+      ctx.lineTo(18, -17);
+      ctx.stroke();
+      ctx.fillStyle = flash ? '#ffef6a' : '#ff3b2b';
+      ctx.fillRect(16, -21, 3, 2.4);
+      ctx.fillStyle = 'rgba(255,60,40,0.35)';
+      ctx.beginPath();
+      ctx.arc(17.5, -20, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    },
+  },
+  titan: {
+    base: 'golem',
+    pad: { top: 18, side: 8 },
+    deco: (ctx, flash, t) => {
+      // Crystal spurs on the shoulders and back, glowing runes, moss in the cracks.
+      const crys = flash ? '#ffd0c0' : '#7fe3ff';
+      for (const [x, h, w] of [[-17, 13, 4], [-12.5, 18, 4.5], [12.5, 17, 4.5], [17, 12, 4]] as const) {
+        poly(ctx, [{ x: x - w, y: -41 }, { x, y: -41 - h }, { x: x + w, y: -41 }], crys, '#1b3b4a', 1);
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.fillRect(x - 0.6, -41 - h * 0.8, 1.2, h * 0.5);
+      }
+      const glow = 0.6 + Math.sin(t) * 0.3;
+      ctx.strokeStyle = `rgba(127,227,255,${glow})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-6, -33);
+      ctx.lineTo(0, -37);
+      ctx.lineTo(6, -33);
+      ctx.moveTo(0, -37);
+      ctx.lineTo(0, -24);
+      ctx.moveTo(-5, -28);
+      ctx.lineTo(5, -28);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(80,150,70,0.8)';
+      for (const [x, y, w] of [[-13, -40, 5], [8, -43, 4], [-20, -22, 4], [20, -26, 4], [-9, -4, 5]] as const) ctx.fillRect(x, y, w, 2);
+    },
+  },
+  cinder_lord: {
+    base: 'ember_eater',
+    pad: { top: 26, side: 12 },
+    deco: (ctx, flash, t) => {
+      // Curved horns, a crown of flames, glowing cracks down the body.
+      const horn = flash ? '#fff1a0' : '#d9d0c0';
+      for (const sd of [-1, 1]) {
+        ctx.fillStyle = horn;
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(sd * 10, -86);
+        ctx.quadraticCurveTo(sd * 26, -92, sd * 24, -112);
+        ctx.quadraticCurveTo(sd * 18, -98, sd * 6, -92);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      for (let i = 0; i < 5; i++) {
+        const x = -12 + i * 6;
+        const h = 10 + Math.sin(t * 2 + i * 1.7) * 4 + (i === 2 ? 6 : 0);
+        const g = ctx.createLinearGradient(0, -90, 0, -90 - h);
+        g.addColorStop(0, 'rgba(255,200,60,0.95)');
+        g.addColorStop(1, 'rgba(255,60,20,0)');
+        poly(ctx, [{ x: x - 3, y: -90 }, { x, y: -90 - h }, { x: x + 3, y: -90 }], g);
+      }
+      ctx.strokeStyle = `rgba(255,150,50,${0.65 + Math.sin(t) * 0.25})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-14, -70);
+      ctx.lineTo(-18, -56);
+      ctx.lineTo(-14, -40);
+      ctx.moveTo(14, -68);
+      ctx.lineTo(19, -54);
+      ctx.lineTo(15, -36);
+      ctx.moveTo(-6, -24);
+      ctx.lineTo(0, -16);
+      ctx.lineTo(7, -24);
+      ctx.stroke();
+    },
+  },
+  knight: {
+    base: 'skeleton_nobow',
+    pad: { top: 14, side: 8 },
+    deco: (ctx, flash) => {
+      // Helmet with a plume, pauldron, kite shield and a blade.
+      const steel = flash ? '#ffb0a0' : '#aab1bd';
+      ctx.strokeStyle = '#181018';
+      ctx.lineWidth = 1.2;
+      ctx.fillStyle = steel;
+      ctx.beginPath();
+      ctx.arc(0, -36, 7.6, Math.PI, Math.PI * 2);
+      ctx.lineTo(7.6, -33);
+      ctx.lineTo(-7.6, -33);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#181018';
+      ctx.fillRect(-4.5, -37, 9, 2);
+      poly(ctx, [{ x: -1.5, y: -43 }, { x: 0.5, y: -52 }, { x: 4, y: -44 }], '#c0392b', '#181018', 1);
+      ctx.fillStyle = steel;
+      ctx.beginPath();
+      ctx.ellipse(-6.5, -27, 4.6, 3.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(6.5, -27, 4.6, 3.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      poly(ctx, [{ x: -15, y: -29 }, { x: -6, y: -29 }, { x: -6, y: -17 }, { x: -10.5, y: -10 }, { x: -15, y: -17 }], flash ? '#c06060' : '#3f5f9a', '#181018', 1.2);
+      ctx.fillStyle = '#e0b04a';
+      ctx.fillRect(-11.5, -26, 2, 8);
+      ctx.fillRect(-14, -22.5, 7, 2);
+      ctx.strokeStyle = '#d8dee8';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(10, -20);
+      ctx.lineTo(15, -46);
+      ctx.stroke();
+      ctx.strokeStyle = '#e0b04a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(7, -23);
+      ctx.lineTo(13, -21);
+      ctx.stroke();
+    },
+  },
+};
+
 export function monsterSprite(scale: number, kind: string, frame: number, flash: boolean, tint?: string): Sprite {
-  let raw = monsterRaw(scale, kind, frame, flash);
+  const variant = MONSTER_VARIANTS[kind];
+  let raw = monsterRaw(scale, variant?.base ?? kind, frame, flash);
   if (tint) {
     // A variant of a base look: the same drawing through a CSS colour filter.
     const c = makeCanvas(raw.canvas.width, raw.canvas.height);
@@ -2016,6 +2322,22 @@ export function monsterSprite(scale: number, kind: string, frame: number, flash:
     g.filter = tint;
     g.drawImage(raw.canvas, 0, 0);
     raw = { canvas: c, ax: raw.ax, ay: raw.ay };
+  }
+  if (variant) {
+    // A larger canvas, the base drawn in, then the extra pieces in true colours.
+    const padT = Math.round(variant.pad.top * scale);
+    const padS = Math.round(variant.pad.side * scale);
+    const c = makeCanvas(raw.canvas.width + padS * 2, raw.canvas.height + padT);
+    const g = c.getContext('2d')!;
+    g.drawImage(raw.canvas, padS, padT);
+    g.save();
+    g.scale(scale, scale);
+    g.translate((raw.ax + padS) / scale, (raw.ay + padT) / scale);
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    variant.deco(g, flash, (frame / 4) * Math.PI * 2);
+    g.restore();
+    raw = { canvas: c, ax: raw.ax + padS, ay: raw.ay + padT };
   }
   return outlined(raw, scale, 1.2);
 }
@@ -2143,7 +2465,7 @@ function monsterRaw(scale: number, kind: string, frame: number, flash: boolean):
       ctx.fillRect(1, -18, 2, 2);
     });
   }
-  if (kind === 'skeleton') {
+  if (kind === 'skeleton' || kind === 'skeleton_nobow') {
     const leg = Math.sin(t) * 2;
     return makeSprite(scale, { left: 18, right: 22, top: 44, bottom: 4 }, (ctx) => {
       ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -2177,11 +2499,13 @@ function monsterRaw(scale: number, kind: string, frame: number, flash: boolean):
       ctx.moveTo(5, -27);
       ctx.lineTo(10, -20);
       ctx.stroke();
-      ctx.strokeStyle = '#8a6a3a';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(14, -22, 8, -1.2, 1.2);
-      ctx.stroke();
+      if (kind === 'skeleton') {
+        ctx.strokeStyle = '#8a6a3a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(14, -22, 8, -1.2, 1.2);
+        ctx.stroke();
+      }
       ctx.fillStyle = bone;
       ctx.beginPath();
       ctx.arc(0, -35, 6, 0, Math.PI * 2);

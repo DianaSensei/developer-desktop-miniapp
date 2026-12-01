@@ -132,13 +132,19 @@ const PLAYER: Palette = {
   boots: '#3a2416',
   cape: '#2f6b3a',
   sword: true,
+  scarf: '#b3412e',
+  trim: '#8a5a1e',
 };
 
 const NPC_PALETTES: Record<string, Palette> = {
-  smith: { skin: '#e2b08a', hair: '#c4532b', tunic: '#8b5a3c', pants: '#3b2c22', boots: '#2a1a10', beard: true, apron: true },
-  healer: { skin: '#f4d3b5', hair: '#e9c46a', tunic: '#ece6d6', pants: '#d8d0bc', boots: '#8a6a3a', hat: 'hood', hatColor: '#3d6fb5', staff: true },
-  farmer: { skin: '#d9a77c', hair: '#6b4a2a', tunic: '#a68b5b', pants: '#5a4630', boots: '#3a2a1c', hat: 'straw' },
-  merchant: { skin: '#e8b994', hair: '#2b1d14', tunic: '#7a3e6a', pants: '#3f2a3a', boots: '#2a1a10' },
+  smith: { skin: '#e2b08a', hair: '#c4532b', tunic: '#8b5a3c', pants: '#3b2c22', boots: '#2a1a10', beard: true, apron: true, build: 'broad', prop: 'hammer', headband: '#c0392b' },
+  healer: { skin: '#f4d3b5', hair: '#e9c46a', tunic: '#ece6d6', pants: '#d8d0bc', boots: '#8a6a3a', hat: 'hood', hatColor: '#3d6fb5', staff: true, robe: true, trim: '#3d6fb5' },
+  farmer: { skin: '#d9a77c', hair: '#6b4a2a', tunic: '#a68b5b', pants: '#5a4630', boots: '#3a2a1c', hat: 'straw', prop: 'hoe', scarf: '#b3412e' },
+  merchant: { skin: '#e8b994', hair: '#2b1d14', tunic: '#7a3e6a', pants: '#3f2a3a', boots: '#2a1a10', prop: 'satchel', trim: '#e0b04a' },
+  guard: { skin: '#f1c9a5', hair: '#3b2a1e', tunic: '#5a6b7d', pants: '#3b2c22', boots: '#2a1a10', helmet: 'iron', prop: 'spear', shield: true, trim: '#aab1bd' },
+  herbalist: { skin: '#e9c4a2', hair: '#1f1a17', tunic: '#5f8a4a', pants: '#4a5a3a', boots: '#3a2a1c', prop: 'basket', scarf: '#d9c28a', headband: '#e9c46a' },
+  hermit: { skin: '#cfa883', hair: '#cfd2c4', tunic: '#4f6a4a', pants: '#3f4f38', boots: '#2a2a1c', build: 'stooped', robe: true, prop: 'cane', longBeard: true, hat: 'hood', hatColor: '#3f5a3a' },
+  miner: { skin: '#d6a47c', hair: '#8a3a1a', tunic: '#7a5a3a', pants: '#4a3b2a', boots: '#2a1a10', build: 'broad', helmet: 'mining', prop: 'pickaxe', beard: true },
 };
 
 /** Gem flying from the ground into the player after a pickup. */

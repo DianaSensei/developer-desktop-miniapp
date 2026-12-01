@@ -828,8 +828,7 @@
     },
     "bone_knight": {
       "name": "Hiệp sĩ xương",
-      "sprite": "skeleton",
-      "tint": "hue-rotate(200deg) saturate(.7) brightness(.8)",
+      "sprite": "knight",
       "scale": 1.2,
       "hp": 80,
       "atk": 13,
@@ -982,8 +981,7 @@
     },
     "alpha_wolf": {
       "name": "Sói đầu đàn",
-      "sprite": "wolf",
-      "tint": "brightness(.62) saturate(1.5)",
+      "sprite": "alpha_wolf",
       "scale": 1.7,
       "hp": 420,
       "atk": 17,
@@ -1094,8 +1092,7 @@
     },
     "crag_titan": {
       "name": "Cự thạch",
-      "sprite": "golem",
-      "tint": "hue-rotate(170deg) saturate(.7) brightness(.95)",
+      "sprite": "titan",
       "scale": 2.1,
       "hp": 700,
       "atk": 20,
@@ -1235,8 +1232,8 @@
     },
     "cinder_lord": {
       "name": "Chúa Tàn Tro",
-      "sprite": "ember_eater",
-      "tint": "hue-rotate(-28deg) saturate(1.7) brightness(1.2)",
+      "sprite": "cinder_lord",
+      "tint": "saturate(1.5) brightness(1.15) hue-rotate(-20deg)",
       "scale": 1.35,
       "hp": 780,
       "atk": 22,
