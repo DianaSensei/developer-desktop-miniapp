@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { GAME_MONO } from '../fonts';
-import { panel } from '../ItemTooltip';
+import { chip, panel } from '../ItemTooltip';
 import { dayIndexOf } from '../sim/clock';
 import { CONTENT, GEAR_SLOTS, SKILLS, type GearSlot, type SkillId } from '../sim/content';
 import type { SkillStatus } from '../game/GameCanvas';
@@ -571,7 +571,7 @@ export function PlayerPanel({ v }: { v: VillageState; name?: string; compact?: b
   if (!text) return null;
   const chapter = v.tutorial >= steps.length ? C.chapters[v.story.chapter]?.title : 'Ngày đầu tiên';
   return (
-    <div style={{ ...panel, position: 'absolute', left: 12, top: 74, width: 164, padding: '2px 6px', display: 'flex', gap: 4, alignItems: 'center', fontSize: 10, color: '#fff3c4', whiteSpace: 'nowrap', pointerEvents: 'none' }} data-hud="goals">
+    <div style={{ ...chip, position: 'absolute', left: 12, top: 74, width: 164, padding: '2px 6px', display: 'flex', gap: 4, alignItems: 'center', fontSize: 10, color: '#fff3c4', whiteSpace: 'nowrap', pointerEvents: 'none' }} data-hud="goals">
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }} title={`${chapter ? `${chapter}: ` : ''}${text}`}>▸ {text}</span>
       <KeyCap>G</KeyCap>
     </div>
@@ -834,7 +834,7 @@ export function AlertsStrip({ v, top = 40, onOpen }: { v: VillageState; top?: nu
             type="button"
             onClick={onOpen}
             title={`${r.label}: ${typeof r.value === 'string' ? r.value : ''} (I: xem tất cả)`}
-            style={{ ...panel, padding: '0 6px', height: 20, fontSize: 10.5, whiteSpace: 'nowrap', cursor: 'pointer', pointerEvents: 'auto', color: r.tone === 'good' ? '#7bd88f' : '#ffb347' }}
+            style={{ ...chip, padding: '0 6px', height: 20, fontSize: 10.5, whiteSpace: 'nowrap', cursor: 'pointer', pointerEvents: 'auto', color: r.tone === 'good' ? '#7bd88f' : '#ffb347' }}
           >
             {r.icon}
             {n && ` ${n}`}

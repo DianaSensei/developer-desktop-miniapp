@@ -4,7 +4,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { GAME_MONO } from '../fonts';
 import { CLIMATE, exposure } from '../sim/climate';
 import { hazardToday, hazardTomorrow } from '../sim/hazards';
-import { panel } from '../ItemTooltip';
+import { chip, panel } from '../ItemTooltip';
 import { DialogShell } from './DialogShell';
 import { pad2, timeOf } from '../sim/clock';
 import { CONTENT, SKILLS, type CropDef } from '../sim/content';
@@ -62,7 +62,7 @@ export function ClockBar({ v, tuned, compact }: { v: VillageState; tuned?: strin
   const skyLabel = `${label}${w.fogNight ? ' · sương đêm' : ''}`;
   return (
     <div
-      style={{ ...panel, position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', padding: '0 10px', height: 22, display: 'flex', gap: compact ? 7 : 11, alignItems: 'center', fontSize: 10.5, whiteSpace: 'nowrap', pointerEvents: 'none' }}
+      style={{ ...chip, position: 'absolute', left: '50%', top: 12, transform: 'translateX(-50%)', padding: '0 10px', height: 22, display: 'flex', gap: compact ? 7 : 11, alignItems: 'center', fontSize: 10.5, whiteSpace: 'nowrap', pointerEvents: 'none' }}
       data-hud="clock"
     >
       <span title={`Ngày ${t.day}`}>📅 <b style={{ color: '#ffd166' }}>{t.day}</b></span>
@@ -120,7 +120,7 @@ export function VitalsPanel({ v, name, onOpen }: { v: VillageState; name: string
           type="button"
           onClick={onOpen}
           title="Nhân vật, kỹ năng (C)"
-          style={{ ...panel, width: 38, height: 38, padding: 0, cursor: 'pointer', overflow: 'hidden', pointerEvents: 'auto', background: '#27323f' }}
+          style={{ ...chip, width: 38, height: 38, padding: 0, cursor: 'pointer', overflow: 'hidden', pointerEvents: 'auto', background: '#27323f' }}
         >
           {face && <img src={face} alt="" draggable={false} style={{ width: 34, height: 34, imageRendering: 'pixelated', display: 'block', margin: '0 auto' }} />}
         </button>
@@ -133,7 +133,7 @@ export function VitalsPanel({ v, name, onOpen }: { v: VillageState; name: string
           ))}
         </span>
       </div>
-      <div style={{ ...panel, padding: '3px 6px 5px', display: 'grid', gap: 3, minWidth: 0 }}>
+      <div style={{ ...chip, padding: '3px 6px 5px', display: 'grid', gap: 3, minWidth: 0 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 10.5, whiteSpace: 'nowrap', gap: 4 }}>
           <b style={{ color: '#ffd166', overflow: 'hidden', textOverflow: 'ellipsis', textTransform: 'uppercase', letterSpacing: 0.4 }}>{name}</b>
           <span title="Vàng" style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>

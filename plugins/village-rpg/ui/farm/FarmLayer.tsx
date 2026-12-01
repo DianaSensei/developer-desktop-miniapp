@@ -4,7 +4,7 @@ import type { GameFx, SkillStatus } from '../game/GameCanvas';
 import { nodeAt, type VillageState } from '../sim/village';
 import { gateAt } from '../game/world';
 import type { Vec2 } from '../data/model';
-import { panel } from '../ItemTooltip';
+import { chip, panel } from '../ItemTooltip';
 import { VitalsPanel, ClockBar, hoverHint, HoverHint, KeyCap, type Hint, LandDialog, MarketDialog, SeedBar, ShopDialog, WorkshopDialog } from './FarmHud';
 import type { World } from '../game/world';
 import { CONTENT } from '../sim/content';
@@ -234,7 +234,7 @@ function ToolButton({ icon, k, on, onClick, title }: { icon: string; k: string; 
       onClick={onClick}
       title={title}
       aria-pressed={on}
-      style={{ ...panel, position: 'relative', width: 28, height: 28, fontSize: 14, cursor: 'pointer', padding: 0, opacity: on ? 1 : 0.85, boxShadow: on ? 'inset 0 0 0 1px #ffd166, 0 0 0 1px #000' : 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000' }}
+      style={{ ...chip, position: 'relative', width: 28, height: 28, fontSize: 14, cursor: 'pointer', padding: 0, opacity: on ? 1 : 0.85, boxShadow: on ? 'inset 0 0 0 1px #ffd166, 0 0 0 1px #000' : 'inset 0 0 0 1px #6b5a36, 0 0 0 1px #000' }}
     >
       {icon}
       <span style={{ position: 'absolute', right: 1, bottom: 0, fontFamily: 'monospace', fontSize: 7.5, lineHeight: 1, color: '#bfb6a3' }}>{k}</span>

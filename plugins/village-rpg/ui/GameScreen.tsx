@@ -5,7 +5,7 @@ import type { SaveRepository } from './data/repository';
 import { useSaveSync, type SyncStatus } from './data/useSaveSync';
 import { GameCanvas, type GameFx, type MonsterHint } from './game/GameCanvas';
 import { penAt, pondAt, type Npc, type World } from './game/world';
-import { panel } from './ItemTooltip';
+import { chip, panel } from './ItemTooltip';
 import { useEnter, type EnterKind } from './useEnter';
 import { KeyCap, STAR_COLOR } from './farm/FarmHud';
 import { FarmLayer } from './farm/FarmLayer';
@@ -691,7 +691,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       />
 
       {/* Save + menu, top right: a status dot (hover for mode and sync), save, update when there is one, menu. */}
-      <div style={{ ...panel, position: 'absolute', right: 12, top: 12, padding: '0 6px', height: 22, fontSize: 11, display: 'flex', gap: 6, alignItems: 'center' }}>
+      <div style={{ ...chip, position: 'absolute', right: 12, top: 12, padding: '0 6px', height: 22, fontSize: 11, display: 'flex', gap: 6, alignItems: 'center' }}>
         <span style={{ color: statusColor }} title={`${repo.mode === 'online' ? 'ONLINE' : 'OFFLINE'} · ${sync.error ?? statusText}`}>
           ●
         </span>
