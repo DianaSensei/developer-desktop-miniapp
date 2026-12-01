@@ -1528,6 +1528,7 @@ export function SkillBar({
 
 /** Build menu (K): what can be built and what it costs, and what you have built, to demolish for part of the cost back. */
 export function BuildDialog({ v, starting = [], onPlace, onDemolish, onClose }: { v: VillageState; /** Buildings that stood from the start and can be pulled down. */ starting?: { id: string; what: string; label: string; extra: string }[]; onPlace(what: string): void; onDemolish(what: string, id?: string): void; onClose(): void }) {
+  const [cat, setCat] = useState('all');
   const have = (k: string) => (k === 'gold' ? v.gold : (v.items[k] ?? 0));
   const costRow = (cost: Record<string, number>) => (
     <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1543,6 +1544,14 @@ export function BuildDialog({ v, starting = [], onPlace, onDemolish, onClose }: 
     ...C.animals.pens.map((p) => ({ what: p.id, icon: ANIMAL_ICON[p.animal] ?? '🐾', name: p.name, text: `Nuôi tối đa ${p.capacity} con. Mỗi loại chuồng chỉ một cái; dỡ để xây lại chỗ khác.`, cost: p.build, built: v.pens[p.id]?.built })),
     ...Object.entries(C.building.buildables).map(([what, b]) => ({ what, icon: b.icon, name: b.name, text: b.text, cost: b.cost })),
   ];
+  const CATS: { id: string; name: string; has(what: string): boolean }[] = [
+    { id: 'all', name: 'Tất cả', has: () => true },
+    { id: 'farm', name: 'Nông trại', has: (w) => !!C.penById.get(w) || ['pond', 'lake', 'well', 'harvester', 'lightning_rod'].includes(w) },
+    { id: 'work', name: 'Xưởng', has: (w) => !!C.building.buildables[w]?.station },
+    { id: 'road', name: 'Đường & cầu', has: (w) => w.startsWith('path_') || w === 'bridge' },
+    { id: 'deco', name: 'Trang trí', has: (w) => ['fence', 'lamp', 'bench', 'flowers'].includes(w) },
+  ];
+  const catNow = CATS.find((c) => c.id === cat) ?? CATS[0];
   const mine = [
     ...C.animals.pens.filter((p) => v.pens[p.id]?.built).map((p) => ({ what: p.id, id: undefined as string | undefined, label: p.name, extra: `${v.pens[p.id].animals.length} con` })),
     ...v.structures.map((st) => ({ what: st.kind, id: st.id as string | undefined, label: C.building.buildables[st.kind]?.name ?? st.kind, extra: `(${st.x}, ${st.y})` })),
@@ -1550,9 +1559,19 @@ export function BuildDialog({ v, starting = [], onPlace, onDemolish, onClose }: 
   ];
   return (
     <Dialog title="🔨 Xây dựng" right={<KeyCap>K</KeyCap>} width={520} onClose={onClose}>
-      <div style={{ ...muted, marginBottom: 6 }}>Chọn món, rồi đặt trên đất trống trong làng (không phải ruộng, đường hay chỗ có người): di chuyển/Shift+hướng/chuột, E hoặc click để đặt, Esc để thôi. Dỡ công trình trả lại {pct}% vật liệu.</div>
+      <div style={{ ...muted, marginBottom: 6 }}>Chọn món rồi bấm đất để đặt; giữ chuột kéo để đặt liền nhiều ô (đường, hàng rào, ao). Dỡ công trình trả lại {pct}% vật liệu: dùng 🧹 Dỡ nhanh rồi bấm vào công trình.</div>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center', margin: '2px 0 6px' }}>
+        {CATS.map((c) => (
+          <button key={c.id} type="button" onClick={() => setCat(c.id)} style={{ border: 'none', borderRadius: 12, padding: '2px 10px', fontSize: 11.5, fontFamily: 'inherit', cursor: 'pointer', background: cat === c.id ? '#5a4a28' : '#2a241c', color: cat === c.id ? '#ffd166' : '#bfb6a3' }}>
+            {c.name}
+          </button>
+        ))}
+        <span style={{ marginLeft: 'auto' }}>
+          <SmallButton onClick={() => onPlace('__demolish')}>🧹 Dỡ nhanh</SmallButton>
+        </span>
+      </div>
       <div>
-        <PagedList items={rows} text={(r) => r.name} perPage={4} render={(r) => {
+        <PagedList key={cat} items={rows.filter((r) => catNow.has(r.what)).map((r, i) => ({ r, i, can: !r.built && Object.entries(r.cost).every(([k, n]) => have(k) >= n) })).sort((x, y) => Number(y.can) - Number(x.can) || x.i - y.i).map((x) => x.r)} /* what you can build now comes first */ text={(r) => r.name} perPage={4} render={(r) => {
           const can = !r.built && Object.entries(r.cost).every(([k, n]) => have(k) >= n);
           return (
             <div key={r.what} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderTop: '1px solid #2a2622', fontSize: 12.5 }}>

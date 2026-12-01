@@ -149,6 +149,12 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     let focusChest: Chest | null = null;
     /** Where the placement ghost sits: the free cursor, else the mouse, else the tile in front. */
     const ghostTile = (): Vec2 | null => cursor ?? (kbMode ? aim : hover);
+    /** Place at a given tile (drag-painting paths, fences, flowers, ponds…). */
+    const placeAtTile = (t: Vec2): void => {
+      const what = live.current.placing;
+      if (what && farmRef?.current) live.current.onPlace?.(what, t.x, t.y);
+    };
+    let painting: { last: Vec2; moved: boolean } | null = null;
     const tryPlace = (): boolean => {
       const what = live.current.placing;
       const farm = farmRef?.current;
@@ -810,6 +816,14 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       }
       if (!hover || hover.x !== t.x || hover.y !== t.y) live.current.onHoverTile?.(t, { x: e.clientX - r.left, y: e.clientY - r.top }, false);
       hover = t;
+      // Placing with the button held: paint along the tiles swept over (the first tile too).
+      if (painting && e.buttons & 1 && live.current.placing && live.current.placing !== '__demolish' && (painting.last.x !== t.x || painting.last.y !== t.y)) {
+        if (!painting.moved) placeAtTile(painting.last);
+        placeAtTile(t);
+        painting.moved = true;
+        painting.last = t;
+        suppressClick = true;
+      }
       // Dragging across the field: collect each plot tile swept over.
       if (drag && e.buttons & 1 && isPlot(t) && !drag.tiles.some((q) => q.x === t.x && q.y === t.y)) {
         drag.tiles.push(t);
@@ -820,9 +834,11 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if (e.button !== 0 || overHud(e)) return;
       kbMode = false;
       const t = tileAt(e);
-      drag = isPlot(t) && !npcAtTile(world, t) ? { tiles: [t], moved: false } : null;
+      painting = live.current.placing ? { last: t, moved: false } : null;
+      drag = !live.current.placing && isPlot(t) && !npcAtTile(world, t) ? { tiles: [t], moved: false } : null;
     };
     const onUp = () => {
+      painting = null;
       if (drag?.moved) {
         // A sweep, not a click: work every tile in the order swept.
         suppressClick = true;
@@ -1319,6 +1335,11 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         const what = live.current.placing;
         const t = ghostTile();
         const farm2 = farmRef?.current;
+        if (what === '__demolish') {
+          // Demolish mode: the building under the pointer shows red.
+          const b = t && [...world.props, ...world.structures].find((p) => !p.hidden && p.kind !== 'tree' && (CONTENT.building.defaults?.[p.kind] || p.id?.startsWith('struct:') || p.kind === 'coop' || p.kind === 'barn') && t.x >= p.x && t.x < p.x + p.w && t.y >= p.y && t.y < p.y + p.h);
+          return b ? { what: b.kind, x: b.x, y: b.y, w: b.w, h: b.h, ok: false } : null;
+        }
         const f = what ? footprintOf(what, CONTENT) : null;
         if (!what || !t || !f || !farm2) return null;
         return { what, x: t.x, y: t.y, w: f.w, h: f.h, ok: canBuildAt(world, farm2.village, what, t.x, t.y).ok };

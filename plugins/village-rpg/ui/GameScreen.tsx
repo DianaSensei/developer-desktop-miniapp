@@ -702,6 +702,15 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onDodge={() => perform({ kind: 'dodge' }).ok}
         placing={placing}
         onPlace={(what, x, y) => {
+          if (what === '__demolish') {
+            // Quick demolish: whatever of yours stands on the tile (a structure, a starting building or a pen).
+            const b = [...world.structures, ...world.props].find((p) => !p.hidden && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h && (p.id?.startsWith('struct:') || CONTENT.building.defaults?.[p.kind] || p.kind === 'coop' || p.kind === 'barn'));
+            if (!b) return flash('Không có công trình của bạn ở ô này.');
+            if (b.id?.startsWith('struct:')) perform({ kind: 'demolish', what: b.kind, id: b.id.slice(7) });
+            else if (b.kind === 'coop' || b.kind === 'barn') perform({ kind: 'demolish', what: b.id! });
+            else perform({ kind: 'demolish', what: b.kind, id: `prop:${b.kind}@${b.x},${b.y}` });
+            return;
+          }
           const r = perform({ kind: 'build', what, x, y });
           if (r.ok && CONTENT.penById.has(what)) setPlacing(null);
         }}
