@@ -27,7 +27,19 @@
         "herb": 0.014,
         "dead": 0.012,
         "decor": 0.05
-      }
+      },
+      "mix": [
+        {
+          "ground": "moss",
+          "share": 0.25,
+          "scale": 6
+        },
+        {
+          "ground": "dirt",
+          "share": 0.12,
+          "scale": 5
+        }
+      ]
     },
     {
       "id": "deep",
@@ -53,7 +65,19 @@
         "herb": 0.012,
         "dead": 0.03,
         "decor": 0.07
-      }
+      },
+      "mix": [
+        {
+          "ground": "moss",
+          "share": 0.3,
+          "scale": 7
+        },
+        {
+          "ground": "grass",
+          "share": 0.12,
+          "scale": 8
+        }
+      ]
     },
     {
       "id": "crag",
@@ -73,7 +97,19 @@
         "herb": 0.006,
         "dead": 0.012,
         "decor": 0.015
-      }
+      },
+      "mix": [
+        {
+          "ground": "snow",
+          "share": 0.3,
+          "scale": 9
+        },
+        {
+          "ground": "stone",
+          "share": 0.18,
+          "scale": 6
+        }
+      ]
     },
     {
       "id": "swamp",
@@ -93,7 +129,19 @@
         "herb": 0.04,
         "dead": 0.05,
         "decor": 0.03
-      }
+      },
+      "mix": [
+        {
+          "ground": "moss",
+          "share": 0.3,
+          "scale": 6
+        },
+        {
+          "ground": "wild",
+          "share": 0.15,
+          "scale": 8
+        }
+      ]
     },
     {
       "id": "ash",
@@ -113,7 +161,19 @@
         "herb": 0.0,
         "dead": 0.045,
         "decor": 0.0
-      }
+      },
+      "mix": [
+        {
+          "ground": "crag",
+          "share": 0.2,
+          "scale": 7
+        },
+        {
+          "ground": "dirt",
+          "share": 0.12,
+          "scale": 6
+        }
+      ]
     },
     {
       "id": "orchard",
@@ -133,7 +193,19 @@
         "herb": 0.02,
         "dead": 0,
         "decor": 0.06
-      }
+      },
+      "mix": [
+        {
+          "ground": "wild",
+          "share": 0.15,
+          "scale": 8
+        },
+        {
+          "ground": "dirt",
+          "share": 0.08,
+          "scale": 5
+        }
+      ]
     },
     {
       "id": "lakes",
@@ -153,7 +225,19 @@
         "herb": 0.02,
         "dead": 0,
         "decor": 0.02
-      }
+      },
+      "mix": [
+        {
+          "ground": "sand",
+          "share": 0.12,
+          "scale": 6
+        },
+        {
+          "ground": "moss",
+          "share": 0.12,
+          "scale": 8
+        }
+      ]
     },
     {
       "id": "meadowfar",
@@ -173,7 +257,19 @@
         "herb": 0.03,
         "dead": 0,
         "decor": 0.03
-      }
+      },
+      "mix": [
+        {
+          "ground": "wild",
+          "share": 0.18,
+          "scale": 9
+        },
+        {
+          "ground": "dirt",
+          "share": 0.1,
+          "scale": 6
+        }
+      ]
     },
     {
       "id": "farmland",
@@ -182,7 +278,7 @@
         46,
         121,
         95,
-        170
+        145
       ],
       "ground": "field",
       "stage": 0,
@@ -194,7 +290,19 @@
         "dead": 0,
         "decor": 0.01,
         "wheat": 0.14
-      }
+      },
+      "mix": [
+        {
+          "ground": "dirt",
+          "share": 0.14,
+          "scale": 6
+        },
+        {
+          "ground": "grass",
+          "share": 0.18,
+          "scale": 9
+        }
+      ]
     },
     {
       "id": "grove",
@@ -202,7 +310,7 @@
       "area": [
         0,
         171,
-        95,
+        45,
         215
       ],
       "ground": "wild",
@@ -214,7 +322,115 @@
         "herb": 0.02,
         "dead": 0.005,
         "decor": 0.08
-      }
+      },
+      "mix": [
+        {
+          "ground": "moss",
+          "share": 0.28,
+          "scale": 7
+        },
+        {
+          "ground": "grass",
+          "share": 0.15,
+          "scale": 9
+        }
+      ]
+    },
+    {
+      "id": "desert",
+      "name": "Sa mạc Cát Đỏ",
+      "area": [
+        46,
+        146,
+        95,
+        170
+      ],
+      "ground": "sand",
+      "stage": 0,
+      "density": {
+        "tree": 0,
+        "rock": 0.03,
+        "ore": 0.012,
+        "herb": 0.004,
+        "dead": 0.02,
+        "decor": 0
+      },
+      "mix": [
+        {
+          "ground": "dirt",
+          "share": 0.15,
+          "scale": 6
+        },
+        {
+          "ground": "crag",
+          "share": 0.12,
+          "scale": 8
+        }
+      ]
+    },
+    {
+      "id": "valley",
+      "name": "Thung lũng Xanh",
+      "area": [
+        46,
+        171,
+        70,
+        215
+      ],
+      "ground": "grass",
+      "stage": 0,
+      "density": {
+        "tree": 0.05,
+        "rock": 0.004,
+        "ore": 0,
+        "herb": 0.05,
+        "dead": 0.002,
+        "decor": 0.07
+      },
+      "mix": [
+        {
+          "ground": "moss",
+          "share": 0.2,
+          "scale": 7
+        },
+        {
+          "ground": "dirt",
+          "share": 0.08,
+          "scale": 5
+        }
+      ]
+    },
+    {
+      "id": "marsh",
+      "name": "Đầm lầy Sâu",
+      "area": [
+        71,
+        171,
+        95,
+        215
+      ],
+      "ground": "mud",
+      "stage": 0,
+      "density": {
+        "tree": 0.02,
+        "rock": 0.003,
+        "ore": 0,
+        "herb": 0.06,
+        "dead": 0.03,
+        "decor": 0.02
+      },
+      "mix": [
+        {
+          "ground": "moss",
+          "share": 0.28,
+          "scale": 5
+        },
+        {
+          "ground": "wild",
+          "share": 0.12,
+          "scale": 8
+        }
+      ]
     }
   ],
   "trails": [
@@ -775,6 +991,34 @@
       14,
       9,
       2.0
+    ],
+    [
+      47,
+      195,
+      6,
+      18,
+      2.6
+    ],
+    [
+      69,
+      195,
+      6,
+      18,
+      2.6
+    ],
+    [
+      75,
+      160,
+      12,
+      6,
+      1.2
+    ],
+    [
+      55,
+      150,
+      10,
+      5,
+      1.0
     ]
   ]
 }

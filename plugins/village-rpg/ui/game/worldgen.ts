@@ -56,11 +56,22 @@ export function generateRegions(ground: Ground[][], props: Prop[], rules: WorldR
   const n1 = noise(SEED);
   const n2 = noise(SEED ^ 0x9e3779b9);
   const regionAt: string[] = new Array(width * height).fill('');
+  /** Dirt that is only a patch of a region's mix: it must not count as a trail when checking reachability. */
+  const dirtPatch = new Set<string>();
   for (const r of rules.regions) {
     for (let y = r.area[1]; y <= r.area[3]; y++) for (let x = r.area[0]; x <= r.area[2]; x++) {
       ground[y][x] = r.ground as Ground;
       regionAt[y * width + x] = r.id;
     }
+    // Patches of other ground make the region read as a landscape, not one flat colour.
+    (r.mix ?? []).forEach((m, i) => {
+      for (let y = r.area[1]; y <= r.area[3]; y++) for (let x = r.area[0]; x <= r.area[2]; x++) {
+        if (ground[y][x] === r.ground && n1(x / m.scale + i * 17.3, y / m.scale + i * 31.7) > 1 - m.share) {
+          ground[y][x] = m.ground as Ground;
+          if (m.ground === 'dirt') dirtPatch.add(`${x},${y}`);
+        }
+      }
+    });
   }
   // Trails: dirt, one tile wide.
   const trail = new Set<string>();
@@ -131,14 +142,14 @@ export function generateRegions(ground: Ground[][], props: Prop[], rules: WorldR
   // generated prop that has no reachable neighbour (a gatherable node nobody could stand next to).
   const seen = new Set<string>();
   const queue: [number, number][] = [];
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (ground[y][x] === 'dirt' && !occupied.has(`${x},${y}`)) (queue.push([x, y]), seen.add(`${x},${y}`));
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (ground[y][x] === 'dirt' && !dirtPatch.has(`${x},${y}`) && !occupied.has(`${x},${y}`)) (queue.push([x, y]), seen.add(`${x},${y}`));
   while (queue.length) {
     const [x, y] = queue.pop()!;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx;
       const ny = y + dy;
       const k = `${nx},${ny}`;
-      if (nx < 0 || ny < 0 || nx >= width || ny >= height || seen.has(k) || occupied.has(k) || water.has(k)) continue;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height || seen.has(k) || occupied.has(k) || water.has(k) || ground[ny][nx] === 'water') continue; // the river is no way across
       seen.add(k);
       queue.push([nx, ny]);
     }

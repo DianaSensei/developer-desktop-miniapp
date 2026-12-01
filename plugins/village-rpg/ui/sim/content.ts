@@ -211,6 +211,8 @@ export interface RegionDef {
   ground: string;
   stage: number;
   skip?: [number, number, number, number];
+  /** Patches of other ground within the region, by smooth noise: `share` of its tiles, in blobs about `scale` tiles wide. */
+  mix?: { ground: string; share: number; scale: number }[];
   density: { tree: number; rock: number; ore: number; herb: number; dead: number; decor: number; wheat?: number };
 }
 export interface WorldRules {

@@ -972,6 +972,17 @@
           "loot": 0.3
         }
       }
+    },
+    {
+      "key": "fish:sandfish",
+      "name": "Cá cát",
+      "sellPrice": 45
+    },
+    {
+      "key": "fish:oasis_koi",
+      "name": "Cá koi ốc đảo",
+      "sellPrice": 240,
+      "rarity": "epic"
     }
   ]
 }

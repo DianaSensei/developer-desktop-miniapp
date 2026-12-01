@@ -2506,6 +2506,97 @@
       "max": 1,
       "every": 2,
       "stage": 2
+    },
+    {
+      "id": "desert-wolves",
+      "monster": "ember_wolf",
+      "area": [
+        48,
+        148,
+        93,
+        168
+      ],
+      "max": 5,
+      "every": 9,
+      "stage": 0
+    },
+    {
+      "id": "desert-golems",
+      "monster": "golem",
+      "area": [
+        50,
+        150,
+        92,
+        168
+      ],
+      "max": 3,
+      "every": 12,
+      "stage": 0
+    },
+    {
+      "id": "desert-bones",
+      "monster": "bone_archer",
+      "area": [
+        48,
+        148,
+        93,
+        168
+      ],
+      "max": 4,
+      "every": 9,
+      "stage": 0
+    },
+    {
+      "id": "valley-wolves",
+      "monster": "wolf",
+      "area": [
+        48,
+        173,
+        69,
+        213
+      ],
+      "max": 3,
+      "every": 12,
+      "stage": 0
+    },
+    {
+      "id": "valley-slimes",
+      "monster": "slime",
+      "area": [
+        48,
+        173,
+        69,
+        213
+      ],
+      "max": 5,
+      "every": 6,
+      "stage": 0
+    },
+    {
+      "id": "marsh-slimes",
+      "monster": "bog_slime",
+      "area": [
+        73,
+        173,
+        94,
+        213
+      ],
+      "max": 8,
+      "every": 5,
+      "stage": 0
+    },
+    {
+      "id": "marsh-wraiths",
+      "monster": "wraith",
+      "area": [
+        73,
+        173,
+        94,
+        213
+      ],
+      "max": 4,
+      "every": 8,
+      "stage": 0
     }
   ],
   "chests": {

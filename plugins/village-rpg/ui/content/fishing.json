@@ -28,7 +28,9 @@
         "lakes",
         "meadowfar",
         "farmland",
-        "grove"
+        "grove",
+        "valley",
+        "marsh"
       ]
     },
     {
@@ -47,7 +49,8 @@
         "orchard",
         "lakes",
         "meadowfar",
-        "farmland"
+        "farmland",
+        "valley"
       ]
     },
     {
@@ -68,7 +71,8 @@
         "deep",
         "crag",
         "lakes",
-        "grove"
+        "grove",
+        "valley"
       ]
     },
     {
@@ -87,7 +91,8 @@
         "village",
         "swamp",
         "lakes",
-        "farmland"
+        "farmland",
+        "marsh"
       ]
     },
     {
@@ -131,7 +136,8 @@
       "regions": [
         "deep",
         "swamp",
-        "grove"
+        "grove",
+        "marsh"
       ],
       "hours": [
         17,
@@ -196,7 +202,8 @@
       ],
       "minLevel": 1,
       "regions": [
-        "swamp"
+        "swamp",
+        "marsh"
       ]
     },
     {
@@ -208,7 +215,8 @@
       ],
       "minLevel": 4,
       "regions": [
-        "swamp"
+        "swamp",
+        "marsh"
       ],
       "rare": true
     },
@@ -254,7 +262,8 @@
       "regions": [
         "orchard",
         "meadowfar",
-        "grove"
+        "grove",
+        "valley"
       ]
     },
     {
@@ -270,7 +279,8 @@
         "lakes",
         "meadowfar",
         "farmland",
-        "orchard"
+        "orchard",
+        "valley"
       ]
     },
     {
@@ -291,6 +301,35 @@
       "hours": [
         4,
         9
+      ]
+    },
+    {
+      "item": "fish:sandfish",
+      "minLevel": 2,
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "weight": 1,
+      "regions": [
+        "desert"
+      ]
+    },
+    {
+      "item": "fish:oasis_koi",
+      "minLevel": 4,
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "weight": 0.5,
+      "rare": true,
+      "regions": [
+        "desert"
       ]
     }
   ],

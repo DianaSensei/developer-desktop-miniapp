@@ -158,6 +158,9 @@ const GROUND_BASE: Record<Ground, string> = {
   ash: '#3a3330',
   mud: '#4a4a2c',
   crag: '#6f6c6a',
+  sand: '#b89a62',
+  moss: '#3a5a34',
+  snow: '#c8d2da',
 };
 
 /** One textured ground tile (variant picks a different random layout). */

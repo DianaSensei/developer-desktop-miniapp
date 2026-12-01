@@ -20,6 +20,9 @@ const GROUND: Record<string, string> = {
   ash: '#52463f',
   mud: '#66663a',
   crag: '#8a8684',
+  sand: '#d6bf86',
+  moss: '#46783c',
+  snow: '#e6edf2',
 };
 const ROAD = new Set(['stone', 'dirt', 'bridge']);
 
