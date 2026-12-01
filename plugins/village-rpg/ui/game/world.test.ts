@@ -100,3 +100,22 @@ describe('village', () => {
     expect(findPath(world, world.spawn, { x: house.x, y: house.y })).toBeNull();
   });
 });
+
+describe('cliffs', () => {
+  it('stepped rock massifs block their tiles but never cover trails, ponds or landmarks', () => {
+    const w = buildVillage();
+    const cliffs = w.props.filter((p) => p.kind === 'cliff');
+    expect(cliffs.length).toBeGreaterThanOrEqual(6);
+    expect(Math.max(...cliffs.map((c) => c.tier ?? 1))).toBeGreaterThanOrEqual(3);
+    for (const c of cliffs) {
+      for (let y = c.y; y < c.y + c.h; y++) {
+        for (let x = c.x; x < c.x + c.w; x++) {
+          expect(w.blocked[y][x]).toBe(true);
+          expect(w.ground[y][x]).not.toBe('water');
+          expect(w.ground[y][x]).not.toBe('dirt'); // trails
+        }
+      }
+    }
+    for (const l of w.places) expect(cliffs.some((c) => l.x >= c.x - 1 && l.x <= c.x + c.w && l.y >= c.y - 1 && l.y <= c.y + c.h)).toBe(false);
+  });
+});

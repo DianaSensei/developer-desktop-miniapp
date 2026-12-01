@@ -403,6 +403,28 @@ export function buildProp(p: Prop): Built | null {
       put(root, box(0.1, 0.62, 0.1), flat(0x6a4426), -0.45, 0.31, 0);
       put(root, box(0.1, 0.62, 0.1), flat(0x6a4426), 0.45, 0.31, 0);
       break;
+    case 'cliff': {
+      // A terrace: layered rock strata under a lighter, grassier top, with a few boulders on the edge.
+      const tier = p.tier ?? 1;
+      const hgt = tier * 0.9;
+      const w = p.w - 0.04;
+      const d = p.h - 0.04;
+      const layers = Math.max(2, Math.round(hgt / 0.3));
+      for (let i = 0; i < layers; i++) {
+        const sh = 0.78 + ((i * 7 + p.x * 3 + p.y) % 5) * 0.06;
+        put(root, box(w - (i % 2) * 0.05, hgt / layers, d - (i % 2) * 0.05), flat(Math.round(0x8c / 1 * sh) * 0x10000 + Math.round(0x88 * sh) * 0x100 + Math.round(0x84 * sh), 0.95), 0, (i + 0.5) * (hgt / layers), 0);
+      }
+      put(root, box(w * 0.985, 0.08, d * 0.985), flat(tier >= 3 ? 0xd8d6d0 : 0xa8a59c, 0.95), 0, hgt + 0.02, 0);
+      const h2 = hash2(p.x, p.y);
+      for (let i = 0; i < Math.min(4, Math.floor(w * d / 8) + 1); i++) {
+        const rk = kayProp('nature', ['Rock_1_D_Color1', 'Rock_3_A_Color1', 'Rock_2_D_Color1'][(i + Math.floor(h2 * 3)) % 3]);
+        if (!rk) break;
+        rk.scale.set(0.5, 0.5, 0.5);
+        rk.position.set(((i * 0.37 + h2) % 1 - 0.5) * (w - 0.6), hgt + 0.04, ((i * 0.61 + h2 * 2) % 1 - 0.5) * (d - 0.6));
+        root.addChild(rk);
+      }
+      break;
+    }
     case 'sawmill':
     case 'kiln':
     case 'mill':

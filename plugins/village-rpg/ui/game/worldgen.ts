@@ -80,6 +80,8 @@ export function generateRegions(ground: Ground[][], props: Prop[], rules: WorldR
     }
     ponds.push({ id: `pond-${i + 2}`, x0: x, y0: y, w, h });
   });
+  // Stepped rock massifs: each is one blocking prop; stacked ones make terraces.
+  for (const [x, y, w, h, tier] of rules.cliffs ?? []) props.push({ kind: 'cliff', x, y, w, h, tier });
   // Keep trails and their shoulders, water and its bank, and existing props clear.
   const occupied = new Set<string>();
   for (const p of props) for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) occupied.add(`${x},${y}`);

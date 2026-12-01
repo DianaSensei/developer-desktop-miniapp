@@ -412,3 +412,5 @@ Every area now has ponds of different sizes (wilds, deep woods, crag, swamp, ash
 - **Gear upgrades only at the smith** (Borra, "Nâng cấp" tab); the character sheet only shows the gear.
 
 New residents: **Bram** (builder: bricks, planks, stone; trades iron for bricks), **Sera** (hunter: potions, herbs; wants pelts, fangs, gel; trades pelts for iron) and **Pip** (fisherman: charcoal, grilled fish; wants fish; trades carp for charcoal). They have their own schedules, requests, gifts, shops, barters, portraits and 3D looks. The status panel lists only workshops that exist.
+
+Rocky tiers: the crag has stepped rock massifs (`cliffs` in `content/world.json`: stacked rectangles, each a terrace about 0.9 tile higher, drawn with rock strata and boulders on top, blocking their tiles; none covers a trail, pond or landmark). Slopes you can walk on, and a larger map, are not built yet.

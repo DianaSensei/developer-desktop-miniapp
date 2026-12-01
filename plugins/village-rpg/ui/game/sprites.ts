@@ -1369,6 +1369,8 @@ function propArtRaw(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boolean
       return scarecrowArt(scale);
     case 'path_brick':
       return pavingArt(scale, 'path_wood');
+    case 'cliff':
+      return pavingArt(scale, 'path_stone');
     case 'sawmill':
     case 'kiln':
     case 'mill':

@@ -11,9 +11,11 @@ import { generateRegions } from './worldgen';
 
 export type Ground = 'grass' | 'stone' | 'dirt' | 'field' | 'water' | 'wild' | 'bridge' | 'ash' | 'mud' | 'crag';
 
-export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers' | 'path_wood' | 'path_stone' | 'bridge' | 'harvester' | 'path_brick' | 'sawmill' | 'kiln' | 'mill' | 'smokehouse' | 'dairy';
+export type PropKind = 'house' | 'fence' | 'tree' | 'barrel' | 'anvil' | 'forge' | 'well' | 'crate' | 'rock' | 'stove' | 'workbench' | 'beacon' | 'board' | 'coop' | 'barn' | 'deadtree' | 'camp' | 'bush' | 'ore' | 'lair' | 'lamp' | 'bench' | 'flowers' | 'path_wood' | 'path_stone' | 'bridge' | 'harvester' | 'path_brick' | 'sawmill' | 'kiln' | 'mill' | 'smokehouse' | 'dairy' | 'cliff';
 
 export interface Prop {
+  /** Cliffs: how many terraces high (each about 0.9 tile). */
+  tier?: number;
   /** Houses: wooden (honey planks) or brick (blue-grey blocks). */
   style?: 'wood' | 'brick';
   kind: PropKind;

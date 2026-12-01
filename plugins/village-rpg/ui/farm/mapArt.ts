@@ -212,6 +212,19 @@ export function worldImage(world: World): HTMLCanvasElement {
         g.fillRect(x0 + 1, y0 + 1, p.w * S - 2, 1.5);
         break;
       }
+      case 'cliff': {
+        const w = p.w * S;
+        const h = p.h * S;
+        const t = p.tier ?? 1;
+        g.fillStyle = t >= 3 ? '#cfcdc6' : t === 2 ? '#a9a69e' : '#85827b';
+        g.fillRect(x0, y0, w, h);
+        g.strokeStyle = 'rgba(30,26,22,0.55)';
+        g.lineWidth = 1;
+        g.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1);
+        g.fillStyle = 'rgba(255,255,255,0.18)';
+        g.fillRect(x0 + 1, y0 + 1, w - 2, 2);
+        break;
+      }
       case 'fence': {
         g.fillStyle = '#7a5230';
         g.fillRect(x0, cy - 0.6, S, 1.2);

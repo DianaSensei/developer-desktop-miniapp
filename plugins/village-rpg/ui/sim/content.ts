@@ -212,6 +212,8 @@ export interface WorldRules {
   regions: RegionDef[];
   trails: [number, number, number, number][];
   ponds: [number, number, number, number][];
+  /** Stepped rock massifs: [x, y, w, h, tier]; stacked rectangles make terraces. Nobody can walk on them. */
+  cliffs?: [number, number, number, number, number][];
   gates: { x0: number; y0: number; x1: number; y1: number; stage: number; label: string }[];
   landmarks: { id: string; name: string; kind: string; x: number; y: number; w: number; h: number; center: [number, number]; r: number; clear: number }[];
 }
@@ -944,6 +946,10 @@ export function buildContent(
   }
   if (!regionIds.size) throw new ContentError('world.json has no regions');
   (wj.trails ?? []).forEach((t, i) => inMap(t, `trail ${i}`));
+  (wj.cliffs ?? []).forEach((t, i) => {
+    inMap([t[0], t[1], t[0] + t[2] - 1, t[1] + t[3] - 1], `cliff ${i}`);
+    num(t[4], `cliff ${i}.tier`, 1);
+  });
   (wj.ponds ?? []).forEach((t, i) => inMap([t[0], t[1], t[0] + t[2] - 1, t[1] + t[3] - 1], `pond ${i}`));
   (wj.gates ?? []).forEach((g, i) => inMap([g.x0, g.y0, g.x1, g.y1], `gate ${i}`));
   for (const l of wj.landmarks ?? []) inMap([l.x, l.y, l.x + l.w - 1, l.y + l.h - 1], `landmark ${l.id}`);
