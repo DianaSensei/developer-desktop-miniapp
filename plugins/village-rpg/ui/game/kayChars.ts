@@ -34,7 +34,7 @@ export const KAY_LOOKS: Record<string, KayLook> = {
 };
 
 /** What the game's weapon types hold in the hand. */
-const WEAPON_HAND: Record<string, string> = { sword: 'sword_1handed', blade: 'sword_1handed', dagger: 'dagger', hammer: 'axe_2handed', spear: 'spear', staff: 'staff', bow: 'bow' };
+const WEAPON_HAND: Record<string, string> = { axe: 'axe_1handed', pickaxe: 'pickaxe', hoe: 'hoe', sword: 'sword_1handed', blade: 'sword_1handed', dagger: 'dagger', hammer: 'axe_2handed', spear: 'spear', staff: 'staff', bow: 'bow' };
 
 /** Held with their long side up when the arm hangs (blades keep pointing forward). */
 const UPRIGHT = new Set(['staff', 'spear', 'hammer', 'hoe', 'pickaxe', 'cane', 'axe_2handed', 'sword_2handed', 'mug_full', 'bow']);
@@ -80,12 +80,20 @@ const WINDOW: Record<string, [number, number]> = {
   Ranged_Magic_Shoot: [0.05, 0.75],
   Ranged_Magic_Spellcasting: [0.05, 0.9],
   Hit_A: [0, 0.9],
+  Chop: [0.05, 0.8],
+  Pickaxe: [0.05, 0.8],
+  Dig: [0.05, 0.8],
+  PickUp: [0, 0.8],
   Dodge_Forward: [0, 1],
 };
 
 function clipFor(a: Anim, weapon: string): { name: string; once: boolean } {
   const p = a.pose;
   if (p) {
+    if (p.kind === 'chop') return { name: 'Chop', once: true };
+    if (p.kind === 'mine') return { name: 'Pickaxe', once: true };
+    if (p.kind === 'dig') return { name: 'Dig', once: true };
+    if (p.kind === 'pick') return { name: 'PickUp', once: true };
     if (p.kind === 'hurt') return { name: 'Hit_A', once: true };
     if (p.kind === 'roll') return { name: 'Dodge_Forward', once: true };
     if (p.kind === 'spin') return { name: 'Melee_2H_Attack_Spin', once: true };
@@ -96,6 +104,7 @@ function clipFor(a: Anim, weapon: string): { name: string; once: boolean } {
     if (p.kind === 'guard') return { name: 'Melee_Blocking', once: false };
   }
   if (a.guard) return { name: 'Melee_Blocking', once: false };
+  if (!a.moving && a.extra === 1) return { name: 'Waving', once: false };
   if (a.moving) return { name: a.speed > 3.2 ? 'Running_A' : 'Walking_A', once: false };
   return { name: '', once: false };
 }
@@ -169,7 +178,18 @@ export function buildKayHuman(look: KayLook, weapon?: string): Character3D | nul
     holder.addChild(wrap);
     return wrap;
   };
-  const hand = make(look.hand ?? WEAPON_HAND[weapon ?? 'sword'] ?? 'sword_1handed');
+  const base = look.hand ?? WEAPON_HAND[weapon ?? 'sword'] ?? 'sword_1handed';
+  const hands = new Map<string, Container3D | null>();
+  const handFor = (name: string | undefined): Container3D | null => {
+    if (!name) return null;
+    if (!hands.has(name)) {
+      const w = make(name);
+      if (w) w.visible = false;
+      hands.set(name, w);
+    }
+    return hands.get(name) ?? null;
+  };
+  handFor(base);
   const off = make(look.off);
 
   const live = new Map<string, { st: AnimationState; w: number }>();
@@ -220,6 +240,10 @@ export function buildKayHuman(look: KayLook, weapon?: string): Character3D | nul
       }
     }
     player.update({ deltaMS: dt * 1000 } as never);
+    const work = a.pose && ['chop', 'mine', 'dig', 'pick'].includes(a.pose.kind);
+    const held = work ? WEAPON_HAND[a.pose!.weapon] : base;
+    const hand = handFor(held);
+    for (const [n, h] of hands) if (h) h.visible = n === held;
     if (hand || off) {
       const m = boneMatrix(model, 'handslot.r');
       if (m && hand) place(hand, m);

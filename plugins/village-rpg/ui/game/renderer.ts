@@ -64,7 +64,7 @@ import type { Ground, World } from './world';
  * Device px = world px × scale, snapped to integers so blits stay 1:1.
  */
 
-export type PoseKind = 'none' | 'swing' | 'thrust' | 'spin' | 'smash' | 'roll' | 'hurt' | 'cast';
+export type PoseKind = 'none' | 'swing' | 'thrust' | 'spin' | 'smash' | 'roll' | 'hurt' | 'cast' | 'chop' | 'mine' | 'dig' | 'pick';
 
 export interface PlayerView {
   /** The way the figure faces, as an angle in tile space (atan2(dx, dy)); only the 3D figure uses it. */
@@ -1113,7 +1113,7 @@ export class Renderer {
           const stepping = !!n.moving || (n.phase !== undefined && n.phase !== 0 && n.phase !== 0.5 && n.phase !== 1);
           const breathe = !stepping && f.breathe ? Math.round(Math.sin(st.time * 2 + n.id.length) * 0.8 * S) : 0;
           const facings = stepping ? frameAt(f.walk, (n.phase ?? 0) * cycleDuration(f.walk)) : frameAt(f.idle, st.time + n.id.length);
-          if (sc3) sc3.character(`npc:${n.id}`, n.id, sc3.human({ who: n.id, pal: NPC_PALETTES[n.id] ?? { skin: '#f1c9a5', hair: n.hair, tunic: n.body, pants: '#3b2c22', boots: '#2a1a10' } }), n.x, n.y, { time: st.time + n.id.length, moving: stepping, phase: n.phase ?? 0, speed: stepping ? 1.7 : 0 }, { look: near ? { x: st.player.x, y: st.player.y } : null });
+          if (sc3) sc3.character(`npc:${n.id}`, n.id, sc3.human({ who: n.id, pal: NPC_PALETTES[n.id] ?? { skin: '#f1c9a5', hair: n.hair, tunic: n.body, pants: '#3b2c22', boots: '#2a1a10' } }), n.x, n.y, { time: st.time + n.id.length, moving: stepping, phase: n.phase ?? 0, speed: stepping ? 1.7 : 0, extra: near ? 1 : 0 }, { look: near ? { x: st.player.x, y: st.player.y } : null });
           else this.blit(ctx, facings[b.facing === 1 ? 0 : 1], bx, by + breathe);
           // Speech bubble: small and faint at a distance, pops to full size up close.
           const k = 0.55 + 0.45 * easeOutBack(b.shown);

@@ -76,11 +76,11 @@ export const kayReady = (): boolean => loaded !== null;
 
 export type KayPack = 'weapons' | 'nature' | 'resources' | 'halloween' | 'platformer';
 /** One model of a pack (each is a scene named after the model). */
-export function kayProp(pack: KayPack, name: string): Model3D | null {
+export function kayProp(pack: KayPack, name: string, ownMaterials = false): Model3D | null {
   if (!loaded) return null;
   const source = loaded[pack];
   if (!source.scene[name]) return null;
-  return new Model3D({ source, scene: name, castShadow: true, receiveShadow: true });
+  return new Model3D({ source, scene: name, castShadow: true, receiveShadow: true, materials: ownMaterials ? (m) => m.clone() : undefined });
 }
 export const kayHas = (pack: KayPack, name: string): boolean => !!loaded?.[pack].scene[name];
 

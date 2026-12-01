@@ -9,3 +9,8 @@ export const POSES: Record<string, CharPose[]> = {
   guard: [{ armF: -1.95, armB: -1.4, stance: 3, crouch: 1 }],
   hurt: [{ armF: 0.7, armB: 0.7, stance: 1, crouch: 1 }],
 };
+// Work reuses the strokes: chopping swings, mining and digging smash, picking crouches.
+POSES.chop = POSES.swing;
+POSES.mine = POSES.smash;
+POSES.dig = POSES.smash;
+POSES.pick = POSES.hurt;

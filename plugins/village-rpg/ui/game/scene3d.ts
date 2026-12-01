@@ -98,13 +98,13 @@ export class Scene3D {
     app.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none';
     // Contact shadows (SSAO), glow (bloom) and smooth edges (FXAA), then an ACES curve for a filmic, less flat picture.
     const ssao = new SsaoEffect({ radius: 0.9, intensity: 1.5, samples: 12 });
-    const bloom = new BloomEffect({ intensity: 0.7, radius: 0.6, threshold: 1.0 });
+    const bloom = new BloomEffect({ intensity: 0.5, radius: 0.5, threshold: 1.15 });
     const view = new View3D({
       autoResize: true,
       shadowQuality: 'ultra',
       shadowFilter: 'pcf-high',
       toneMapping: 'aces',
-      exposure: 1.02,
+      exposure: 0.96,
       environment: { skyColor: 0xdfe8ff, groundColor: 0x6a5a40, intensity: 0.9 },
       background: 0x1a2716,
       passes: [ssao, bloom, new FxaaEffect()],
@@ -366,6 +366,31 @@ export class Scene3D {
   }
 
   /** Draws the world for a camera centred on ground point (tx, ty) in tiles. */
+  /** Trees between the camera and the player turn see-through, so the hero is never lost behind a crown. */
+  private fadeCover(px: number, pz: number, cx: number, cz: number): void {
+    const len = Math.hypot(cx, cz) || 1;
+    const ux = cx / len;
+    const uz = cz / len;
+    for (const e of this.entries) {
+      const f = e.built.fade;
+      if (!f) continue;
+      const dx = e.built.root.position.x - px;
+      const dz = e.built.root.position.z - pz;
+      const along = dx * ux + dz * uz;
+      const across = Math.abs(dx * uz - dz * ux);
+      const cover = along > 0.1 && along < 7 && across < 1.5;
+      const goal = cover ? 0.3 : 1;
+      const cur = e.built.fadeAlpha ?? 1;
+      if (cur === goal) continue;
+      const next = Math.abs(goal - cur) < 0.03 ? goal : cur + (goal - cur) * 0.2;
+      e.built.fadeAlpha = next;
+      for (const m of f) {
+        m.alpha = next;
+        m.alphaMode = next < 0.999 ? 'blend' : 'opaque';
+      }
+    }
+  }
+
   render(tx: number, ty: number, cssW: number, cssH: number, night: number, rain: number, time: number, turn = 0): void {
     const cam = this.view.camera;
     cam.orthographicSize = cssW / 2 / PX;
@@ -377,6 +402,7 @@ export class Scene3D {
     const sn = Math.sin(turn);
     cam.position.set(tx + k * c + k * sn, Math.sin(el) * D, ty - k * sn + k * c);
     cam.lookAt({ x: tx, y: 0, z: ty });
+    this.fadeCover(tx, ty, cam.position.x - tx, cam.position.z - ty);
     // Day and night: the sun dims and cools, the sky and ground fill follow, warm lights take over.
     const dim = 1 - night * 0.86;
     const gray = rain > 0 ? 0.78 : 1;

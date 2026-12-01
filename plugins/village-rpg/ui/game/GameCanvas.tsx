@@ -175,13 +175,14 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     const combo = { n: 0, t: 0 };
     let dodgeCd = 0;
     /** The body's current action, for the animation: swing/thrust/spin/smash (attacks), roll, hurt, cast. */
-    const pose = { kind: 'none' as PoseKind, t: 0, dur: 0.2, ang: 0, flip: 1 as 1 | -1 };
+    const pose = { kind: 'none' as PoseKind, t: 0, dur: 0.2, ang: 0, flip: 1 as 1 | -1, tool: undefined as string | undefined };
     const setPose = (kind: PoseKind, dur: number, ang = 0, flip: 1 | -1 = 1) => {
       pose.kind = kind;
       pose.t = 0;
       pose.dur = dur;
       pose.ang = ang;
       pose.flip = flip;
+      pose.tool = undefined;
     };
     const weaponType = () => {
       const k = farmRef?.current?.village.combat.equip.weapon;
@@ -704,13 +705,25 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       return { x: Math.round(t.x), y: Math.round(t.y) };
     };
 
+    /** Works a tile: the body chops, mines, digs or picks as the tile asks, then the farm layer acts. */
+    const touch = (t: Vec2): void => {
+      const n = world.nodes.find((q) => q.x === t.x && q.y === t.y);
+      const kind = n ? ({ wood: 'chop', stone: 'mine', ore: 'mine', herb: 'pick' } as Record<string, PoseKind>)[n.type] : isFarmTile(t) ? 'dig' : undefined;
+      if (kind) {
+        face(t.x - player.x, t.y - player.y);
+        setPose(kind, 0.6, 0, 1);
+        pose.tool = ({ chop: 'axe', mine: 'pickaxe', dig: 'hoe', pick: '' } as Record<string, string>)[kind];
+      }
+      live.current.onFarmTile?.(t);
+    };
+
     /** Work a plot tile / node / workshop: right away if in reach, else walk over first. */
     const goFarm = (t: Vec2): void => {
       player.talkTo = null;
       if (Math.hypot(t.x - player.x, t.y - player.y) <= REACH) {
         player.path = [];
         player.farmTarget = null;
-        live.current.onFarmTile?.(t);
+        touch(t);
         nextQueued();
         return;
       }
@@ -918,7 +931,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           if (path) (player.path = path), (target = t);
         }
       } else if (focusNpc) live.current.onTalk(focusNpc);
-      else if (focus) live.current.onFarmTile?.(focus);
+      else if (focus) touch(focus);
       // The tile changed state (tilled → planted…): refresh its hint.
       if (kbMode) reportFocus();
     };
@@ -1038,7 +1051,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           player.speed = 0;
           player.farmTarget = null;
           target = null;
-          live.current.onFarmTile?.(ft);
+          touch(ft);
           move = 0;
           nextQueued();
         }
@@ -1221,7 +1234,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         const f = what ? footprintOf(what, CONTENT) : null;
         if (!what || !t || !f || !farm2) return null;
         return { what, x: t.x, y: t.y, w: f.w, h: f.h, ok: canBuildAt(world, farm2.village, what, t.x, t.y).ok };
-      })(), chests: chests.list, focusChest: kbMode ? focusChest : null, monsters: field.list, projectiles: field.bolts, buffs: { guard: buff.guard, rally: buff.rally, invuln: buff.invuln, parry: buff.parry, haste: buff.haste }, pose: pose.kind === 'none' ? undefined : { kind: pose.kind, k: Math.min(1, pose.t / pose.dur), ang: pose.ang, flip: pose.flip, weapon: weaponType(), dur: pose.dur }, focusMonster: kbMode ? focusMonster : null, world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, cursor: kbMode ? cursor : null, aim: kbMode && !cursor ? aim : null, timers: live.current.showTimers, bobber, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
+      })(), chests: chests.list, focusChest: kbMode ? focusChest : null, monsters: field.list, projectiles: field.bolts, buffs: { guard: buff.guard, rally: buff.rally, invuln: buff.invuln, parry: buff.parry, haste: buff.haste }, pose: pose.kind === 'none' ? undefined : { kind: pose.kind, k: Math.min(1, pose.t / pose.dur), ang: pose.ang, flip: pose.flip, weapon: pose.tool ?? weaponType(), dur: pose.dur }, focusMonster: kbMode ? focusMonster : null, world, player, lootTaken: NO_LOOT, hover: kbMode ? null : hover, target, focus: kbMode ? focus : null, cursor: kbMode ? cursor : null, aim: kbMode && !cursor ? aim : null, timers: live.current.showTimers, bobber, queue: drag?.moved ? drag.tiles : queue, time, dt, farm: farmRef?.current ?? undefined }, size.w, size.h);
       const work = performance.now() - t0;
 
       // `canvas.dataset.forceScale` (settable from DevTools) pins the render

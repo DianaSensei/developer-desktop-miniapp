@@ -380,3 +380,5 @@ The player and the nine residents are KayKit adventurers (Knight, Mage, Barbaria
 - The bundle inlines them as data URLs (`scripts/makePluginConfig.mjs`, `?inline` imports), which brings it to ~8.6 MB (3.3 MB gzipped).
 - `game/kay.ts` loads them and renames each clip's tracks to bone names, so any clip plays on any character. `game/kayChars.ts` maps game state to clips and attaches weapons to `handslot.r/.l`. Monsters keep their built-in models. If loading fails, everything falls back to the built-in figures.
 - Not used: the Super Pixel Effects Gigapack (unTied Games licence: no redistribution of the files outside a game product, attribution required), pending a decision on whether this repository is public.
+
+Polish in 1.0: trees between the camera and the hero turn see-through, the hero chops, mines, digs and picks with the matching KayKit clip and tool, residents wave when you come close, and the glare on bright crowns is lower (bloom and exposure).

@@ -132,6 +132,9 @@ export interface Glow {
 export interface Built {
   root: Container3D;
   glows: Glow[];
+  /** Materials of a tall prop that fades while it hides the player. */
+  fade?: { alpha: number; alphaMode: string }[];
+  fadeAlpha?: number;
 }
 
 function house(p: Prop, root: Container3D, glows: Glow[]): void {
@@ -327,13 +330,15 @@ function bush(p: Prop, root: Container3D): void {
 }
 
 /** Trees, rocks and ore from the KayKit packs, sized to the village's tiles; false when they are not loaded. */
-function kayNature(p: Prop, root: Container3D): boolean {
+function kayNature(p: Prop, root: Container3D, fade: Built['fade'] & object): boolean {
   if (p.kind !== 'tree' && p.kind !== 'deadtree' && p.kind !== 'rock' && p.kind !== 'ore') return false;
   const h = hash2(p.x, p.y);
   const pick = (list: string[]) => list[Math.floor(h * 997) % list.length];
   const fit = (name: string, target: number, by: 'height' | 'width', pack: 'nature' | 'halloween' = 'nature'): Container3D | null => {
-    const m = kayProp(pack, name);
+    const tall = by === 'height';
+    const m = kayProp(pack, name, tall);
     if (!m) return null;
+    if (tall) fade.push(...(m.materials as unknown as { alpha: number; alphaMode: string }[]));
     const b = m.getLocalBounds().getSize();
     const k = target / (by === 'height' ? b.y : Math.max(b.x, b.z));
     m.scale.set(k, k, k);
@@ -360,21 +365,22 @@ function kayNature(p: Prop, root: Container3D): boolean {
 export function buildProp(p: Prop): Built | null {
   const root = new Container3D();
   const glows: Glow[] = [];
+  const fade: NonNullable<Built['fade']> = [];
   switch (p.kind) {
     case 'house':
       house(p, root, glows);
       break;
     case 'tree':
-      if (!kayNature(p, root)) tree(p, root);
+      if (!kayNature(p, root, fade)) tree(p, root);
       break;
     case 'deadtree':
-      if (!kayNature(p, root)) tree(p, root, true);
+      if (!kayNature(p, root, fade)) tree(p, root, true);
       break;
     case 'rock':
-      if (!kayNature(p, root)) rock(p, root);
+      if (!kayNature(p, root, fade)) rock(p, root);
       break;
     case 'ore':
-      if (!kayNature(p, root)) rock(p, root, true);
+      if (!kayNature(p, root, fade)) rock(p, root, true);
       break;
     case 'bush':
       bush(p, root);
@@ -475,5 +481,5 @@ export function buildProp(p: Prop): Built | null {
     default:
       return null;
   }
-  return { root, glows };
+  return { root, glows, fade: fade.length ? fade : undefined };
 }
