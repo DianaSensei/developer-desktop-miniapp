@@ -848,7 +848,7 @@ describe('regional fish and nets', () => {
     const regionOf = (id: string) => pondRegion(C, id);
     const ponds = C.world.ponds.map((_, i) => `pond-${i + 2}`);
     const regions = new Set(ponds.map(regionOf));
-    expect(regions).toEqual(new Set(['wilds', 'deep', 'crag', 'swamp', 'ash']));
+    for (const r of ['wilds', 'deep', 'crag', 'swamp', 'ash', 'lakes', 'grove']) expect(regions.has(r)).toBe(true);
     const speciesIn = (pond: string) => new Set(biteTable(s, C, 10, 'manual', pond).map((f) => f.item));
     const swamp = speciesIn(ponds.find((p) => regionOf(p) === 'swamp')!);
     const crag = speciesIn(ponds.find((p) => regionOf(p) === 'crag')!);

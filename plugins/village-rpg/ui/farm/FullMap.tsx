@@ -7,7 +7,7 @@ import type { World } from '../game/world';
 import { areaName, type MapSnapshot } from './MiniMap';
 import { drawChest, drawLandmark, drawLock, drawMonster, drawNpc, worldImage } from './mapArt';
 
-const REGION_TINT: Record<string, string> = { wilds: '#cfe8b0', deep: '#9fd3a0', crag: '#e0d6c8', swamp: '#d6d68a', ash: '#f2b49a' };
+const REGION_TINT: Record<string, string> = { wilds: '#cfe8b0', deep: '#9fd3a0', crag: '#e0d6c8', swamp: '#d6d68a', ash: '#f2b49a', orchard: '#f2c9a0', lakes: '#a8d8f0', meadowfar: '#d8eab0', farmland: '#e0c88a', grove: '#8fc48a' };
 
 /** The whole map (M): every region by name, places, locked gates, what you have explored, where you are, who and what is near. */
 export function FullMap({ v, world, poll, onClose }: { v: VillageState; world: World; poll: { current: { skillStatus(): MapSnapshot } | null }; onClose(): void }) {

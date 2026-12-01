@@ -29,6 +29,8 @@ const PX = 32 * Math.SQRT2;
 /** Screen px per world unit of height at a 30° elevation. */
 const PXV = PX * Math.cos(Math.PI / 6);
 const MAX_LIGHTS = 22;
+/** Props, tufts and workshops farther than this many tiles from the camera are not drawn. */
+const CULL = 52;
 
 interface Entry {
   prop: Prop;
@@ -67,6 +69,10 @@ export class Scene3D {
   private sun: DirectionalLight;
   private bloom: BloomEffect;
   private structSig = '';
+  /** Grass tufts in 16×16 chunks, shown only near the camera. */
+  private tuftChunks: { root: Container3D; x: number; y: number }[] = [];
+  /** Where the camera looks (tiles), for hiding what is far away. */
+  private focus = { x: 0, y: 0 };
   private farm: Farm3D;
 
   private constructor(
@@ -164,8 +170,18 @@ export class Scene3D {
     const greens = [0x5aa04a, 0x6bb356, 0x4a8a40, 0x7cc060].map((c) => new Material3D({ baseColor: c, roughness: 1, metallic: 0 }));
     const petals = [0xe86a8a, 0xf4d35e, 0xffffff, 0xb992ff].map((c) => new Material3D({ baseColor: c, roughness: 0.8, metallic: 0 }));
     const dot = new SphereGeometry({ radius: 0.05 });
-    const root = new Container3D();
-    this.worldRoot.addChild(root);
+    const chunks = new Map<string, Container3D>();
+    const chunkOf = (x: number, y: number): Container3D => {
+      const key = `${Math.floor(x / 16)},${Math.floor(y / 16)}`;
+      let c = chunks.get(key);
+      if (!c) {
+        c = new Container3D();
+        this.worldRoot.addChild(c);
+        chunks.set(key, c);
+        this.tuftChunks.push({ root: c, x: (Math.floor(x / 16) + 0.5) * 16, y: (Math.floor(y / 16) + 0.5) * 16 });
+      }
+      return c;
+    };
     for (let y = 1; y < w.height - 1; y++) {
       for (let x = 1; x < w.width - 1; x++) {
         const k = w.ground[y][x];
@@ -179,12 +195,12 @@ export class Scene3D {
           const m = new Mesh3D({ geometry: blade, material: greens[(h1 >> (i + 2)) % 4], castShadow: false, receiveShadow: false });
           m.position.set(x + ox + (i - 1) * 0.07, 0.15, y + oy + (i % 2) * 0.05);
           m.rotation.set(((i - 1) * 0.25), (h1 % 7), ((i - 1) * 0.2));
-          root.addChild(m);
+          chunkOf(x, y).addChild(m);
         }
         if (r < 0.03 && k === 'grass') {
           const f = new Mesh3D({ geometry: dot, material: petals[h1 % 4], castShadow: false, receiveShadow: false });
           f.position.set(x + oy, 0.2, y + ox);
-          root.addChild(f);
+          chunkOf(x, y).addChild(f);
         }
       }
     }
@@ -349,7 +365,7 @@ export class Scene3D {
         e.y = p.y;
         r.position.set(p.x + (p.w - 1) / 2, 0, p.y + (p.h - 1) / 2);
       }
-      let visible = !p.hidden;
+      let visible = !p.hidden && (e.built.root.position.x - this.focus.x) ** 2 + (e.built.root.position.z - this.focus.y) ** 2 < CULL * CULL;
       let sc = 1;
       if (p.id && village) {
         const node = village.nodes[p.id];
@@ -393,6 +409,9 @@ export class Scene3D {
 
   render(tx: number, ty: number, cssW: number, cssH: number, night: number, rain: number, time: number, turn = 0): void {
     const cam = this.view.camera;
+    this.focus.x = tx;
+    this.focus.y = ty;
+    for (const c of this.tuftChunks) c.root.visible = (c.x - tx) ** 2 + (c.y - ty) ** 2 < (CULL + 12) ** 2;
     cam.orthographicSize = cssW / 2 / PX;
     const el = Math.PI / 6;
     const D = 140;

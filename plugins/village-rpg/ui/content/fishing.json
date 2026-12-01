@@ -23,7 +23,12 @@
         "village",
         "wilds",
         "swamp",
-        "deep"
+        "deep",
+        "orchard",
+        "lakes",
+        "meadowfar",
+        "farmland",
+        "grove"
       ]
     },
     {
@@ -38,7 +43,11 @@
       "regions": [
         "village",
         "wilds",
-        "deep"
+        "deep",
+        "orchard",
+        "lakes",
+        "meadowfar",
+        "farmland"
       ]
     },
     {
@@ -57,7 +66,9 @@
       "regions": [
         "wilds",
         "deep",
-        "crag"
+        "crag",
+        "lakes",
+        "grove"
       ]
     },
     {
@@ -74,7 +85,9 @@
       "minLevel": 3,
       "regions": [
         "village",
-        "swamp"
+        "swamp",
+        "lakes",
+        "farmland"
       ]
     },
     {
@@ -117,7 +130,8 @@
       "minLevel": 2,
       "regions": [
         "deep",
-        "swamp"
+        "swamp",
+        "grove"
       ],
       "hours": [
         17,
@@ -226,6 +240,58 @@
         "ash"
       ],
       "rare": true
+    },
+    {
+      "item": "fish:minnow",
+      "weight": 30,
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "minLevel": 1,
+      "regions": [
+        "orchard",
+        "meadowfar",
+        "grove"
+      ]
+    },
+    {
+      "item": "fish:bream",
+      "weight": 26,
+      "seasons": [
+        0,
+        1,
+        2
+      ],
+      "minLevel": 2,
+      "regions": [
+        "lakes",
+        "meadowfar",
+        "farmland",
+        "orchard"
+      ]
+    },
+    {
+      "item": "fish:pike",
+      "weight": 3,
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "minLevel": 4,
+      "rare": true,
+      "regions": [
+        "lakes",
+        "grove"
+      ],
+      "hours": [
+        4,
+        9
+      ]
     }
   ],
   "manualRareBonus": 0.5,

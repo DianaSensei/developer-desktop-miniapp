@@ -613,6 +613,22 @@
       "name": "Bánh mì phô mai",
       "sellPrice": 210,
       "stamina": 75
+    },
+    {
+      "key": "fish:minnow",
+      "name": "Cá rô con",
+      "sellPrice": 12
+    },
+    {
+      "key": "fish:bream",
+      "name": "Cá chày",
+      "sellPrice": 30
+    },
+    {
+      "key": "fish:pike",
+      "name": "Cá măng",
+      "sellPrice": 280,
+      "rarity": "rare"
     }
   ]
 }

@@ -119,3 +119,17 @@ describe('cliffs', () => {
     for (const l of w.places) expect(cliffs.some((c) => l.x >= c.x - 1 && l.x <= c.x + c.w && l.y >= c.y - 1 && l.y <= c.y + c.h)).toBe(false);
   });
 });
+
+describe('the southern lands', () => {
+  it('are three times the old area, joined to the village, and gated at the river', () => {
+    const w = buildVillage();
+    expect(w.width * w.height).toBeGreaterThanOrEqual(96 * 72 * 3);
+    expect(w.regions.map((r) => r.id)).toEqual(expect.arrayContaining(['orchard', 'lakes', 'meadowfar', 'farmland', 'grove']));
+    const farTree = w.nodes.find((n) => n.y > 150 && n.type === 'wood' && n.x > 28)!;
+    expect(farTree).toBeTruthy();
+    const open = { ...w, openStage: 1 };
+    const stand = adjacentWalkable(open, farTree, w.spawn)!;
+    expect(findPath(w, w.spawn, stand)).toBeNull(); // the bridge is shut at stage 0
+    expect(findPath(open, w.spawn, stand)).not.toBeNull();
+  });
+});

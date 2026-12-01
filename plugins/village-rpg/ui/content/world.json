@@ -1,7 +1,7 @@
 {
   "_comment": "The map. width × height tiles; the village (x 0–25, y 0–25) and the river (x 26–27) are hand-placed in game/world.ts, everything east and south is generated from this. regions: area [x0,y0,x1,y1] painted with `ground` and filled with trees / rocks / ore / herbs / dead trees at `density` (share of tiles, scaled by smooth noise so they form groves); `stage` = beacon stage that lights the region (monster zones and chests in combat.json follow it); `skip` = a hand-placed rectangle left alone. trails: dirt paths [x0,y0,x1,y1] (axis-aligned). ponds: [x,y,w,h] of water you can fish from (each is a resource node). color: minimap. landmarks: hand-placed points of interest — a prop (kind), the spot the story's `visit` check uses (center, r tiles), and `clear` tiles around it kept free of generated props.",
   "width": 96,
-  "height": 72,
+  "height": 216,
   "regions": [
     {
       "id": "wilds",
@@ -114,6 +114,106 @@
         "dead": 0.045,
         "decor": 0.0
       }
+    },
+    {
+      "id": "orchard",
+      "name": "Vườn quả",
+      "area": [
+        0,
+        72,
+        45,
+        120
+      ],
+      "ground": "grass",
+      "stage": 0,
+      "density": {
+        "tree": 0.09,
+        "rock": 0.004,
+        "ore": 0,
+        "herb": 0.02,
+        "dead": 0,
+        "decor": 0.06
+      }
+    },
+    {
+      "id": "lakes",
+      "name": "Vùng hồ",
+      "area": [
+        46,
+        72,
+        95,
+        120
+      ],
+      "ground": "grass",
+      "stage": 0,
+      "density": {
+        "tree": 0.03,
+        "rock": 0.01,
+        "ore": 0,
+        "herb": 0.02,
+        "dead": 0,
+        "decor": 0.02
+      }
+    },
+    {
+      "id": "meadowfar",
+      "name": "Đồng cỏ Gió",
+      "area": [
+        0,
+        121,
+        45,
+        170
+      ],
+      "ground": "grass",
+      "stage": 0,
+      "density": {
+        "tree": 0.02,
+        "rock": 0.015,
+        "ore": 0.004,
+        "herb": 0.03,
+        "dead": 0,
+        "decor": 0.03
+      }
+    },
+    {
+      "id": "farmland",
+      "name": "Cánh đồng xa",
+      "area": [
+        46,
+        121,
+        95,
+        170
+      ],
+      "ground": "field",
+      "stage": 0,
+      "density": {
+        "tree": 0.01,
+        "rock": 0.006,
+        "ore": 0,
+        "herb": 0.025,
+        "dead": 0,
+        "decor": 0.01
+      }
+    },
+    {
+      "id": "grove",
+      "name": "Rừng sồi",
+      "area": [
+        0,
+        171,
+        95,
+        215
+      ],
+      "ground": "wild",
+      "stage": 0,
+      "density": {
+        "tree": 0.12,
+        "rock": 0.01,
+        "ore": 0,
+        "herb": 0.02,
+        "dead": 0.005,
+        "decor": 0.08
+      }
     }
   ],
   "trails": [
@@ -164,6 +264,30 @@
       55,
       84,
       55
+    ],
+    [
+      14,
+      40,
+      14,
+      215
+    ],
+    [
+      14,
+      96,
+      95,
+      96
+    ],
+    [
+      14,
+      146,
+      95,
+      146
+    ],
+    [
+      14,
+      196,
+      95,
+      196
     ]
   ],
   "ponds": [
@@ -226,6 +350,72 @@
       50,
       4,
       3
+    ],
+    [
+      52,
+      78,
+      12,
+      8
+    ],
+    [
+      72,
+      100,
+      10,
+      7
+    ],
+    [
+      60,
+      106,
+      6,
+      5
+    ],
+    [
+      4,
+      84,
+      6,
+      5
+    ],
+    [
+      30,
+      100,
+      5,
+      4
+    ],
+    [
+      3,
+      130,
+      7,
+      5
+    ],
+    [
+      30,
+      150,
+      9,
+      6
+    ],
+    [
+      60,
+      128,
+      5,
+      4
+    ],
+    [
+      80,
+      152,
+      6,
+      5
+    ],
+    [
+      20,
+      185,
+      8,
+      6
+    ],
+    [
+      60,
+      200,
+      10,
+      6
     ]
   ],
   "gates": [
@@ -236,6 +426,14 @@
       "y1": 46,
       "stage": 2,
       "label": "Vùng tro nóng · mở khi Gương phản chiếu sáng"
+    },
+    {
+      "x0": 26,
+      "y0": 95,
+      "x1": 27,
+      "y1": 97,
+      "stage": 1,
+      "label": "Cầu phía nam · mở khi ngọn đèn sáng"
     }
   ],
   "landmarks": [
@@ -280,6 +478,36 @@
       "center": [
         84.5,
         56
+      ],
+      "r": 3,
+      "clear": 5
+    },
+    {
+      "id": "lake-cabin",
+      "name": "Chòi bên hồ",
+      "kind": "camp",
+      "x": 69,
+      "y": 91,
+      "w": 2,
+      "h": 1,
+      "center": [
+        70,
+        92
+      ],
+      "r": 3,
+      "clear": 5
+    },
+    {
+      "id": "grove-camp",
+      "name": "Trại rừng sồi",
+      "kind": "camp",
+      "x": 39,
+      "y": 190,
+      "w": 2,
+      "h": 1,
+      "center": [
+        40,
+        191
       ],
       "r": 3,
       "clear": 5

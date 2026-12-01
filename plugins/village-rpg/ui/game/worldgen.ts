@@ -70,6 +70,9 @@ export function generateRegions(ground: Ground[][], props: Prop[], rules: WorldR
       trail.add(`${x},${y}`);
     }
   }
+  // The river (x 26-27) runs the whole height and is not painted over by regions or trails;
+  // the southern bridge (rows 95-97, behind its own gate) is the one way across down there.
+  for (let y = 0; y < height; y++) for (const x of [26, 27]) if (ground[y][x] !== 'bridge') ground[y][x] = y >= 95 && y <= 97 ? 'bridge' : 'water';
   // Ponds.
   const ponds: Generated['ponds'] = [];
   const water = new Set<string>();
@@ -104,7 +107,7 @@ export function generateRegions(ground: Ground[][], props: Prop[], rules: WorldR
     for (let y = r.area[1]; y <= r.area[3]; y++) {
       for (let x = r.area[0]; x <= r.area[2]; x++) {
         if (r.skip && inRect(x, y, r.skip)) continue;
-        if (occupied.has(`${x},${y}`) || trail.has(`${x},${y}`) || water.has(`${x},${y}`) || nearTrail(x, y) || nearWater(x, y) || GATE_ROW(x, y)) continue;
+        if (ground[y][x] === 'water' || ground[y][x] === 'bridge' || occupied.has(`${x},${y}`) || trail.has(`${x},${y}`) || water.has(`${x},${y}`) || nearTrail(x, y) || nearWater(x, y) || GATE_ROW(x, y)) continue;
         if (x === 39) continue; // the thorn wall's line
         if (clear.some((c) => Math.hypot(x - c.x, y - c.y) <= c.r)) continue; // around a landmark
         // Groves: density follows a smooth field, lowest in the clearings.
@@ -127,14 +130,14 @@ export function generateRegions(ground: Ground[][], props: Prop[], rules: WorldR
   // generated prop that has no reachable neighbour (a gatherable node nobody could stand next to).
   const seen = new Set<string>();
   const queue: [number, number][] = [];
-  for (let y = 0; y < height; y++) for (let x = 28; x < width; x++) if (ground[y][x] === 'dirt' && !occupied.has(`${x},${y}`)) (queue.push([x, y]), seen.add(`${x},${y}`));
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (ground[y][x] === 'dirt' && !occupied.has(`${x},${y}`)) (queue.push([x, y]), seen.add(`${x},${y}`));
   while (queue.length) {
     const [x, y] = queue.pop()!;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx;
       const ny = y + dy;
       const k = `${nx},${ny}`;
-      if (nx < 28 || ny < 0 || nx >= width || ny >= height || seen.has(k) || occupied.has(k) || water.has(k)) continue;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height || seen.has(k) || occupied.has(k) || water.has(k)) continue;
       seen.add(k);
       queue.push([nx, ny]);
     }
@@ -151,7 +154,7 @@ export function generateRegions(ground: Ground[][], props: Prop[], rules: WorldR
         if (!dx && !dy) continue;
         const k = `${p.x + dx},${p.y + dy}`;
         if (seen.has(k)) reach = true;
-        else if (!occupied.has(k) && !water.has(k) && p.x + dx >= 28 && p.x + dx < width && p.y + dy >= 0 && p.y + dy < height) pocket = true; // a free tile next to it that nobody can reach
+        else if (!occupied.has(k) && !water.has(k) && p.x + dx >= 0 && p.x + dx < width && p.y + dy >= 0 && p.y + dy < height) pocket = true; // a free tile next to it that nobody can reach
       }
     }
     if ((!reach || pocket) && !trail.has(`${p.x},${p.y}`)) props.splice(i, 1);

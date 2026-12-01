@@ -292,7 +292,7 @@ export function walkable(world: World, x: number, y: number): boolean {
  * A* over the tile grid with 8-way moves. Diagonals may not cut a blocked
  * corner. Returns the tiles to walk through, excluding `from`, or null.
  */
-export function findPath(world: World, from: Vec2, to: Vec2, maxExpand = 20000, smooth = true): Vec2[] | null {
+export function findPath(world: World, from: Vec2, to: Vec2, maxExpand = 60000, smooth = true): Vec2[] | null {
   const raw = findTilePath(world, from, to, maxExpand);
   return raw && smooth ? smoothPath(world, from, raw) : raw;
 }

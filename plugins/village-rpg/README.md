@@ -416,3 +416,7 @@ New residents: **Bram** (builder: bricks, planks, stone; trades iron for bricks)
 Rocky tiers: the crag has stepped rock massifs (`cliffs` in `content/world.json`: stacked rectangles, each a terrace about 0.9 tile higher, drawn with rock strata and boulders on top, blocking their tiles; none covers a trail, pond or landmark). Slopes you can walk on, and a larger map, are not built yet.
 
 Building sizes: every buildable has its own footprint (`w`, `h` in `content/buildings.json`). Workshops now differ: sawmill 3×2, kiln 2×2, mill 2×3, smokehouse 2×1, dairy 3×2; the 3D models stretch to their footprint and every tile of it opens the workshop.
+
+## The land south of the village (map ×3)
+
+The map is now 96 × 216 (three times the area). South of the village, peaceful regions with no monsters: **Vườn quả** (orchard), **Vùng hồ** (lakes, with large ponds), **Đồng cỏ Gió** (meadow), **Cánh đồng xa** (far fields) and **Rừng sồi** (oak grove), joined by dirt roads along x = 14 and across at rows 96, 146 and 196, with eleven more ponds and two camps. The river stays continuous; the way over it down there is a southern bridge (rows 95–97, east of the village) that opens with the beacon's first stage. New fish: minnow, bream and pike, besides the regional ones. For speed the 3D scene hides props, grass and workshops farther than 52 tiles from the camera, and the pathfinder may search up to 60000 tiles.
