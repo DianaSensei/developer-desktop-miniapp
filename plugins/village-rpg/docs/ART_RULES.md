@@ -1,6 +1,6 @@
 # Art rules — how every sprite in Village RPG is drawn
 
-Status: **proposal for review** (drafted with samples; nothing in the game
+Status: **direction A chosen** (pixel art). Characters, residents' portraits and monsters follow R1–R4 since 0.9 (`game/pixel.ts`, `game/pixelChar.ts`, `game/pixelMonster.ts`, `game/portrait.ts`); one art pixel is **1 screen pixel** (not 2) so figures keep ~58 px height with more detail. Props, ground and trees are still vector. Original status: **proposal for review** (drafted with samples; nothing in the game
 follows rules R2–R4 yet). Sections 1–2 are the evidence, 3 is the rule set,
 4 is the checklist, 5 the migration plan.
 

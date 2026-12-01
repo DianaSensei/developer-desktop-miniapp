@@ -11,6 +11,7 @@
 
 import { TILE_H, TILE_W } from './iso';
 import { pixelCharacter } from './pixelChar';
+import { hasPixelMonster, pixelMonster } from './pixelMonster';
 import type { Ground, Prop } from './world';
 
 export interface Sprite {
@@ -2392,7 +2393,19 @@ const MONSTER_VARIANTS: Record<string, { base: string; pad: { top: number; side:
   },
 };
 
-export function monsterSprite(scale: number, kind: string, frame: number, flash: boolean, tint?: string): Sprite {
+export function monsterSprite(scale: number, kind: string, frame: number, flash: boolean, tint?: string, m = 1): Sprite {
+  const pixel = kind;
+  if (hasPixelMonster(pixel)) {
+    let sp = pixelMonster(scale, pixel, frame, flash, m);
+    if (tint) {
+      const c = makeCanvas(sp.canvas.width, sp.canvas.height);
+      const g = c.getContext('2d')!;
+      g.filter = tint;
+      g.drawImage(sp.canvas, 0, 0);
+      sp = { canvas: c, ax: sp.ax, ay: sp.ay };
+    }
+    return sp;
+  }
   const variant = MONSTER_VARIANTS[kind];
   let raw = monsterRaw(scale, variant?.base ?? kind, frame, flash);
   if (tint) {

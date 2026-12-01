@@ -690,10 +690,10 @@ export class Renderer {
         Object.entries(CONTENT.combat.monsters).map(([k, def]) => {
           const base = def.sprite ?? k;
           const frames = [0, 1, 2, 3].map((f) => {
-            const a = monsterSprite(s * (def.scale ?? 1), base, f, false, def.tint);
+            const a = monsterSprite(s, base, f, false, def.tint, def.scale ?? 1);
             return [a, mirror(a)] as [Sprite, Sprite];
           });
-          const flash = monsterSprite(s * (def.scale ?? 1), base, 0, true, def.tint);
+          const flash = monsterSprite(s, base, 0, true, def.tint, def.scale ?? 1);
           return [k, { frames, flash: [flash, mirror(flash)] as [Sprite, Sprite] }];
         }),
       ),
