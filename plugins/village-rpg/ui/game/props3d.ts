@@ -403,6 +403,16 @@ export function buildProp(p: Prop): Built | null {
       put(root, box(0.1, 0.62, 0.1), flat(0x6a4426), -0.45, 0.31, 0);
       put(root, box(0.1, 0.62, 0.1), flat(0x6a4426), 0.45, 0.31, 0);
       break;
+    case 'harvester': {
+      // A scarecrow: a post, a cross-arm, a sack head and a straw hat.
+      put(root, cyl(0.04, 0.05, 1.3, 6), flat(0x6e4a28, 0.9), 0, 0.65, 0);
+      put(root, box(0.9, 0.06, 0.06), flat(0x6e4a28, 0.9), 0, 1.0, 0);
+      put(root, new SphereGeometry({ radius: 0.17 }), flat(0xd9c28a, 0.9), 0, 1.38, 0);
+      put(root, cyl(0.3, 0.3, 0.03, 12), flat(0xc9a64a, 0.9), 0, 1.5, 0);
+      put(root, cyl(0.14, 0.17, 0.14, 10), flat(0xc9a64a, 0.9), 0, 1.58, 0);
+      put(root, box(0.5, 0.5, 0.05), flat(0x8a5a3a, 0.9), 0, 0.78, 0.06);
+      break;
+    }
     case 'path_stone': {
       // Fitted flagstones, slightly raised over the ground.
       put(root, box(0.98, 0.07, 0.98), flat(0x8d8a84, 0.95), 0, 0.035, 0, { shadow: false });

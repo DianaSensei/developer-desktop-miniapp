@@ -482,9 +482,10 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       flash('Đã lưu');
     } else if (e.ctrlKey || e.metaKey || e.altKey) {
       return;
-    } else if (e.shiftKey && (k === 'q' || k === 'e')) {
-      // Turn the view a quarter turn. (Plain Q and E keep their jobs: next seed, and act.)
-      fxRef.current?.rotateView(k === 'q' ? -1 : 1);
+    } else if ((e.shiftKey && (k === 'q' || k === 'e' || e.code === 'KeyQ' || e.code === 'KeyE')) || e.code === 'BracketLeft' || e.code === 'BracketRight') {
+      // Turn the view a quarter turn: Shift+Q / Shift+E, or [ and ]. (Plain Q and E keep their jobs: next seed, and act.)
+      // `code` is checked too: with a Vietnamese input method `key` can be 'Process' or 'Dead' while the physical key is still Q or E.
+      fxRef.current?.rotateView(e.code === 'KeyQ' || e.code === 'BracketLeft' || k === 'q' ? -1 : 1);
     } else if (MOVE_KEYS.has(k) && e.shiftKey) {
       // Shift + direction: move the free cursor one tile (screen-aligned), like pointing with the mouse.
       const d: Record<string, [number, number]> = { w: [-1, -1], arrowup: [-1, -1], s: [1, 1], arrowdown: [1, 1], a: [-1, 1], arrowleft: [-1, 1], d: [1, -1], arrowright: [1, -1] };
@@ -740,6 +741,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         workshop={workshop}
         onQueue={(recipe, qty) => perform({ kind: 'queue', station: workshop!, recipe, qty })}
         onCollect={() => perform({ kind: 'collect', station: workshop! })}
+        onUpgradeStation={() => perform({ kind: 'upgradeStation', station: workshop! })}
+        onCancelJob={(index) => perform({ kind: 'cancelJob', station: workshop!, index })}
         onCloseWorkshop={() => setWorkshop(null)}
         onEat={(key) => perform({ kind: 'eat', key })}
         showStatus={showStatus}
@@ -773,6 +776,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           closeDialogs();
           setCodexOpen(!open);
         }}
+        onRotate={(d) => fxRef.current?.rotateView(d)}
         onToggleSheet={() => {
           const open = sheetOpen;
           closeDialogs();
@@ -788,6 +792,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           npc: npcTalk,
           onGift: (npc, key) => perform({ kind: 'gift', npc, key }),
           onDeliver: (npc) => perform({ kind: 'deliver', npc }),
+          onClaimTask: (id) => perform({ kind: 'claimTask', id }),
           onCloseNpc: () => setNpcTalk(null),
           onOpenShop: () => {
             closeDialogs();
@@ -923,7 +928,7 @@ const KEYS: [string, string][] = [
   ['W A S D / mũi tên', 'Đi lại (hoặc click chuột lên đất). Hướng theo màn hình: W lên, S xuống, A trái, D phải; bấm hai phím để đi chéo.'],
   ['E / Space / Enter', 'Làm việc với ô đang chọn (khung vàng, có gợi ý [E] ngay trên ô): cuốc, gieo, tưới, thu hoạch, chặt cây, đập đá, mở bếp, bàn mộc, đèn, bảng tin; nói chuyện với người ở gần.'],
   ['Ô nào được chọn?', '1) người ở sát bạn; 2) ô ngay trước mặt theo hướng vừa đi, nếu ở đó có việc để làm; 3) ô ruộng bạn đang đứng. Khung trắng mờ là ô trước mặt; đường chấm vàng nối bạn với ô sẽ được làm.'],
-  ['Shift + Q · Shift + E', 'Xoay camera 90° sang trái / phải (cảnh 3D). Q và E thường vẫn là đổi hạt giống và hành động.'],
+  ['Shift + Q · Shift + E · [ · ]', 'Xoay camera 90° sang trái / phải (cảnh 3D); cũng có hai nút ↺ ↻ trên thanh bên trái. Q và E thường vẫn là đổi hạt giống và hành động.'],
   ['Shift + hướng', 'Con trỏ tự do (khung xanh): chọn ô bất kỳ như dùng chuột; E để đi tới và làm. Esc hoặc đi bình thường để bỏ con trỏ.'],
   ['Giữ E khi đi', 'Làm liền cả hàng ruộng (như kéo chuột qua các ô).'],
   ['Câu cá (E ở ao)', 'Mở Ao cá: Câu tay (E lần nữa), chờ phao hiện “!” rồi nhấn E kịp lúc; kéo ngay lúc cá cắn là hoàn hảo, dễ ra cá hiếm. Hoặc Treo cần: cá tự vào giỏ theo thời gian trong lúc bạn chơi. Cấp Câu cá mở thêm loài và tăng tỉ lệ cá hiếm.'],

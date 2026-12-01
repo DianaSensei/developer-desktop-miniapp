@@ -1365,7 +1365,26 @@ function propArtRaw(scale: number, p: Prop, fenceDirs?: { x: boolean; y: boolean
     case 'path_stone':
     case 'bridge':
       return pavingArt(scale, p.kind);
+    case 'harvester':
+      return scarecrowArt(scale);
   }
+}
+
+/** A scarecrow (2D fallback). */
+function scarecrowArt(scale: number): PropArt {
+  const sprite = makeSprite(scale, { left: 22, right: 22, top: 52, bottom: 8 }, (ctx) => {
+    ctx.fillStyle = '#6e4a28';
+    ctx.fillRect(-2, -44, 4, 46);
+    ctx.fillRect(-18, -30, 36, 4);
+    ctx.fillStyle = '#d9c28a';
+    ctx.beginPath();
+    ctx.arc(0, -42, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#c9a64a';
+    ctx.fillRect(-11, -48, 22, 3);
+    ctx.fillRect(-6, -54, 12, 6);
+  });
+  return { sprite };
 }
 
 /** A flat paved tile (2D fallback): flagstones, boards, or a bridge deck. */

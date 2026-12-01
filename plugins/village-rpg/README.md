@@ -392,3 +392,11 @@ Combat feel (after 1.1): monsters are no longer knocked back and the player is n
 Buildable with K: fence, lamp, bench, flowers, **wooden path** (+15% speed), **stone path** (+30%; the village's cobbled road is +10%), **bridge** (on river or pond water, +15%) and **well** (waters every tilled tile within 5 tiles each morning and when tilling). Paths and bridges can be walked over; demolishing a bridge blocks its water tile again. **Ash** (tro) comes from the burnt trees of the wilds (`ash-n` nodes, 3 each, regrowing) and makes fertilizer at the kitchen (3 ash + 1 herb).
 
 Decided direction, not built yet: land stays rented or bought, but a plot can have different uses (field, pasture, orchard, building lot); several animal kinds, free-range and self-built fenced pens; plantable trees, hedges and grass; crafting split into tools and gear with more kinds, upgrades only at the smith; more daily and weekly quests; an economy where every item has a use and a way to be sold.
+
+## Workshops, tasks and auto-harvest
+
+- **Workshop upgrades:** each workshop can be upgraded up to three times (gold and planks/iron bars, see `upgrades` in `content/recipes.json`): +1 working slot (jobs run side by side) and +4 queue places each. A waiting job can be cancelled for its ingredients back.
+- **Daily and weekly tasks** (`content/tasks.json`, `sim/tasks.ts`): 3 daily tasks (new each game day) and 3 weekly ones (new every 7 game days), picked from pools by the world seed, counted from gathering, harvesting, crafting, hunting, fishing, pen products, deliveries and building, and claimed at the notice board.
+- **Bù nhìn gặt** (scarecrow, build with K): harvests every ripe crop within 4 tiles by itself, up to 8 per tick, into the bag and with no stamina cost.
+- Camera: Shift+Q / Shift+E, `[` / `]` (also work with a Vietnamese input method, which reports the keys differently), or the ↺ ↻ buttons on the left bar.
+- Not built yet, asked for: weather hazards and disasters (storm, drought, flood, frost, fire, pests) with ways to prepare, prevent and repair them from crafted goods and gold, and new products for that.

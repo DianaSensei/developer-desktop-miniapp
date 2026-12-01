@@ -23,6 +23,7 @@ export interface SocialProps {
   npc: { id: string; line: string } | null;
   onGift(npc: string, key: string): void;
   onDeliver(npc: string): void;
+  onClaimTask?(id: string): void;
   onCloseNpc(): void;
   onOpenShop(): void;
   onOpenMarket(): void;
@@ -80,6 +81,8 @@ interface Props {
   workshop: string | null;
   onQueue(recipe: string, qty: number): void;
   onCollect(): void;
+  onUpgradeStation?(): void;
+  onCancelJob?(index: number): void;
   onCloseWorkshop(): void;
   onEat(key: string): void;
   social: SocialProps;
@@ -101,6 +104,8 @@ interface Props {
   onDemolish(what: string, id?: string): void;
   onToggleCodex(): void;
   onToggleSheet(): void;
+  /** Turn the camera a quarter turn (-1 left, 1 right). */
+  onRotate?(dir: 1 | -1): void;
   /** Fishing in progress: waiting for a bite, or a fish is on. */
   fishPhase: 'wait' | 'bite' | null;
   /** Status panel offset (moves down when the update pill is shown). */
@@ -114,7 +119,7 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onEnhance, onDismantle, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, showMap, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, codexOpen, onToggleCodex, mapOpen, onToggleFullMap, buildOpen, placing, onToggleBuild, onStartPlacing, onDemolish, fishPhase, statusTop, tuned }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onUpgradeStation, onCancelJob, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onEnhance, onDismantle, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, showMap, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, onRotate, codexOpen, onToggleCodex, mapOpen, onToggleFullMap, buildOpen, placing, onToggleBuild, onStartPlacing, onDemolish, fishPhase, statusTop, tuned }: Props) {
   const v = useVillageState(api);
   const compact = useViewportWidth() < 1240;
   if (!v) return null;
@@ -176,7 +181,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       {shopOpen && <ShopDialog v={v} onBuy={onBuy} onClose={onCloseShop} />}
       {marketOpen && <MarketDialog v={v} onSell={onSell} onClose={onCloseMarket} />}
       {landPlot && <LandDialog v={v} plotId={landPlot} onAction={onLand} onClose={onCloseLand} />}
-      {workshop && <WorkshopDialog v={v} station={workshop} onQueue={onQueue} onCollect={onCollect} onClose={onCloseWorkshop} />}
+      {workshop && <WorkshopDialog v={v} station={workshop} onQueue={onQueue} onCollect={onCollect} onUpgrade={onUpgradeStation} onCancel={onCancelJob} onClose={onCloseWorkshop} />}
       {social.npc && (
         <NpcDialog
           v={v}
@@ -193,13 +198,19 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
         />
       )}
       {social.buyShop && <BuyDialog v={v} shop={social.buyShop} onBuy={social.onBuyItem} onClose={social.onCloseBuy} />}
-      {social.boardOpen && <BoardDialog v={v} onDeliver={social.onDeliver} onTrade={social.onOpenTrade} onClose={social.onCloseBoard} />}
+      {social.boardOpen && <BoardDialog v={v} onDeliver={social.onDeliver} onClaim={social.onClaimTask} onTrade={social.onOpenTrade} onClose={social.onCloseBoard} />}
       {/* Dock: a vertical bar down the left edge. The bag (B) is the first button, in FarmHud; the others follow, each showing its key. */}
       <DockButton top={66} icon="👤" k="C" on={sheetOpen} onClick={onToggleSheet} title={sheetOpen ? 'Đóng bảng nhân vật (C)' : 'Nhân vật, kỹ năng (C)'} />
       <DockButton top={120} icon="🔨" k="K" on={buildOpen || !!placing} onClick={onToggleBuild} title={buildOpen ? 'Đóng Xây dựng (K)' : 'Xây dựng (K)'} />
       <DockButton top={174} icon="📖" k="N" on={codexOpen} onClick={onToggleCodex} title={codexOpen ? 'Đóng Sổ tay (N)' : 'Sổ tay vật phẩm, quái vật (N)'} />
       <DockButton top={228} icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn bảng mục tiêu (G)' : 'Hiện bảng mục tiêu (G)'} />
       <DockButton top={282} icon="📊" k="I" on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
+      {onRotate && (
+        <>
+          <DockButton top={336} icon="↺" k="[" on={false} onClick={() => onRotate(-1)} title="Xoay camera sang trái (Shift+Q hoặc [)" />
+          <DockButton top={390} icon="↻" k="]" on={false} onClick={() => onRotate(1)} title="Xoay camera sang phải (Shift+E hoặc ])" />
+        </>
+      )}
       {buildOpen && <BuildDialog v={v} onPlace={onStartPlacing} onDemolish={onDemolish} onClose={onToggleBuild} />}
       {placing && <PlacingBanner what={placing} />}
       {showMap && <MiniMap v={v} world={world} poll={skillsRef as never} />}

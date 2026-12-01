@@ -6,6 +6,7 @@
  * of an online village: the client sends an action, the server runs the same
  * `act()` and rejects what the rules reject.
  */
+import { claimTask, emptyTasks, ensureTasks, trackTasks, type TasksState } from './tasks';
 import { SKILLS, type Content, type CropDef, type SkillId } from './content';
 import { dayIndexOf, dayMs as dayMsOf, gameMinutesPerRealMs, timeOf } from './clock';
 import { hash01, weatherFor, type Weather } from './weather';
@@ -119,6 +120,8 @@ export interface Job {
 }
 
 export interface StationState {
+  /** Upgrades bought at the smith: each adds a slot and queue places. */
+  level?: number;
   queue: Job[];
   /** Finished goods waiting to be collected. */
   output: Record<string, number>;
@@ -182,6 +185,8 @@ export interface VillageState extends SocialState {
   explored: string;
   /** Things the player built (fences, lamps…); pens are in `pens`. */
   structures: Structure[];
+  /** Today's daily tasks and this week's weekly tasks, with progress. */
+  tasks: TasksState;
   /** Items ever owned (by codex key: crops without their stars), for the codex. */
   seen: Record<string, true>;
 }
@@ -225,6 +230,7 @@ export type VillageEvent =
   | { type: 'skillLearned'; skill: string; slot: number }
   | { type: 'enhanced'; item: string; level: number }
   | { type: 'built'; what: string; x: number; y: number }
+  | { type: 'taskClaimed'; id: string; gold: number }
   | { type: 'demolished'; what: string; refund: Record<string, number> }
   | { type: 'nodeGone'; node: string; name: string; minutes: number }
   | { type: 'nodeBack'; node: string; name: string }
@@ -249,13 +255,17 @@ export type WorkAction =
   | { kind: 'gather'; node: string }
   | { kind: 'queue'; station: string; recipe: string; qty?: number }
   | { kind: 'collect'; station: string }
+  /** Pay for one more slot (and queue places) at a workshop. */
+  | { kind: 'upgradeStation'; station: string }
+  /** Drop a queued job and get its ingredients back. */
+  | { kind: 'cancelJob'; station: string; index: number }
   | { kind: 'eat'; key: string }
   /** A gone node returns at (x, y), chosen by the game (free, near its kind). */
   | { kind: 'placeNode'; node: string; x: number; y: number };
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'explore'; cells: number[] };
+export type Action = TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'explore'; cells: number[] };
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -295,6 +305,7 @@ export function newVillage(content: Content, parcels: ParcelSpot[], seed: number
     story: emptyStory(),
     seen: {},
     structures: [],
+    tasks: emptyTasks(),
     explored: startExplored(content),
     ...emptySocial(content),
   }, nodes, content, parcels);
@@ -427,6 +438,7 @@ export function parseVillage(input: unknown, content: Content): VillageState {
     raw = { ...raw, explored: start.split('').map((c, i) => (c === '1' || old[i] === '1' ? '1' : '0')).join('') };
   }
   if (!Array.isArray(raw.structures)) raw = { ...raw, structures: [] };
+  if (!isObj(raw.tasks) || !Array.isArray((raw.tasks as { daily?: unknown }).daily) || !Array.isArray((raw.tasks as { weekly?: unknown }).weekly)) raw = { ...raw, tasks: emptyTasks() };
   if (!isObj(raw.seen)) {
     // Older saves: everything held now counts as seen.
     const seen: Record<string, true> = {};
@@ -500,6 +512,11 @@ function wellsOf(s: VillageState, content: Content): { x: number; y: number; r: 
   });
 }
 const nearWell = (wells: { x: number; y: number; r: number }[], x: number, y: number) => wells.some((w) => Math.hypot(w.x - x, w.y - y) <= w.r);
+
+/** Jobs a workshop works side by side: its slots plus one per upgrade. */
+export const stationSlots = (s: VillageState, id: string, content: Content): number => (content.stations.get(id)?.slots ?? 1) + (s.stations[id]?.level ?? 0);
+/** Most jobs (working and waiting) a workshop holds: its queue plus four per upgrade. */
+export const stationQueueCap = (s: VillageState, id: string, content: Content): number => (content.stations.get(id)?.queue ?? 1) + 4 * (s.stations[id]?.level ?? 0);
 
 export function plotAt(s: VillageState, x: number, y: number): Plot | null {
   return s.plots.find((p) => x >= p.x0 && y >= p.y0 && x < p.x0 + p.w && y < p.y0 + p.h) ?? null;
@@ -653,6 +670,7 @@ export function minutesLeft(crop: Crop, watered: boolean, content: Content): num
 
 const cloneState = (s: VillageState): VillageState => ({
   ...s,
+  tasks: s.tasks ? { ...s.tasks, daily: s.tasks.daily.map((t) => ({ ...t })), weekly: s.tasks.weekly.map((t) => ({ ...t })) } : emptyTasks(),
   items: { ...s.items },
   skills: { ...s.skills },
   plots: s.plots.map((p) => ({ ...p, tiles: p.tiles.map((t) => ({ ...t, crop: t.crop ? { ...t.crop } : null })) })),
@@ -665,7 +683,7 @@ const cloneState = (s: VillageState): VillageState => ({
   autoFish: s.autoFish ? { ...s.autoFish, basket: { ...s.autoFish.basket } } : null,
   pens: { ...s.pens },
   nodes: Object.fromEntries(Object.entries(s.nodes).map(([k, n]) => [k, { ...n }])),
-  stations: Object.fromEntries(Object.entries(s.stations).map(([k, st]) => [k, { queue: st.queue.map((j) => ({ ...j })), output: { ...st.output } }])),
+  stations: Object.fromEntries(Object.entries(s.stations).map(([k, st]) => [k, { level: st.level, queue: st.queue.map((j) => ({ ...j })), output: { ...st.output } }])),
 });
 
 /** Regrows nodes and runs workshop queues for `ms` of real time. */
@@ -701,7 +719,7 @@ function advanceWork(s: VillageState, ms: number, content: Content, events: Vill
     // Cooking / carpentry level: the workshop works that much faster.
     const skill = content.stations.get(id)?.skill;
     let t = ms * (1 + content.skills.perks.workshopSpeedPerLevel * ((skill ? skillLevel(s.skills[skill], content) : 1) - 1));
-    const slots = content.stations.get(id)?.slots ?? 1;
+    const slots = stationSlots(s, id, content);
     // The first `slots` jobs run side by side; a waiting job starts the moment one finishes.
     while (t > 0 && st.queue.length) {
       const active = st.queue.slice(0, slots);
@@ -726,6 +744,29 @@ function advanceWork(s: VillageState, ms: number, content: Content, events: Vill
  * days roll over (watering resets, rain waters everything). Processes day by
  * day so watering only boosts the day it was done.
  */
+/** Scarecrows ("Bù nhìn gặt") pick every ripe crop in reach into the bag, free of stamina. Mutates `s`. */
+function autoHarvest(s: VillageState, content: Content, events: VillageEvent[]): void {
+  const scarecrows = s.structures.flatMap((st) => {
+    const r = content.building.buildables[st.kind]?.harvestRadius;
+    return r ? [{ x: st.x, y: st.y, r }] : [];
+  });
+  if (!scarecrows.length) return;
+  const ripe: { x: number; y: number }[] = [];
+  forEachTile(s, (tile, x, y) => {
+    if (ripe.length < 8 && tile.crop && tile.crop.growth >= 1 && scarecrows.some((c) => Math.hypot(c.x - x, c.y - y) <= c.r)) ripe.push({ x, y });
+  });
+  for (const at of ripe) {
+    const keep = s.stamina;
+    s.stamina = content.rules.stamina.max;
+    const r = actInner(s, { kind: 'harvest', x: at.x, y: at.y }, content);
+    if (r.ok) {
+      Object.assign(s, r.state);
+      events.push(...r.events);
+    }
+    s.stamina = keep;
+  }
+}
+
 export function advance(state: VillageState, realMs: number, content: Content): { state: VillageState; events: VillageEvent[] } {
   if (realMs <= 0) return { state, events: [] };
   const s = cloneState(state);
@@ -797,6 +838,9 @@ export function advance(state: VillageState, realMs: number, content: Content): 
     }
   }
   progressStory(s, events, content);
+  autoHarvest(s, content, events);
+  ensureTasks(s, content);
+  trackTasks(s, events);
   return { state: s, events };
 }
 
@@ -840,11 +884,20 @@ export function suggestAction(s: VillageState, x: number, y: number, selectedSee
 
 /** Applies one player action. Rejections carry a reason fit to show the player. */
 export function act(state: VillageState, action: Action, content: Content): ActResult {
+  if (action.kind === 'claimTask') {
+    const s = cloneState(state);
+    ensureTasks(s, content);
+    const events: VillageEvent[] = [];
+    const reason = claimTask(s, action.id, events);
+    return reason ? { ok: false, reason } : { ok: true, state: s, events };
+  }
   const r0 = actInner(state, action, content);
   if (!r0.ok) return r0;
   // The story listens to every action's events (and to state such as the beacon).
   const r = { ...r0, state: { ...r0.state }, events: [...r0.events] };
   progressStory(r.state, r.events, content);
+  ensureTasks(r.state, content);
+  trackTasks(r.state, r.events);
   markSeen(r.state);
   // The first-day script listens to what the player just did.
   const key =
@@ -859,6 +912,7 @@ export function act(state: VillageState, action: Action, content: Content): ActR
 }
 
 function actInner(state: VillageState, action: Action, content: Content): ActResult {
+  if (action.kind === 'claimTask') return { ok: false, reason: 'Nhận thưởng qua bảng tin.' }; // handled by `act`
   if (action.kind === 'explore') {
     const { cols, rows } = exploredDims(content);
     const bits = state.explored.split('');
@@ -918,7 +972,7 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     s.actions += 1;
     return { ok: true, state: s, events };
   }
-  if (action.kind === 'gather' || action.kind === 'queue' || action.kind === 'placeNode' || action.kind === 'collect' || action.kind === 'eat' || action.kind === 'fish' || action.kind === 'autoFishStart' || action.kind === 'autoFishCollect' || action.kind === 'autoFishStop') return work(state, action, content);
+  if (action.kind === 'gather' || action.kind === 'queue' || action.kind === 'upgradeStation' || action.kind === 'cancelJob' || action.kind === 'placeNode' || action.kind === 'collect' || action.kind === 'eat' || action.kind === 'fish' || action.kind === 'autoFishStart' || action.kind === 'autoFishCollect' || action.kind === 'autoFishStop') return work(state, action, content);
   if (action.kind === 'rent' || action.kind === 'buyLand' || action.kind === 'payRent') return land(state, action, content);
   const t = tileAt(state, action.x, action.y);
   const plot = plotAt(state, action.x, action.y);
@@ -1106,8 +1160,9 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       if (!st || !station) return { ok: false, reason: 'Không có xưởng này.' };
       if (!rc || rc.station !== action.station) return { ok: false, reason: 'Xưởng này không làm được món đó.' };
       const want = Math.max(1, Math.min(50, Math.floor(action.qty ?? 1)));
-      const space = station.queue - st.queue.length;
-      if (space < 1) return { ok: false, reason: `${station.name} đang đủ ${station.queue} việc.` };
+      const cap = stationQueueCap(s, action.station, content);
+      const space = cap - st.queue.length;
+      if (space < 1) return { ok: false, reason: `${station.name} đang đủ ${cap} việc. Nâng cấp xưởng để thêm ô và chỗ chờ.` };
       let can = Math.min(want, space);
       for (const [k, need] of Object.entries(rc.inputs)) can = Math.min(can, Math.floor(countInput(s.items, k) / need));
       if (can < 1) {
@@ -1116,6 +1171,28 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       }
       for (const [k, need] of Object.entries(rc.inputs)) consumeInput(s.items, k, need * can);
       for (let i = 0; i < can; i++) st.queue.push({ recipe: rc.id, leftMs: rc.minutes * 60_000 });
+      break;
+    }
+    case 'upgradeStation': {
+      const st = s.stations[action.station];
+      const station = content.stations.get(action.station);
+      if (!st || !station) return { ok: false, reason: 'Không có xưởng này.' };
+      const next = station.upgrades?.[st.level ?? 0];
+      if (!next) return { ok: false, reason: `${station.name} đã nâng cấp tối đa.` };
+      if (s.gold < next.gold) return { ok: false, reason: `Thiếu vàng (cần ${next.gold}).` };
+      for (const [k, n] of Object.entries(next.items ?? {})) if (countInput(s.items, k) < n) return { ok: false, reason: `Thiếu ${itemName(k, content)} (cần ${n}).` };
+      s.gold -= next.gold;
+      for (const [k, n] of Object.entries(next.items ?? {})) consumeInput(s.items, k, n);
+      st.level = (st.level ?? 0) + 1;
+      break;
+    }
+    case 'cancelJob': {
+      const st = s.stations[action.station];
+      const job = st?.queue[action.index];
+      if (!st || !job) return { ok: false, reason: 'Không có việc này.' };
+      const rc = content.recipeById.get(job.recipe)!;
+      for (const [k, n] of Object.entries(rc.inputs)) addItem(s.items, k, n);
+      st.queue.splice(action.index, 1);
       break;
     }
     case 'collect': {

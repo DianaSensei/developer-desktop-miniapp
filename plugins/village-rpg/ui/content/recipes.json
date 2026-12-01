@@ -6,21 +6,87 @@
       "name": "Bếp",
       "queue": 9,
       "skill": "cooking",
-      "slots": 3
+      "slots": 3,
+      "upgrades": [
+        {
+          "gold": 200,
+          "items": {
+            "mat:plank": 10
+          }
+        },
+        {
+          "gold": 500,
+          "items": {
+            "mat:plank": 20,
+            "mat:iron_bar": 4
+          }
+        },
+        {
+          "gold": 1000,
+          "items": {
+            "mat:plank": 40,
+            "mat:iron_bar": 10
+          }
+        }
+      ]
     },
     {
       "id": "carpenter",
       "name": "Bàn mộc",
       "queue": 8,
       "skill": "carpentry",
-      "slots": 2
+      "slots": 2,
+      "upgrades": [
+        {
+          "gold": 200,
+          "items": {
+            "mat:plank": 10
+          }
+        },
+        {
+          "gold": 500,
+          "items": {
+            "mat:plank": 20,
+            "mat:iron_bar": 4
+          }
+        },
+        {
+          "gold": 1000,
+          "items": {
+            "mat:plank": 40,
+            "mat:iron_bar": 10
+          }
+        }
+      ]
     },
     {
       "id": "forge",
       "name": "Lò rèn",
       "queue": 6,
       "skill": "combat",
-      "slots": 2
+      "slots": 2,
+      "upgrades": [
+        {
+          "gold": 200,
+          "items": {
+            "mat:plank": 10
+          }
+        },
+        {
+          "gold": 500,
+          "items": {
+            "mat:plank": 20,
+            "mat:iron_bar": 4
+          }
+        },
+        {
+          "gold": 1000,
+          "items": {
+            "mat:plank": 40,
+            "mat:iron_bar": 10
+          }
+        }
+      ]
     }
   ],
   "recipes": [

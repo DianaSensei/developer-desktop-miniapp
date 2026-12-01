@@ -93,6 +93,19 @@
       },
       "text": "Mỗi sáng tự tưới mọi ô đất cuốc trong 5 ô quanh giếng: đỡ tốn thể lực tưới cây.",
       "waterRadius": 5
+    },
+    "harvester": {
+      "name": "Bù nhìn gặt",
+      "icon": "🧑‍🌾",
+      "w": 1,
+      "h": 1,
+      "cost": {
+        "mat:plank": 6,
+        "mat:iron_bar": 3,
+        "gold": 150
+      },
+      "text": "Tự thu hoạch cây chín trong 4 ô quanh nó, bỏ thẳng vào túi, không tốn thể lực (tối đa 8 cây mỗi lần).",
+      "harvestRadius": 4
     }
   }
 }

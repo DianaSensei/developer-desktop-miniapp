@@ -10,6 +10,7 @@ import { Portrait } from './Portrait';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
 import type { Trading } from './useTrading';
+import { taskDef } from '../sim/tasks';
 import { characterLevel, itemName, itemValue, minutesLeft, nodeAt, skillLevel, type VillageState } from '../sim/village';
 import { autoInterval } from '../sim/fishing';
 import { timeOf } from '../sim/clock';
@@ -363,9 +364,37 @@ export function BuyDialog({ v, shop: shopId, onBuy, onClose }: { v: VillageState
 }
 
 /** The notice board: every resident's request today, delivered from here. */
-export function BoardDialog({ v, onDeliver, onTrade, onClose }: { v: VillageState; onDeliver(npc: string): void; onTrade?(): void; onClose(): void }) {
+export function BoardDialog({ v, onDeliver, onClaim, onTrade, onClose }: { v: VillageState; onDeliver(npc: string): void; onClaim?(id: string): void; onTrade?(): void; onClose(): void }) {
+  const taskRows = (title: string, list: { id: string; progress: number; claimed: boolean }[], hint: string) => (
+    <div style={{ marginBottom: 8 }}>
+      <div style={{ ...muted, margin: '4px 0 3px' }}>
+        <b style={{ color: '#e9c46a' }}>{title}</b> · {hint}
+      </div>
+      {list.map((t) => {
+        const d = taskDef(t.id);
+        if (!d) return null;
+        const done = t.progress >= d.count;
+        return (
+          <div key={t.id} style={{ ...row, opacity: t.claimed ? 0.5 : 1 }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              {d.text} <span style={muted}>({t.progress}/{d.count})</span>
+              <span style={{ display: 'block', height: 5, background: '#1a1714', border: '1px solid #000', marginTop: 2 }}>
+                <span style={{ display: 'block', height: '100%', width: `${(t.progress / d.count) * 100}%`, background: done ? '#7bd88f' : '#ffd166' }} />
+              </span>
+            </span>
+            <span style={{ fontFamily: mono, color: '#ffd166', whiteSpace: 'nowrap' }}>+{d.gold}{d.items ? ` +${Object.entries(d.items).map(([k, n]) => `${n} ${itemName(k, C)}`).join(', ')}` : ''}</span>
+            <SmallButton primary={done && !t.claimed} onClick={() => onClaim?.(t.id)} disabled={!done || t.claimed || !onClaim}>
+              {t.claimed ? 'Đã nhận' : 'Nhận'}
+            </SmallButton>
+          </div>
+        );
+      })}
+    </div>
+  );
   return (
     <Dialog title="Bảng tin của làng" right={<span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>} onClose={onClose}>
+      {taskRows('Nhiệm vụ hằng ngày', v.tasks.daily, 'đổi mỗi ngày trong game')}
+      {taskRows('Nhiệm vụ hằng tuần', v.tasks.weekly, 'đổi mỗi 7 ngày, thưởng lớn hơn')}
       <div style={{ ...muted, marginBottom: 6 }}>Mỗi ngày mỗi người nhờ một việc. Giao được thì có vàng và thêm tình cảm.</div>
       {onTrade && (
         <div style={{ marginBottom: 6 }}>

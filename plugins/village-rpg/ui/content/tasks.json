@@ -1,0 +1,30 @@
+{
+  "_comment": "Daily and weekly tasks, picked from these pools by the world seed (3 daily, new every game day; 3 weekly, new every 7 game days). on: the event that counts (gathered, harvest, jobDone, defeated, caught, collected, delivered, built); item / station narrow it; count is how many (gathered and collected count units). Rewards are paid when the player claims at the notice board.",
+  "dailyCount": 3,
+  "weeklyCount": 3,
+  "daily": [
+    { "id": "d_wood", "text": "Chặt gỗ", "on": "gathered", "item": "res:log", "count": 6, "gold": 40 },
+    { "id": "d_stone", "text": "Khai thác đá", "on": "gathered", "item": "res:stone", "count": 5, "gold": 40 },
+    { "id": "d_ore", "text": "Đào quặng sắt", "on": "gathered", "item": "res:iron_ore", "count": 3, "gold": 55 },
+    { "id": "d_herb", "text": "Hái thảo dược", "on": "gathered", "item": "res:herb", "count": 4, "gold": 40 },
+    { "id": "d_harvest", "text": "Thu hoạch cây trồng", "on": "harvest", "count": 6, "gold": 45 },
+    { "id": "d_cook", "text": "Nấu món ở bếp", "on": "jobDone", "station": "kitchen", "count": 2, "gold": 40 },
+    { "id": "d_carp", "text": "Làm đồ ở bàn mộc", "on": "jobDone", "station": "carpenter", "count": 3, "gold": 40 },
+    { "id": "d_forge", "text": "Rèn ở lò rèn", "on": "jobDone", "station": "forge", "count": 1, "gold": 50 },
+    { "id": "d_hunt", "text": "Hạ quái vật", "on": "defeated", "count": 4, "gold": 60 },
+    { "id": "d_fish", "text": "Câu cá", "on": "caught", "count": 3, "gold": 45 },
+    { "id": "d_pen", "text": "Thu sản phẩm chuồng trại", "on": "collected", "count": 3, "gold": 45 },
+    { "id": "d_deliver", "text": "Giao một việc nhờ trên bảng tin", "on": "delivered", "count": 1, "gold": 35 }
+  ],
+  "weekly": [
+    { "id": "w_wood", "text": "Chặt 40 gỗ", "on": "gathered", "item": "res:log", "count": 40, "gold": 300, "items": { "mat:plank": 5 } },
+    { "id": "w_hunt", "text": "Hạ 25 quái vật", "on": "defeated", "count": 25, "gold": 400 },
+    { "id": "w_harvest", "text": "Thu hoạch 40 cây", "on": "harvest", "count": 40, "gold": 350 },
+    { "id": "w_craft", "text": "Làm 15 món ở bàn mộc", "on": "jobDone", "station": "carpenter", "count": 15, "gold": 300 },
+    { "id": "w_cook", "text": "Nấu 12 món ở bếp", "on": "jobDone", "station": "kitchen", "count": 12, "gold": 300 },
+    { "id": "w_fish", "text": "Câu 15 con cá", "on": "caught", "count": 15, "gold": 300 },
+    { "id": "w_ore", "text": "Đào 15 quặng sắt", "on": "gathered", "item": "res:iron_ore", "count": 15, "gold": 400 },
+    { "id": "w_deliver", "text": "Giao 5 việc nhờ cho dân làng", "on": "delivered", "count": 5, "gold": 350 },
+    { "id": "w_build", "text": "Xây 3 công trình", "on": "built", "count": 3, "gold": 250 }
+  ]
+}

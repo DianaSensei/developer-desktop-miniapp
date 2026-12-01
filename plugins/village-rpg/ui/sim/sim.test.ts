@@ -4,7 +4,8 @@ import rulesJson from '../content/rules.json';
 import { dayMs, nightAt, timeOf } from './clock';
 import { buildContent, CONTENT, ContentError } from './content';
 import { weatherFor } from './weather';
-import { nodeAt, act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, staminaCost, suggestAction, tileAt, VILLAGE_VERSION, FERTILIZE, type VillageState } from './village';
+import { taskDef, trackTasks, validateTasks } from './tasks';
+import { stationQueueCap, stationSlots, nodeAt, act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, staminaCost, suggestAction, tileAt, VILLAGE_VERSION, FERTILIZE, type VillageEvent, type VillageState } from './village';
 import { barterLeft, buyQuote, stockLeft } from './shops';
 
 const C = CONTENT;
@@ -747,5 +748,93 @@ describe('animal pens', () => {
     const parsed = parseVillage({ ...rest, v: 6 }, C);
     expect(parsed.v).toBe(VILLAGE_VERSION);
     expect(parsed.pens.coop).toEqual({ built: false, animals: [] });
+  });
+});
+
+describe('workshop upgrades and cancelling', () => {
+  const MINUTE = 60_000;
+  it('an upgrade adds a working slot and queue places, costs gold and materials, and stops at the last level', () => {
+    let s = fresh();
+    s.gold = 5000;
+    s.items['mat:plank'] = 200;
+    s.items['mat:iron_bar'] = 50;
+    const id = 'carpenter';
+    const base = C.stations.get(id)!;
+    s = must(s, { kind: 'upgradeStation', station: id });
+    expect(stationSlots(s, id, C)).toBe(base.slots + 1);
+    expect(stationQueueCap(s, id, C)).toBe(base.queue + 4);
+    expect(s.gold).toBeLessThan(5000);
+    for (let i = 1; i < (base.upgrades?.length ?? 0); i++) s = must(s, { kind: 'upgradeStation', station: id });
+    expect(act(s, { kind: 'upgradeStation', station: id }, C)).toMatchObject({ ok: false });
+    expect(act(fresh(), { kind: 'upgradeStation', station: id }, C)).toMatchObject({ ok: false }); // nothing to pay with
+  });
+
+  it('cancelling a queued job gives its ingredients back', () => {
+    let s = fresh();
+    s.items['res:log'] = 4;
+    s = must(s, { kind: 'queue', station: 'carpenter', recipe: C.recipes.find((r) => r.station === 'carpenter')!.id, qty: 1 });
+    const left = Object.values(s.items).reduce((a, b) => a + b, 0);
+    s = must(s, { kind: 'cancelJob', station: 'carpenter', index: 0 });
+    expect(s.stations.carpenter.queue).toHaveLength(0);
+    expect(Object.values(s.items).reduce((a, b) => a + b, 0)).toBeGreaterThan(left);
+    void MINUTE;
+  });
+});
+
+describe('daily and weekly tasks', () => {
+  it('the pools are consistent with the game content', () => {
+    expect(() => validateTasks(C)).not.toThrow();
+  });
+
+  it('a new village offers 3 daily and 3 weekly tasks; the same seed offers the same ones', () => {
+    const a = advance(fresh(), 1000, C).state;
+    const b = advance(fresh(), 1000, C).state;
+    expect(a.tasks.daily).toHaveLength(3);
+    expect(a.tasks.weekly).toHaveLength(3);
+    expect(a.tasks.daily.map((t) => t.id)).toEqual(b.tasks.daily.map((t) => t.id));
+    expect(new Set(a.tasks.daily.map((t) => t.id)).size).toBe(3);
+  });
+
+  it('events count toward a task, and a finished task pays once', () => {
+    let s = advance(fresh(), 1000, C).state;
+    const id = s.tasks.daily[0].id;
+    const d = taskDef(id)!;
+    const ev: VillageEvent[] = Array.from({ length: d.count }, () =>
+      d.on === 'gathered' ? { type: 'gathered', node: 'x', item: d.item!, qty: 1 } : d.on === 'jobDone' ? { type: 'jobDone', station: d.station!, recipe: 'r', output: 'o' } : d.on === 'collected' ? { type: 'collected', pen: 'p', item: 'i', qty: 1 } : d.on === 'harvest' ? { type: 'harvest', x: 0, y: 0, crop: 'c', stars: 1, xp: 1 } : d.on === 'defeated' ? { type: 'defeated', monster: 'm', gold: 0, drops: {} } : d.on === 'caught' ? { type: 'caught', pond: 'p', item: 'f', perfect: false } : d.on === 'delivered' ? { type: 'delivered', npc: 'n', gold: 0 } : { type: 'built', what: 'w', x: 0, y: 0 },
+    );
+    expect(act(s, { kind: 'claimTask', id }, C)).toMatchObject({ ok: false });
+    trackTasks(s, ev);
+    expect(s.tasks.daily[0].progress).toBe(d.count);
+    const gold = s.gold;
+    s = must(s, { kind: 'claimTask', id });
+    expect(s.gold).toBe(gold + d.gold);
+    expect(act(s, { kind: 'claimTask', id }, C)).toMatchObject({ ok: false });
+  });
+
+  it('a new game day brings new daily tasks, the weekly ones stay for the week', () => {
+    const s0 = advance(fresh(), 1000, C).state;
+    const weekly = s0.tasks.weekly.map((t) => t.id);
+    const s1 = advance(s0, dayMs(C.rules), C).state;
+    expect(s1.tasks.day).toBeGreaterThan(s0.tasks.day);
+    expect(s1.tasks.weekly.map((t) => t.id)).toEqual(weekly);
+  });
+});
+
+describe('scarecrow auto-harvest', () => {
+  it('harvests a ripe crop in reach into the bag without spending stamina, and leaves far ones alone', () => {
+    const MIN_MS = 60_000;
+    let s = fresh();
+    s.structures.push({ id: 'sc1', kind: 'harvester', x: 6, y: 14 });
+    s = must(must(s, { kind: 'till', x: 6, y: 14 }), { kind: 'plant', x: 6, y: 14, crop: 'turnip' });
+    s = must(must(s, { kind: 'till', x: 9, y: 17 }), { kind: 'plant', x: 9, y: 17, crop: 'turnip' });
+    const far = { x: 9, y: 17 };
+    const reach = C.building.buildables.harvester.harvestRadius!;
+    expect(Math.hypot(6 - far.x, 14 - far.y)).toBeGreaterThan(reach);
+    const stamina = s.stamina;
+    s = advance(s, C.cropById.get('turnip')!.growMinutes * MIN_MS * 3, C).state;
+    expect(tileAt(s, 6, 14)!.crop).toBeNull();
+    expect(Object.keys(s.items).some((k) => k.startsWith('crop:turnip'))).toBe(true);
+    expect(tileAt(s, far.x, far.y)!.crop).not.toBeNull();
+    expect(s.stamina).toBeGreaterThanOrEqual(stamina);
   });
 });

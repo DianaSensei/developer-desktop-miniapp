@@ -13,6 +13,8 @@ import {
   characterLevel,
   nodeAt,
   countInput,
+  stationSlots,
+  stationQueueCap,
   landPrice,
   plotAt,
   priceFactor,
@@ -466,32 +468,39 @@ export function WorkshopDialog({
   station,
   onQueue,
   onCollect,
+  onUpgrade,
+  onCancel,
   onClose,
 }: {
   v: VillageState;
   station: string;
   onQueue(recipe: string, qty: number): void;
   onCollect(): void;
+  onUpgrade?(): void;
+  onCancel?(index: number): void;
   onClose(): void;
 }) {
   const def = C.stations.get(station);
   const st = v.stations[station];
   if (!def || !st) return null;
   const output = Object.entries(st.output);
-  const space = def.queue - st.queue.length;
+  const slots = stationSlots(v, station, C);
+  const cap = stationQueueCap(v, station, C);
+  const space = cap - st.queue.length;
+  const nextUp = def.upgrades?.[st.level ?? 0];
   const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
-  const waiting = st.queue.slice(def.slots);
+  const waiting = st.queue.slice(slots);
   return (
     <DialogShell width={460} onClose={onClose} label="Xưởng">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
         <span style={{ color: '#ffd166', fontSize: 14 }}>{def.name}</span>
         <span style={{ fontSize: 11, color: '#9a917f' }}>
-          {C.skills.names[def.skill]} Lv {skillLevel(v.skills[def.skill], C)} · {st.queue.length}/{def.queue} việc
+          {C.skills.names[def.skill]} Lv {skillLevel(v.skills[def.skill], C)} · {st.queue.length}/{cap} việc · {slots} ô
         </span>
       </div>
       {/* Slots: always shown, empty or working, side by side. */}
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${def.slots}, 1fr)`, gap: 6 }}>
-        {Array.from({ length: def.slots }, (_, i) => {
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(slots, 3)}, 1fr)`, gap: 6 }}>
+        {Array.from({ length: slots }, (_, i) => {
           const job = st.queue[i];
           const rc = job ? C.recipeById.get(job.recipe) : undefined;
           const pct = job && rc ? (1 - job.leftMs / (rc.minutes * 60_000)) * 100 : 0;
@@ -517,10 +526,15 @@ export function WorkshopDialog({
       </div>
       {waiting.length > 0 && (
         <div style={{ fontSize: 11, color: '#bfb6a3', marginTop: 5 }}>
-          ⏳ Đang chờ ô ({waiting.length}):{' '}
-          {Object.entries(waiting.reduce<Record<string, number>>((m, j) => ({ ...m, [C.recipeById.get(j.recipe)!.output]: (m[C.recipeById.get(j.recipe)!.output] ?? 0) + 1 }), {}))
-            .map(([k, n]) => `${itemName(k, C)} ×${n}`)
-            .join(', ')}
+          <div>⏳ Đang chờ ô ({waiting.length}) — bấm ✕ để huỷ và lấy lại nguyên liệu:</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
+            {waiting.slice(0, 16).map((j, i) => (
+              <button key={i} type="button" disabled={!onCancel} onClick={() => onCancel?.(slots + i)} title="Huỷ việc này" style={{ background: '#1a1714', border: '1px solid #3a342c', color: '#d6d3cb', borderRadius: 3, fontSize: 11, padding: '1px 5px', cursor: 'pointer', fontFamily: 'inherit' }}>
+                <ItemIcon k={C.recipeById.get(j.recipe)!.output} size={11} /> ✕
+              </button>
+            ))}
+            {waiting.length > 16 && <span>+{waiting.length - 16}</span>}
+          </div>
         </div>
       )}
       {output.length > 0 && (
@@ -529,6 +543,27 @@ export function WorkshopDialog({
           <SmallButton primary onClick={onCollect}>
             Lấy hết
           </SmallButton>
+        </div>
+      )}
+      {onUpgrade && (
+        <div style={{ ...row, margin: '6px 0 0' }}>
+          <span style={{ flex: 1, fontSize: 12 }}>
+            {nextUp ? (
+              <>
+                Nâng cấp xưởng: <b>+1 ô làm song song</b>, +4 chỗ chờ{' '}
+                <span style={{ color: '#9a917f' }}>
+                  · {nextUp.gold}● {Object.entries(nextUp.items ?? {}).map(([k, n]) => `${itemName(k, C)} ${countInput(v.items, k)}/${n}`).join(' · ')}
+                </span>
+              </>
+            ) : (
+              <span style={{ color: '#ffd166' }}>Xưởng đã nâng cấp tối đa ({slots} ô).</span>
+            )}
+          </span>
+          {nextUp && (
+            <SmallButton onClick={onUpgrade} disabled={v.gold < nextUp.gold || Object.entries(nextUp.items ?? {}).some(([k, n]) => countInput(v.items, k) < n)}>
+              Nâng cấp
+            </SmallButton>
+          )}
         </div>
       )}
       <div style={{ fontSize: 11, color: '#bfb6a3', margin: '8px 0 2px' }}>CÔNG THỨC · làm 1, 5 hoặc tối đa theo nguyên liệu và chỗ trống</div>

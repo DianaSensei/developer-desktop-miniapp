@@ -340,6 +340,8 @@ export interface BuildableDef {
   water?: boolean;
   /** A well: waters every tilled tile within this many tiles each morning. */
   waterRadius?: number;
+  /** A scarecrow: harvests ripe crops within this many tiles by itself. */
+  harvestRadius?: number;
 }
 export interface BuildingRules {
   refund: number;
@@ -375,6 +377,8 @@ export interface StationDef {
   /** Most jobs (working + waiting) at once. */
   queue: number;
   skill: SkillId;
+  /** Each upgrade adds one working slot and four places in the queue. */
+  upgrades?: { gold: number; items?: Record<string, number> }[];
 }
 
 export interface RecipeDef {
@@ -603,6 +607,13 @@ export function buildContent(
     num(st.slots, `station ${st.id}.slots`, 1);
     if (st.slots > st.queue) throw new ContentError(`station ${st.id}: slots cannot exceed queue`);
     if (!SKILLS.includes(st.skill)) throw new ContentError(`station ${st.id}: unknown skill ${String(st.skill)}`);
+    for (const [i, u] of (st.upgrades ?? []).entries()) {
+      num(u.gold, `station ${st.id}.upgrades[${i}].gold`);
+      for (const [k, n] of Object.entries(u.items ?? {})) {
+        if (!knownItem(k)) throw new ContentError(`station ${st.id}: unknown upgrade item ${k}`);
+        num(n, `station ${st.id}.upgrades[${i}].items.${k}`, 1);
+      }
+    }
     stationMap.set(st.id, st);
   }
   const recipeMap = new Map<string, RecipeDef>();
