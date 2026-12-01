@@ -24,7 +24,7 @@ const run = (f: MonsterField, e: MonsterEnv, seconds: number, player = P) => {
 };
 
 describe('monster field', () => {
-  it('a hit knocks a light monster back visibly, and a boss barely budges', () => {
+  it('a hit never pushes a monster back (no knockback)', () => {
     const f = field();
     const w = f.spawnAt('wolf', open.x, open.y)!;
     const b = f.spawnAt('crag_titan', open.x, open.y + 1)!;
@@ -34,13 +34,13 @@ describe('monster field', () => {
     f.hit(b, 5, { x: open.x - 1, y: open.y + 1 }, 4.5);
     const e = env();
     for (let i = 0; i < 90; i++) {
-      // Hold them still so only the shove moves them.
+      // Hold them still so only a shove could move them.
       w.state = b.state = 'idle';
       w.t = b.t = 99;
       f.update(1 / 60, { x: 0, y: 0 }, e);
     }
-    expect(w.x - x0).toBeGreaterThan(0.8);
-    expect(b.x - bx0).toBeLessThan(0.45);
+    expect(Math.abs(w.x - x0)).toBeLessThan(0.01);
+    expect(Math.abs(b.x - bx0)).toBeLessThan(0.01);
   });
 
   it('enough poise staggers a monster and interrupts its windup', () => {

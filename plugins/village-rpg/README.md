@@ -384,3 +384,5 @@ The player and the nine residents are KayKit adventurers (Knight, Mage, Barbaria
 Polish in 1.0: trees between the camera and the hero turn see-through, the hero chops, mines, digs and picks with the matching KayKit clip and tool, residents wave when you come close, and the glare on bright crowns is lower (bloom and exposure).
 
 1.1: the KayKit Skeletons pack gives the bone archer (rogue with a bow), bone knight (warrior with sword and shield), the bone minion and the wraith (a tinted skeleton mage), with clips by state (idle, walk, attack by type, stagger, death). The Dungeon pack gives the chests (wood, silver, gold), barrels, crates, a keg and coins at the market, torches in the wilds and a sword-and-shield stand by the guard. Both are CC0, credit Kay Lousberg.
+
+Combat feel (after 1.1): monsters are no longer knocked back and the player is not shoved when hit (a hit still builds poise and can stagger); screen shake is about a third as strong and hit-stop freezes for less than half as long. The `knock` gear stat and skill shoves therefore no longer move monsters.

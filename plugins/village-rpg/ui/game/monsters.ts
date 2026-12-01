@@ -640,8 +640,11 @@ export class MonsterField {
     m.hitT = 0.22;
     const d = Math.hypot(m.x - from.x, m.y - from.y) || 1;
     const dist = (force * 0.28) / Math.pow(w, 0.8);
-    m.kx = ((m.x - from.x) / d) * dist * 8;
-    m.ky = ((m.y - from.y) / d) * dist * 8;
+    // No knockback: a hit builds poise (and can stagger) but never pushes the monster.
+    void dist;
+    void d;
+    m.kx = 0;
+    m.ky = 0;
     m.recoil = Math.max(m.recoil, def.boss ? 0 : 0.18);
     if (opts.bleed && opts.bleed > 0) (m.bleed = Math.max(m.bleed, opts.bleed)), (m.bleedT = 4);
     if (m.state === 'idle') m.state = 'chase';

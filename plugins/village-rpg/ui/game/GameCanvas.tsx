@@ -297,7 +297,6 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
         fx.kick((g > 0 ? 3 : boss ? 9 : 6) * Math.min(1.6, mult));
         fx.burst(player, g > 0 ? '#bfe6ff' : '#ff6b5b', 10, 90, 50);
         hitStop = Math.max(hitStop, boss ? 0.09 : 0.06);
-        impulse(player.x - m.x, player.y - m.y, (boss ? 2.6 : 1.4) * Math.min(1.5, mult));
         setPose('hurt', 0.3, screenAngle(m.x - player.x, m.y - player.y));
         live.current.onHurt?.(m.kind, g, mult);
       },
@@ -1220,7 +1219,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       time += dt;
       // Hit-stop: gameplay nearly freezes for a few frames on a heavy blow; effects and the camera keep running.
       const gdt = hitStop > 0 ? dt * 0.06 : dt;
-      hitStop = Math.max(0, hitStop - dt);
+      hitStop = Math.max(0, hitStop - dt * 2.5); // hit-stop freezes for a much shorter moment
       step(gdt);
       if (kbMode && focus) {
         // The camera follows the player: keep the prompt on its tile.

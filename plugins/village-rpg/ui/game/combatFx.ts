@@ -126,7 +126,7 @@ export class CombatFx {
 
   /** Short camera shake. */
   kick(px: number): void {
-    this.shake = Math.max(this.shake, px);
+    this.shake = Math.max(this.shake, px * 0.35); // screen shake is kept light
   }
 
   update(dt: number): void {
