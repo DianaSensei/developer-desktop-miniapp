@@ -1,5 +1,5 @@
 {
-  "_comment": "Fishing at the pond. Manual: cast (E beside the water), wait for the bite (biteSeconds, random), reel in within reelSeconds; within perfectSeconds of the bite is a perfect catch. Auto: hang a rod at the pond; it catches one fish every auto.everyMinutes REAL minutes (faster by auto.levelSpeedup per fishing level above 1) into a basket of auto.basket while the game is open, with no stamina cost but worse odds for rare fish (auto.rareFactor). Species: weight = how common; minLevel = fishing level needed; seasons (0 spring … 3 winter); hours [from, to) may wrap midnight. Rare species get × (1 + rareBonusPerLevel × (level − 1)), × manualRareBonus when caught by hand (more on a perfect catch: + perfectRareBonus).",
+  "_comment": "Fishing at the pond. Manual: cast (E beside the water), wait for the bite (biteSeconds, random), reel in within reelSeconds; within perfectSeconds of the bite is a perfect catch. Net (auto): cast a net at the pond; every auto.everyMinutes REAL minutes (faster by auto.levelSpeedup per fishing level above 1) it hauls in 1 to auto.netSize fish into a basket of auto.basket while the game is open, with no stamina cost but worse odds for rare fish (auto.rareFactor). Species: weight = how common; minLevel = fishing level needed; seasons (0 spring … 3 winter); hours [from, to) may wrap midnight. Rare species get × (1 + rareBonusPerLevel × (level − 1)), × manualRareBonus when caught by hand (more on a perfect catch: + perfectRareBonus). regions: where a species lives ('village', or a region id from world.json); a pond belongs to the region its rectangle lies in, so each area has its own fish.",
   "biteSeconds": [
     1.5,
     4.5
@@ -18,7 +18,13 @@
         2,
         3
       ],
-      "minLevel": 1
+      "minLevel": 1,
+      "regions": [
+        "village",
+        "wilds",
+        "swamp",
+        "deep"
+      ]
     },
     {
       "item": "fish:perch",
@@ -28,7 +34,12 @@
         1,
         2
       ],
-      "minLevel": 1
+      "minLevel": 1,
+      "regions": [
+        "village",
+        "wilds",
+        "deep"
+      ]
     },
     {
       "item": "fish:trout",
@@ -42,7 +53,12 @@
         5,
         11
       ],
-      "minLevel": 2
+      "minLevel": 2,
+      "regions": [
+        "wilds",
+        "deep",
+        "crag"
+      ]
     },
     {
       "item": "fish:catfish",
@@ -55,7 +71,11 @@
         19,
         5
       ],
-      "minLevel": 3
+      "minLevel": 3,
+      "regions": [
+        "village",
+        "swamp"
+      ]
     },
     {
       "item": "fish:koi",
@@ -67,15 +87,154 @@
         3
       ],
       "rare": true,
-      "minLevel": 4
+      "minLevel": 4,
+      "regions": [
+        "village"
+      ]
+    },
+    {
+      "item": "fish:sunfish",
+      "weight": 28,
+      "seasons": [
+        0,
+        1,
+        2
+      ],
+      "minLevel": 1,
+      "regions": [
+        "wilds"
+      ]
+    },
+    {
+      "item": "fish:eel",
+      "weight": 24,
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "minLevel": 2,
+      "regions": [
+        "deep",
+        "swamp"
+      ],
+      "hours": [
+        17,
+        6
+      ]
+    },
+    {
+      "item": "fish:glowfin",
+      "weight": 3,
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "minLevel": 4,
+      "regions": [
+        "deep"
+      ],
+      "rare": true,
+      "hours": [
+        19,
+        5
+      ]
+    },
+    {
+      "item": "fish:icefish",
+      "weight": 30,
+      "seasons": [
+        0,
+        2,
+        3
+      ],
+      "minLevel": 1,
+      "regions": [
+        "crag"
+      ]
+    },
+    {
+      "item": "fish:goldtrout",
+      "weight": 3,
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "minLevel": 4,
+      "regions": [
+        "crag"
+      ],
+      "rare": true
+    },
+    {
+      "item": "fish:mudskipper",
+      "weight": 34,
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "minLevel": 1,
+      "regions": [
+        "swamp"
+      ]
+    },
+    {
+      "item": "fish:swampgar",
+      "weight": 3,
+      "seasons": [
+        1,
+        2
+      ],
+      "minLevel": 4,
+      "regions": [
+        "swamp"
+      ],
+      "rare": true
+    },
+    {
+      "item": "fish:lavaeel",
+      "weight": 26,
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "minLevel": 2,
+      "regions": [
+        "ash"
+      ]
+    },
+    {
+      "item": "fish:embercarp",
+      "weight": 3,
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "minLevel": 4,
+      "regions": [
+        "ash"
+      ],
+      "rare": true
     }
   ],
   "manualRareBonus": 0.5,
   "auto": {
-    "everyMinutes": 2,
+    "everyMinutes": 3,
     "levelSpeedup": 0.1,
-    "basket": 10,
+    "basket": 24,
     "rareFactor": 0.4,
-    "xp": 1
+    "xp": 1,
+    "netSize": 3
   }
 }

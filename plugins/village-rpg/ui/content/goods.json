@@ -502,6 +502,55 @@
       "sellPrice": 150,
       "stamina": 70,
       "rarity": "uncommon"
+    },
+    {
+      "key": "fish:sunfish",
+      "name": "Cá nắng",
+      "sellPrice": 24
+    },
+    {
+      "key": "fish:eel",
+      "name": "Lươn đồng",
+      "sellPrice": 40
+    },
+    {
+      "key": "fish:glowfin",
+      "name": "Cá vây sáng",
+      "sellPrice": 300,
+      "rarity": "rare"
+    },
+    {
+      "key": "fish:icefish",
+      "name": "Cá băng",
+      "sellPrice": 34
+    },
+    {
+      "key": "fish:goldtrout",
+      "name": "Cá hồi vàng",
+      "sellPrice": 340,
+      "rarity": "rare"
+    },
+    {
+      "key": "fish:mudskipper",
+      "name": "Cá thòi lòi",
+      "sellPrice": 22
+    },
+    {
+      "key": "fish:swampgar",
+      "name": "Cá hô đầm",
+      "sellPrice": 320,
+      "rarity": "rare"
+    },
+    {
+      "key": "fish:lavaeel",
+      "name": "Lươn dung nham",
+      "sellPrice": 46
+    },
+    {
+      "key": "fish:embercarp",
+      "name": "Cá chép than hồng",
+      "sellPrice": 380,
+      "rarity": "rare"
     }
   ]
 }

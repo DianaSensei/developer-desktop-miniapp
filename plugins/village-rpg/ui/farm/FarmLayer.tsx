@@ -132,7 +132,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
     if (fishPhase === 'bite') return { act: 'Kéo cần!', info: 'cá đang cắn câu' };
     if (fishPhase === 'wait') return { info: 'Đang chờ cá cắn câu… nhấn khi phao hiện "!" (đi chỗ khác để thu cần)' };
     const rod = v.autoFish?.pond === pond?.id ? ` · giỏ ${Object.values(v.autoFish!.basket).reduce((a, n) => a + n, 0)}/${CONTENT.fishing.auto.basket}` : '';
-    return { act: 'Ao cá', info: `${pondNode && pondNode.stock > 0 ? `còn ${pondNode.stock} con` : 'vắng cá'} · câu tay hoặc treo cần${rod}` };
+    return { act: 'Ao cá', info: `${pondNode && pondNode.stock > 0 ? `còn ${pondNode.stock} con` : 'vắng cá'} · câu tay hoặc giăng lưới${rod}` };
   };
   const penProp = hint ? world.props.find((p) => (p.kind === 'coop' || p.kind === 'barn') && hint.tile.x >= p.x && hint.tile.x < p.x + p.w && hint.tile.y >= p.y && hint.tile.y < p.y + p.h) : undefined;
   const penHint = (): Hint => {

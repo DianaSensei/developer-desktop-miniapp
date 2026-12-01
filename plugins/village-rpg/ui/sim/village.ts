@@ -1085,7 +1085,7 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       if (n.stock < 1) return { ok: false, reason: `Ao đã vắng cá, cá về lại sau khoảng ${Math.ceil(nodeRegenLeftMs(n, content) / 60_000)} phút.` };
       const cost = toolStamina(s, 'gather:pond', def.stamina, content);
       if (s.stamina < cost) return { ok: false, reason: 'Hết thể lực. Ăn gì đó hoặc nghỉ một lát.' };
-      const item = rollFish(s, content, skillLevel(s.skills.fishing, content), action.perfect ? 'perfect' : 'manual');
+      const item = rollFish(s, content, skillLevel(s.skills.fishing, content), action.perfect ? 'perfect' : 'manual', undefined, action.pond);
       if (!item) return { ok: false, reason: 'Giờ này không có cá cắn câu.' };
       n.stock -= 1;
       if (n.stock === 0) n.exhausted = true;
@@ -1098,15 +1098,15 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
     case 'autoFishStart': {
       const n = nodeAt(s.nodes, action.pond, content);
       if (!n || n.type !== 'pond') return { ok: false, reason: 'Không có ao ở đây.' };
-      if (s.autoFish && s.autoFish.pond !== action.pond) return { ok: false, reason: 'Bạn đang treo cần ở ao khác. Thu cần ở đó trước.' };
-      if (s.autoFish) return { ok: false, reason: 'Cần đã treo ở ao này rồi.' };
+      if (s.autoFish && s.autoFish.pond !== action.pond) return { ok: false, reason: 'Bạn đang giăng lưới ở ao khác. Thu lưới ở đó trước.' };
+      if (s.autoFish) return { ok: false, reason: 'Lưới đã giăng ở ao này rồi.' };
       s.autoFish = { pond: action.pond, basket: {}, progressMs: 0, catches: 0 };
       break;
     }
     case 'autoFishCollect':
     case 'autoFishStop': {
       const a = s.autoFish;
-      if (!a) return { ok: false, reason: 'Bạn chưa treo cần ở đâu cả.' };
+      if (!a) return { ok: false, reason: 'Bạn chưa giăng lưới ở đâu cả.' };
       const n = basketCount(a);
       if (action.kind === 'autoFishCollect' && n === 0) return { ok: false, reason: 'Giỏ chưa có cá.' };
       for (const [k, q] of Object.entries(a.basket)) addItem(s.items, k, q);

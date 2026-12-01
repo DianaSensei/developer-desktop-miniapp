@@ -11,6 +11,7 @@ import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
 import type { Trading } from './useTrading';
 import { taskDef } from '../sim/tasks';
+import { pondRegion } from '../sim/fishing';
 import { characterLevel, itemName, itemValue, minutesLeft, nodeAt, skillLevel, type VillageState } from '../sim/village';
 import { autoInterval } from '../sim/fishing';
 import { timeOf } from '../sim/clock';
@@ -824,7 +825,7 @@ export function PondDialog({
     <Dialog
       title={
         <>
-          🎣 Ao cá <span style={muted}>· Câu cá cấp {level}</span>
+          🎣 Ao cá <span style={muted}>· {C.world.regions.find((r) => r.id === pondRegion(C, pond))?.name ?? 'Làng Rìa Sáng'} · Câu cá cấp {level}</span>
         </>
       }
       right={<span style={{ fontSize: 12, color: n && n.stock > 0 ? '#9fd3f0' : '#9a917f' }}>{n && n.stock > 0 ? `còn ${n.stock} con` : 'vắng cá'}</span>}
@@ -842,25 +843,25 @@ export function PondDialog({
       </div>
       <div style={{ ...row, alignItems: 'flex-start' }}>
         <span style={{ flex: 1 }}>
-          <b>Treo cần tự động</b>
+          <b>Giăng lưới tự động</b>
           <div style={muted}>
-            1 con mỗi ~{every} phút vào giỏ ({fr.auto.basket} con) trong lúc bạn chơi; không tốn thể lực, ít ra cá hiếm. Cấp càng cao càng nhanh.
-            {auto && !here && ' Bạn đang treo cần ở ao khác.'}
+            Mỗi ~{every} phút lưới kéo 1–{fr.auto.netSize ?? 1} con vào giỏ ({fr.auto.basket} con) trong lúc bạn chơi; không tốn thể lực, ít ra cá hiếm. Cấp càng cao càng nhanh.
+            {auto && !here && ' Bạn đang giăng lưới ở ao khác.'}
           </div>
           {here && <div style={{ fontSize: 12, marginTop: 2 }}>Giỏ: {inBasket}/{fr.auto.basket} {inBasket ? `· ${Object.entries(auto!.basket).map(([k, q]) => `${q} ${itemName(k, C)}`).join(', ')}` : ''}</div>}
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {!auto && <SmallButton onClick={() => onAuto('autoFishStart')}>Treo cần</SmallButton>}
+          {!auto && <SmallButton onClick={() => onAuto('autoFishStart')}>Giăng lưới</SmallButton>}
           {here && (
             <SmallButton onClick={() => onAuto('autoFishCollect')} disabled={!inBasket}>
               Lấy {inBasket} cá
             </SmallButton>
           )}
-          {here && <SmallButton onClick={() => onAuto('autoFishStop')}>Thu cần</SmallButton>}
+          {here && <SmallButton onClick={() => onAuto('autoFishStop')}>Thu lưới</SmallButton>}
         </span>
       </div>
       <div style={{ fontSize: 12, color: '#bfb6a3', margin: '8px 0 2px' }}>Các loài cá</div>
-      {fr.species.map((f) => {
+      {fr.species.filter((f) => !f.regions || f.regions.includes(pondRegion(C, pond))).map((f) => {
         const locked = level < f.minLevel;
         const biting = !locked && now(f);
         return (

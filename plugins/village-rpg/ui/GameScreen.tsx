@@ -155,7 +155,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       const fished = events.filter((e) => e.type === 'caught' && e.auto).length;
       const lit = events.find((e) => e.type === 'beaconStage');
       const beacon = lit && lit.type === 'beaconStage' ? ` · dân làng đã thắp xong "${lit.name}"!` : '';
-      flash(`Bạn vắng ${away}${ready ? ` · ${ready} ô đã chín` : ''}${fished ? ` · cần câu được ${fished} cá` : ''}${rent}${beacon}`);
+      flash(`Bạn vắng ${away}${ready ? ` · ${ready} ô đã chín` : ''}${fished ? ` · lưới kéo được ${fished} cá` : ''}${rent}${beacon}`);
       return;
     }
     for (const e of events) {
@@ -825,7 +825,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           },
           onPondAuto: (kind) => {
             const r = perform(kind === 'autoFishStart' ? { kind, pond: pondDialog!.pond } : { kind });
-            if (r.ok && kind === 'autoFishStart') flash('Đã treo cần. Cá tự vào giỏ trong lúc bạn chơi (tắt game thì cần dừng).');
+            if (r.ok && kind === 'autoFishStart') flash('Đã giăng lưới. Cá tự vào giỏ trong lúc bạn chơi (tắt game thì lưới dừng).');
           },
           onClosePond: () => setPondDialog(null),
           pen: penDialog,
@@ -931,7 +931,7 @@ const KEYS: [string, string][] = [
   ['Shift + Q · Shift + E · [ · ]', 'Xoay camera 90° sang trái / phải (cảnh 3D); cũng có hai nút ↺ ↻ trên thanh bên trái. Q và E thường vẫn là đổi hạt giống và hành động.'],
   ['Shift + hướng', 'Con trỏ tự do (khung xanh): chọn ô bất kỳ như dùng chuột; E để đi tới và làm. Esc hoặc đi bình thường để bỏ con trỏ.'],
   ['Giữ E khi đi', 'Làm liền cả hàng ruộng (như kéo chuột qua các ô).'],
-  ['Câu cá (E ở ao)', 'Mở Ao cá: Câu tay (E lần nữa), chờ phao hiện “!” rồi nhấn E kịp lúc; kéo ngay lúc cá cắn là hoàn hảo, dễ ra cá hiếm. Hoặc Treo cần: cá tự vào giỏ theo thời gian trong lúc bạn chơi. Cấp Câu cá mở thêm loài và tăng tỉ lệ cá hiếm.'],
+  ['Câu cá (E ở ao)', 'Mở Ao cá: Câu tay (E lần nữa), chờ phao hiện “!” rồi nhấn E kịp lúc; kéo ngay lúc cá cắn là hoàn hảo, dễ ra cá hiếm. Hoặc Giăng lưới: lưới kéo 1–3 con mỗi lượt, cá tự vào giỏ trong lúc bạn chơi. Mỗi khu vực có ao và loài cá riêng. Cấp Câu cá mở thêm loài và tăng tỉ lệ cá hiếm.'],
   ['1–9 / Q', 'Chọn hạt giống (hoặc phân bón) / đổi lần lượt. Ở vùng hoang (sau cầu đá), khi đã học kỹ năng: 1–8 là kỹ năng chiến đấu.'],
   ['E (gần quái)', 'Đánh quái: giữ E để chém liên tục, 3 nhát liền nhau thành Liên hoàn (nhát cuối mạnh hơn, đẩy lùi). Bấm E khi quái ở xa trong ~4,5 ô: lao tới đánh. Quái loé đỏ + vòng đỏ dưới chân là sắp ra đòn: bước ra ngoài vòng hoặc lăn.'],
   ['X', 'Lăn né: lướt ~3 ô theo hướng đang đi, không bị trúng đòn ~0,35s. Lăn đúng lúc quái ra đòn → né hoàn hảo, +30% công trong 2,5s. Tốn 3 thể lực, hồi 1,1s.'],

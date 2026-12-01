@@ -300,18 +300,21 @@ export interface FishDef {
   /** [from, to) game hours; may wrap midnight. Absent = any hour. */
   hours?: [number, number];
   rare?: boolean;
+  /** Where it lives: 'village' or region ids. Absent = every pond. */
+  regions?: string[];
   /** Fishing level needed to catch it. */
   minLevel: number;
 }
 
 export interface FishingRules {
+  // (auto.netSize: most fish a net hauls in at once)
   biteSeconds: [number, number];
   reelSeconds: number;
   perfectSeconds: number;
   rareBonusPerLevel: number;
   perfectRareBonus: number;
   manualRareBonus: number;
-  auto: { everyMinutes: number; levelSpeedup: number; basket: number; rareFactor: number; xp: number };
+  auto: { everyMinutes: number; levelSpeedup: number; basket: number; rareFactor: number; xp: number; netSize?: number };
   species: FishDef[];
 }
 

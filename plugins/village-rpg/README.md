@@ -400,3 +400,7 @@ Decided direction, not built yet: land stays rented or bought, but a plot can ha
 - **Bù nhìn gặt** (scarecrow, build with K): harvests every ripe crop within 4 tiles by itself, up to 8 per tick, into the bag and with no stamina cost.
 - Camera: Shift+Q / Shift+E, `[` / `]` (also work with a Vietnamese input method, which reports the keys differently), or the ↺ ↻ buttons on the left bar.
 - Not built yet, asked for: weather hazards and disasters (storm, drought, flood, frost, fire, pests) with ways to prepare, prevent and repair them from crafted goods and gold, and new products for that.
+
+## Fishing: regional ponds and nets
+
+Every area now has ponds of different sizes (wilds, deep woods, crag, swamp, ash fields; `ponds` in `content/world.json`) and its own fish (`regions` per species in `content/fishing.json`; the pond dialog lists only that pond's fish): sunfish (wilds), eel and glowfin (deep woods), icefish and golden trout (crag), mudskipper and swamp gar (swamp), lava eel and ember carp (ash fields), besides carp, perch, trout, catfish and koi. The "hung rod" is now a **net**: every 3 real minutes it hauls 1 to 3 fish into a basket of 24, with no stamina cost.

@@ -113,7 +113,7 @@ describe('monster field', () => {
     m.wt = m.t = 0.05;
     m.ax = 44;
     m.ay = 22;
-    run(f, env(log), 1, { x: 43, y: 22 });
+    run(f, env(log), 1, { x: 42, y: 22 });
     expect(log.some((l) => l.startsWith('hit:frost_wolf'))).toBe(true);
   });
 

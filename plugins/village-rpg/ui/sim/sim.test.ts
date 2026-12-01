@@ -5,6 +5,7 @@ import { dayMs, nightAt, timeOf } from './clock';
 import { buildContent, CONTENT, ContentError } from './content';
 import { weatherFor } from './weather';
 import { taskDef, trackTasks, validateTasks } from './tasks';
+import { biteTable, pondRegion } from './fishing';
 import { stationQueueCap, stationSlots, nodeAt, act, advance, catchUp, ensureWorld, landPrice, minutesLeft, newVillage, nodeRegenLeftMs, parseVillage, priceFactor, rentOwed, sellQuote, skillLevel, staminaCost, suggestAction, tileAt, VILLAGE_VERSION, FERTILIZE, type VillageEvent, type VillageState } from './village';
 import { barterLeft, buyQuote, stockLeft } from './shops';
 
@@ -676,7 +677,7 @@ describe('fishing', () => {
     expect(koi('perfect')).toBeGreaterThan(koi('manual'));
   });
 
-  it('a hung rod catches on a timer into a basket while playing, stops while closed, costs no stamina', () => {
+  it('a net hauls on a timer into a basket while playing, stops while closed, costs no stamina', () => {
     let s = must(withPond(), { kind: 'autoFishStart', pond: 'pond-1' });
     expect(act(s, { kind: 'autoFishStart', pond: 'pond-1' }, C).ok).toBe(false);
     const every = C.fishing.auto.everyMinutes * MIN;
@@ -684,7 +685,8 @@ describe('fishing', () => {
     expect(catchUp(s, s.lastRealMs + every * 10, C).state.autoFish!.basket).toEqual({});
     s = advance(s, every * 3 + 1000, C).state;
     const basket = Object.values(s.autoFish!.basket).reduce((a, n) => a + n, 0);
-    expect(basket).toBe(3);
+    expect(basket).toBeGreaterThanOrEqual(3); // at least one fish per haul
+    expect(basket).toBeLessThanOrEqual(3 * (C.fishing.auto.netSize ?? 1));
     expect(s.stamina).toBe(C.rules.stamina.max);
     // Basket full: it waits.
     s = advance(s, every * 50, C).state;
@@ -836,5 +838,34 @@ describe('scarecrow auto-harvest', () => {
     expect(Object.keys(s.items).some((k) => k.startsWith('crop:turnip'))).toBe(true);
     expect(tileAt(s, far.x, far.y)!.crop).not.toBeNull();
     expect(s.stamina).toBeGreaterThanOrEqual(stamina);
+  });
+});
+
+describe('regional fish and nets', () => {
+  it('every area has its own fish: a swamp pond bites differently from a crag pond and the village one', () => {
+    const s = fresh();
+    s.skills.fishing = 100000; // high enough for every species
+    const regionOf = (id: string) => pondRegion(C, id);
+    const ponds = C.world.ponds.map((_, i) => `pond-${i + 2}`);
+    const regions = new Set(ponds.map(regionOf));
+    expect(regions).toEqual(new Set(['wilds', 'deep', 'crag', 'swamp', 'ash']));
+    const speciesIn = (pond: string) => new Set(biteTable(s, C, 10, 'manual', pond).map((f) => f.item));
+    const swamp = speciesIn(ponds.find((p) => regionOf(p) === 'swamp')!);
+    const crag = speciesIn(ponds.find((p) => regionOf(p) === 'crag')!);
+    expect(swamp.has('fish:mudskipper')).toBe(true);
+    expect(crag.has('fish:mudskipper')).toBe(false);
+    expect(crag.has('fish:icefish')).toBe(true);
+    expect(speciesIn('pond-1').has('fish:koi')).toBe(true);
+    for (const f of C.fishing.species) expect(C.goods.has(f.item)).toBe(true);
+  });
+
+  it('a net hauls in several fish at once and stops when the basket is full', () => {
+    let s = fresh();
+    s.skills.fishing = 100000;
+    s = must(s, { kind: 'autoFishStart', pond: 'pond-1' });
+    s = advance(s, 60 * 60_000, C).state;
+    const got = Object.values(s.autoFish!.basket).reduce((a, n) => a + n, 0);
+    expect(got).toBeGreaterThan(0);
+    expect(got).toBeLessThanOrEqual(C.fishing.auto.basket);
   });
 });

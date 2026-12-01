@@ -40,20 +40,31 @@ const inHours = (f: FishDef, hour: number) => {
 };
 
 /** Species that bite now for this fishing level and way of fishing, with their weights. */
-export function biteTable(s: VillageState, content: Content, level: number, mode: FishMode | boolean): { item: string; weight: number }[] {
+/** The area a pond lies in: its region id, or 'village'. Ponds are 'pond-1' (the village) and 'pond-N' for the Nth rectangle of world.json (N from 2). */
+export function pondRegion(content: Content, pondId: string): string {
+  const n = Number(/^pond-(\d+)$/.exec(pondId)?.[1] ?? 1);
+  const rect = n >= 2 ? content.world.ponds[n - 2] : undefined;
+  if (!rect) return 'village';
+  const cx = rect[0] + rect[2] / 2;
+  const cy = rect[1] + rect[3] / 2;
+  return content.world.regions.find((r) => cx >= r.area[0] && cx <= r.area[2] && cy >= r.area[1] && cy <= r.area[3])?.id ?? 'village';
+}
+
+export function biteTable(s: VillageState, content: Content, level: number, mode: FishMode | boolean, pondId?: string): { item: string; weight: number }[] {
   const m: FishMode = mode === true ? 'perfect' : mode === false ? 'manual' : mode;
   const t = timeOf(s.gameMs, content.rules);
   const fr = content.fishing;
+  const region = pondId ? pondRegion(content, pondId) : 'village';
   const byWay = m === 'auto' ? fr.auto.rareFactor : 1 + fr.manualRareBonus + (m === 'perfect' ? fr.perfectRareBonus : 0);
   const rareMul = (1 + fr.rareBonusPerLevel * (level - 1)) * byWay;
   return fr.species
-    .filter((f) => level >= f.minLevel && f.seasons.includes(t.season) && inHours(f, t.hour))
+    .filter((f) => level >= f.minLevel && f.seasons.includes(t.season) && inHours(f, t.hour) && (!f.regions || !pondId || f.regions.includes(region)))
     .map((f) => ({ item: f.item, weight: f.weight * (f.rare ? rareMul : 1) }));
 }
 
 /** Rolls a species (deterministic per world seed and `salt`). */
-export function rollFish(s: VillageState, content: Content, level: number, mode: FishMode | boolean, salt = s.actions): string | null {
-  const table = biteTable(s, content, level, mode);
+export function rollFish(s: VillageState, content: Content, level: number, mode: FishMode | boolean, salt = s.actions, pondId?: string): string | null {
+  const table = biteTable(s, content, level, mode, pondId);
   const total = table.reduce((a, f) => a + f.weight, 0);
   if (!total) return null;
   let r = hash01(s.seed, salt, 13) * total;
@@ -90,12 +101,16 @@ export function advanceAutoFish(s: VillageState, ms: number, content: Content, l
       return;
     }
     a.progressMs -= every;
-    const item = rollFish(s, content, level, 'auto', 1_000_000 + a.catches);
+    // A net hauls in one to netSize fish at once, as many as the basket and the pond allow.
+    const haul = 1 + Math.floor(hash01(s.seed, 2_000_000 + a.catches, 17) * (content.fishing.auto.netSize ?? 1));
+    for (let i = 0; i < haul && basketCount(a) < content.fishing.auto.basket && pond.stock >= 1; i++) {
+      const item = rollFish(s, content, level, 'auto', 1_000_000 + a.catches * 7 + i, a.pond);
+      if (!item) continue;
+      pond.stock -= 1;
+      if (pond.stock === 0) pond.exhausted = true;
+      a.basket[item] = (a.basket[item] ?? 0) + 1;
+      events.push({ type: 'caught', pond: a.pond, item, perfect: false, auto: true });
+    }
     a.catches += 1;
-    if (!item) continue;
-    pond.stock -= 1;
-    if (pond.stock === 0) pond.exhausted = true;
-    a.basket[item] = (a.basket[item] ?? 0) + 1;
-    events.push({ type: 'caught', pond: a.pond, item, perfect: false, auto: true });
   }
 }
