@@ -479,6 +479,7 @@ export function WorkshopDialog({
   onUpgrade,
   onCancel,
   onClose,
+  onDemolish,
 }: {
   v: VillageState;
   station: string;
@@ -487,7 +488,10 @@ export function WorkshopDialog({
   onUpgrade?(): void;
   onCancel?(index: number): void;
   onClose(): void;
+  /** Pull the building down (a part of the cost comes back); absent when it cannot be. */
+  onDemolish?(): void;
 }) {
+  const [confirming, setConfirming] = useState(false);
   const def = C.stations.get(station);
   const st = v.stations[station];
   if (!def || !st) return null;
@@ -615,6 +619,21 @@ export function WorkshopDialog({
       <div style={{ textAlign: 'right', marginTop: 8 }}>
         <SmallButton onClick={onClose}>Đóng</SmallButton>
       </div>
+          {onDemolish && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, paddingTop: 6, borderTop: '1px solid #2a2622', fontSize: 11.5, color: '#9a917f' }}>
+          <span style={{ flex: 1 }}>
+            {st.queue.length > 0 || output.length > 0 ? 'Gỡ bỏ: hoàn tất và lấy hết thành phẩm trước.' : `Gỡ bỏ ${def.name}: trả lại ${Math.round(C.building.refund * 100)}% vật liệu.`}
+          </span>
+          {confirming ? (
+            <>
+              <SmallButton primary onClick={onDemolish}>Gỡ luôn</SmallButton>
+              <SmallButton onClick={() => setConfirming(false)}>Thôi</SmallButton>
+            </>
+          ) : (
+            <SmallButton disabled={st.queue.length > 0 || output.length > 0} onClick={() => setConfirming(true)}>🧱 Gỡ bỏ</SmallButton>
+          )}
+        </div>
+      )}
     </DialogShell>
   );
 }

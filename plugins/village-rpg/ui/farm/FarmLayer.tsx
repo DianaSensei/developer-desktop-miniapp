@@ -184,7 +184,25 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       {shopOpen && <ShopDialog v={v} onBuy={onBuy} onClose={onCloseShop} />}
       {marketOpen && <MarketDialog v={v} onSell={onSell} onClose={onCloseMarket} />}
       {landPlot && <LandDialog v={v} plotId={landPlot} onAction={onLand} onClose={onCloseLand} />}
-      {workshop && <WorkshopDialog v={v} station={workshop} onQueue={onQueue} onCollect={onCollect} onUpgrade={onUpgradeStation} onCancel={onCancelJob} onClose={onCloseWorkshop} />}
+      {workshop && (
+        <WorkshopDialog
+          v={v}
+          station={workshop}
+          onQueue={onQueue}
+          onCollect={onCollect}
+          onUpgrade={onUpgradeStation}
+          onCancel={onCancelJob}
+          onClose={onCloseWorkshop}
+          onDemolish={(() => {
+            // The building behind this workshop: one the player built, or one that stood from the start.
+            const built = v.structures.find((s) => s.kind === workshop);
+            const start = world.props.find((p) => p.id === workshop && CONTENT.building.defaults?.[p.kind] && !(v.removedProps ?? []).includes(`${p.kind}@${p.x},${p.y}`));
+            if (built) return () => (onDemolish(built.kind, built.id), onCloseWorkshop());
+            if (start) return () => (onDemolish(start.kind, `prop:${start.kind}@${start.x},${start.y}`), onCloseWorkshop());
+            return undefined;
+          })()}
+        />
+      )}
       {social.npc && (
         <NpcDialog
           v={v}

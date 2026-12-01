@@ -57,8 +57,24 @@ export function itemTipHandlers(key: string | undefined) {
 }
 
 /** Renders the hovered item's card. Mount once, at the game root. */
+/** True while Shift is held: the item card then shows its long lines in full. */
+function useShiftHeld(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => setOn(e.shiftKey);
+    window.addEventListener('keydown', f);
+    window.addEventListener('keyup', f);
+    return () => {
+      window.removeEventListener('keydown', f);
+      window.removeEventListener('keyup', f);
+    };
+  }, []);
+  return on;
+}
+
 export function ItemCardLayer({ v }: { v: VillageState }) {
   const t = useSyncExternalStore(subscribeTip, () => tip, () => tip);
+  const shift = useShiftHeld();
   const ref = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
   // Measure the card, then place it fully on screen (above the item if it would run off the bottom).
@@ -68,7 +84,7 @@ export function ItemCardLayer({ v }: { v: VillageState }) {
   });
   if (!t) return null;
   const info = itemInfo(v, t.key);
-  const W = 280;
+  const W = 250;
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
   const right = t.rect.right + 8 + W < vw;
@@ -84,49 +100,51 @@ export function ItemCardLayer({ v }: { v: VillageState }) {
   const ORDER = ['ĐẶC TÍNH', 'THÔNG TIN', 'NGUỒN GỐC', 'SỬ DỤNG'];
   const price = info.lines.find((l) => l.label === 'Giá gốc');
   const groups = ORDER.map((g) => ({ g, lines: info.lines.filter((l) => l.label !== 'Giá gốc' && (GROUP_OF[l.label] ?? 'THÔNG TIN') === g) })).filter((x) => x.lines.length);
-  const bullet = (l: { label: string; ok?: boolean }) => (l.ok === true ? '#9fe39a' : l.ok === false ? '#ff8a7a' : l.label === 'Hiệu ứng' ? '#9fd3f0' : '#a9a2ff');
   return (
     <div ref={ref} style={{ ...panel, position: 'fixed', left, top, width: W, padding: 0, zIndex: 50, pointerEvents: 'none', fontSize: 12, visibility: height ? 'visible' : 'hidden' }} data-hud="item-card">
-      <div style={{ textAlign: 'center', padding: '9px 12px 6px' }}>
-        <div style={{ color, fontSize: 15, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, textShadow: '0 1px 0 #000' }}>
-          {info.name}
-          {info.stars > 0 && <span style={{ color: ['#d6d3cb', '#7cc4ff', '#ffd166'][info.stars - 1] }}> {'★'.repeat(info.stars)}</span>}
-        </div>
-        <div style={{ color, opacity: 0.8, fontSize: 10.5, textTransform: 'uppercase', letterSpacing: 1 }}>
-          {RARITY_NAME[info.rarity]} · {info.kind}
-        </div>
-      </div>
-      <div style={{ borderTop: '1px solid #3a342c', padding: '8px 12px', display: 'flex', gap: 10, alignItems: 'center' }}>
-        <div style={{ width: 54, height: 54, flex: 'none', border: `2px solid ${color}`, background: `radial-gradient(circle at 50% 40%, ${color}33, #0e0c0a 75%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0 0 0 1px #000' }}>
-          <ItemIcon k={t.key} size={30} />
+      {/* Header: icon, name and kind on one row, the headline number (price, damage...) at the right. */}
+      <div style={{ padding: '8px 10px', display: 'flex', gap: 9, alignItems: 'center' }}>
+        <div style={{ width: 38, height: 38, flex: 'none', borderRadius: 8, background: `radial-gradient(circle at 50% 40%, ${color}44, #0e0c0a 80%)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <ItemIcon k={t.key} size={22} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          {info.headline ? (
-            <>
-              <div style={{ fontSize: 10, color: '#9a917f', letterSpacing: 1 }}>{info.headline.label}</div>
-              <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.1, color: '#fff' }}>{info.headline.value}</div>
-            </>
-          ) : (
-            <div style={{ color: '#bfb6a3', fontSize: 12 }}>{info.kind}</div>
-          )}
+          <div style={{ color, fontSize: 13.5, fontWeight: 700, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {info.name}
+            {info.stars > 0 && <span style={{ color: ['#d6d3cb', '#7cc4ff', '#ffd166'][info.stars - 1] }}> {'★'.repeat(info.stars)}</span>}
+          </div>
+          <div style={{ color, opacity: 0.8, fontSize: 10.5 }}>
+            {RARITY_NAME[info.rarity]} · {info.kind}
+          </div>
         </div>
+        {info.headline && (
+          <div style={{ textAlign: 'right', flex: 'none' }}>
+            <div style={{ fontSize: 9.5, color: '#9a917f' }}>{info.headline.label}</div>
+            <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.05, color: '#fff' }}>{info.headline.value}</div>
+          </div>
+        )}
       </div>
-      {groups.map(({ g, lines }) => (
-        <div key={g} style={{ borderTop: '1px solid #3a342c', padding: '6px 12px 6px' }}>
-          <div style={{ fontSize: 10.5, letterSpacing: 1.2, color: '#bfb6a3', marginBottom: 2 }}>{g}</div>
-          {lines.map((l, i) => (
-            <div key={i} style={{ display: 'flex', gap: 6, lineHeight: 1.45, marginTop: 1 }}>
-              <span style={{ color: bullet(l), flex: 'none' }}>◆</span>
-              <span style={{ color: '#8a8272', flex: 'none', minWidth: 58 }}>{l.label}</span>
-              <span style={{ color: l.ok === true ? '#9fe39a' : l.ok === false ? '#ff8a7a' : l.label === 'Hiệu ứng' ? '#b6e0f5' : '#e8e2d4' }}>
-                {l.ok === false ? '🔒 ' : ''}
-                {l.text}
-              </span>
+      {groups.map(({ g, lines }) => {
+        // Where it comes from and what it is for can run long: one line each until Shift is held.
+        const long = g === 'NGUỒN GỐC' || g === 'SỬ DỤNG';
+        return (
+          <div key={g} style={{ background: '#16130f', padding: '5px 10px' }}>
+            <div style={{ fontSize: 9.5, letterSpacing: 1, color: '#8a8272', marginBottom: 1, display: 'flex', justifyContent: 'space-between' }}>
+              <span>{g}</span>
+              {long && !shift && lines.some((l) => l.text.length > 34) && <span>Shift: xem đủ</span>}
             </div>
-          ))}
-        </div>
-      ))}
-      <div style={{ borderTop: '1px solid #3a342c', padding: '5px 12px 7px', display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#bfb6a3' }}>
+            {lines.map((l, i) => (
+              <div key={i} style={{ display: 'grid', gridTemplateColumns: '58px minmax(0, 1fr)', gap: 6, lineHeight: 1.4 }}>
+                <span style={{ color: '#8a8272' }}>{l.label}</span>
+                <span style={{ color: l.ok === true ? '#9fe39a' : l.ok === false ? '#ff8a7a' : l.label === 'Hiệu ứng' ? '#b6e0f5' : '#e8e2d4', ...(long && !shift ? { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } : {}) }}>
+                  {l.ok === false ? '🔒 ' : ''}
+                  {l.text}
+                </span>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      <div style={{ padding: '4px 10px 6px', display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: '#bfb6a3' }}>
         <span>{price ? price.text.replace(' · bán ở chỗ Mira', '') : ''}</span>
         <span>
           đang có <b style={{ color: '#4fa3ff' }}>{info.have}</b>
