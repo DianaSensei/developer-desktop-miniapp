@@ -91,6 +91,11 @@ export function stepTarget(step: QuestStep | null, places: { id: string; x: numb
   const c = step?.check;
   if (!c) return null;
   if (c.visit) return places.find((p) => p.id === c.visit) ?? null;
+  if (c.flag) {
+    // A puzzle that sets this flag is solved at its place.
+    const pz = content.puzzles.find((p) => (p.flag ?? `solved:${p.id}`) === c.flag);
+    if (pz?.where) return places.find((pl) => pz.where!.includes(pl.id)) ?? null;
+  }
   if (c.defeat) {
     const z = content.combat.zones.find((zone) => zone.monster === c.defeat);
     return z ? { x: (z.area[0] + z.area[2]) / 2, y: (z.area[1] + z.area[3]) / 2 } : null;

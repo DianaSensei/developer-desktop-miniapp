@@ -4,7 +4,7 @@
 
 ## 1. Tổng quan
 
-- 11 chương, 39 bước, 3 trang nhật ký, 31 cuộc hội thoại.
+- 11 chương, 41 bước, 3 trang nhật ký, 32 cuộc hội thoại.
 - Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone; forest_stone → swamp_body; swamp_body → swamp_water; swamp_water → swamp_mother; swamp_mother → swamp_order.
 
 ## 2. Các chương và bước
@@ -78,7 +78,9 @@ Cần xong trước: `lamp_night`
 | 1 | 💬 Trò chuyện | Nghe người từ Làng Sương Mai kể chuyện ở cầu đá | · | chờ lựa chọn "mist_envoy" trong hội thoại | · |
 | 2 | 🔨 Xây dựng | Dựng 4 đoạn rào quanh ruộng nhà để sương bớt lấn vào (phím K) | · | hoàn thành ngày đầu tiên | · |
 | 3 | 💬 Trò chuyện | Xoay ba cột đá ở Cột đá ranh giới theo hướng Valdor đã chỉ | · | chờ lựa chọn "solved:pillars" trong hội thoại | · |
-| 4 | 💬 Trò chuyện | Ra tay trước khi Thanh Vệ bắt kịp người đang bị đuổi | · | chờ lựa chọn "rook_met" trong hội thoại | · |
+| 4 | 💬 Trò chuyện | Nhìn người vừa lao ra khỏi cột thứ ba | · | chờ lựa chọn "rook_seen" trong hội thoại | · |
+| 5 | 📍 Đến nơi | Chạy theo Rook tới Hang giấu của Rook, né Thanh Vệ đang đuổi | · | đến Hang giấu của Rook | · |
+| 6 | 💬 Trò chuyện | Quyết định làm gì với Rook và cái túi | · | chờ lựa chọn "rook_met" trong hội thoại | · |
 
 Kết chương: Ba cột đã thẳng hàng, sương rút bớt. Phía sau cột thứ ba có một người vừa chạy vừa ôm cái túi, và Thanh Vệ đuổi sát gót.
 
@@ -360,32 +362,6 @@ Mở khi truyện ở bước `forest_mist/envoy`.
 
 [m3] Valdor: "Trong rừng có những cột đá cổ khắc ký hiệu. Khi khế ước còn vững, chúng thẳng hàng và đường mòn nằm đúng chỗ. Giờ chúng xoay lệch hết. Cột thứ nhất phải nhìn về làng, vì làng là nhà. Cột thứ hai nhìn về phía mặt trời mọc, vì sương luôn tan từ đó. Cột thứ ba nhìn về thung con rắn nằm, ở phía nam. Ta chỉ nói một lần."
   1. "Tôi nhớ rồi." ⏹ kết thúc _(đặt `mist_envoy=yes`; +1 thân thiết; thưởng )_
-
-
-### `rook_chase` · Rook
-Mở khi truyện ở bước `forest_mist/rook`.
-
-[r1] (bắt đầu) Rook: "Phía sau cột thứ ba, một bóng người lao ra, ôm cái túi vải căng phồng, suýt đâm sầm vào bạn. Xa xa có tiếng giáp sắt va nhau và một giọng quát: "Đứng lại!""
-  1. "Đứng yên xem sao." → [r2]
-
-[r2] _(smile)_ Rook: "Á! Xin lỗi, xin lỗi. Đừng nhìn túi. Cũng đừng hỏi trong túi có gì. Hạt giống thôi. Của một con rắn lớn tới mức cô ấy không đếm xuể."
-  1. "Thanh Vệ đang tới. Nấp sau cột đi." → [r3h]
-  2. "Đưa tôi cái túi. Tôi trả cho họ." → [r3g]
-
-[r3h] Rook: "Hai người nín thở sau cột đá. Giáp sắt đi ngang qua, nặng và chậm. Một Thanh Vệ dừng lại nhìn vết bùn dưới chân, nghiêng đầu, rồi bước tiếp."
-  1. "Tiếp tục." → [r4h]
-
-[r4h] _(smile)_ Rook: "Nợ bạn một lần. Tôi là Rook. Đi theo bạn một lúc cũng được, nhưng có ba điều kiện: không hỏi tôi từ đâu tới, không đụng vào túi, và bạn trả bữa trưa."
-  1. "Ba điều kiện hơi nhiều cho một kẻ trộm." → [r5h]
-
-[r5h] Rook: "Khi Rook đưa tay lên gãi cổ, tay áo tụt xuống. Trên cổ tay trái có một vết xăm đen nhỏ, hình vòng tròn có ba vạch. Rook kéo tay áo che lại rất nhanh, như thể đã làm việc đó cả nghìn lần."
-  1. "Giả vờ không thấy." ⏹ kết thúc _(đặt `rook_met=help`; +2 thân thiết; thưởng )_
-
-[r3g] Rook: "Rook nhìn cái túi, nhìn bạn, rồi nhìn đội Thanh Vệ đang tới. Rook không chạy nữa."
-  1. "Tiếp tục." → [r4g]
-
-[r4g] _(sad)_ Rook: "Ra là vậy. Bạn là người của họ. Được thôi. Chỉ nhớ giùm: cái túi này đáng giá hơn bạn nghĩ."
-  1. "Giao túi cho Thanh Vệ." ⏹ kết thúc _(đặt `rook_met=give`; thưởng 80 vàng)_
 
 
 ### `veyra_talk` · Veyra
@@ -699,6 +675,42 @@ Mở khi: {"flag":"naiya_end"} (không gắn với bước nào).
   - nếu `{"flag":"naiya_end","is":"bond"}`: "Tôi nhớ ra một phần tên cũ của tôi: nó bắt đầu bằng chữ N. Chỉ vậy thôi, nhưng là lần đầu tiên sau bao năm."
   1. "Cố lên." ⏹ kết thúc _(đặt `neris_after=yes`; +1 thân thiết)_
 
+
+### `rook_start` · Rook
+Mở khi truyện ở bước `forest_mist/rook`.
+
+[r1] (bắt đầu) Rook: "Phía sau cột thứ ba, một bóng người lao ra, ôm cái túi vải căng phồng, suýt đâm sầm vào bạn. Xa xa có tiếng giáp sắt va nhau và một giọng quát: "Đứng lại!""
+  1. "Đứng yên xem sao." → [r2]
+
+[r2] _(smile)_ Rook: "Á! Xin lỗi, xin lỗi. Đừng nhìn túi. Cũng đừng hỏi trong túi có gì. Hạt giống thôi. Của một con rắn lớn tới mức cô ấy không đếm xuể. Giờ thì chạy! Theo tôi, hang kín ở phía nam!"
+  1. "Chạy theo Rook." ⏹ kết thúc _(đặt `rook_seen=yes`, `chase_active=yes`)_
+
+
+### `rook_end` · Rook
+Mở khi truyện ở bước `forest_mist/rook_end`.
+
+[e1] (bắt đầu) Rook: "Hang nhỏ, tối, mùi đất ẩm. Bên ngoài giáp sắt chạy qua, dừng lại, rồi đi tiếp. Rook ngồi bệt xuống, ôm cái túi vào lòng, thở không ra hơi."
+  1. "Nhìn Rook." → [e2]
+
+[e2] _(sad)_ Rook: "Nghe này. Tôi không xin bạn điều gì. Nhưng nếu bạn đưa tôi cho họ thì cũng được. Cái túi đáng giá hơn bạn nghĩ."
+  1. "Nấp thêm một lúc, tôi đi dẫn họ đi chỗ khác." → [r3h]
+  2. "Đưa tôi cái túi. Tôi trả cho Thanh Vệ." → [r3g]
+
+[r3h] Rook: "Bạn ra ngoài, gây tiếng động ở phía đông. Giáp sắt chạy theo. Khi bạn quay lại hang, Rook vẫn ngồi đó, đã bình tĩnh hơn một chút."
+  1. "Tiếp tục." → [r4h]
+
+[r4h] _(smile)_ Rook: "Nợ bạn một lần. Tôi là Rook. Đi theo bạn một lúc cũng được, nhưng có ba điều kiện: không hỏi tôi từ đâu tới, không đụng vào túi, và bạn trả bữa trưa."
+  1. "Ba điều kiện hơi nhiều cho một kẻ trộm." → [r5h]
+
+[r5h] Rook: "Khi Rook đưa tay lên gãi cổ, tay áo tụt xuống. Trên cổ tay trái có một vết xăm đen nhỏ, hình vòng tròn có ba vạch. Rook kéo tay áo che lại rất nhanh, như thể đã làm việc đó cả nghìn lần."
+  1. "Giả vờ không thấy." ⏹ kết thúc _(đặt `rook_met=help`, `chase_active=no`; +2 thân thiết; thưởng )_
+
+[r3g] Rook: "Rook nhìn cái túi, nhìn bạn, rồi nhìn đội Thanh Vệ đang tới. Rook không chạy nữa."
+  1. "Tiếp tục." → [r4g]
+
+[r4g] _(sad)_ Rook: "Ra là vậy. Bạn là người của họ. Được thôi. Chỉ nhớ giùm: cái túi này đáng giá hơn bạn nghĩ."
+  1. "Giao túi cho Thanh Vệ." ⏹ kết thúc _(đặt `rook_met=give`, `chase_active=no`; thưởng 80 vàng)_
+
 ## 4. Các cờ (lựa chọn) và nơi chúng được dùng
 
 | Cờ | Được đặt bởi (hội thoại=giá trị) | Dùng ở |
@@ -714,7 +726,6 @@ Mở khi: {"flag":"naiya_end"} (không gắn với bước nào).
 | `warned` | guard_warning=yes | bước lamp_night/warning |
 | `night_done` | night_scene=yes | bước lamp_night/night |
 | `mist_envoy` | mist_scene=yes | bước forest_mist/envoy |
-| `rook_met` | rook_chase=help, rook_chase=give | bước forest_mist/rook |
 | `veyra_end` | veyra_talk=spare, veyra_talk=kill, veyra_talk=bond | bước forest_veyra/parley; lời thoại stone_scene[s1]; câu trả lời trong hen_crown[c1]; câu trả lời trong hen_crown[c1]; câu trả lời trong hen_crown[c1]; mở hội thoại valdor_after; lời thoại valdor_after[a1]; lời thoại valdor_after[a1]; lời thoại valdor_after[a1]; lời thoại valdor_after[a2]; lời thoại valdor_after[a2]; lời thoại valdor_after[a2] |
 | `stone_told` | stone_scene=yes | bước forest_stone/stone |
 | `prophecy_1` | prophecy_scene=yes | bước forest_stone/prophecy; mở hội thoại hen_crown |
@@ -738,10 +749,13 @@ Mở khi: {"flag":"naiya_end"} (không gắn với bước nào).
 | `frog_fed` | frog_coin=yes | mở hội thoại frog_coin |
 | `valdor_after` | valdor_after=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `neris_after` | neris_after=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `rook_seen` | rook_start=yes | bước forest_mist/rook |
+| `chase_active` | rook_start=yes, rook_end=no | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `rook_met` | rook_end=help, rook_end=give | bước forest_mist/rook_end |
 
 ## 5. Hệ quả của các lựa chọn
 
-Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`. Đây là chỗ có thể mở rộng thêm nhánh.
+Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`, `chase_active`. Đây là chỗ có thể mở rộng thêm nhánh.
 
 ## 6. Trang nhật ký
 

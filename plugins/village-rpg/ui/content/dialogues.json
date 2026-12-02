@@ -737,118 +737,6 @@
       }
     },
     {
-      "id": "rook_chase",
-      "npc": "@npc.rook",
-      "at": "forest_mist/rook",
-      "scene": true,
-      "auto": true,
-      "start": "r1",
-      "nodes": {
-        "r1": {
-          "text": "Phía sau cột thứ ba, một bóng người lao ra, ôm cái túi vải căng phồng, suýt đâm sầm vào bạn. Xa xa có tiếng giáp sắt va nhau và một giọng quát: \"Đứng lại!\"",
-          "speaker": "narrator",
-          "backdrop": "forest",
-          "choices": [
-            {
-              "text": "Đứng yên xem sao.",
-              "next": "r2"
-            }
-          ]
-        },
-        "r2": {
-          "text": "Á! Xin lỗi, xin lỗi. Đừng nhìn túi. Cũng đừng hỏi trong túi có gì. Hạt giống thôi. Của một con rắn lớn tới mức cô ấy không đếm xuể.",
-          "mood": "smile",
-          "backdrop": "forest",
-          "choices": [
-            {
-              "text": "Thanh Vệ đang tới. Nấp sau cột đi.",
-              "next": "r3h"
-            },
-            {
-              "text": "Đưa tôi cái túi. Tôi trả cho họ.",
-              "next": "r3g"
-            }
-          ]
-        },
-        "r3h": {
-          "text": "Hai người nín thở sau cột đá. Giáp sắt đi ngang qua, nặng và chậm. Một Thanh Vệ dừng lại nhìn vết bùn dưới chân, nghiêng đầu, rồi bước tiếp.",
-          "speaker": "narrator",
-          "backdrop": "forest",
-          "choices": [
-            {
-              "text": "Tiếp tục.",
-              "next": "r4h"
-            }
-          ]
-        },
-        "r4h": {
-          "text": "Nợ bạn một lần. Tôi là Rook. Đi theo bạn một lúc cũng được, nhưng có ba điều kiện: không hỏi tôi từ đâu tới, không đụng vào túi, và bạn trả bữa trưa.",
-          "mood": "smile",
-          "backdrop": "forest",
-          "choices": [
-            {
-              "text": "Ba điều kiện hơi nhiều cho một kẻ trộm.",
-              "next": "r5h"
-            }
-          ]
-        },
-        "r5h": {
-          "text": "Khi Rook đưa tay lên gãi cổ, tay áo tụt xuống. Trên cổ tay trái có một vết xăm đen nhỏ, hình vòng tròn có ba vạch. Rook kéo tay áo che lại rất nhanh, như thể đã làm việc đó cả nghìn lần.",
-          "speaker": "narrator",
-          "backdrop": "forest",
-          "choices": [
-            {
-              "text": "Giả vờ không thấy.",
-              "end": true,
-              "set": {
-                "rook_met": "help"
-              },
-              "reward": {
-                "clues": [
-                  "rook_mark"
-                ]
-              },
-              "points": 2,
-              "reputation": {
-                "hk": 1
-              }
-            }
-          ]
-        },
-        "r3g": {
-          "text": "Rook nhìn cái túi, nhìn bạn, rồi nhìn đội Thanh Vệ đang tới. Rook không chạy nữa.",
-          "speaker": "narrator",
-          "backdrop": "forest",
-          "choices": [
-            {
-              "text": "Tiếp tục.",
-              "next": "r4g"
-            }
-          ]
-        },
-        "r4g": {
-          "text": "Ra là vậy. Bạn là người của họ. Được thôi. Chỉ nhớ giùm: cái túi này đáng giá hơn bạn nghĩ.",
-          "mood": "sad",
-          "backdrop": "forest",
-          "choices": [
-            {
-              "text": "Giao túi cho Thanh Vệ.",
-              "end": true,
-              "set": {
-                "rook_met": "give"
-              },
-              "reward": {
-                "gold": 80
-              },
-              "reputation": {
-                "gh": 1
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
       "id": "veyra_talk",
       "npc": "@npc.veyra",
       "at": "forest_veyra/parley",
@@ -2278,6 +2166,156 @@
                 "neris_after": "yes"
               },
               "points": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "rook_start",
+      "npc": "@npc.rook",
+      "at": "forest_mist/rook",
+      "scene": true,
+      "auto": true,
+      "start": "r1",
+      "nodes": {
+        "r1": {
+          "text": "Phía sau cột thứ ba, một bóng người lao ra, ôm cái túi vải căng phồng, suýt đâm sầm vào bạn. Xa xa có tiếng giáp sắt va nhau và một giọng quát: \"Đứng lại!\"",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Đứng yên xem sao.",
+              "next": "r2"
+            }
+          ]
+        },
+        "r2": {
+          "text": "Á! Xin lỗi, xin lỗi. Đừng nhìn túi. Cũng đừng hỏi trong túi có gì. Hạt giống thôi. Của một con rắn lớn tới mức cô ấy không đếm xuể. Giờ thì chạy! Theo tôi, hang kín ở phía nam!",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Chạy theo Rook.",
+              "end": true,
+              "set": {
+                "rook_seen": "yes",
+                "chase_active": "yes"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "rook_end",
+      "npc": "@npc.rook",
+      "at": "forest_mist/rook_end",
+      "scene": true,
+      "auto": true,
+      "start": "e1",
+      "nodes": {
+        "e1": {
+          "text": "Hang nhỏ, tối, mùi đất ẩm. Bên ngoài giáp sắt chạy qua, dừng lại, rồi đi tiếp. Rook ngồi bệt xuống, ôm cái túi vào lòng, thở không ra hơi.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Nhìn Rook.",
+              "next": "e2"
+            }
+          ]
+        },
+        "e2": {
+          "text": "Nghe này. Tôi không xin bạn điều gì. Nhưng nếu bạn đưa tôi cho họ thì cũng được. Cái túi đáng giá hơn bạn nghĩ.",
+          "mood": "sad",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Nấp thêm một lúc, tôi đi dẫn họ đi chỗ khác.",
+              "next": "r3h"
+            },
+            {
+              "text": "Đưa tôi cái túi. Tôi trả cho Thanh Vệ.",
+              "next": "r3g"
+            }
+          ]
+        },
+        "r3h": {
+          "text": "Bạn ra ngoài, gây tiếng động ở phía đông. Giáp sắt chạy theo. Khi bạn quay lại hang, Rook vẫn ngồi đó, đã bình tĩnh hơn một chút.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tiếp tục.",
+              "next": "r4h"
+            }
+          ]
+        },
+        "r4h": {
+          "text": "Nợ bạn một lần. Tôi là Rook. Đi theo bạn một lúc cũng được, nhưng có ba điều kiện: không hỏi tôi từ đâu tới, không đụng vào túi, và bạn trả bữa trưa.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Ba điều kiện hơi nhiều cho một kẻ trộm.",
+              "next": "r5h"
+            }
+          ]
+        },
+        "r5h": {
+          "text": "Khi Rook đưa tay lên gãi cổ, tay áo tụt xuống. Trên cổ tay trái có một vết xăm đen nhỏ, hình vòng tròn có ba vạch. Rook kéo tay áo che lại rất nhanh, như thể đã làm việc đó cả nghìn lần.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Giả vờ không thấy.",
+              "end": true,
+              "set": {
+                "rook_met": "help",
+                "chase_active": "no"
+              },
+              "reward": {
+                "clues": [
+                  "rook_mark"
+                ]
+              },
+              "points": 2,
+              "reputation": {
+                "hk": 1
+              }
+            }
+          ]
+        },
+        "r3g": {
+          "text": "Rook nhìn cái túi, nhìn bạn, rồi nhìn đội Thanh Vệ đang tới. Rook không chạy nữa.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tiếp tục.",
+              "next": "r4g"
+            }
+          ]
+        },
+        "r4g": {
+          "text": "Ra là vậy. Bạn là người của họ. Được thôi. Chỉ nhớ giùm: cái túi này đáng giá hơn bạn nghĩ.",
+          "mood": "sad",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Giao túi cho Thanh Vệ.",
+              "end": true,
+              "set": {
+                "rook_met": "give",
+                "chase_active": "no"
+              },
+              "reward": {
+                "gold": 80
+              },
+              "reputation": {
+                "gh": 1
+              }
             }
           ]
         }

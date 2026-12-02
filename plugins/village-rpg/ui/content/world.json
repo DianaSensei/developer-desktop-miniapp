@@ -863,6 +863,21 @@
       ],
       "r": 3,
       "clear": 5
+    },
+    {
+      "id": "rook-hideout",
+      "name": "Hang giấu của Rook",
+      "kind": "lair",
+      "x": 44,
+      "y": 24,
+      "w": 1,
+      "h": 1,
+      "center": [
+        45,
+        26
+      ],
+      "r": 3,
+      "clear": 4
     }
   ],
   "cliffs": [

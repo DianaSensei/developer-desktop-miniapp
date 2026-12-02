@@ -2855,6 +2855,23 @@
         "flag": "naiya_end",
         "is": "kill"
       }
+    },
+    {
+      "id": "chase-patrol",
+      "monster": "enforcer",
+      "area": [
+        43,
+        14,
+        52,
+        30
+      ],
+      "max": 3,
+      "every": 5,
+      "stage": 2,
+      "when": {
+        "flag": "chase_active",
+        "is": "yes"
+      }
     }
   ],
   "chests": {

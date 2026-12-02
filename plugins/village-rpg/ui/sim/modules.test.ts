@@ -436,11 +436,11 @@ describe('season 1: the forest', () => {
   });
 
   it('Rook joins either way, with a different standing: hiding him pleases the secret society, handing him over the Church', () => {
-    const helped = choose(atStep('forest_mist', 'rook'), 'rook_chase', [['r1', 0], ['r2', 0], ['r3h', 0], ['r4h', 0], ['r5h', 0]]);
+    const helped = choose(atStep('forest_mist', 'rook_end'), 'rook_end', [['e1', 0], ['e2', 0], ['r3h', 0], ['r4h', 0], ['r5h', 0]]);
     expect(helped.story.flags?.rook_met).toBe('help');
     expect(helped.story.rep?.hk).toBe(1);
     expect(helped.clues?.rook_mark).toBeDefined();
-    const gave = choose(atStep('forest_mist', 'rook'), 'rook_chase', [['r1', 0], ['r2', 1], ['r3g', 0], ['r4g', 0]]);
+    const gave = choose(atStep('forest_mist', 'rook_end'), 'rook_end', [['e1', 0], ['e2', 1], ['r3g', 0], ['r4g', 0]]);
     expect(gave.story.flags?.rook_met).toBe('give');
     expect(gave.story.rep?.gh).toBe(1);
     expect(gave.clues?.rook_mark).toBeUndefined();
@@ -681,5 +681,25 @@ describe('seasons 1 and 2 finished: what you chose changes the world', () => {
     const r = act(s, { kind: 'solve', puzzle: 'deduction', answer: [2, 0, 0] }, C);
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.state.gameMs).toBeGreaterThan(s.gameMs);
+  });
+});
+
+describe('the chase after Rook', () => {
+  it('the guards only run after you while the chase is on, and it ends when you decide about Rook', () => {
+    const zone = C.combat.zones.find((z) => z.id === 'chase-patrol')!;
+    expect(zone.when).toEqual({ flag: 'chase_active', is: 'yes' });
+    const start = playFlag(atStep('forest_mist', 'rook'), 'rook_seen');
+    expect(start.story.flags?.chase_active).toBe('yes');
+    expect(C.chapters[start.story.chapter].steps[start.story.step].id).toBe('chase');
+    const there = must(start, { kind: 'visit', place: 'rook-hideout' });
+    expect(C.chapters[there.story.chapter].steps[there.story.step].id).toBe('rook_end');
+    const hid = playFlag(there, 'rook_met');
+    expect(hid.story.flags?.chase_active).toBe('no');
+  });
+
+  it('the map marker for a puzzle step points at the place where the puzzle is', () => {
+    const step = C.chapters.find((c) => c.id === 'forest_mist')!.steps.find((s) => s.id === 'pillars')!;
+    const places = C.world.landmarks.map((l) => ({ id: l.id, x: l.center[0], y: l.center[1] }));
+    expect(stepTarget(step, places, C)).toEqual(places.find((p) => p.id === 'border-pillars'));
   });
 });

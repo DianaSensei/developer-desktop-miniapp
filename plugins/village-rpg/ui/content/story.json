@@ -57,7 +57,8 @@
     "place.drowned": "drowned-pillar",
     "place.lab": "lab-hatch",
     "place.pool": "naiya-pool",
-    "mob.hybrid": "hybrid"
+    "mob.hybrid": "hybrid",
+    "place.hideout": "rook-hideout"
   },
   "lore": {
     "predecessor": "Han",

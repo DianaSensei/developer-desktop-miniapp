@@ -191,7 +191,21 @@
         },
         {
           "id": "rook",
-          "text": "Ra tay trước khi Thanh Vệ bắt kịp người đang bị đuổi",
+          "text": "Nhìn người vừa lao ra khỏi cột thứ ba",
+          "check": {
+            "flag": "rook_seen"
+          }
+        },
+        {
+          "id": "chase",
+          "text": "Chạy theo Rook tới {place.hideout}, né Thanh Vệ đang đuổi",
+          "check": {
+            "visit": "@place.hideout"
+          }
+        },
+        {
+          "id": "rook_end",
+          "text": "Quyết định làm gì với Rook và cái túi",
           "check": {
             "flag": "rook_met"
           }
