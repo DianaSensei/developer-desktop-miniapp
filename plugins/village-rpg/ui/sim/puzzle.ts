@@ -3,7 +3,7 @@
  * Solving sets a flag (a quest step can wait for it) and pays a reward (clues, goods, gold).
  */
 import type { Content, PuzzleDef } from './content';
-import { timeOf } from './clock';
+import { gameMinutesPerRealMs, timeOf } from './clock';
 import { grant } from './story';
 import type { VillageEvent, VillageState } from './village';
 
@@ -56,6 +56,7 @@ export function solvePuzzle(s: VillageState, a: PuzzleAction, content: Content, 
   if (!a.answer.every((x, i) => x === p.solution[i])) {
     flags[`tries:${p.id}`] = String(puzzleTries(s, p.id) + 1);
     s.story = { ...s.story, flags };
+    if (p.wrongMinutes) s.gameMs += p.wrongMinutes / gameMinutesPerRealMs(content.rules);
     events.push({ type: 'wrong', puzzle: p.id });
     return null; // a wrong try is kept (it unlocks hints), so the action succeeds and the panel reads the event
   }

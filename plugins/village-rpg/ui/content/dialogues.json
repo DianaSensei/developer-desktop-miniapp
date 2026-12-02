@@ -702,7 +702,7 @@
           ]
         },
         "m2": {
-          "text": "Hừ. Ranh giới lại dịch. Ta đoán trước rồi. Đi với ta vào rừng, bạn sẽ hiểu nó nhanh hơn nghe kể.",
+          "text": "Hừ. Ranh giới lại dịch. Ta đoán trước rồi. Sương đã lấn vào ruộng làng bạn, nên dựng vài đoạn rào quanh ruộng trước đã, sương ghét thứ nằm ngang. Xong rồi thì đi với ta vào rừng, bạn sẽ hiểu nó nhanh hơn nghe kể.",
           "backdrop": "day",
           "choices": [
             {
@@ -1571,7 +1571,8 @@
               "text": "Nhặt chiếc áo.",
               "end": true,
               "set": {
-                "naiya_end": "kill"
+                "naiya_end": "kill",
+                "gone_neris": "yes"
               },
               "trace": "G",
               "reward": {
@@ -2134,6 +2135,149 @@
                 ]
               },
               "points": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "valdor_after",
+      "npc": "valdor",
+      "when": {
+        "flag": "veyra_end"
+      },
+      "priority": 1,
+      "start": "a1",
+      "nodes": {
+        "a1": {
+          "text": "Bạn đã gặp con rắn. Ta nghe rừng đổi nhịp từ hôm qua.",
+          "backdrop": "day",
+          "variants": [
+            {
+              "if": {
+                "flag": "veyra_end",
+                "is": "kill"
+              },
+              "text": "Bạn đã giết con rắn. Ta nghe rừng đổi nhịp từ lúc đó, và không phải đổi theo hướng tốt."
+            },
+            {
+              "if": {
+                "flag": "veyra_end",
+                "is": "spare"
+              },
+              "text": "Bạn để con rắn sống. Ta nghe rừng thở ra, dù chưa dễ dàng."
+            },
+            {
+              "if": {
+                "flag": "veyra_end",
+                "is": "bond"
+              },
+              "text": "Bạn đã hứa với con rắn, và rừng nhớ lời hứa đó. Ta nghe cây cối xích lại gần nhau."
+            }
+          ],
+          "choices": [
+            {
+              "text": "Rừng sao rồi?",
+              "next": "a2"
+            }
+          ]
+        },
+        "a2": {
+          "text": "Nó nằm đó.",
+          "backdrop": "day",
+          "variants": [
+            {
+              "if": {
+                "flag": "veyra_end",
+                "is": "kill"
+              },
+              "text": "Cột đá nghiêng cả khu rừng. Có những bóng đen lang thang cả ban ngày trong rừng sâu. Đừng đi một mình khi trời xế."
+            },
+            {
+              "if": {
+                "flag": "veyra_end",
+                "is": "spare"
+              },
+              "text": "Ranh giới vẫn yếu. Người Sương Mai chưa tới được, đường vẫn còn mờ. Cứ chờ thôi."
+            },
+            {
+              "if": {
+                "flag": "veyra_end",
+                "is": "bond"
+              },
+              "text": "Đường mở lại rồi. Thương nhân Sương Mai tới được, họ đổi pho mát lấy gỗ. Nếu bạn cần, ta đổi giùm."
+            }
+          ],
+          "choices": [
+            {
+              "text": "Hiểu rồi.",
+              "end": true,
+              "set": {
+                "valdor_after": "yes"
+              },
+              "points": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "neris_after",
+      "npc": "neris",
+      "when": {
+        "flag": "naiya_end"
+      },
+      "priority": 1,
+      "start": "n1",
+      "nodes": {
+        "n1": {
+          "text": "Bạn làm gì với Mẹ Đầm vậy? Nước đầm đổi vị rồi.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "variants": [
+            {
+              "if": {
+                "flag": "naiya_end",
+                "is": "spare"
+              },
+              "text": "Bạn để Mẹ Đầm sống. Nước đầm vẫn đục, nhưng ít đắng hơn mỗi ngày."
+            },
+            {
+              "if": {
+                "flag": "naiya_end",
+                "is": "bond"
+              },
+              "text": "Bạn làm sạch nước cho Mẹ Đầm. Nước đầm trong ra rồi, tôi uống được."
+            }
+          ],
+          "choices": [
+            {
+              "text": "Bạn thấy sao?",
+              "next": "n2"
+            }
+          ]
+        },
+        "n2": {
+          "text": "Chậm lắm. Da tôi vẫn còn vảy, nhưng sáng nay nó nhẹ đi một chút.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "variants": [
+            {
+              "if": {
+                "flag": "naiya_end",
+                "is": "bond"
+              },
+              "text": "Tôi nhớ ra một phần tên cũ của tôi: nó bắt đầu bằng chữ N. Chỉ vậy thôi, nhưng là lần đầu tiên sau bao năm."
+            }
+          ],
+          "choices": [
+            {
+              "text": "Cố lên.",
+              "end": true,
+              "set": {
+                "neris_after": "yes"
+              },
+              "points": 1
             }
           ]
         }

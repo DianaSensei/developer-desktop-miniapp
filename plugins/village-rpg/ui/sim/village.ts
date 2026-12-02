@@ -15,7 +15,7 @@ import { hash01, rainAreas, weatherFor, type Weather } from './weather';
 import { animalAct, dailyAnimals, emptyPens, type AnimalAction, type PenState } from './animals';
 import { advanceAutoFarm, autoFarmAct, type AutoFarm, type AutoFarmAction } from './autofarm';
 import { advanceAutoFish, basketCount, rollFish, type AutoFishState, type FishAction } from './fishing';
-import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolBonus, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
+import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolBonus, toolStamina, whenOk, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
 import { buildAct, fillPondAct, type BuildAction, type Structure } from './building';
 import { combatAct, emptyCombat, maxHp, regenHp, type CombatAction, type CombatState } from './combat';
 import { STORY_REV, emptyStory, progressStory, turnIn, type StoryAction, type StoryState } from './story';
@@ -1256,6 +1256,7 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       const rc = content.recipeById.get(action.recipe);
       if (!st || !station) return { ok: false, reason: 'Không có xưởng này.' };
       if (!rc || rc.station !== action.station) return { ok: false, reason: 'Xưởng này không làm được món đó.' };
+      if (!whenOk(s, rc.when)) return { ok: false, reason: 'Bạn chưa biết công thức này. Ai đó trong làng có thể dạy.' };
       const want = Math.max(1, Math.min(50, Math.floor(action.qty ?? 1)));
       const cap = stationQueueCap(s, action.station, content);
       const space = cap - st.queue.length;

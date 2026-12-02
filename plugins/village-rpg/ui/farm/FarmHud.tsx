@@ -37,7 +37,7 @@ import {
   FERTILIZE,
   type VillageState,
 } from '../sim/village';
-import { toolStamina } from '../sim/shops';
+import { toolStamina, whenOk } from '../sim/shops';
 import { emptyAutoFarm, machinePlot, plotCounts, STEP_MS, type AutoFarmAction } from '../sim/autofarm';
 import { ItemIcon, ItemSlot, PagedList, SLOT_GRID } from './ui';
 
@@ -669,7 +669,7 @@ export function WorkshopDialog({
       )}
       <div style={{ fontSize: 11, color: '#bfb6a3', margin: '8px 0 2px' }}>CÔNG THỨC · làm 1, 5 hoặc tối đa theo nguyên liệu và chỗ trống</div>
       <div>
-        <PagedList items={C.recipes.filter((rc) => rc.station === station)} text={(rc) => C.goods.get(rc.output)?.name ?? ''} perPage={5} render={(rc) => {
+        <PagedList items={C.recipes.filter((rc) => rc.station === station && whenOk(v, rc.when))} text={(rc) => C.goods.get(rc.output)?.name ?? ''} perPage={5} render={(rc) => {
             const canMake = Math.min(space, ...Object.entries(rc.inputs).map(([k, n]) => Math.floor(countInput(v.items, k) / n)));
             const out = C.goods.get(rc.output);
             return (

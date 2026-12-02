@@ -233,7 +233,8 @@
         "clues": [
           "deduction"
         ]
-      }
+      },
+      "wrongMinutes": 30
     },
     {
       "id": "filter_water",

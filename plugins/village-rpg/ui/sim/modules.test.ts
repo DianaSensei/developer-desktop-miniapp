@@ -14,6 +14,7 @@ import { hintsUnlocked, puzzleOpen, puzzleSolved, puzzleTries, puzzlesAt } from 
 import { KIND_ICON, kindOf, questsFor, stepTarget } from './quests';
 import dialoguesJson from '../content/dialogues.json';
 import { residentGone, residentLine } from './social';
+import { barterUnlocked } from './shops';
 import { dayMs } from './clock';
 
 const W = buildVillage();
@@ -149,7 +150,7 @@ describe('story', () => {
   const doStep = (s: VillageState, step: (typeof C.chapters)[number]['steps'][number]): VillageState => {
     const c = step.check;
     if (c.tutorialDone) s.tutorial = C.tutorial.length;
-    else if (c.beacon !== undefined) s.beacon = { ...s.beacon, stage: Math.max(s.beacon.stage, c.beacon) };
+    else if (c.built !== undefined) s.structures = [...s.structures, ...Array.from({ length: c.n ?? 1 }, (_, i) => ({ id: `t${i}`, kind: c.built!, x: 20 + i, y: 5 }))];
     else if (c.equip) s.combat.equip[c.equip] = c.equip === 'weapon' ? 'gear:wood_sword' : s.combat.equip[c.equip];
     else if (c.have) s.items[c.have] = (s.items[c.have] ?? 0) + (c.n ?? 1);
     else if (c.give) {
@@ -622,5 +623,63 @@ describe('the rest of the plan: companions, the raid, the glove, small secrets',
   it('Orrin trades herbs for tonics, and the Veyra armour is a chapter reward', () => {
     expect(C.barters.some((b) => b.npc === 'hermit' && b.get['food:heal_potion'])).toBe(true);
     expect(C.chapters.find((c) => c.id === 'forest_stone')!.reward?.items?.['gear:veyra_hide']).toBe(1);
+  });
+});
+
+describe('seasons 1 and 2 finished: what you chose changes the world', () => {
+  const choose = (s: VillageState, d: string, path: [string, number][]) => path.reduce((st, [node, choice]) => must(st, { kind: 'choose', dialogue: d, node, choice }), s);
+  const withFlags = (s: VillageState, flags: Record<string, string>): VillageState => ({ ...s, story: { ...s.story, flags: { ...(s.story.flags ?? {}), ...flags } } });
+
+  it('the forest asks for four fences before you go in, and the quest tab calls it building', () => {
+    const s = atStep('forest_mist', 'fence');
+    expect(kindOf(C.chapters.find((c) => c.id === 'forest_mist')!.steps[1])).toBe('build');
+    const built = { ...s, structures: Array.from({ length: 4 }, (_, i) => ({ id: `f${i}`, kind: 'fence', x: 20 + i, y: 5 })) };
+    const after = must(built, { kind: 'explore', cells: [] });
+    expect(C.chapters[after.story.chapter].steps[after.story.step]?.id).not.toBe('fence');
+  });
+
+  it('killing Veyra fills the forest with shades by day, and the cheese trade opens only after a promise', () => {
+    const zone = C.combat.zones.find((z) => z.id === 'void-forest')!;
+    expect(zone.when).toEqual({ flag: 'veyra_end', is: 'kill' });
+    const barter = C.barterById.get('valdor-mist-cheese')!;
+    const base = fresh();
+    expect(barterUnlocked(base, barter.id, C)).toBe(false);
+    expect(barterUnlocked(withFlags(base, { veyra_end: 'spare' }), barter.id, C)).toBe(false);
+    expect(barterUnlocked(withFlags(base, { veyra_end: 'bond' }), barter.id, C)).toBe(true);
+  });
+
+  it('Valdor says what happened to the forest according to what you did', () => {
+    const d = C.dialogueById.get('valdor_after')!;
+    const text = (end: string) => nodeText(withFlags(fresh(), { veyra_end: end }), d, 'a2', C);
+    expect(text('kill')).toMatch(/bóng đen/);
+    expect(text('spare')).toMatch(/chưa tới được/);
+    expect(text('bond')).toMatch(/pho mát/);
+  });
+
+  it('killing Naiya takes Neris with her; sparing or cleaning the water leaves her, and cleaning gives her back a piece of her name', () => {
+    const kill = choose(atStep('swamp_mother', 'naiya'), 'naiya_talk', [['a1', 0], ['a2', 0], ['a3', 0], ['a4k', 0], ['a5k', 0]]);
+    expect(residentGone(kill, 'neris')).toBe(true);
+    const spare = choose(atStep('swamp_mother', 'naiya'), 'naiya_talk', [['a1', 0], ['a2', 0], ['a3', 1], ['a4s', 0]]);
+    expect(residentGone(spare, 'neris')).toBe(false);
+    const d = C.dialogueById.get('neris_after')!;
+    expect(nodeText(withFlags(fresh(), { naiya_end: 'bond' }), d, 'n2', C)).toMatch(/chữ N/);
+    expect(C.combat.zones.find((z) => z.id === 'void-swamp')!.when).toEqual({ flag: 'naiya_end', is: 'kill' });
+  });
+
+  it('a recipe someone taught you stays closed until then', () => {
+    const rc = C.recipeById.get('antidote')!;
+    const s = fresh();
+    s.items['res:herb'] = 2;
+    s.items['crop:night_lotus:1'] = 1;
+    expect(act(s, { kind: 'queue', station: 'kitchen', recipe: rc.id }, C)).toMatchObject({ ok: false, reason: expect.stringContaining('chưa biết công thức') });
+    const taught = withFlags(s, { 'solved:filter_water': 'yes' });
+    expect(act(taught, { kind: 'queue', station: 'kitchen', recipe: rc.id }, C).ok).toBe(true);
+  });
+
+  it('a wrong deduction costs half an hour of the day', () => {
+    const s = atStep('swamp_body', 'scene');
+    const r = act(s, { kind: 'solve', puzzle: 'deduction', answer: [2, 0, 0] }, C);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.state.gameMs).toBeGreaterThan(s.gameMs);
   });
 });

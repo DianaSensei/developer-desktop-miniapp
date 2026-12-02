@@ -93,6 +93,8 @@ export interface World {
    */
   gates: Gate[];
   openStage: number;
+  /** Story flags, copied from the village state each frame (zones can wait on one). */
+  flags?: Record<string, string>;
   /** Named places the story asks you to reach (the old camp). */
   places: { id: string; x: number; y: number; r: number }[];
   /** Tiles x ≥ wildsX are the wilds (darker, monsters). */

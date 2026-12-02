@@ -1004,6 +1004,34 @@
       "output": "gear:dragonfire_charm",
       "minutes": 8,
       "xp": 100
+    },
+    {
+      "id": "antidote",
+      "station": "kitchen",
+      "inputs": {
+        "res:herb": 2,
+        "crop:night_lotus": 1
+      },
+      "output": "food:antidote",
+      "minutes": 2.2,
+      "xp": 8,
+      "when": {
+        "flag": "solved:filter_water"
+      }
+    },
+    {
+      "id": "serpent_tonic",
+      "station": "kitchen",
+      "inputs": {
+        "crop:serpent_root": 1,
+        "res:herb": 1
+      },
+      "output": "food:serpent_tonic",
+      "minutes": 2.0,
+      "xp": 7,
+      "when": {
+        "flag": "veyra_end"
+      }
     }
   ]
 }

@@ -194,8 +194,10 @@ export interface SpawnZoneDef {
   area: [number, number, number, number];
   max: number;
   every: number;
-  /** Beacon stage that opens the zone. */
+  /** Story stage that opens the zone. */
   stage: number;
+  /** Only while a story flag is set (to `is`, when given): what you chose changes what lives here. */
+  when?: { flag: string; is?: string };
 }
 export interface ChestTierDef {
   name: string;
@@ -264,7 +266,8 @@ export interface QuestCheck {
   /** Hand over `n` of this item (or "gold") to the resident `to`, from their Quests tab. */
   give?: string;
   to?: string;
-  beacon?: number;
+  /** Done when you have built at least `n` of this kind of structure (e.g. fence). */
+  built?: string;
   talk?: string;
   equip?: GearSlot;
   defeat?: string;
@@ -387,6 +390,8 @@ export interface PuzzleDef {
   reward?: QuestReward;
   /** Goods the player must hold to try it (for example the Seal Glove). */
   requires?: { items?: Record<string, number>; flag?: string };
+  /** Each wrong try costs this many game minutes (the day moves on while you reason it out). */
+  wrongMinutes?: number;
   /** Only at night (the story says the thing shows only by moonlight). */
   night?: boolean;
   /** What the player is told when they are at the place, the story waits for the puzzle, but it cannot be tried yet. */
@@ -425,6 +430,8 @@ export interface BarterDef {
   get: Record<string, number>;
   minHearts: number;
   daily: number;
+  /** Offered only once a story flag is set (to `is`, when given). */
+  when?: { flag: string; is?: string };
 }
 
 /** A tool: cheaper jobs, an optional extra-yield chance on some node types, and upgrades bought from the smith. */
@@ -559,6 +566,8 @@ export interface RecipeDef {
   outputQty?: number;
   minutes: number;
   xp: number;
+  /** Known only once a story flag is set (to `is`, when given): a recipe someone taught you. */
+  when?: { flag: string; is?: string };
 }
 
 export interface NodeTypeDef {
@@ -1230,7 +1239,7 @@ export function buildContent(
       if (stp.giver !== undefined && !residentMap.has(stp.giver)) throw new ContentError(`${where}: unknown giver ${stp.giver}`);
       if (c.flag && !flagSetters.has(c.flag)) throw new ContentError(`${where}: nothing sets flag ${c.flag} (a conversation answer must, see dialogues.json)`);
       if (c.have && !knownItem(c.have)) throw new ContentError(`${where}: unknown item ${c.have}`);
-      if (c.beacon !== undefined && (c.beacon < 1 || c.beacon > bj.stages.length)) throw new ContentError(`${where}: beacon stage out of range`);
+      if (c.built !== undefined && !(c.built in ((buildings as Partial<BuildingRules>).buildables ?? {}))) throw new ContentError(`${where}: unknown structure ${c.built}`);
       rewardOk(stp.reward, `${where} reward`);
     }
   }

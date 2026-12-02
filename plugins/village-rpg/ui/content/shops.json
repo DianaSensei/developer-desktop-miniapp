@@ -684,6 +684,38 @@
       },
       "minHearts": 3,
       "daily": 2
+    },
+    {
+      "id": "valdor-mist-cheese",
+      "npc": "valdor",
+      "give": {
+        "res:log": 6
+      },
+      "get": {
+        "food:goat_cheese": 2
+      },
+      "minHearts": 0,
+      "daily": 2,
+      "when": {
+        "flag": "veyra_end",
+        "is": "bond"
+      }
+    },
+    {
+      "id": "neris-tea",
+      "npc": "neris",
+      "give": {
+        "res:herb": 2
+      },
+      "get": {
+        "food:herb_tea": 2
+      },
+      "minHearts": 0,
+      "daily": 3,
+      "when": {
+        "flag": "naiya_end",
+        "is": "bond"
+      }
     }
   ]
 }

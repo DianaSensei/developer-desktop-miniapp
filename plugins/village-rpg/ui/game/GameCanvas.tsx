@@ -1124,6 +1124,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       const wasMoving = player.moving;
       const fv = farmRef?.current?.village;
       world.openStage = fv?.beacon.stage ?? 0;
+      world.flags = fv?.story.flags;
       attackCd = Math.max(0, attackCd - dt);
       if (pose.kind !== 'none' && (pose.t += dt) >= pose.dur) pose.kind = 'none';
       HIT_RANGE = BASE_RANGE + (fv ? effectSum(fv, 'range', CONTENT) : 0);

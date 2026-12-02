@@ -8,10 +8,10 @@ import { dialogueFor } from './dialogue';
 import { holdingFor } from './social';
 import type { VillageState } from './village';
 
-/** What the player does: talk (or choose), hand over goods, fight, go somewhere, gather, light the lamp, wear gear, learn the game. */
-export type QuestKind = 'talk' | 'give' | 'fight' | 'go' | 'have' | 'light' | 'equip' | 'learn';
-export const KIND_ICON: Record<QuestKind, string> = { talk: '💬', give: '📦', fight: '⚔️', go: '📍', have: '🎒', light: '🔥', equip: '🛡', learn: '📖' };
-export const KIND_LABEL: Record<QuestKind, string> = { talk: 'Trò chuyện', give: 'Nộp', fight: 'Chiến đấu', go: 'Đến nơi', have: 'Thu thập', light: 'Thắp đèn', equip: 'Trang bị', learn: 'Làm quen' };
+/** What the player does: talk (or choose), hand over goods, fight, go somewhere, gather, build, wear gear, learn the game. */
+export type QuestKind = 'talk' | 'give' | 'fight' | 'go' | 'have' | 'build' | 'equip' | 'learn';
+export const KIND_ICON: Record<QuestKind, string> = { talk: '💬', give: '📦', fight: '⚔️', go: '📍', have: '🎒', build: '🔨', equip: '🛡', learn: '📖' };
+export const KIND_LABEL: Record<QuestKind, string> = { talk: 'Trò chuyện', give: 'Nộp', fight: 'Chiến đấu', go: 'Đến nơi', have: 'Thu thập', build: 'Xây dựng', equip: 'Trang bị', learn: 'Làm quen' };
 
 export function kindOf(step: QuestStep): QuestKind {
   const c = step.check;
@@ -19,7 +19,7 @@ export function kindOf(step: QuestStep): QuestKind {
   if (c.defeat) return 'fight';
   if (c.visit) return 'go';
   if (c.have) return 'have';
-  if (c.beacon !== undefined) return 'light';
+  if (c.built !== undefined) return 'build';
   if (c.equip) return 'equip';
   if (c.tutorialDone) return 'learn';
   return 'talk';

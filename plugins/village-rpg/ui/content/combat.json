@@ -2001,6 +2001,76 @@
       "weight": 1,
       "evade": 0,
       "night": true
+    },
+    "void_shade": {
+      "name": "Bóng Hư",
+      "hp": 40,
+      "atk": 11,
+      "def": 2,
+      "speed": 2.17,
+      "aggro": 6,
+      "range": 1.2,
+      "xp": 18,
+      "gold": [
+        8,
+        18
+      ],
+      "night": false,
+      "drops": [
+        [
+          "res:shadow_essence",
+          0.7,
+          1
+        ],
+        [
+          "res:slime_gel",
+          0.3,
+          1
+        ],
+        [
+          "gear:shadow_cloak",
+          0.02,
+          1
+        ]
+      ],
+      "attacks": [
+        {
+          "id": "claw",
+          "type": "swing",
+          "windup": 0.6,
+          "recover": 1.3,
+          "radius": 0.96,
+          "max": 1.28,
+          "weight": 2
+        },
+        {
+          "id": "bolt",
+          "type": "bolt",
+          "windup": 0.8,
+          "recover": 1.8,
+          "speed": 6.5,
+          "min": 3,
+          "max": 5.1,
+          "cd": 2.5,
+          "weight": 3
+        },
+        {
+          "id": "volley",
+          "type": "volley",
+          "windup": 0.9,
+          "recover": 2.0,
+          "count": 3,
+          "spread": 0.45,
+          "speed": 6,
+          "mult": 0.8,
+          "min": 3.5,
+          "max": 5.1,
+          "cd": 6,
+          "weight": 2
+        }
+      ],
+      "evade": 0.15,
+      "weight": 1
     }
   },
   "teacher": "guard",
@@ -2751,6 +2821,40 @@
       "max": 4,
       "every": 10,
       "stage": 1
+    },
+    {
+      "id": "void-forest",
+      "monster": "void_shade",
+      "area": [
+        41,
+        1,
+        59,
+        38
+      ],
+      "max": 4,
+      "every": 12,
+      "stage": 2,
+      "when": {
+        "flag": "veyra_end",
+        "is": "kill"
+      }
+    },
+    {
+      "id": "void-swamp",
+      "monster": "void_shade",
+      "area": [
+        29,
+        41,
+        69,
+        70
+      ],
+      "max": 4,
+      "every": 12,
+      "stage": 1,
+      "when": {
+        "flag": "naiya_end",
+        "is": "kill"
+      }
     }
   ],
   "chests": {

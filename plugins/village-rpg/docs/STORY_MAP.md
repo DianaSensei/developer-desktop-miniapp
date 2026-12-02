@@ -4,7 +4,7 @@
 
 ## 1. Tổng quan
 
-- 11 chương, 38 bước, 3 trang nhật ký, 29 cuộc hội thoại.
+- 11 chương, 39 bước, 3 trang nhật ký, 31 cuộc hội thoại.
 - Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone; forest_stone → swamp_body; swamp_body → swamp_water; swamp_water → swamp_mother; swamp_mother → swamp_order.
 
 ## 2. Các chương và bước
@@ -76,8 +76,9 @@ Cần xong trước: `lamp_night`
 | # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
 |---|---|---|---|---|---|
 | 1 | 💬 Trò chuyện | Nghe người từ Làng Sương Mai kể chuyện ở cầu đá | · | chờ lựa chọn "mist_envoy" trong hội thoại | · |
-| 2 | 💬 Trò chuyện | Xoay ba cột đá ở Cột đá ranh giới theo hướng Valdor đã chỉ | · | chờ lựa chọn "solved:pillars" trong hội thoại | · |
-| 3 | 💬 Trò chuyện | Ra tay trước khi Thanh Vệ bắt kịp người đang bị đuổi | · | chờ lựa chọn "rook_met" trong hội thoại | · |
+| 2 | 🔨 Xây dựng | Dựng 4 đoạn rào quanh ruộng nhà để sương bớt lấn vào (phím K) | · | hoàn thành ngày đầu tiên | · |
+| 3 | 💬 Trò chuyện | Xoay ba cột đá ở Cột đá ranh giới theo hướng Valdor đã chỉ | · | chờ lựa chọn "solved:pillars" trong hội thoại | · |
+| 4 | 💬 Trò chuyện | Ra tay trước khi Thanh Vệ bắt kịp người đang bị đuổi | · | chờ lựa chọn "rook_met" trong hội thoại | · |
 
 Kết chương: Ba cột đã thẳng hàng, sương rút bớt. Phía sau cột thứ ba có một người vừa chạy vừa ôm cái túi, và Thanh Vệ đuổi sát gót.
 
@@ -353,7 +354,7 @@ Mở khi truyện ở bước `forest_mist/envoy`.
 [m1] (bắt đầu) Valdor: "Sáng sớm, một người lạ đứng khựng ở đầu cầu đá, áo ướt sương, giày dính bùn. Ông ta nhìn ngọn đèn như nhìn một cái neo. "Làng Sương Mai," ông nói. "Đường ra ba làng bên biến mất sau một đêm. Tôi đi vòng hai ngày, đường mòn cứ dẫn tôi về lại chỗ cũ.""
   1. "Ông ngồi nghỉ đi." → [m2]
 
-[m2] Valdor: "Hừ. Ranh giới lại dịch. Ta đoán trước rồi. Đi với ta vào rừng, bạn sẽ hiểu nó nhanh hơn nghe kể."
+[m2] Valdor: "Hừ. Ranh giới lại dịch. Ta đoán trước rồi. Sương đã lấn vào ruộng làng bạn, nên dựng vài đoạn rào quanh ruộng trước đã, sương ghét thứ nằm ngang. Xong rồi thì đi với ta vào rừng, bạn sẽ hiểu nó nhanh hơn nghe kể."
   1. "Ranh giới nào?" → [m3]
   2. "Đi thôi." → [m3]
 
@@ -559,7 +560,7 @@ Mở khi truyện ở bước `swamp_mother/naiya`.
   2. "Khoan. Tôi nghĩ lại." → [a3]
 
 [a5k] Naiya: "Nước trong vũng ngừng chảy. Tấm áo ướt của bà nằm lại trên rong, và xa xa, khắp đầm, những người lai gục xuống cùng một lúc, nhẹ như thở ra."
-  1. "Nhặt chiếc áo." ⏹ kết thúc _(đặt `naiya_end=kill`; thưởng 1 Áo Nước Mẹ)_
+  1. "Nhặt chiếc áo." ⏹ kết thúc _(đặt `naiya_end=kill`, `gone_neris=yes`; thưởng 1 Áo Nước Mẹ)_
 
 [a4s] _(smile)_ Naiya: "Xem ta ra sao. Thôi được, thứ này ta không cần. Cầm lấy."
   1. "Nhận hạt giống." ⏹ kết thúc _(đặt `naiya_end=spare`; +2 thân thiết; thưởng 2 seed:night_lotus)_
@@ -669,6 +670,35 @@ Mở khi: {"notFlag":"frog_fed"} (không gắn với bước nào).
 [f2] Ếch: "Con ếch ăn hết bánh, ợ một tiếng, rồi nhả ra một vật lấp lánh vào tay bạn. Một đồng xu cổ, mặt khắc hình một con ếch đội mão. Nó chớp mắt chậm rãi, như thể đang nói: đừng hỏi."
   1. "Cất đồng xu." ⏹ kết thúc _(đặt `frog_fed=yes`; +2 thân thiết; thưởng 1 Đồng xu cổ)_
 
+
+### `valdor_after` · Valdor
+Mở khi: {"flag":"veyra_end"} (không gắn với bước nào).
+
+[a1] (bắt đầu) Valdor: "Bạn đã gặp con rắn. Ta nghe rừng đổi nhịp từ hôm qua."
+  - nếu `{"flag":"veyra_end","is":"kill"}`: "Bạn đã giết con rắn. Ta nghe rừng đổi nhịp từ lúc đó, và không phải đổi theo hướng tốt."
+  - nếu `{"flag":"veyra_end","is":"spare"}`: "Bạn để con rắn sống. Ta nghe rừng thở ra, dù chưa dễ dàng."
+  - nếu `{"flag":"veyra_end","is":"bond"}`: "Bạn đã hứa với con rắn, và rừng nhớ lời hứa đó. Ta nghe cây cối xích lại gần nhau."
+  1. "Rừng sao rồi?" → [a2]
+
+[a2] Valdor: "Nó nằm đó."
+  - nếu `{"flag":"veyra_end","is":"kill"}`: "Cột đá nghiêng cả khu rừng. Có những bóng đen lang thang cả ban ngày trong rừng sâu. Đừng đi một mình khi trời xế."
+  - nếu `{"flag":"veyra_end","is":"spare"}`: "Ranh giới vẫn yếu. Người Sương Mai chưa tới được, đường vẫn còn mờ. Cứ chờ thôi."
+  - nếu `{"flag":"veyra_end","is":"bond"}`: "Đường mở lại rồi. Thương nhân Sương Mai tới được, họ đổi pho mát lấy gỗ. Nếu bạn cần, ta đổi giùm."
+  1. "Hiểu rồi." ⏹ kết thúc _(đặt `valdor_after=yes`; +1 thân thiết)_
+
+
+### `neris_after` · Neris
+Mở khi: {"flag":"naiya_end"} (không gắn với bước nào).
+
+[n1] (bắt đầu) _(smile)_ Neris: "Bạn làm gì với Mẹ Đầm vậy? Nước đầm đổi vị rồi."
+  - nếu `{"flag":"naiya_end","is":"spare"}`: "Bạn để Mẹ Đầm sống. Nước đầm vẫn đục, nhưng ít đắng hơn mỗi ngày."
+  - nếu `{"flag":"naiya_end","is":"bond"}`: "Bạn làm sạch nước cho Mẹ Đầm. Nước đầm trong ra rồi, tôi uống được."
+  1. "Bạn thấy sao?" → [n2]
+
+[n2] _(smile)_ Neris: "Chậm lắm. Da tôi vẫn còn vảy, nhưng sáng nay nó nhẹ đi một chút."
+  - nếu `{"flag":"naiya_end","is":"bond"}`: "Tôi nhớ ra một phần tên cũ của tôi: nó bắt đầu bằng chữ N. Chỉ vậy thôi, nhưng là lần đầu tiên sau bao năm."
+  1. "Cố lên." ⏹ kết thúc _(đặt `neris_after=yes`; +1 thân thiết)_
+
 ## 4. Các cờ (lựa chọn) và nơi chúng được dùng
 
 | Cờ | Được đặt bởi (hội thoại=giá trị) | Dùng ở |
@@ -685,7 +715,7 @@ Mở khi: {"notFlag":"frog_fed"} (không gắn với bước nào).
 | `night_done` | night_scene=yes | bước lamp_night/night |
 | `mist_envoy` | mist_scene=yes | bước forest_mist/envoy |
 | `rook_met` | rook_chase=help, rook_chase=give | bước forest_mist/rook |
-| `veyra_end` | veyra_talk=spare, veyra_talk=kill, veyra_talk=bond | bước forest_veyra/parley; lời thoại stone_scene[s1]; câu trả lời trong hen_crown[c1]; câu trả lời trong hen_crown[c1]; câu trả lời trong hen_crown[c1] |
+| `veyra_end` | veyra_talk=spare, veyra_talk=kill, veyra_talk=bond | bước forest_veyra/parley; lời thoại stone_scene[s1]; câu trả lời trong hen_crown[c1]; câu trả lời trong hen_crown[c1]; câu trả lời trong hen_crown[c1]; mở hội thoại valdor_after; lời thoại valdor_after[a1]; lời thoại valdor_after[a1]; lời thoại valdor_after[a1]; lời thoại valdor_after[a2]; lời thoại valdor_after[a2]; lời thoại valdor_after[a2] |
 | `stone_told` | stone_scene=yes | bước forest_stone/stone |
 | `prophecy_1` | prophecy_scene=yes | bước forest_stone/prophecy; mở hội thoại hen_crown |
 | `glove_reach` | prophecy_scene=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
@@ -695,7 +725,8 @@ Mở khi: {"notFlag":"frog_fed"} (không gắn với bước nào).
 | `neris_met` | neris_meet=hide, neris_meet=report | bước swamp_water/neris |
 | `lab_seen` | lab_scene=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `raid_warned` | kael_warn=yes | bước swamp_water/warn |
-| `naiya_end` | naiya_talk=kill, naiya_talk=spare, naiya_talk=bond | bước swamp_mother/naiya |
+| `naiya_end` | naiya_talk=kill, naiya_talk=spare, naiya_talk=bond | bước swamp_mother/naiya; mở hội thoại neris_after; lời thoại neris_after[n1]; lời thoại neris_after[n1]; lời thoại neris_after[n2] |
+| `gone_neris` | naiya_talk=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `vein_known` | vein_scene=yes | bước swamp_mother/reveal |
 | `second_body` | second_body=yes | bước swamp_order/second |
 | `kael_said` | kael_night=keep, kael_night=lira, kael_night=rook | bước swamp_order/kael |
@@ -705,10 +736,12 @@ Mở khi: {"notFlag":"frog_fed"} (không gắn với bước nào).
 | `hen_seen` | hen_first=yes | mở hội thoại hen_first |
 | `hen_crown` | hen_crown=follow, hen_crown=keep | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `frog_fed` | frog_coin=yes | mở hội thoại frog_coin |
+| `valdor_after` | valdor_after=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `neris_after` | neris_after=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 
 ## 5. Hệ quả của các lựa chọn
 
-Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_baker`, `hen_crown`. Đây là chỗ có thể mở rộng thêm nhánh.
+Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`. Đây là chỗ có thể mở rộng thêm nhánh.
 
 ## 6. Trang nhật ký
 

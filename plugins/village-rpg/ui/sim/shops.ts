@@ -95,9 +95,12 @@ export function barterLeft(s: VillageState, offerId: string, content: Content): 
   return Math.max(0, b.daily - used);
 }
 
+/** Does a `when` (story flag, optionally with a value) hold? No `when`: always. */
+export const whenOk = (s: VillageState, w?: { flag: string; is?: string }): boolean => !w || (s.story.flags?.[w.flag] !== undefined && (w.is === undefined || s.story.flags[w.flag] === w.is));
+
 export const barterUnlocked = (s: VillageState, offerId: string, content: Content): boolean => {
   const b = content.barterById.get(offerId);
-  return !!b && hearts(s.npcs[b.npc]?.points ?? 0, content) >= b.minHearts;
+  return !!b && hearts(s.npcs[b.npc]?.points ?? 0, content) >= b.minHearts && whenOk(s, b.when);
 };
 
 /** Stamina for a job, after the best tool the player owns. */

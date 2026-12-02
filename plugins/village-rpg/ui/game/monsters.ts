@@ -404,7 +404,7 @@ export class MonsterField {
       if (!def) return;
       this.cooldown[i] = Math.max(0, this.cooldown[i] - dt);
       const alive = aliveBy[i];
-      const allowed = (!def.night || env.night) && (!def.boss || env.bossAvailable(z.monster)) && this.world.openStage >= z.stage;
+      const allowed = (!def.night || env.night) && (!def.boss || env.bossAvailable(z.monster)) && this.world.openStage >= z.stage && (!z.when || (this.world.flags?.[z.when.flag] !== undefined && (z.when.is === undefined || this.world.flags[z.when.flag] === z.when.is)));
       if (allowed && alive < z.max && this.cooldown[i] === 0 && near(z.area, ACTIVE_RANGE)) {
         this.spawn(i, player);
         this.cooldown[i] = z.every;

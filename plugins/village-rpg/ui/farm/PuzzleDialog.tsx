@@ -18,7 +18,7 @@ export function PuzzleDialog({ v, puzzle, onTry, onClose }: { v: VillageState; p
   const turn = (i: number, by: number) => setVals((a) => a.map((x, j) => (j === i ? (x + by + p.dials[i].symbols.length) % p.dials[i].symbols.length : x)));
   const attempt = () => {
     if (onTry(vals)) onClose();
-    else setMsg('Chưa đúng. Các ký hiệu không phản ứng.');
+    else setMsg(p.wrongMinutes ? `Chưa đúng. Bạn mất ${p.wrongMinutes} phút suy nghĩ lại từ đầu.` : 'Chưa đúng. Các ký hiệu không phản ứng.');
   };
   return (
     <DialogShell width={460} onClose={onClose} label={p.title}>

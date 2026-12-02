@@ -175,6 +175,14 @@
           }
         },
         {
+          "id": "fence",
+          "text": "Dựng 4 đoạn rào quanh ruộng nhà để sương bớt lấn vào (phím K)",
+          "check": {
+            "built": "fence",
+            "n": 4
+          }
+        },
+        {
           "id": "pillars",
           "text": "Xoay ba cột đá ở {place.pillars} theo hướng {npc.valdor} đã chỉ",
           "check": {

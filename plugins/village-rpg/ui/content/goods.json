@@ -1087,6 +1087,24 @@
         }
       },
       "memory": "Da rắn đã thay, nhẹ như lụa. Chạm vào thì thấy ấm, như vừa có ai mặc."
+    },
+    {
+      "key": "food:antidote",
+      "name": "Thuốc giải độc",
+      "sellPrice": 60,
+      "stamina": 10,
+      "hp": 60,
+      "rarity": "rare",
+      "memory": "Pha xong thì nước trong đến mức thấy rõ đáy chén. Orrin bảo đó là dấu hiệu của một công thức đúng."
+    },
+    {
+      "key": "food:serpent_tonic",
+      "name": "Thuốc Rễ xà",
+      "sellPrice": 75,
+      "stamina": 30,
+      "hp": 40,
+      "rarity": "rare",
+      "memory": "Vị đắng đi trước, vị ngọt đi sau. Veyra từng nói cống phẩm thật phải có đủ cả hai."
     }
   ]
 }

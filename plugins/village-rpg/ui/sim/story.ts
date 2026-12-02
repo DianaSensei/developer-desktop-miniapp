@@ -107,7 +107,7 @@ export function turnIn(s: VillageState, npc: string, content: Content, events: V
 function stateDone(s: VillageState, step: QuestStep, content: Content): boolean {
   const c = step.check;
   if (c.tutorialDone) return s.tutorial >= content.tutorial.length;
-  if (c.beacon !== undefined) return s.beacon.stage >= c.beacon;
+  if (c.built !== undefined) return s.structures.filter((b) => b.kind === c.built).length >= (c.n ?? 1);
   if (c.equip) return !!s.combat.equip[c.equip];
   if (c.have) return (s.items[c.have] ?? 0) >= (c.n ?? 1);
   if (c.flag) return s.story.flags?.[c.flag] !== undefined;
