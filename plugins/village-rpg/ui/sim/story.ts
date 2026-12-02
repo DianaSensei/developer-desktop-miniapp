@@ -5,7 +5,7 @@
  * to someone, defeating monsters, reaching a place).
  */
 import type { Content, QuestReward, QuestStep } from './content';
-import { holdingFor, take } from './social';
+import { holdingFor, openStage, take } from './social';
 import type { VillageEvent, VillageState } from './village';
 
 export interface StoryState {
@@ -151,6 +151,7 @@ export function progressStory(s: VillageState, events: VillageEvent[], content: 
       s.story = { ...s.story, step: s.story.step + 1, count: 0 };
     } else {
       grant(s, ch.reward, events);
+      if (ch.opens) openStage(s, ch.opens, content, events);
       events.push({ type: 'chapterDone', chapter: ch.id });
       s.story = { ...s.story, step: 0, count: 0, unseen: ch.id, done: [...(s.story.done ?? []), ch.id] };
       syncStory(s, content);

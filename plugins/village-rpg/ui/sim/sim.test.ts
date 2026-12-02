@@ -3,6 +3,7 @@ import cropsJson from '../content/crops.json';
 import rulesJson from '../content/rules.json';
 import { dayMs, gameMinutesPerRealMs, nightAt, timeOf } from './clock';
 import { buildContent, CONTENT, ContentError } from './content';
+import { openStage } from './social';
 import { weatherFor } from './weather';
 import { taskDef, trackTasks, validateTasks } from './tasks';
 import { biteTable, pondRegion } from './fishing';
@@ -467,38 +468,30 @@ describe('residents', () => {
     expect(s.npcs.smith.request).toBeTruthy();
   });
 
-  it('residents chip into the beacon and sell at the market every day', () => {
+  it('residents sell at the market every day', () => {
     let s = v();
     s = advance(s, dayMs(C.rules), C).state;
-    const fromNpcs = Object.entries(s.beacon.byWho).filter(([who]) => who !== 'player');
-    expect(fromNpcs.length).toBeGreaterThan(0);
     expect(s.market['crop:wheat']?.factor).toBeLessThan(1 + C.rules.market.dailyWobble);
   });
 });
 
-describe('beacon', () => {
-  it('lighting stage 1 opens the east parcel and a journal page', () => {
+describe('stages the story opens', () => {
+  it('finishing a chapter that opens stage 1 opens the east parcel and a journal page', () => {
     const PL = [{ id: 'home', ...PLOT, starter: true }, { id: 'east', x0: 17, y0: 8, w: 3, h: 3 }];
-    let s = { ...newVillage(C, PL, SEED, 0, NODES), gold: 5000, items: { 'mat:plank': 100, 'res:stone': 100 } };
-    expect(act(s, { kind: 'rent', plot: 'east' }, C)).toMatchObject({ ok: false, reason: expect.stringContaining('ngọn đèn') });
-    const needs = C.beacon.stages[0].needs;
-    s = must(s, { kind: 'contribute', key: 'mat:plank', qty: 999 });
-    expect(s.items['mat:plank']).toBe(100 - needs['mat:plank']); // only what is still needed is taken
-    s = must(s, { kind: 'contribute', key: 'res:stone', qty: needs['res:stone'] });
-    const r = act(s, { kind: 'contribute', key: 'gold', qty: needs.gold }, C);
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
-    expect(r.events).toContainEqual(expect.objectContaining({ type: 'beaconStage', stage: 1 }));
-    expect(r.state.beacon.stage).toBe(1);
-    expect(r.state.pages).toContain(C.beacon.stages[0].unlocks.pages[0]);
-    expect(act(r.state, { kind: 'rent', plot: 'east' }, C).ok).toBe(true);
+    const s = { ...newVillage(C, PL, SEED, 0, NODES), gold: 5000 };
+    expect(act(s, { kind: 'rent', plot: 'east' }, C)).toMatchObject({ ok: false });
+    const events: VillageEvent[] = [];
+    const t = { ...s, beacon: { ...s.beacon }, pages: [...s.pages] };
+    openStage(t, 1, C, events);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'beaconStage', stage: 1 }));
+    expect(t.beacon.stage).toBe(1);
+    expect(t.pages).toContain(C.beacon.stages[0].unlocks.pages[0]);
+    expect(act(t, { kind: 'rent', plot: 'east' }, C).ok).toBe(true);
   });
 
-  it('stage 2 accepts any food for its food need', () => {
-    let s = { ...fresh(), beacon: { stage: 1, given: {}, byWho: {} }, items: { 'food:bread': 3, 'food:turnip_stew': 2 } };
-    s = must(s, { kind: 'contribute', key: 'food:*', qty: 5 });
-    expect(s.beacon.given['food:*']).toBe(5);
-    expect(s.items).toEqual({});
+  it('every stage is reachable: some chapter opens it', () => {
+    const top = Math.max(...C.chapters.map((c) => c.opens ?? 0));
+    expect(top).toBe(C.beacon.stages.length);
   });
 });
 
@@ -506,7 +499,7 @@ describe('first day', () => {
   it('walks through the five steps and rewards gold and the first journal page', () => {
     let s = { ...fresh(), items: { ...fresh().items, 'res:log': 4, 'crop:turnip:1': 2, 'mat:plank': 1 } };
     const steps = C.tutorial.map((t) => t.event);
-    expect(steps).toEqual(['talk:healer', 'plant', 'queue:carpenter', 'queue:kitchen', 'contribute:mat:plank']);
+    expect(steps).toEqual(['talk:healer', 'plant', 'queue:carpenter', 'queue:kitchen', 'talk:lira']);
     // Doing steps out of order does not skip ahead.
     s = must(s, { kind: 'queue', station: 'carpenter', recipe: 'plank' });
     expect(s.tutorial).toBe(0);
@@ -516,7 +509,7 @@ describe('first day', () => {
     s = must(s, { kind: 'queue', station: 'carpenter', recipe: 'plank' });
     s = must(s, { kind: 'queue', station: 'kitchen', recipe: 'turnip_stew' });
     const goldBefore = s.gold;
-    s = must(s, { kind: 'contribute', key: 'mat:plank', qty: 1 });
+    s = must(s, { kind: 'talk', npc: 'lira' });
     expect(s.tutorial).toBe(C.tutorial.length);
     expect(s.gold).toBe(goldBefore + C.tutorialReward.gold);
     expect(s.pages).toEqual([C.tutorialReward.page]);

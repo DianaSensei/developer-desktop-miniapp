@@ -41,7 +41,7 @@ Mỗi bước truyện đòi một việc chơi cụ thể, và mỗi việc ch�
 
 | Mùa | Vùng | Cấp đề nghị | Nông trại | Xây dựng | Chiến đấu | Chế tạo | Con người |
 |---|---|---|---|---|---|---|---|
-| 0 · Lá thư và ngọn đèn | `village` | 1 | Cuốc, gieo, tưới, thu hoạch ở ruộng thuê; nấu bữa ăn cùng Lira | Góp ván, đá, vàng thắp ngọn đèn bậc 1; sửa rào | Trận đêm đầu với bóng tối; vũ khí gỗ | Làm ván ở bàn mộc, nấu món đầu tiên | Gặp mọi cư dân; dạy Lira lần 1 |
+| 0 · Lá thư và ngọn đèn | `village` | 1 | Cuốc, gieo, tưới, thu hoạch ở ruộng thuê; nấu bữa ăn cùng Lira | Dựng chỗ ngủ cho Lira (20 ván); sửa rào | Trận đêm đầu với bóng tối; vũ khí gỗ | Làm ván ở bàn mộc, nấu món đầu tiên | Gặp mọi cư dân; dạy Lira lần 1 |
 | 1 · Rừng sâu · Xà thần Veyra | `deep` | 3 | Hạt Rễ Xà trồng ở ven rừng cho nguyên liệu đầu tiên | Dựng hàng rào ranh giới quanh ruộng khi sương đổi lối | Thanh Vệ tuần tra, sói rừng; trận bảo vệ Veyra | Làm Găng Ấn nâng cấp (kéo xa) | Rook gia nhập; dạy Lira lần 2 |
 | 2 · Đầm lầy Sương · Mẫu Thủy Naiya | `swamp` | 6 | Hạt Sen Đêm và thảo dược lọc nước; trồng đúng loại cho công thức | Dựng rào chống bầy lai trước đêm tấn công (báo trước) | Bầy lai, bóng ma đầm; boss Naiya | Bàn giả kim lọc nước theo tỉ lệ 2:1:3 | Điều tra án mạng với Kael; Orrin cố vấn giả kim |
 | 3 · Núi Đá Xám · Cự thạch Ordun | `crag` | 9 | Hạt Đá Nở mọc trên đất đá, cho khoáng nhẹ | Chống hầm bằng cột gỗ; cứu người kẹt cần vật liệu | Quái đá, tượng đá, Hội viên; boss Ordun | Rèn Búa Ordun; dùng cân ba đĩa | Tor; gặp Hội Gãy Xích lần đầu; dạy Lira lần 4 |

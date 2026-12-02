@@ -24,7 +24,7 @@ Mỗi bước trong `quests.json` thuộc đúng một loại, suy ra từ `chec
 | ⚔️ Chiến đấu | `defeat` + `n` | Hạ quái hoặc boss ngoài thế giới | Tên vùng, tiến độ n/N; đánh dấu trên bản đồ nhỏ |
 | 📍 Đến nơi | `visit` | Đi tới địa điểm | Tên nơi; đánh dấu trên bản đồ nhỏ |
 | 🎒 Thu thập | `have` + `n` | Có đủ vật phẩm | Tiến độ n/N |
-| 🔥 Thắp đèn | `beacon` | Góp cho ngọn đèn | |
+| 🔥 Lớp ấn | `beacon` | Bước chờ câu chuyện mở tới một lớp ấn | Không còn góp đồ: lớp ấn mở khi chương xong (`opens`) |
 | 🛡 Trang bị | `equip` | Mặc đồ | |
 
 Mỗi bước có thể có `giver` (người giao: nó nằm trong tab của người đó), `reward` (vàng, vật phẩm, trang nhật ký, hiện ngay trong danh sách). Bước `give` luôn nằm trong tab của người nhận (`to`).

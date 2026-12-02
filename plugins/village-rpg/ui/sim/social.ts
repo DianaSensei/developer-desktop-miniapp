@@ -1,6 +1,6 @@
 /**
- * Village life: residents (affection, daily requests, their own trading and
- * beacon contributions), the beacon's stages, the scripted first day and the
+ * Village life: residents (affection, daily requests, their own trading), the
+ * stages the story opens (parcels, journal pages), the scripted first day and the
  * journal. Pure functions over VillageState, used by village.ts.
  */
 import type { Content, ResidentDef } from './content';
@@ -16,12 +16,11 @@ export interface ResidentState {
   request: { item: string; qty: number; gold: number } | null;
 }
 
+/** How far the story has opened the world: the stage a finished chapter reaches (chapters' `opens`). */
 export interface BeaconState {
-  /** Index of the open stage; equals the number of stages when all are lit. */
   stage: number;
-  /** What has been put into the open stage, by need key. */
+  /** Kept so old saves still load; nothing is put into stages any more. */
   given: Record<string, number>;
-  /** Who contributed to the open stage, in need units ("player" or a resident id). */
   byWho: Record<string, number>;
 }
 
@@ -37,10 +36,9 @@ export interface SocialState {
 export type SocialAction =
   | { kind: 'talk'; npc: string }
   | { kind: 'gift'; npc: string; key: string }
-  | { kind: 'deliver'; npc: string }
-  | { kind: 'contribute'; key: string; qty: number };
+  | { kind: 'deliver'; npc: string };
 
-export const SOCIAL_KINDS = ['talk', 'gift', 'deliver', 'contribute'] as const;
+export const SOCIAL_KINDS = ['talk', 'gift', 'deliver'] as const;
 
 export function emptySocial(content: Content): SocialState {
   return {
@@ -78,26 +76,12 @@ export function residentLine(r: ResidentDef, points: number, seed: number, day: 
   return lines[Math.floor(hash01(seed, day, keyHash(r.id), 5) * lines.length)];
 }
 
-/** Needs of the open beacon stage still missing (empty once every stage is lit). */
-export function beaconRemaining(s: VillageState, content: Content): Record<string, number> {
-  const stage = content.beacon.stages[s.beacon.stage];
-  if (!stage) return {};
-  return Object.fromEntries(Object.entries(stage.needs).map(([k, n]) => [k, Math.max(0, n - (s.beacon.given[k] ?? 0))]));
-}
-
-/** Beacon stage (1-based) whose lighting opens this parcel; 0 if it is open from the start. */
+/** Stage (1-based) whose opening unlocks this parcel; 0 if it is open from the start. */
 export function parcelUnlockStage(parcelId: string, content: Content): number {
   const i = content.beacon.stages.findIndex((st) => st.unlocks.parcels.includes(parcelId));
   return i < 0 ? 0 : i + 1;
 }
 
-/** How many of a beacon need the player holds; "food:*" counts every food. */
-export function holdingFor(s: VillageState, key: string): number {
-  if (key === 'gold') return s.gold;
-  if (key === 'food:*') return Object.entries(s.items).reduce((a, [k, n]) => a + (k.startsWith('food:') ? n : 0), 0);
-  if (/^crop:[^:]+$/.test(key)) return [1, 2, 3].reduce((a, st) => a + (s.items[`${key}:${st}`] ?? 0), 0);
-  return s.items[key] ?? 0;
-}
 
 export function take(s: VillageState, key: string, n: number): void {
   if (key === 'gold') {
@@ -128,16 +112,21 @@ export function addPoints(s: VillageState, npc: string, pts: number, content: Co
   if (after > before) events.push({ type: 'heartUp', npc, hearts: after });
 }
 
-/** Puts goods into the open stage; lights the stage (and opens its unlocks) when complete. */
-function giveToBeacon(s: VillageState, key: string, qty: number, who: string, content: Content, events: VillageEvent[]): void {
-  s.beacon.given = { ...s.beacon.given, [key]: (s.beacon.given[key] ?? 0) + qty };
-  s.beacon.byWho = { ...s.beacon.byWho, [who]: (s.beacon.byWho[who] ?? 0) + qty };
-  const remaining = beaconRemaining(s, content);
-  if (Object.values(remaining).every((n) => n === 0)) {
+/** How many of an item the player holds; "gold" is the gold held, "food:*" counts every food. */
+export function holdingFor(s: VillageState, key: string): number {
+  if (key === 'gold') return s.gold;
+  if (key === 'food:*') return Object.entries(s.items).reduce((a, [k, n]) => a + (k.startsWith('food:') ? n : 0), 0);
+  if (/^crop:[^:]+$/.test(key)) return [1, 2, 3].reduce((a, st) => a + (s.items[`${key}:${st}`] ?? 0), 0);
+  return s.items[key] ?? 0;
+}
+
+/** Opens the world up to `stage`: journal pages of every stage passed are found, and the stage events fire. */
+export function openStage(s: VillageState, stage: number, content: Content, events: VillageEvent[]): void {
+  while (s.beacon.stage < Math.min(stage, content.beacon.stages.length)) {
     const done = content.beacon.stages[s.beacon.stage];
     events.push({ type: 'beaconStage', stage: s.beacon.stage + 1, name: done.name });
     for (const pg of done.unlocks.pages) grantPage(s, pg, events);
-    s.beacon = { stage: s.beacon.stage + 1, given: {}, byWho: {} };
+    s.beacon = { ...s.beacon, stage: s.beacon.stage + 1 };
   }
 }
 
@@ -156,33 +145,16 @@ export function assignRequests(s: VillageState, day: number, content: Content): 
   });
 }
 
-/** New game day: fresh requests, residents trade at the market and chip into the beacon. */
+/** New game day: fresh requests, residents trade at the market. */
 export function dailySocial(s: VillageState, day: number, content: Content, events: VillageEvent[], marketDrop: (key: string, qty: number) => void): void {
   assignRequests(s, day, content);
   content.residents.forEach((r) => {
     for (const [k, n] of Object.entries(r.dailySales)) marketDrop(k, n);
-    const remaining = beaconRemaining(s, content);
-    for (const [k, n] of Object.entries(r.contribution)) {
-      const give = Math.min(n, remaining[k] ?? 0);
-      if (give > 0) giveToBeacon(s, k, give, r.id, content, events);
-    }
   });
 }
 
 /** Applies a social action to an already-cloned state. Returns a refusal reason, or null. */
 export function socialAct(s: VillageState, action: SocialAction, day: number, content: Content, events: VillageEvent[]): string | null {
-  if (action.kind === 'contribute') {
-    const remaining = beaconRemaining(s, content);
-    if (!content.beacon.stages[s.beacon.stage]) return 'Ngọn đèn đã sáng trọn vẹn.';
-    const need = remaining[action.key];
-    if (!need) return 'Ngọn đèn không cần thứ này lúc này.';
-    const qty = Math.min(action.qty, need, holdingFor(s, action.key));
-    if (qty < 1) return 'Bạn không có thứ này để góp.';
-    take(s, action.key, qty);
-    events.push({ type: 'contributed', key: action.key, qty });
-    giveToBeacon(s, action.key, qty, 'player', content, events);
-    return null;
-  }
   const r = content.residentById.get(action.npc);
   const st = s.npcs[action.npc];
   if (!r || !st) return 'Không có người này.';

@@ -60,7 +60,7 @@
     {
       "id": "journal-2",
       "title": "Trang nhật ký của {lore.predecessor}, chữ nghiêng",
-      "text": "Lửa cháy lại rồi. Dân làng đứng quanh đèn đến khuya, ai cũng cười. Tôi thì cứ nhìn bìa rừng. Bóng tối ngoài đó không lùi, nó đứng chờ, và có thứ gì đó đang học cách đi vòng qua ánh sáng. Nếu bạn đọc được trang này, đừng qua cầu đá lúc trời tối."
+      "text": "Làng ổn lại rồi. Dân làng đứng quanh đèn đến khuya, ai cũng cười. Tôi thì cứ nhìn bìa rừng. Bóng tối ngoài đó không lùi, nó đứng chờ, và có thứ gì đó đang học cách đi vòng qua ánh sáng. Nếu bạn đọc được trang này, đừng qua cầu đá lúc trời tối."
     },
     {
       "id": "journal-3",
@@ -71,7 +71,7 @@
   "tutorial": [
     {
       "id": "meet",
-      "text": "Nói chuyện với Ilva cạnh ngọn đèn",
+      "text": "Nói chuyện với Ilva",
       "event": "talk:healer"
     },
     {
@@ -90,9 +90,9 @@
       "event": "queue:kitchen"
     },
     {
-      "id": "beacon",
-      "text": "Góp một tấm ván vào ngọn đèn",
-      "event": "contribute:mat:plank"
+      "id": "lira",
+      "text": "Nói chuyện với Lira",
+      "event": "talk:lira"
     }
   ],
   "tutorialReward": {

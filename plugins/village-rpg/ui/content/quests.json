@@ -52,7 +52,7 @@
       ],
       "title": "Lira",
       "intro": "Một cô bé chạy ra đón bạn như đã đợi từ rất lâu. Bạn có một đứa em gái, bạn biết thế. Nhưng khuôn mặt này, bạn chỉ nhận ra từng mảnh.",
-      "outro": "Ngọn đèn sáng hơn và Lira cười. Bạn chưa hiểu vì sao nhìn nụ cười ấy lại thấy lo.",
+      "outro": "Lira cười. Bạn chưa hiểu vì sao nhìn nụ cười ấy lại thấy lo.",
       "reward": {
         "gold": 120
       },
@@ -73,10 +73,11 @@
           }
         },
         {
-          "id": "light",
-          "text": "Thắp ngọn đèn bậc 1: góp ván, đá, vàng ở ngọn đèn",
+          "id": "shelter",
+          "text": "Chặt gỗ làm 20 tấm ván để dựng chỗ ngủ cho {npc.lira}",
           "check": {
-            "beacon": "@stage.light"
+            "have": "mat:plank",
+            "n": 20
           }
         },
         {
@@ -87,7 +88,8 @@
             "flag": "lira_teach1"
           }
         }
-      ]
+      ],
+      "opens": 1
     },
     {
       "id": "lamp_village",
@@ -95,7 +97,7 @@
         "lamp_lira"
       ],
       "title": "Người ở bìa rừng",
-      "intro": "Ngọn đèn đã sáng, và tin lan nhanh. Ở bìa rừng có một ông già đã nhìn bạn từ xa mấy ngày nay.",
+      "intro": "Lira đã có chỗ ngủ, và tin lan nhanh. Ở bìa rừng có một ông già đã nhìn bạn từ xa mấy ngày nay.",
       "outro": "Chiếc găng vừa vặn tới mức đáng ngờ. Bạn bắt đầu tự hỏi mình từng làm nghề gì.",
       "reward": {
         "gold": 150
@@ -150,7 +152,8 @@
             "flag": "night_done"
           }
         }
-      ]
+      ],
+      "opens": 2
     }
   ]
 }

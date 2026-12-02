@@ -227,7 +227,6 @@ export type VillageEvent =
   | { type: 'gifted'; npc: string; reaction: 'loved' | 'liked' | 'other' }
   | { type: 'delivered'; npc: string; gold: number }
   | { type: 'heartUp'; npc: string; hearts: number }
-  | { type: 'contributed'; key: string; qty: number }
   | { type: 'beaconStage'; stage: number; name: string }
   | { type: 'page'; id: string }
   | { type: 'tutorialStep'; step: number }
@@ -866,7 +865,7 @@ export function advance(state: VillageState, realMs: number, content: Content): 
       events.push({ type: 'newDay', day: t.day, season: t.season, weather, rainHere: rainAreas(s.seed, t.day - 1, weather.sky, weatherAreas(content), weather.severe).has('village') });
       // Pens: yesterday's fed animals give their products.
       dailyAnimals(s, t.day - 1, content);
-      // Residents: new requests, their own market sales, beacon contributions.
+      // Residents: new requests, their own market sales.
       dailySocial(s, t.day - 1, content, events, (key, qty) => {
         const k = marketKey(key);
         const f = s.market[k]?.factor ?? demandFactor(s, k, content);
@@ -959,7 +958,7 @@ export function act(state: VillageState, action: Action, content: Content): ActR
   markAchieved(r.state, content);
   // The first-day script listens to what the player just did.
   const key =
-    action.kind === 'plant' ? 'plant' : action.kind === 'queue' ? `queue:${action.station}` : action.kind === 'talk' ? `talk:${action.npc}` : action.kind === 'contribute' ? `contribute:${action.key}` : null;
+    action.kind === 'plant' ? 'plant' : action.kind === 'queue' ? `queue:${action.station}` : action.kind === 'talk' ? `talk:${action.npc}` : null;
   if (key && content.tutorial[r.state.tutorial]?.event === key) {
     const events = [...r.events];
     const s = { ...r.state };
@@ -1021,7 +1020,7 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     s.story = { ...s.story, unseen: null };
     return { ok: true, state: s, events: [] };
   }
-  if (action.kind === 'talk' || action.kind === 'gift' || action.kind === 'deliver' || action.kind === 'contribute') {
+  if (action.kind === 'talk' || action.kind === 'gift' || action.kind === 'deliver') {
     const s = cloneState(state);
     const events: VillageEvent[] = [];
     const reason = socialAct(s, action, dayIndexOf(s.gameMs, content.rules), content, events);
@@ -1344,7 +1343,7 @@ function land(state: VillageState, action: LandAction, content: Content): ActRes
   const rent = rentOf(p, content);
   const needStage = parcelUnlockStage(p.id, content);
   if (needStage > s.beacon.stage && p.tenure === 'none') {
-    return { ok: false, reason: `Mảnh đất này mở khi ngọn đèn sáng giai đoạn ${needStage}.` };
+    return { ok: false, reason: `Mảnh đất này chưa mở: câu chuyện phải đi tới lớp ấn thứ ${needStage}.` };
   }
   switch (action.kind) {
     case 'rent':

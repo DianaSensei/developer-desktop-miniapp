@@ -642,7 +642,7 @@
       "x1": 70,
       "y1": 46,
       "stage": 2,
-      "label": "Vùng tro nóng · mở khi Gương phản chiếu sáng"
+      "label": "Vùng tro nóng · mở khi qua đêm đầu tiên"
     },
     {
       "x0": 26,
@@ -650,7 +650,7 @@
       "x1": 27,
       "y1": 97,
       "stage": 1,
-      "label": "Cầu phía nam · mở khi ngọn đèn sáng"
+      "label": "Cầu phía nam · mở khi xong chương của Lira"
     }
   ],
   "landmarks": [

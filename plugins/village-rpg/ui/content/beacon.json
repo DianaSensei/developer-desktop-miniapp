@@ -1,17 +1,12 @@
 {
-  "_comment": "The beacon in the middle of the village. Each stage needs the listed contributions ('gold', item keys, 'food:*' = any food); residents also chip in daily (npcs.json contribution). unlocks: parcels that become available, journal pages granted. Stage 1 also opens the stone bridge to the wilds; stage 2 lights the deep woods (world.ts gates). Stages 3 and 4 belong to the story (chapters 6 and 9): the three far flames join the lamp, then the lamp burns whole.",
+  "_comment": "Stages the story opens (a chapter's `opens` says which). Each stage unlocks parcels and journal pages; the world's gates and regions wait for a stage too (world.json).",
   "spot": [
     12,
     9
   ],
   "stages": [
     {
-      "name": "Thắp lửa",
-      "needs": {
-        "mat:plank": 20,
-        "res:stone": 15,
-        "gold": 300
-      },
+      "name": "Lớp ấn thứ nhất",
       "unlocks": {
         "parcels": [
           "east"
@@ -22,46 +17,12 @@
       }
     },
     {
-      "name": "Gương phản chiếu",
-      "needs": {
-        "mat:plank": 40,
-        "res:stone": 30,
-        "food:*": 10,
-        "gold": 800
-      },
+      "name": "Lớp ấn thứ hai",
       "unlocks": {
         "parcels": [],
         "pages": [
           "journal-3"
         ]
-      }
-    },
-    {
-      "name": "Ba ngọn lửa hợp nhất",
-      "needs": {
-        "mat:plank": 60,
-        "res:stone": 40,
-        "food:*": 15,
-        "gold": 1500,
-        "res:ember_core": 2
-      },
-      "unlocks": {
-        "parcels": [],
-        "pages": []
-      }
-    },
-    {
-      "name": "Bình minh",
-      "needs": {
-        "mat:plank": 100,
-        "res:stone": 80,
-        "food:*": 25,
-        "gold": 3000,
-        "res:ember_core": 3
-      },
-      "unlocks": {
-        "parcels": [],
-        "pages": []
       }
     }
   ]

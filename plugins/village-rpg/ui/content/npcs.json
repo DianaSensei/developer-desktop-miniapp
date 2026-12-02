@@ -79,9 +79,6 @@
         }
       ],
       "dailySales": {},
-      "contribution": {
-        "gold": 10
-      },
       "lines": {
         "0": [
           "Đèn tắt từ mùa đông năm ngoái. Từ đó bóng tối cứ bò sát bìa rừng.",
@@ -190,9 +187,6 @@
         "crop:wheat": 4,
         "crop:turnip": 3
       },
-      "contribution": {
-        "mat:plank": 1
-      },
       "lines": {
         "0": [
           "Lúa đâu có lớn nhanh hơn vì mình đứng nhìn.",
@@ -289,9 +283,6 @@
       "dailySales": {
         "res:stone": 3
       },
-      "contribution": {
-        "res:stone": 1
-      },
       "lines": {
         "0": [
           "Lò chưa đỏ lại được. Thiếu đá, thiếu than, thiếu cả người.",
@@ -381,9 +372,6 @@
       ],
       "dailySales": {
         "food:bread": 1
-      },
-      "contribution": {
-        "gold": 15
       },
       "lines": {
         "0": [
@@ -480,9 +468,6 @@
         }
       ],
       "dailySales": {},
-      "contribution": {
-        "res:stone": 1
-      },
       "lines": {
         "0": [
           "Cầu đá này dẫn sang rừng hoang. Từ lúc đèn tắt, sau chạng vạng không ai dám qua.",
@@ -581,9 +566,6 @@
         }
       ],
       "dailySales": {},
-      "contribution": {
-        "gold": 5
-      },
       "lines": {
         "0": [
           "Thảo dược mọc quanh bìa làng, ra rừng hoang còn nhiều hơn. Hai nhánh là đủ pha một ấm trà.",
@@ -679,9 +661,6 @@
         }
       ],
       "dailySales": {},
-      "contribution": {
-        "res:herb": 1
-      },
       "lines": {
         "0": [
           "Ít ai tới đây. Sương nuốt dấu chân, còn thứ ở giữa đầm thì nuốt người.",
@@ -778,9 +757,6 @@
       ],
       "dailySales": {
         "mat:iron_bar": 2
-      },
-      "contribution": {
-        "res:stone": 2
       },
       "lines": {
         "0": [
@@ -879,9 +855,6 @@
       "dailySales": {
         "mat:plank": 2
       },
-      "contribution": {
-        "res:stone": 1
-      },
       "lines": {
         "0": [
           "Làng có đất, có đá, có gỗ. Chỉ thiếu người biết đặt chúng cạnh nhau.",
@@ -977,9 +950,6 @@
       ],
       "dailySales": {
         "res:bone": 2
-      },
-      "contribution": {
-        "res:bone": 1
       },
       "lines": {
         "0": [
@@ -1077,9 +1047,6 @@
       "dailySales": {
         "fish:carp": 2
       },
-      "contribution": {
-        "fish:carp": 1
-      },
       "lines": {
         "0": [
           "Mỗi khu có một cái ao, mỗi ao có loại cá riêng. Biết chỗ thì cá tự tìm tới.",
@@ -1174,9 +1141,6 @@
         }
       ],
       "dailySales": {},
-      "contribution": {
-        "gold": 10
-      },
       "lines": {
         "0": [
           "Bánh mì ngon cần lúa mì tốt với lò nóng đều. Bà có lò, con có ruộng, hợp nhau quá.",
@@ -1270,9 +1234,6 @@
         }
       ],
       "dailySales": {},
-      "contribution": {
-        "gold": 10
-      },
       "lines": {
         "0": [
           "Ban ngày cát đốt chân, ban đêm cát đóng băng. Mang đồ chống nóng, rồi mang đồ chống lạnh.",
@@ -1354,7 +1315,6 @@
         }
       ],
       "dailySales": {},
-      "contribution": {},
       "lines": {
         "0": [
           "Về rồi hả! Em đợi mãi.",
@@ -1421,7 +1381,6 @@
         }
       ],
       "dailySales": {},
-      "contribution": {},
       "lines": {
         "0": [
           "Ê, nhìn đất kìa. Đất khô là hạt buồn.",
@@ -1493,7 +1452,6 @@
         }
       ],
       "dailySales": {},
-      "contribution": {},
       "lines": {
         "0": [
           "Tay con biết làm gì thì cứ để nó làm. Đầu con quên, tay không quên đâu.",
@@ -1560,7 +1518,6 @@
         }
       ],
       "dailySales": {},
-      "contribution": {},
       "lines": {
         "0": [
           "Tôi đang làm nhiệm vụ. Xin đừng cản trở."

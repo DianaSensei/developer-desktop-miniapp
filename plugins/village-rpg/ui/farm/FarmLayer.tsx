@@ -58,7 +58,6 @@ export interface SocialProps {
   boardOpen: boolean;
   onCloseBoard(): void;
   beaconOpen: boolean;
-  onContribute(key: string, qty: number): void;
   onCloseBeacon(): void;
   journalOpen: boolean;
   onCloseJournal(): void;
@@ -192,9 +191,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       : res
       ? { act: `Nói chuyện với ${res.name}`, info: res.job }
       : at(world.beacon)
-        ? v.beacon.stage >= CONTENT.beacon.stages.length
-          ? { info: 'Ngọn đèn canh · đã sáng trọn vẹn' }
-          : { act: 'Góp vào ngọn đèn', info: CONTENT.beacon.stages[v.beacon.stage].name }
+        ? { act: 'Xem ngọn đèn cổ', info: 'nét khắc dưới nền đá' }
         : at(world.board)
           ? { act: 'Xem bảng tin', info: `${CONTENT.residents.filter((r) => v.npcs[r.id]?.request).length} việc nhờ hôm nay` }
           : (hoverHint(v, hint.tile.x, hint.tile.y, selectedSeed, world.nodes.filter((n) => n.type !== 'pond'), world.stations) ?? (hint.keyboard ? { act: 'Đi tới đây' } : null));
@@ -271,7 +268,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       {social.pen && <PenDialog v={v} pen={social.pen} onAction={social.onPenAction} onClose={social.onClosePen} />}
       {social.pond && <PondDialog v={v} pond={social.pond} onManual={social.onPondManual} onAuto={social.onPondAuto} onFill={social.onFillPond} onClose={social.onClosePond} />}
       {social.tradeOpen && <TradeDialog v={v} trading={social.trading} onClose={social.onCloseTrade} />}
-      {social.beaconOpen && <BeaconDialog v={v} onContribute={social.onContribute} onPuzzle={social.onOpenPuzzle} onClose={social.onCloseBeacon} />}
+      {social.beaconOpen && <BeaconDialog v={v} onPuzzle={social.onOpenPuzzle} onClose={social.onCloseBeacon} />}
       {social.bookOpen && <InvestigationBook v={v} onClose={social.onCloseBook} />}
       {social.puzzle && <PuzzleDialog v={v} puzzle={social.puzzle} onTry={(a) => social.onTryPuzzle(social.puzzle!, a)} onClose={social.onClosePuzzle} />}
       {social.scene && <StoryScene key={social.scene} v={v} dialogue={social.scene} onChoose={social.onChoose} onClose={social.onCloseScene} />}

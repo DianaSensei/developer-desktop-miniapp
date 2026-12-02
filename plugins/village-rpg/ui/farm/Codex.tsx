@@ -198,7 +198,7 @@ function MonsterDetail({ v, id }: { v: VillageState; id: string }) {
         {m.xp} kinh nghiệm chiến đấu · {m.gold[0]}–{m.gold[1]} vàng
       </Row>
       <Row label="Xuất hiện">
-        {zones.map((z) => `x ${z.area[0]}–${z.area[2]}, mỗi ~${z.every}s, tối đa ${z.max}${z.stage ? `, sau ngọn đèn ${z.stage}` : ''}`).join(' · ')}
+        {zones.map((z) => `x ${z.area[0]}–${z.area[2]}, mỗi ~${z.every}s, tối đa ${z.max}${z.stage ? `, sau lớp ấn ${z.stage}` : ''}`).join(' · ')}
         {m.night ? ' · chỉ ban đêm' : ''}
         {m.boss ? ' · mỗi ngày một lần' : ''}
       </Row>

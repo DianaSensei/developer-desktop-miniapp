@@ -293,8 +293,8 @@ export function buildVillage(): World {
   // The river is not a pond: no fishing, no walking (except on the bridge).
   for (let y = 0; y < height; y++) for (const x of [26, 27]) if (ground[y][x] === 'water') blocked[y][x] = true;
   const gates: Gate[] = [
-    { x0: 26, y0: 11, x1: 27, y1: 13, stage: 1, label: 'Cầu đá · mở khi thắp lửa ngọn đèn' },
-    { x0: 39, y0: 11, x1: 39, y1: 13, stage: 2, label: 'Bụi gai đen · tan khi Gương phản chiếu sáng' },
+    { x0: 26, y0: 11, x1: 27, y1: 13, stage: 1, label: 'Cầu đá · mở khi xong chương của Lira' },
+    { x0: 39, y0: 11, x1: 39, y1: 13, stage: 2, label: 'Bụi gai đen · tan khi qua đêm đầu tiên' },
     ...CONTENT.world.gates,
   ];
 

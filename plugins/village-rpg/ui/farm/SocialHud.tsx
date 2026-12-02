@@ -13,7 +13,7 @@ import { TalkStyles, animationsOn, talking } from './talkAnim';
 import { questsFor } from '../sim/quests';
 import type { Mood } from '../game/portrait';
 import { dialogueFor } from '../sim/dialogue';
-import { beaconRemaining, hearts, holdingFor } from '../sim/social';
+import { hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
 import type { Trading } from './useTrading';
 import { taskDef } from '../sim/tasks';
@@ -34,7 +34,7 @@ const mono = GAME_MONO;
 const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', borderBottom: '1px solid #2a2622', fontSize: 13 };
 const muted: CSSProperties = { color: '#9a917f', fontSize: 11 };
 
-/** Name of a beacon need key ("gold", "food:*", item keys). */
+/** Name of an item key ("gold", "food:*", item keys). */
 export function needName(key: string): string {
   if (key === 'gold') return 'Vàng';
   if (key === 'food:*') return 'Món ăn (bất kỳ)';
@@ -520,77 +520,19 @@ export function BoardDialog({ v, onDeliver, onClaim, onTrade, onClose }: { v: Vi
   );
 }
 
-/** The beacon: what the open stage still needs, who has given, a button per need. */
-export function BeaconDialog({ v, onContribute, onPuzzle, onClose }: { v: VillageState; onContribute(key: string, qty: number): void; onPuzzle?(id: string): void; onClose(): void }) {
-  const stages = C.beacon.stages;
-  const stage = stages[v.beacon.stage];
+/** The old lamp in the middle of the village: nothing to feed, only what is carved under it. */
+export function BeaconDialog({ v, onPuzzle, onClose }: { v: VillageState; onPuzzle?(id: string): void; onClose(): void }) {
   const puzzles = onPuzzle ? openPuzzles(v, C, 'ngọn đèn') : [];
-  const puzzleRows = puzzles.map((p) => (
-    <div key={p.id} style={{ ...row, justifyContent: 'space-between' }}>
-      <span>🗝️ {p.title}</span>
-      <SmallButton onClick={() => onPuzzle!(p.id)}>Giải</SmallButton>
-    </div>
-  ));
-  if (!stage) {
-    return (
-      <Dialog title="Ngọn đèn canh" onClose={onClose}>
-        <div style={{ fontSize: 13 }}>Ngọn đèn đã sáng trọn vẹn. Cả làng cảm ơn bạn.</div>
-        {puzzleRows}
-      </Dialog>
-    );
-  }
-  const remaining = beaconRemaining(v, C);
-  const total = Object.values(v.beacon.byWho).reduce((a, n) => a + n, 0);
   return (
-    <Dialog
-      title={
-        <>
-          Ngọn đèn canh <span style={muted}>· giai đoạn {v.beacon.stage + 1}/{stages.length}: {stage.name}</span>
-        </>
-      }
-      width={460}
-      onClose={onClose}
-    >
-      {puzzleRows}
-      <div style={{ ...muted, marginBottom: 6 }}>
-        Cả làng cùng góp. Thắp xong sẽ mở {stage.unlocks.parcels.length ? 'đất mới phía đông và ' : ''}một trang nhật ký.
-      </div>
-      {Object.entries(stage.needs).map(([k, need]) => {
-        const given = v.beacon.given[k] ?? 0;
-        const left = remaining[k] ?? 0;
-        const have = holdingFor(v, k);
-        const step = k === 'gold' ? 50 : 1;
-        return (
-          <div key={k} style={{ ...row, flexWrap: 'wrap' }}>
-            <span style={{ width: 130, display: 'flex', gap: 4, alignItems: 'center' }}>
-              {k === 'gold' ? '●' : k === 'food:*' ? '🍽️' : <ItemIcon k={k} size={14} tip />} {needName(k)}
-            </span>
-            <span style={{ flex: 1, minWidth: 100 }}>
-              <span style={{ display: 'block', height: 8, background: '#1a1714', border: '1px solid #000' }}>
-                <span style={{ display: 'block', height: '100%', width: `${(given / need) * 100}%`, background: left ? '#e9a23b' : '#7bd88f', transition: 'width 300ms ease-out' }} />
-              </span>
-            </span>
-            <span style={{ fontFamily: mono, fontSize: 12, width: 78, textAlign: 'right' }}>
-              {given}/{need}
-            </span>
-            <SmallButton onClick={() => onContribute(k, step)} disabled={!left || have < 1}>
-              +{step}
-            </SmallButton>
-            <SmallButton onClick={() => onContribute(k, Math.min(left, have))} disabled={!left || have < 1}>
-              Góp {Math.min(left, have)}
-            </SmallButton>
-          </div>
-        );
-      })}
-      {total > 0 && (
-        <div style={{ ...muted, marginTop: 8 }}>
-          Đã góp:{' '}
-          {Object.entries(v.beacon.byWho)
-            .sort((a, b) => b[1] - a[1])
-            .map(([w, n]) => `${whoName(w)} ${Math.round((n / total) * 100)}%`)
-            .join(' · ')}
+    <Dialog title="Ngọn đèn cổ" width={420} onClose={onClose}>
+      <div style={{ fontSize: 13, lineHeight: 1.55, marginBottom: 8 }}>Ngọn lửa nhỏ cháy đều, không thêm không bớt. Dưới nền đá quanh đèn có những nét khắc rất cũ.</div>
+      {puzzles.map((p) => (
+        <div key={p.id} style={{ ...row, justifyContent: 'space-between' }}>
+          <span>🗝️ {p.title}</span>
+          <SmallButton onClick={() => onPuzzle!(p.id)}>Giải</SmallButton>
         </div>
-      )}
+      ))}
+      {!puzzles.length && <div style={muted}>Bạn chưa thấy điều gì mới ở đây.</div>}
     </Dialog>
   );
 }
@@ -659,7 +601,7 @@ export function JournalDialog({ v, onClose }: { v: VillageState; onClose(): void
   const page = sel ? C.pages.get(sel) : undefined;
   return (
     <Dialog title={`Nhật ký (${v.pages.length}/${C.pages.size})`} width={480} onClose={onClose}>
-      {v.pages.length === 0 && <div style={muted}>Chưa có trang nào. Hoàn thành ngày đầu tiên và thắp ngọn đèn để tìm thấy chúng.</div>}
+      {v.pages.length === 0 && <div style={muted}>Chưa có trang nào. Hoàn thành ngày đầu tiên và theo cốt truyện để tìm thấy chúng.</div>}
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 8 }}>
         {v.pages.map((id, i) => (
           <SmallButton key={id} onClick={() => setSel(id)}>
@@ -861,16 +803,11 @@ function statusRows(v: VillageState): StatusRow[] {
   grp = 'Làng';
   const requests = C.residents.filter((r) => v.npcs[r.id]?.request).length;
   rows.push({ group: grp, icon: '📋', label: 'Việc nhờ', value: requests ? `${requests} chưa giao` : 'xong hết', tone: requests ? 'warn' : 'mute' });
-  const stage = C.beacon.stages[v.beacon.stage];
-  const pct = stage
-    ? Math.round((Object.entries(stage.needs).reduce((a, [k, n]) => a + Math.min(n, v.beacon.given[k] ?? 0) / n, 0) / Object.keys(stage.needs).length) * 100)
-    : 100;
-  rows.push({ group: grp, icon: '🏮', label: 'Ngọn đèn', value: stage ? `${stage.name} ${pct}%` : 'đã sáng ✓', tone: stage ? undefined : 'good' });
   return rows;
 }
 
 /** Whether anything in the status list waits for you (ripe crops, thirsty plots, finished workshops, hungry animals, open requests): a dot on its button, nothing more. */
-export const hasStatusAlerts = (v: VillageState): boolean => statusRows(v).some((r) => (r.tone === 'good' || r.tone === 'warn') && r.label !== 'Ngọn đèn');
+export const hasStatusAlerts = (v: VillageState): boolean => statusRows(v).some((r) => (r.tone === 'good' || r.tone === 'warn'));
 
 /** Full "what needs me" list, one line per thing. Toggled with I. */
 export function StatusPanel({ v, compact }: { v: VillageState; compact?: boolean }) {

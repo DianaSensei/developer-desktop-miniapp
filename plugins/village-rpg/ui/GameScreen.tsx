@@ -182,7 +182,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       const rent = unpaid ? ' · thiếu tiền thuê: đất bị khoá, bán hàng ở chỗ Mira rồi trả nợ (phím L)' : paid ? ` · đã trả ${paid} vàng tiền thuê` : '';
       const fished = events.filter((e) => e.type === 'caught' && e.auto).length;
       const lit = events.find((e) => e.type === 'beaconStage');
-      const beacon = lit && lit.type === 'beaconStage' ? ` · dân làng đã thắp xong "${lit.name}"!` : '';
+      const beacon = lit && lit.type === 'beaconStage' ? ` · ${lit.name} đã mở` : '';
       flash(`Bạn vắng ${away}${ready ? ` · ${ready} ô đã chín` : ''}${fished ? ` · lưới kéo được ${fished} cá` : ''}${rent}${beacon}`);
       return;
     }
@@ -228,11 +228,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         flash(`Đã giao cho ${C.residentById.get(e.npc)?.name}`);
       } else if (e.type === 'heartUp') {
         flash(`♥ ${C.residentById.get(e.npc)?.name} quý bạn hơn (${e.hearts} tim)`);
-      } else if (e.type === 'contributed') {
-        fxRef.current?.floatText(`Góp ${e.qty} ${needName(e.key)}`, '#ffcf7a');
       } else if (e.type === 'beaconStage') {
-        fxRef.current?.floatText(`Ngọn đèn: ${e.name}!`, '#ffcf7a');
-        flash(`Cả làng đã thắp xong "${e.name}"!${e.stage === 1 ? ' Đất phía đông đã mở.' : ''}`);
+        fxRef.current?.floatText(`${e.name}!`, '#ffcf7a');
+        flash(`${e.name} đã mở.${e.stage === 1 ? ' Đất phía đông đã mở.' : ''}`);
       } else if (e.type === 'page') {
         flash(`Bạn tìm thấy một trang nhật ký: "${C.pages.get(e.id)?.title}" (phím J)`);
       } else if (e.type === 'penBuilt') {
@@ -925,7 +923,6 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           boardOpen,
           onCloseBoard: () => setBoardOpen(false),
           beaconOpen,
-          onContribute: (key, qty) => perform({ kind: 'contribute', key, qty }),
           onCloseBeacon: () => setBeaconOpen(false),
           journalOpen,
           onCloseJournal: () => setJournalOpen(false),

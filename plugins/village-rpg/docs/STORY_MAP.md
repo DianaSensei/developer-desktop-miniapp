@@ -33,17 +33,17 @@ Cần xong trước: `lamp_wake`
 |---|---|---|---|---|---|
 | 1 | 💬 Trò chuyện | Nói chuyện với Lira ở làng | Lira | chờ lựa chọn "lira_met" trong hội thoại | · |
 | 2 | 💬 Trò chuyện | Xoay ba ký hiệu quanh ngọn đèn giữa làng | · | chờ lựa chọn "solved:lamp_glyphs" trong hội thoại | · |
-| 3 | 🔥 Thắp đèn | Thắp ngọn đèn bậc 1: góp ván, đá, vàng ở ngọn đèn | · | thắp ngọn đèn giai đoạn 1: Thắp lửa | · |
+| 3 | 🎒 Thu thập | Chặt gỗ làm 20 tấm ván để dựng chỗ ngủ cho Lira | · | có 20 Ván gỗ | · |
 | 4 | 💬 Trò chuyện | Nói chuyện với Lira bên ngọn đèn | Lira | chờ lựa chọn "lira_teach1" trong hội thoại | · |
 
-Kết chương: Ngọn đèn sáng hơn và Lira cười. Bạn chưa hiểu vì sao nhìn nụ cười ấy lại thấy lo.
+Kết chương: Lira cười. Bạn chưa hiểu vì sao nhìn nụ cười ấy lại thấy lo.
 
 Thưởng chương: 120 vàng
 
 ### Chương 3 · Người ở bìa rừng  `lamp_village`
 Cần xong trước: `lamp_lira`
 
-> Mở đầu: Ngọn đèn đã sáng, và tin lan nhanh. Ở bìa rừng có một ông già đã nhìn bạn từ xa mấy ngày nay.
+> Mở đầu: Lira đã có chỗ ngủ, và tin lan nhanh. Ở bìa rừng có một ông già đã nhìn bạn từ xa mấy ngày nay.
 
 | # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
 |---|---|---|---|---|---|
@@ -258,7 +258,7 @@ Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira
 ## 6. Trang nhật ký
 
 - Trang nhật ký của Han, ngày thứ ba (`journal-1`, nhận ở: hội thoại wake_scene): Ngày thứ ba ở làng Ngọn Đèn. Họ gọi tôi là người được gọi tới, như thể tôi tự chọn đến. Ngọn đèn giữa làng còn sáng nhưng nhỏ đi mỗi đêm. Cô giữ đèn tên Ilva, còn trẻ mà mắt đã mệt như người già. Cô bảo lửa sống nhờ những gì người ta góp vào. Tôi góp tấm ván đầu tiên. Nghĩ lại thấy ngớ ngẩn, nhưng đêm đó tôi ngủ được.
-- Trang nhật ký của Han, chữ nghiêng (`journal-2`, nhận ở: ngọn đèn giai đoạn 1): Lửa cháy lại rồi. Dân làng đứng quanh đèn đến khuya, ai cũng cười. Tôi thì cứ nhìn bìa rừng. Bóng tối ngoài đó không lùi, nó đứng chờ, và có thứ gì đó đang học cách đi vòng qua ánh sáng. Nếu bạn đọc được trang này, đừng qua cầu đá lúc trời tối.
+- Trang nhật ký của Han, chữ nghiêng (`journal-2`, nhận ở: ngọn đèn giai đoạn 1): Làng ổn lại rồi. Dân làng đứng quanh đèn đến khuya, ai cũng cười. Tôi thì cứ nhìn bìa rừng. Bóng tối ngoài đó không lùi, nó đứng chờ, và có thứ gì đó đang học cách đi vòng qua ánh sáng. Nếu bạn đọc được trang này, đừng qua cầu đá lúc trời tối.
 - Trang nhật ký của Han, mực đã nhoè (`journal-3`, nhận ở: ngọn đèn giai đoạn 2): Tấm gương bắt ánh trăng rồi hắt ra tận đồng cỏ. Dưới ánh đó vùng hoang trông không chết, nó đang ngủ. Ilva bảo ngọn đèn này là ngọn thứ bảy trong bảy ngọn từng giữ Đêm Dài ở ngoài thế giới. Sáu ngọn kia tắt rồi. Tôi sẽ đi tìm chúng.
 
 ## 7. Lời thoại thay đổi theo chương

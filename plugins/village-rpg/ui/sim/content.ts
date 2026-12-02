@@ -395,6 +395,8 @@ export interface Chapter {
   intro: string;
   outro: string;
   reward?: QuestReward;
+  /** Finishing it opens the world up to this stage (parcels, gates, regions, journal pages). */
+  opens?: number;
   steps: QuestStep[];
 }
 
@@ -579,7 +581,6 @@ export interface ResidentDef {
   stamina?: number;
   requests: { item: string; qty: number; gold: number }[];
   dailySales: Record<string, number>;
-  contribution: Record<string, number>;
   /** Lines by minimum hearts ("0", "3", "6"), or by story chapter ("from:<chapter id>"). */
   lines: Record<string, string[]>;
   /** Things to ask about when chatting; deeper ones need more hearts. */
@@ -596,8 +597,6 @@ export interface SocialRules {
 
 export interface BeaconStage {
   name: string;
-  /** "gold", an item key, or "food:*" (any food). */
-  needs: Record<string, number>;
   unlocks: { parcels: string[]; pages: string[] };
 }
 
@@ -836,7 +835,7 @@ export function buildContent(
       num(b, `${where}.schedule to`);
       if (!['home', 'work', 'market'].includes(pl)) throw new ContentError(`${where}: schedule place ${pl}`);
     }
-    for (const k of [...rd.loves, ...rd.likes, ...rd.requests.map((r) => r.item), ...Object.keys(rd.dailySales), ...Object.keys(rd.contribution)]) {
+    for (const k of [...rd.loves, ...rd.likes, ...rd.requests.map((r) => r.item), ...Object.keys(rd.dailySales)]) {
       if (!keyOk(k)) throw new ContentError(`${where}: unknown item ${k}`);
     }
     if (!rd.requests.length) throw new ContentError(`${where}: needs at least one request`);
@@ -850,10 +849,6 @@ export function buildContent(
   const sj = story as { pages: StoryPage[]; tutorial: TutorialStep[]; tutorialReward: { gold: number; page: string } };
   const pageMap = new Map((sj?.pages ?? []).map((p) => [p.id, p]));
   for (const st of bj.stages) {
-    for (const [k, n] of Object.entries(st.needs)) {
-      if (!keyOk(k)) throw new ContentError(`beacon stage ${st.name}: unknown need ${k}`);
-      num(n, `beacon stage ${st.name}.${k}`, 1);
-    }
     for (const pg of st.unlocks.pages) if (!pageMap.has(pg)) throw new ContentError(`beacon stage ${st.name}: unknown page ${pg}`);
   }
   if (!Array.isArray(sj?.tutorial) || !sj.tutorial.length) throw new ContentError('story.json has no tutorial');

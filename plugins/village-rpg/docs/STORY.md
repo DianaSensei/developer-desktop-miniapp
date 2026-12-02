@@ -16,9 +16,9 @@ Trong `quests.json`, `dialogues.json`, `story.json`, `npcs.json` không ghi id c
 - Trong `check` và `npc`: `"@boss.forest"`, `"@place.swamp"`, `"@npc.guard"`, `"@stage.dawn"`.
 - Trong văn bản: `{boss.forest}`, `{npc.keeper}`, `{place.ash}`, `{region.swamp}`, `{lore.dark}`.
 
-`story.json` → `refs` nói tên gọi đó là cái gì: `"boss.forest": "ember_eater"`. Đổi quái, đổi người, dời địa điểm, đổi giai đoạn ngọn đèn: sửa một dòng trong `refs`, mọi chương, trang, lời thoại đi theo (tên hiển thị lấy từ game). `lore` là tên riêng của truyện (`{lore.predecessor}`, `{lore.dark}`): đổi tên hay đổi bối cảnh cũng chỉ một chỗ.
+`story.json` → `refs` nói tên gọi đó là cái gì: `"boss.forest": "ember_eater"`. Đổi quái, đổi người, dời địa điểm, đổi lớp ấn: sửa một dòng trong `refs`, mọi chương, trang, lời thoại đi theo (tên hiển thị lấy từ game). `lore` là tên riêng của truyện (`{lore.predecessor}`, `{lore.dark}`): đổi tên hay đổi bối cảnh cũng chỉ một chỗ.
 
-Tiền tố: `npc` (cư dân), `boss`/`mob` (quái), `place` (địa điểm trong `world.json` → `landmarks`, hoặc `camp`), `region` (vùng), `item` (vật phẩm), `stage` (giai đoạn ngọn đèn, số), `lore`.
+Tiền tố: `npc` (cư dân), `boss`/`mob` (quái), `place` (địa điểm trong `world.json` → `landmarks`, hoặc `camp`), `region` (vùng), `item` (vật phẩm), `stage` (lớp ấn, số), `lore`.
 
 Tên không có trong `refs`, hoặc trỏ tới thứ không tồn tại: game từ chối nạp và báo đúng chỗ.
 
