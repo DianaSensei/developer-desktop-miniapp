@@ -256,6 +256,8 @@ export function buildVillage(): World {
   // Start positions; the schedule moves them from the first frame on.
   const npcs: Npc[] = [
     { id: 'smith', name: 'Borra', x: 7, y: 7, body: '#7b4a2a', hair: '#c4532b' },
+    { id: 'baker', name: 'Bà Hạnh', x: 18, y: 8, body: '#e8d8b8', hair: '#8a5a3a' },
+    { id: 'nomad', name: 'Ông Sa', x: 70, y: 150, body: '#c8a870', hair: '#3b2a1e' },
     { id: 'healer', name: 'Sơ Ilva', x: 13, y: 10, body: '#e8e4da', hair: '#e9c46a' },
     { id: 'merchant', name: 'Mira', x: 14, y: 13, body: '#7a3e6a', hair: '#2b1d14' },
     { id: 'farmer', name: 'Già Pell', x: 20, y: 21, body: '#b39b72', hair: '#d9c28a' },

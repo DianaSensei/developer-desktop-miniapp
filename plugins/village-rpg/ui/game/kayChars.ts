@@ -34,6 +34,8 @@ export const KAY_LOOKS: Record<string, KayLook> = {
   hunter: { char: 'Ranger', hand: 'dagger', off: 'bow' },
   fisher: { char: 'Rogue_Hooded', tint: 0x9fc4ff, hand: 'basket', idle: 'Idle_B' },
   miner: { char: 'Barbarian', tint: 0xc4b4a0, hand: 'pickaxe' },
+  baker: { char: 'Rogue_Hooded', tint: 0xf0e0c0, hand: 'basket' },
+  nomad: { char: 'Mage', tint: 0xe0c090, hand: 'cane', idle: 'Idle_B' },
 };
 
 /** What the game's weapon types hold in the hand. */

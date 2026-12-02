@@ -1,967 +1,1135 @@
 {
-  "_comment": "Village residents. places: tiles the resident walks between; schedule: hour ranges (game time) → place. loves/likes: gift item keys ('crop:<id>' = any quality). requests: one is picked each day; the player delivers it at the notice board or to the resident. dailySales: what the resident sells to the market each game day (pushes those prices down a little). contribution: what the resident puts into the beacon each game day while a stage is open. stamina: talking to this resident once a day restores stamina.",
-  "pointsPerHeart": 10,
-  "maxHearts": 10,
-  "talkPoints": 2,
-  "giftPoints": {
-    "loved": 8,
-    "liked": 4,
-    "other": 1
-  },
-  "requestPoints": 6,
-  "residents": [
+ "_comment": "Village residents. places: tiles the resident walks between; schedule: hour ranges (game time) → place. loves/likes: gift item keys ('crop:<id>' = any quality). requests: one is picked each day; the player delivers it at the notice board or to the resident. dailySales: what the resident sells to the market each game day (pushes those prices down a little). contribution: what the resident puts into the beacon each game day while a stage is open. stamina: talking to this resident once a day restores stamina.",
+ "pointsPerHeart": 10,
+ "maxHearts": 10,
+ "talkPoints": 2,
+ "giftPoints": {
+  "loved": 8,
+  "liked": 4,
+  "other": 1
+ },
+ "requestPoints": 6,
+ "residents": [
+  {
+   "id": "healer",
+   "name": "Sơ Ilva",
+   "job": "Người giữ đèn",
+   "places": {
+    "home": [
+     14,
+     7
+    ],
+    "work": [
+     13,
+     10
+    ],
+    "market": [
+     15,
+     10
+    ]
+   },
+   "schedule": [
+    [
+     6,
+     12,
+     "work"
+    ],
+    [
+     12,
+     14,
+     "market"
+    ],
+    [
+     14,
+     19,
+     "work"
+    ],
+    [
+     19,
+     6,
+     "home"
+    ]
+   ],
+   "loves": [
+    "food:pumpkin_pie",
+    "food:tomato_soup",
+    "food:milk_pudding"
+   ],
+   "likes": [
+    "food:bread",
+    "crop:turnip",
+    "food:grilled_fish"
+   ],
+   "stamina": 15,
+   "requests": [
     {
-      "id": "healer",
-      "name": "Sơ Ilva",
-      "job": "Người giữ đèn",
-      "places": {
-        "home": [
-          14,
-          7
-        ],
-        "work": [
-          13,
-          10
-        ],
-        "market": [
-          15,
-          10
-        ]
-      },
-      "schedule": [
-        [
-          6,
-          12,
-          "work"
-        ],
-        [
-          12,
-          14,
-          "market"
-        ],
-        [
-          14,
-          19,
-          "work"
-        ],
-        [
-          19,
-          6,
-          "home"
-        ]
-      ],
-      "loves": [
-        "food:pumpkin_pie",
-        "food:tomato_soup",
-        "food:milk_pudding"
-      ],
-      "likes": [
-        "food:bread",
-        "crop:turnip",
-        "food:grilled_fish"
-      ],
-      "stamina": 15,
-      "requests": [
-        {
-          "item": "food:bread",
-          "qty": 1,
-          "gold": 70
-        },
-        {
-          "item": "mat:plank",
-          "qty": 4,
-          "gold": 70
-        },
-        {
-          "item": "crop:turnip",
-          "qty": 4,
-          "gold": 70
-        }
-      ],
-      "dailySales": {},
-      "contribution": {
-        "gold": 10
-      },
-      "lines": {
-        "0": [
-          "Ngọn đèn đã tắt từ mùa đông năm ngoái. Từ đó bóng tối bò sát bìa rừng.",
-          "Bạn không phải người đầu tiên bị gọi tới đây, nhưng mong bạn là người ở lại."
-        ],
-        "3": [
-          "Nhờ bạn mà dân làng dám ra đồng lúc chạng vạng.",
-          "Tôi giữ mấy trang nhật ký của những người đến trước. Hãy đọc khi bạn sẵn sàng."
-        ],
-        "6": [
-          "Ngày xưa ánh đèn chạm tới tận cây cầu đá. Biết đâu ta làm lại được."
-        ]
-      }
+     "item": "food:bread",
+     "qty": 1,
+     "gold": 70
     },
     {
-      "id": "farmer",
-      "name": "Già Pell",
-      "job": "Nông dân",
-      "places": {
-        "home": [
-          19,
-          19
-        ],
-        "work": [
-          20,
-          21
-        ],
-        "market": [
-          16,
-          12
-        ]
-      },
-      "schedule": [
-        [
-          5,
-          11,
-          "work"
-        ],
-        [
-          11,
-          13,
-          "market"
-        ],
-        [
-          13,
-          18,
-          "work"
-        ],
-        [
-          18,
-          5,
-          "home"
-        ]
-      ],
-      "loves": [
-        "food:turnip_stew",
-        "crop:pumpkin"
-      ],
-      "likes": [
-        "crop:wheat",
-        "food:bread"
-      ],
-      "requests": [
-        {
-          "item": "crop:wheat",
-          "qty": 5,
-          "gold": 80
-        },
-        {
-          "item": "mat:fence",
-          "qty": 1,
-          "gold": 60
-        },
-        {
-          "item": "res:log",
-          "qty": 6,
-          "gold": 45
-        },
-        {
-          "item": "fish:perch",
-          "qty": 2,
-          "gold": 50
-        }
-      ],
-      "dailySales": {
-        "crop:wheat": 4,
-        "crop:turnip": 3
-      },
-      "contribution": {
-        "mat:plank": 1
-      },
-      "lines": {
-        "0": [
-          "Lúa không lớn nhanh hơn chỉ vì cậu nhìn nó.",
-          "Hạt giống thì ta bán, còn muốn bán nông sản thì tìm Mira."
-        ],
-        "3": [
-          "Ruộng nhà cậu dạo này được đấy. Tưới đều tay vào.",
-          "Đất phía nam bỏ hoang lâu rồi, thuê đi cho nó có hơi người."
-        ],
-        "6": [
-          "Ta từng thấy ánh đèn xanh một lần, lúc còn bé. Lạnh mà ấm, khó tả lắm."
-        ]
-      }
+     "item": "mat:plank",
+     "qty": 4,
+     "gold": 70
     },
     {
-      "id": "smith",
-      "name": "Borra",
-      "job": "Thợ rèn",
-      "places": {
-        "home": [
-          7,
-          8
-        ],
-        "work": [
-          7,
-          7
-        ],
-        "market": [
-          15,
-          11
-        ]
-      },
-      "schedule": [
-        [
-          7,
-          12,
-          "work"
-        ],
-        [
-          12,
-          13,
-          "market"
-        ],
-        [
-          13,
-          20,
-          "work"
-        ],
-        [
-          20,
-          7,
-          "home"
-        ]
-      ],
-      "loves": [
-        "res:stone",
-        "food:pumpkin_pie"
-      ],
-      "likes": [
-        "food:bread",
-        "mat:plank",
-        "food:grilled_fish",
-        "food:omelette"
-      ],
-      "requests": [
-        {
-          "item": "res:stone",
-          "qty": 6,
-          "gold": 60
-        },
-        {
-          "item": "res:log",
-          "qty": 8,
-          "gold": 55
-        },
-        {
-          "item": "food:turnip_stew",
-          "qty": 2,
-          "gold": 80
-        }
-      ],
-      "dailySales": {
-        "res:stone": 3
-      },
-      "contribution": {
-        "res:stone": 1
-      },
-      "lines": {
-        "0": [
-          "Lò rèn chưa đỏ lại được. Thiếu đá, thiếu than, thiếu cả người.",
-          "Gom đá cho ta, rồi ta rèn cho cậu cái cuốc ra hồn."
-        ],
-        "3": [
-          "Đá cậu mang về tốt đấy. Mùa sau lò rèn sẽ mở.",
-          "Cẩn thận vùng hoang. Ở đó sắt cũng gỉ nhanh hơn."
-        ],
-        "6": [
-          "Búa của ta nhớ từng nhát gõ. Cậu thì nhớ gì từ nơi cậu đến?"
-        ]
-      }
-    },
-    {
-      "id": "merchant",
-      "name": "Mira",
-      "job": "Thương nhân",
-      "places": {
-        "home": [
-          16,
-          13
-        ],
-        "work": [
-          14,
-          13
-        ],
-        "market": [
-          14,
-          13
-        ]
-      },
-      "schedule": [
-        [
-          7,
-          20,
-          "work"
-        ],
-        [
-          20,
-          7,
-          "home"
-        ]
-      ],
-      "loves": [
-        "food:tomato_soup",
-        "mat:fence",
-        "fish:koi"
-      ],
-      "likes": [
-        "crop:tomato",
-        "food:bread"
-      ],
-      "requests": [
-        {
-          "item": "food:bread",
-          "qty": 2,
-          "gold": 130
-        },
-        {
-          "item": "mat:plank",
-          "qty": 3,
-          "gold": 55
-        },
-        {
-          "item": "crop:turnip",
-          "qty": 6,
-          "gold": 110
-        },
-        {
-          "item": "animal:egg",
-          "qty": 3,
-          "gold": 70
-        }
-      ],
-      "dailySales": {
-        "food:bread": 1
-      },
-      "contribution": {
-        "gold": 15
-      },
-      "lines": {
-        "0": [
-          "Giá hôm nay tuỳ người mua người bán. Bán nhiều một món thì giá xuống đấy.",
-          "Đồ nấu sẵn bán được giá hơn nông sản thô."
-        ],
-        "3": [
-          "Có khách lạ hỏi mua ván gỗ. Làng mình làm ăn được rồi đấy.",
-          "Đừng bán dồn một món, xen kẽ mới lời."
-        ],
-        "6": [
-          "Tôi đi buôn qua nhiều làng, chưa thấy làng nào giữ lửa giỏi như ở đây."
-        ]
-      }
-    },
-    {
-      "id": "guard",
-      "name": "Kael",
-      "job": "Lính gác cầu",
-      "places": {
-        "home": [
-          23,
-          10
-        ],
-        "work": [
-          24,
-          12
-        ],
-        "market": [
-          16,
-          11
-        ]
-      },
-      "schedule": [
-        [
-          6,
-          12,
-          "work"
-        ],
-        [
-          12,
-          13,
-          "market"
-        ],
-        [
-          13,
-          22,
-          "work"
-        ],
-        [
-          22,
-          6,
-          "home"
-        ]
-      ],
-      "loves": [
-        "food:fish_soup",
-        "food:pumpkin_pie",
-        "gear:fang_charm"
-      ],
-      "likes": [
-        "food:bread",
-        "food:grilled_fish",
-        "mat:iron_bar"
-      ],
-      "stamina": 10,
-      "requests": [
-        {
-          "item": "res:slime_gel",
-          "qty": 3,
-          "gold": 60
-        },
-        {
-          "item": "food:bread",
-          "qty": 1,
-          "gold": 70
-        },
-        {
-          "item": "res:wolf_pelt",
-          "qty": 1,
-          "gold": 80
-        }
-      ],
-      "dailySales": {},
-      "contribution": {
-        "res:stone": 1
-      },
-      "lines": {
-        "0": [
-          "Cây cầu đá này dẫn sang rừng hoang. Từ khi đèn tắt, không ai dám qua sau giờ chạng vạng.",
-          "Thấy chất nhờn thì đừng đứng yên. Chúng nảy lên trước khi đánh: lúc đó lùi lại là kịp."
-        ],
-        "3": [
-          "Ban đêm có những cái bóng đi lang thang ngoài kia. Mang theo thuốc, và đừng đi một mình quá sâu.",
-          "Ngày xưa có một người được gọi tới đã dựng trại bên kia sông. Tôi chưa từng thấy người đó quay về."
-        ],
-        "6": [
-          "Cậu đánh như lính gác thật rồi đấy. Có lẽ một ngày ta sẽ dời hàng rào ra tận rìa rừng sâu."
-        ]
-      }
-    },
-    {
-      "id": "herbalist",
-      "name": "Thảo",
-      "job": "Người hái thuốc",
-      "places": {
-        "home": [
-          2,
-          13
-        ],
-        "work": [
-          2,
-          11
-        ],
-        "market": [
-          15,
-          12
-        ]
-      },
-      "schedule": [
-        [
-          6,
-          10,
-          "work"
-        ],
-        [
-          10,
-          14,
-          "market"
-        ],
-        [
-          14,
-          19,
-          "work"
-        ],
-        [
-          19,
-          6,
-          "home"
-        ]
-      ],
-      "loves": [
-        "food:milk_pudding",
-        "food:omelette",
-        "res:shadow_essence"
-      ],
-      "likes": [
-        "crop:tomato",
-        "res:herb",
-        "fish:trout"
-      ],
-      "stamina": 10,
-      "requests": [
-        {
-          "item": "res:herb",
-          "qty": 4,
-          "gold": 50
-        },
-        {
-          "item": "crop:tomato",
-          "qty": 2,
-          "gold": 60
-        },
-        {
-          "item": "animal:egg",
-          "qty": 2,
-          "gold": 60
-        }
-      ],
-      "dailySales": {},
-      "contribution": {
-        "gold": 5
-      },
-      "lines": {
-        "0": [
-          "Thảo dược mọc quanh bìa làng, và nhiều hơn ở rừng hoang. Hai nhánh là đủ pha một ấm trà.",
-          "Nhựa chất nhờn trộn với thảo dược thành thuốc hồi máu. Nghe kinh, nhưng hiệu nghiệm lắm."
-        ],
-        "3": [
-          "Người cắm trại bên kia sông từng mua thuốc của mẹ tôi. Ông ấy nói đang đi tìm \"người gọi\".",
-          "Bóng ma chỉ ra khi trời tối. Tinh chất của chúng lạnh như sương sớm."
-        ],
-        "6": [
-          "Bạn cứ như người trong làng rồi. Tôi để dành cho bạn mấy nhánh thảo dược tốt nhất."
-        ]
-      }
-    },
-    {
-      "id": "hermit",
-      "name": "Lão Rêu",
-      "job": "Ẩn sĩ đầm lầy",
-      "places": {
-        "home": [
-          55,
-          63
-        ],
-        "work": [
-          54,
-          63
-        ],
-        "market": [
-          56,
-          64
-        ]
-      },
-      "schedule": [
-        [
-          6,
-          11,
-          "work"
-        ],
-        [
-          11,
-          13,
-          "market"
-        ],
-        [
-          13,
-          20,
-          "work"
-        ],
-        [
-          20,
-          6,
-          "home"
-        ]
-      ],
-      "loves": [
-        "food:herb_tea",
-        "res:shadow_essence",
-        "food:milk_pudding"
-      ],
-      "likes": [
-        "res:herb",
-        "fish:catfish",
-        "food:fish_soup"
-      ],
-      "stamina": 12,
-      "requests": [
-        {
-          "item": "res:slime_gel",
-          "qty": 4,
-          "gold": 70
-        },
-        {
-          "item": "res:herb",
-          "qty": 5,
-          "gold": 60
-        },
-        {
-          "item": "fish:catfish",
-          "qty": 1,
-          "gold": 80
-        }
-      ],
-      "dailySales": {},
-      "contribution": {
-        "res:herb": 1
-      },
-      "lines": {
-        "0": [
-          "Ít ai tới đây. Sương nuốt dấu chân, và cái thứ ở giữa đầm thì nuốt người.",
-          "Cậu có mùi của làng. Ngồi đi, tôi pha trà thảo dược."
-        ],
-        "3": [
-          "Mẹ Đầm không phải quái thường. Bà ta là cái đầm thức dậy, vì đèn làng sáng hơn mọi đêm.",
-          "Người cắm trại bên rừng từng ghé đây xin thuốc. Ông ấy nói còn một ngôi đền trên đồng tro, nơi ngọn lửa đầu tiên được thắp."
-        ],
-        "6": [
-          "Nếu cậu hạ được bà ta, đầm sẽ ngủ lại. Mang theo thuốc, và đừng đánh khi sương dày."
-        ]
-      }
-    },
-    {
-      "id": "miner",
-      "name": "Tor",
-      "job": "Thợ mỏ",
-      "places": {
-        "home": [
-          73,
-          22
-        ],
-        "work": [
-          72,
-          22
-        ],
-        "market": [
-          74,
-          23
-        ]
-      },
-      "schedule": [
-        [
-          6,
-          12,
-          "work"
-        ],
-        [
-          12,
-          14,
-          "market"
-        ],
-        [
-          14,
-          20,
-          "work"
-        ],
-        [
-          20,
-          6,
-          "home"
-        ]
-      ],
-      "loves": [
-        "food:pumpkin_pie",
-        "mat:iron_bar",
-        "gear:iron_sword"
-      ],
-      "likes": [
-        "food:bread",
-        "res:iron_ore",
-        "food:grilled_fish"
-      ],
-      "stamina": 10,
-      "requests": [
-        {
-          "item": "res:iron_ore",
-          "qty": 6,
-          "gold": 90
-        },
-        {
-          "item": "food:bread",
-          "qty": 2,
-          "gold": 110
-        },
-        {
-          "item": "res:wolf_pelt",
-          "qty": 2,
-          "gold": 100
-        }
-      ],
-      "dailySales": {
-        "mat:iron_bar": 2
-      },
-      "contribution": {
-        "res:stone": 2
-      },
-      "lines": {
-        "0": [
-          "Núi này nhiều quặng hơn cả làng cậu cần. Chỉ có sói tuyết là phiền.",
-          "Lấy được quặng thì mang tới, tôi đổi thỏi sắt cho. Đỡ phải vác về lò rèn."
-        ],
-        "3": [
-          "Phía đông là đồng tro. Đêm đến, có ánh lửa lập loè trên đền, như ai đó vẫn giữ nó cháy.",
-          "Kael gửi lời hỏi thăm? Bảo hắn dời hàng rào ra tận đây đi."
-        ],
-        "6": [
-          "Cậu mà mặc giáp sắt thì sói tuyết chỉ còn biết nhìn thôi. Tôi cho cậu giá tốt."
-        ]
-      }
-    },
-    {
-      "id": "builder",
-      "name": "Bram",
-      "job": "Thợ xây",
-      "places": {
-        "home": [
-          10,
-          12
-        ],
-        "work": [
-          11,
-          12
-        ],
-        "market": [
-          13,
-          13
-        ]
-      },
-      "schedule": [
-        [
-          7,
-          12,
-          "work"
-        ],
-        [
-          12,
-          14,
-          "market"
-        ],
-        [
-          14,
-          19,
-          "work"
-        ],
-        [
-          19,
-          7,
-          "home"
-        ]
-      ],
-      "loves": [
-        "mat:brick",
-        "food:baked_potato"
-      ],
-      "likes": [
-        "res:stone",
-        "mat:plank",
-        "food:bread",
-        "food:corn_bread"
-      ],
-      "stamina": 15,
-      "requests": [
-        {
-          "item": "mat:plank",
-          "qty": 6,
-          "gold": 85
-        },
-        {
-          "item": "res:stone",
-          "qty": 8,
-          "gold": 80
-        },
-        {
-          "item": "mat:brick",
-          "qty": 3,
-          "gold": 120
-        }
-      ],
-      "dailySales": {
-        "mat:plank": 2
-      },
-      "contribution": {
-        "res:stone": 1
-      },
-      "lines": {
-        "0": [
-          "Làng có đất, có đá, có gỗ. Thiếu đúng một người biết đặt chúng cạnh nhau.",
-          "Cần xây gì cứ hỏi. Gạch của ta không cong."
-        ],
-        "3": [
-          "Giếng, cầu, đường lát: cái nào cũng đáng. Nước và lối đi là gốc của một ngôi làng.",
-          "Lò nung của cậu chạy tốt chứ? Gạch tốt đem lại cả mùa mưa không dột."
-        ],
-        "6": [
-          "Ngày trước ta xây ở thành phố lớn. Ở đây mỗi viên gạch có tên người đặt."
-        ]
-      }
-    },
-    {
-      "id": "hunter",
-      "name": "Sera",
-      "job": "Thợ săn",
-      "places": {
-        "home": [
-          22,
-          13
-        ],
-        "work": [
-          23,
-          11
-        ],
-        "market": [
-          22,
-          14
-        ]
-      },
-      "schedule": [
-        [
-          7,
-          12,
-          "work"
-        ],
-        [
-          12,
-          14,
-          "market"
-        ],
-        [
-          14,
-          19,
-          "work"
-        ],
-        [
-          19,
-          7,
-          "home"
-        ]
-      ],
-      "loves": [
-        "food:smoked_fish",
-        "food:heal_potion"
-      ],
-      "likes": [
-        "food:grilled_fish",
-        "food:bread",
-        "mat:iron_bar"
-      ],
-      "stamina": 15,
-      "requests": [
-        {
-          "item": "res:wolf_pelt",
-          "qty": 3,
-          "gold": 130
-        },
-        {
-          "item": "res:slime_gel",
-          "qty": 5,
-          "gold": 75
-        },
-        {
-          "item": "res:wolf_fang",
-          "qty": 2,
-          "gold": 105
-        }
-      ],
-      "dailySales": {
-        "res:bone": 2
-      },
-      "contribution": {
-        "res:bone": 1
-      },
-      "lines": {
-        "0": [
-          "Tôi theo dấu sói từ bên kia sông. Đừng đi một mình lúc trời tối.",
-          "Nếu mang về da, nanh, tôi trả đàng hoàng."
-        ],
-        "3": [
-          "Bạn đánh đã khá hơn. Nhớ lăn tránh đúng lúc, đừng cố chịu đòn.",
-          "Đầm lầy có thứ lạ. Mang theo thuốc."
-        ],
-        "6": [
-          "Có con quái trên núi tôi theo cả năm nay. Hẹn bạn một ngày cùng đi."
-        ]
-      }
-    },
-    {
-      "id": "fisher",
-      "name": "Pip",
-      "job": "Người đánh cá",
-      "places": {
-        "home": [
-          19,
-          10
-        ],
-        "work": [
-          18,
-          12
-        ],
-        "market": [
-          17,
-          13
-        ]
-      },
-      "schedule": [
-        [
-          7,
-          12,
-          "work"
-        ],
-        [
-          12,
-          14,
-          "market"
-        ],
-        [
-          14,
-          19,
-          "work"
-        ],
-        [
-          19,
-          7,
-          "home"
-        ]
-      ],
-      "loves": [
-        "food:fish_soup",
-        "food:smoked_fish"
-      ],
-      "likes": [
-        "food:grilled_fish",
-        "fish:carp",
-        "fish:perch"
-      ],
-      "stamina": 15,
-      "requests": [
-        {
-          "item": "fish:carp",
-          "qty": 3,
-          "gold": 75
-        },
-        {
-          "item": "fish:perch",
-          "qty": 3,
-          "gold": 85
-        },
-        {
-          "item": "food:grilled_fish",
-          "qty": 2,
-          "gold": 135
-        }
-      ],
-      "dailySales": {
-        "fish:carp": 2
-      },
-      "contribution": {
-        "fish:carp": 1
-      },
-      "lines": {
-        "0": [
-          "Mỗi khu có ao riêng, mỗi ao có cá riêng. Biết chỗ thì cá tự tìm đến.",
-          "Giăng lưới chiều tối, sáng ra kéo. Đơn giản vậy."
-        ],
-        "3": [
-          "Cá hiếm ưa chỗ vắng người và giờ lạ. Đừng sốt ruột.",
-          "Đừng bán hết cá. Hun khói lên giá gấp mấy lần."
-        ],
-        "6": [
-          "Tôi nghe nói có con cá vàng ở núi đá, lạnh đến mức nước đóng váng."
-        ]
-      }
+     "item": "crop:turnip",
+     "qty": 4,
+     "gold": 70
     }
-  ]
+   ],
+   "dailySales": {},
+   "contribution": {
+    "gold": 10
+   },
+   "lines": {
+    "0": [
+     "Ngọn đèn đã tắt từ mùa đông năm ngoái. Từ đó bóng tối bò sát bìa rừng.",
+     "Bạn không phải người đầu tiên bị gọi tới đây, nhưng mong bạn là người ở lại."
+    ],
+    "3": [
+     "Nhờ bạn mà dân làng dám ra đồng lúc chạng vạng.",
+     "Tôi giữ mấy trang nhật ký của những người đến trước. Hãy đọc khi bạn sẵn sàng."
+    ],
+    "6": [
+     "Ngày xưa ánh đèn chạm tới tận cây cầu đá. Biết đâu ta làm lại được."
+    ]
+   }
+  },
+  {
+   "id": "farmer",
+   "name": "Già Pell",
+   "job": "Nông dân",
+   "places": {
+    "home": [
+     19,
+     19
+    ],
+    "work": [
+     20,
+     21
+    ],
+    "market": [
+     16,
+     12
+    ]
+   },
+   "schedule": [
+    [
+     5,
+     11,
+     "work"
+    ],
+    [
+     11,
+     13,
+     "market"
+    ],
+    [
+     13,
+     18,
+     "work"
+    ],
+    [
+     18,
+     5,
+     "home"
+    ]
+   ],
+   "loves": [
+    "food:turnip_stew",
+    "crop:pumpkin"
+   ],
+   "likes": [
+    "crop:wheat",
+    "food:bread"
+   ],
+   "requests": [
+    {
+     "item": "crop:wheat",
+     "qty": 5,
+     "gold": 80
+    },
+    {
+     "item": "mat:fence",
+     "qty": 1,
+     "gold": 60
+    },
+    {
+     "item": "res:log",
+     "qty": 6,
+     "gold": 45
+    },
+    {
+     "item": "fish:perch",
+     "qty": 2,
+     "gold": 50
+    }
+   ],
+   "dailySales": {
+    "crop:wheat": 4,
+    "crop:turnip": 3
+   },
+   "contribution": {
+    "mat:plank": 1
+   },
+   "lines": {
+    "0": [
+     "Lúa không lớn nhanh hơn chỉ vì cậu nhìn nó.",
+     "Hạt giống thì ta bán, còn muốn bán nông sản thì tìm Mira."
+    ],
+    "3": [
+     "Ruộng nhà cậu dạo này được đấy. Tưới đều tay vào.",
+     "Đất phía nam bỏ hoang lâu rồi, thuê đi cho nó có hơi người."
+    ],
+    "6": [
+     "Ta từng thấy ánh đèn xanh một lần, lúc còn bé. Lạnh mà ấm, khó tả lắm."
+    ]
+   }
+  },
+  {
+   "id": "smith",
+   "name": "Borra",
+   "job": "Thợ rèn",
+   "places": {
+    "home": [
+     7,
+     8
+    ],
+    "work": [
+     7,
+     7
+    ],
+    "market": [
+     15,
+     11
+    ]
+   },
+   "schedule": [
+    [
+     7,
+     12,
+     "work"
+    ],
+    [
+     12,
+     13,
+     "market"
+    ],
+    [
+     13,
+     20,
+     "work"
+    ],
+    [
+     20,
+     7,
+     "home"
+    ]
+   ],
+   "loves": [
+    "res:stone",
+    "food:pumpkin_pie"
+   ],
+   "likes": [
+    "food:bread",
+    "mat:plank",
+    "food:grilled_fish",
+    "food:omelette"
+   ],
+   "requests": [
+    {
+     "item": "res:stone",
+     "qty": 6,
+     "gold": 60
+    },
+    {
+     "item": "res:log",
+     "qty": 8,
+     "gold": 55
+    },
+    {
+     "item": "food:turnip_stew",
+     "qty": 2,
+     "gold": 80
+    }
+   ],
+   "dailySales": {
+    "res:stone": 3
+   },
+   "contribution": {
+    "res:stone": 1
+   },
+   "lines": {
+    "0": [
+     "Lò rèn chưa đỏ lại được. Thiếu đá, thiếu than, thiếu cả người.",
+     "Gom đá cho ta, rồi ta rèn cho cậu cái cuốc ra hồn."
+    ],
+    "3": [
+     "Đá cậu mang về tốt đấy. Mùa sau lò rèn sẽ mở.",
+     "Cẩn thận vùng hoang. Ở đó sắt cũng gỉ nhanh hơn."
+    ],
+    "6": [
+     "Búa của ta nhớ từng nhát gõ. Cậu thì nhớ gì từ nơi cậu đến?"
+    ]
+   }
+  },
+  {
+   "id": "merchant",
+   "name": "Mira",
+   "job": "Thương nhân",
+   "places": {
+    "home": [
+     16,
+     13
+    ],
+    "work": [
+     14,
+     13
+    ],
+    "market": [
+     14,
+     13
+    ]
+   },
+   "schedule": [
+    [
+     7,
+     20,
+     "work"
+    ],
+    [
+     20,
+     7,
+     "home"
+    ]
+   ],
+   "loves": [
+    "food:tomato_soup",
+    "mat:fence",
+    "fish:koi"
+   ],
+   "likes": [
+    "crop:tomato",
+    "food:bread"
+   ],
+   "requests": [
+    {
+     "item": "food:bread",
+     "qty": 2,
+     "gold": 130
+    },
+    {
+     "item": "mat:plank",
+     "qty": 3,
+     "gold": 55
+    },
+    {
+     "item": "crop:turnip",
+     "qty": 6,
+     "gold": 110
+    },
+    {
+     "item": "animal:egg",
+     "qty": 3,
+     "gold": 70
+    }
+   ],
+   "dailySales": {
+    "food:bread": 1
+   },
+   "contribution": {
+    "gold": 15
+   },
+   "lines": {
+    "0": [
+     "Giá hôm nay tuỳ người mua người bán. Bán nhiều một món thì giá xuống đấy.",
+     "Đồ nấu sẵn bán được giá hơn nông sản thô."
+    ],
+    "3": [
+     "Có khách lạ hỏi mua ván gỗ. Làng mình làm ăn được rồi đấy.",
+     "Đừng bán dồn một món, xen kẽ mới lời."
+    ],
+    "6": [
+     "Tôi đi buôn qua nhiều làng, chưa thấy làng nào giữ lửa giỏi như ở đây."
+    ]
+   }
+  },
+  {
+   "id": "guard",
+   "name": "Kael",
+   "job": "Lính gác cầu",
+   "places": {
+    "home": [
+     23,
+     10
+    ],
+    "work": [
+     24,
+     12
+    ],
+    "market": [
+     16,
+     11
+    ]
+   },
+   "schedule": [
+    [
+     6,
+     12,
+     "work"
+    ],
+    [
+     12,
+     13,
+     "market"
+    ],
+    [
+     13,
+     22,
+     "work"
+    ],
+    [
+     22,
+     6,
+     "home"
+    ]
+   ],
+   "loves": [
+    "food:fish_soup",
+    "food:pumpkin_pie",
+    "gear:fang_charm"
+   ],
+   "likes": [
+    "food:bread",
+    "food:grilled_fish",
+    "mat:iron_bar"
+   ],
+   "stamina": 10,
+   "requests": [
+    {
+     "item": "res:slime_gel",
+     "qty": 3,
+     "gold": 60
+    },
+    {
+     "item": "food:bread",
+     "qty": 1,
+     "gold": 70
+    },
+    {
+     "item": "res:wolf_pelt",
+     "qty": 1,
+     "gold": 80
+    }
+   ],
+   "dailySales": {},
+   "contribution": {
+    "res:stone": 1
+   },
+   "lines": {
+    "0": [
+     "Cây cầu đá này dẫn sang rừng hoang. Từ khi đèn tắt, không ai dám qua sau giờ chạng vạng.",
+     "Thấy chất nhờn thì đừng đứng yên. Chúng nảy lên trước khi đánh: lúc đó lùi lại là kịp."
+    ],
+    "3": [
+     "Ban đêm có những cái bóng đi lang thang ngoài kia. Mang theo thuốc, và đừng đi một mình quá sâu.",
+     "Ngày xưa có một người được gọi tới đã dựng trại bên kia sông. Tôi chưa từng thấy người đó quay về."
+    ],
+    "6": [
+     "Cậu đánh như lính gác thật rồi đấy. Có lẽ một ngày ta sẽ dời hàng rào ra tận rìa rừng sâu."
+    ]
+   }
+  },
+  {
+   "id": "herbalist",
+   "name": "Thảo",
+   "job": "Người hái thuốc",
+   "places": {
+    "home": [
+     2,
+     13
+    ],
+    "work": [
+     2,
+     11
+    ],
+    "market": [
+     15,
+     12
+    ]
+   },
+   "schedule": [
+    [
+     6,
+     10,
+     "work"
+    ],
+    [
+     10,
+     14,
+     "market"
+    ],
+    [
+     14,
+     19,
+     "work"
+    ],
+    [
+     19,
+     6,
+     "home"
+    ]
+   ],
+   "loves": [
+    "food:milk_pudding",
+    "food:omelette",
+    "res:shadow_essence"
+   ],
+   "likes": [
+    "crop:tomato",
+    "res:herb",
+    "fish:trout"
+   ],
+   "stamina": 10,
+   "requests": [
+    {
+     "item": "res:herb",
+     "qty": 4,
+     "gold": 50
+    },
+    {
+     "item": "crop:tomato",
+     "qty": 2,
+     "gold": 60
+    },
+    {
+     "item": "animal:egg",
+     "qty": 2,
+     "gold": 60
+    }
+   ],
+   "dailySales": {},
+   "contribution": {
+    "gold": 5
+   },
+   "lines": {
+    "0": [
+     "Thảo dược mọc quanh bìa làng, và nhiều hơn ở rừng hoang. Hai nhánh là đủ pha một ấm trà.",
+     "Nhựa chất nhờn trộn với thảo dược thành thuốc hồi máu. Nghe kinh, nhưng hiệu nghiệm lắm."
+    ],
+    "3": [
+     "Người cắm trại bên kia sông từng mua thuốc của mẹ tôi. Ông ấy nói đang đi tìm \"người gọi\".",
+     "Bóng ma chỉ ra khi trời tối. Tinh chất của chúng lạnh như sương sớm."
+    ],
+    "6": [
+     "Bạn cứ như người trong làng rồi. Tôi để dành cho bạn mấy nhánh thảo dược tốt nhất."
+    ]
+   }
+  },
+  {
+   "id": "hermit",
+   "name": "Lão Rêu",
+   "job": "Ẩn sĩ đầm lầy",
+   "places": {
+    "home": [
+     55,
+     63
+    ],
+    "work": [
+     54,
+     63
+    ],
+    "market": [
+     56,
+     64
+    ]
+   },
+   "schedule": [
+    [
+     6,
+     11,
+     "work"
+    ],
+    [
+     11,
+     13,
+     "market"
+    ],
+    [
+     13,
+     20,
+     "work"
+    ],
+    [
+     20,
+     6,
+     "home"
+    ]
+   ],
+   "loves": [
+    "food:herb_tea",
+    "res:shadow_essence",
+    "food:milk_pudding"
+   ],
+   "likes": [
+    "res:herb",
+    "fish:catfish",
+    "food:fish_soup"
+   ],
+   "stamina": 12,
+   "requests": [
+    {
+     "item": "res:slime_gel",
+     "qty": 4,
+     "gold": 70
+    },
+    {
+     "item": "res:herb",
+     "qty": 5,
+     "gold": 60
+    },
+    {
+     "item": "fish:catfish",
+     "qty": 1,
+     "gold": 80
+    }
+   ],
+   "dailySales": {},
+   "contribution": {
+    "res:herb": 1
+   },
+   "lines": {
+    "0": [
+     "Ít ai tới đây. Sương nuốt dấu chân, và cái thứ ở giữa đầm thì nuốt người.",
+     "Cậu có mùi của làng. Ngồi đi, tôi pha trà thảo dược."
+    ],
+    "3": [
+     "Mẹ Đầm không phải quái thường. Bà ta là cái đầm thức dậy, vì đèn làng sáng hơn mọi đêm.",
+     "Người cắm trại bên rừng từng ghé đây xin thuốc. Ông ấy nói còn một ngôi đền trên đồng tro, nơi ngọn lửa đầu tiên được thắp."
+    ],
+    "6": [
+     "Nếu cậu hạ được bà ta, đầm sẽ ngủ lại. Mang theo thuốc, và đừng đánh khi sương dày."
+    ]
+   }
+  },
+  {
+   "id": "miner",
+   "name": "Tor",
+   "job": "Thợ mỏ",
+   "places": {
+    "home": [
+     73,
+     22
+    ],
+    "work": [
+     72,
+     22
+    ],
+    "market": [
+     74,
+     23
+    ]
+   },
+   "schedule": [
+    [
+     6,
+     12,
+     "work"
+    ],
+    [
+     12,
+     14,
+     "market"
+    ],
+    [
+     14,
+     20,
+     "work"
+    ],
+    [
+     20,
+     6,
+     "home"
+    ]
+   ],
+   "loves": [
+    "food:pumpkin_pie",
+    "mat:iron_bar",
+    "gear:iron_sword"
+   ],
+   "likes": [
+    "food:bread",
+    "res:iron_ore",
+    "food:grilled_fish"
+   ],
+   "stamina": 10,
+   "requests": [
+    {
+     "item": "res:iron_ore",
+     "qty": 6,
+     "gold": 90
+    },
+    {
+     "item": "food:bread",
+     "qty": 2,
+     "gold": 110
+    },
+    {
+     "item": "res:wolf_pelt",
+     "qty": 2,
+     "gold": 100
+    }
+   ],
+   "dailySales": {
+    "mat:iron_bar": 2
+   },
+   "contribution": {
+    "res:stone": 2
+   },
+   "lines": {
+    "0": [
+     "Núi này nhiều quặng hơn cả làng cậu cần. Chỉ có sói tuyết là phiền.",
+     "Lấy được quặng thì mang tới, tôi đổi thỏi sắt cho. Đỡ phải vác về lò rèn."
+    ],
+    "3": [
+     "Phía đông là đồng tro. Đêm đến, có ánh lửa lập loè trên đền, như ai đó vẫn giữ nó cháy.",
+     "Kael gửi lời hỏi thăm? Bảo hắn dời hàng rào ra tận đây đi."
+    ],
+    "6": [
+     "Cậu mà mặc giáp sắt thì sói tuyết chỉ còn biết nhìn thôi. Tôi cho cậu giá tốt."
+    ]
+   }
+  },
+  {
+   "id": "builder",
+   "name": "Bram",
+   "job": "Thợ xây",
+   "places": {
+    "home": [
+     10,
+     12
+    ],
+    "work": [
+     11,
+     12
+    ],
+    "market": [
+     13,
+     13
+    ]
+   },
+   "schedule": [
+    [
+     7,
+     12,
+     "work"
+    ],
+    [
+     12,
+     14,
+     "market"
+    ],
+    [
+     14,
+     19,
+     "work"
+    ],
+    [
+     19,
+     7,
+     "home"
+    ]
+   ],
+   "loves": [
+    "mat:brick",
+    "food:baked_potato"
+   ],
+   "likes": [
+    "res:stone",
+    "mat:plank",
+    "food:bread",
+    "food:corn_bread"
+   ],
+   "stamina": 15,
+   "requests": [
+    {
+     "item": "mat:plank",
+     "qty": 6,
+     "gold": 85
+    },
+    {
+     "item": "res:stone",
+     "qty": 8,
+     "gold": 80
+    },
+    {
+     "item": "mat:brick",
+     "qty": 3,
+     "gold": 120
+    }
+   ],
+   "dailySales": {
+    "mat:plank": 2
+   },
+   "contribution": {
+    "res:stone": 1
+   },
+   "lines": {
+    "0": [
+     "Làng có đất, có đá, có gỗ. Thiếu đúng một người biết đặt chúng cạnh nhau.",
+     "Cần xây gì cứ hỏi. Gạch của ta không cong."
+    ],
+    "3": [
+     "Giếng, cầu, đường lát: cái nào cũng đáng. Nước và lối đi là gốc của một ngôi làng.",
+     "Lò nung của cậu chạy tốt chứ? Gạch tốt đem lại cả mùa mưa không dột."
+    ],
+    "6": [
+     "Ngày trước ta xây ở thành phố lớn. Ở đây mỗi viên gạch có tên người đặt."
+    ]
+   }
+  },
+  {
+   "id": "hunter",
+   "name": "Sera",
+   "job": "Thợ săn",
+   "places": {
+    "home": [
+     22,
+     13
+    ],
+    "work": [
+     23,
+     11
+    ],
+    "market": [
+     22,
+     14
+    ]
+   },
+   "schedule": [
+    [
+     7,
+     12,
+     "work"
+    ],
+    [
+     12,
+     14,
+     "market"
+    ],
+    [
+     14,
+     19,
+     "work"
+    ],
+    [
+     19,
+     7,
+     "home"
+    ]
+   ],
+   "loves": [
+    "food:smoked_fish",
+    "food:heal_potion"
+   ],
+   "likes": [
+    "food:grilled_fish",
+    "food:bread",
+    "mat:iron_bar"
+   ],
+   "stamina": 15,
+   "requests": [
+    {
+     "item": "res:wolf_pelt",
+     "qty": 3,
+     "gold": 130
+    },
+    {
+     "item": "res:slime_gel",
+     "qty": 5,
+     "gold": 75
+    },
+    {
+     "item": "res:wolf_fang",
+     "qty": 2,
+     "gold": 105
+    }
+   ],
+   "dailySales": {
+    "res:bone": 2
+   },
+   "contribution": {
+    "res:bone": 1
+   },
+   "lines": {
+    "0": [
+     "Tôi theo dấu sói từ bên kia sông. Đừng đi một mình lúc trời tối.",
+     "Nếu mang về da, nanh, tôi trả đàng hoàng."
+    ],
+    "3": [
+     "Bạn đánh đã khá hơn. Nhớ lăn tránh đúng lúc, đừng cố chịu đòn.",
+     "Đầm lầy có thứ lạ. Mang theo thuốc."
+    ],
+    "6": [
+     "Có con quái trên núi tôi theo cả năm nay. Hẹn bạn một ngày cùng đi."
+    ]
+   }
+  },
+  {
+   "id": "fisher",
+   "name": "Pip",
+   "job": "Người đánh cá",
+   "places": {
+    "home": [
+     19,
+     10
+    ],
+    "work": [
+     18,
+     12
+    ],
+    "market": [
+     17,
+     13
+    ]
+   },
+   "schedule": [
+    [
+     7,
+     12,
+     "work"
+    ],
+    [
+     12,
+     14,
+     "market"
+    ],
+    [
+     14,
+     19,
+     "work"
+    ],
+    [
+     19,
+     7,
+     "home"
+    ]
+   ],
+   "loves": [
+    "food:fish_soup",
+    "food:smoked_fish"
+   ],
+   "likes": [
+    "food:grilled_fish",
+    "fish:carp",
+    "fish:perch"
+   ],
+   "stamina": 15,
+   "requests": [
+    {
+     "item": "fish:carp",
+     "qty": 3,
+     "gold": 75
+    },
+    {
+     "item": "fish:perch",
+     "qty": 3,
+     "gold": 85
+    },
+    {
+     "item": "food:grilled_fish",
+     "qty": 2,
+     "gold": 135
+    }
+   ],
+   "dailySales": {
+    "fish:carp": 2
+   },
+   "contribution": {
+    "fish:carp": 1
+   },
+   "lines": {
+    "0": [
+     "Mỗi khu có ao riêng, mỗi ao có cá riêng. Biết chỗ thì cá tự tìm đến.",
+     "Giăng lưới chiều tối, sáng ra kéo. Đơn giản vậy."
+    ],
+    "3": [
+     "Cá hiếm ưa chỗ vắng người và giờ lạ. Đừng sốt ruột.",
+     "Đừng bán hết cá. Hun khói lên giá gấp mấy lần."
+    ],
+    "6": [
+     "Tôi nghe nói có con cá vàng ở núi đá, lạnh đến mức nước đóng váng."
+    ]
+   }
+  },
+  {
+   "id": "baker",
+   "name": "Bà Hạnh",
+   "job": "Thợ bánh",
+   "places": {
+    "home": [
+     18,
+     8
+    ],
+    "work": [
+     19,
+     11
+    ],
+    "market": [
+     17,
+     10
+    ]
+   },
+   "schedule": [
+    [
+     5,
+     11,
+     "work"
+    ],
+    [
+     11,
+     13,
+     "market"
+    ],
+    [
+     13,
+     18,
+     "work"
+    ],
+    [
+     18,
+     5,
+     "home"
+    ]
+   ],
+   "loves": [
+    "food:pumpkin_pie",
+    "food:milk_pudding"
+   ],
+   "likes": [
+    "food:bread",
+    "crop:wheat",
+    "animal:egg"
+   ],
+   "stamina": 15,
+   "requests": [
+    {
+     "item": "crop:wheat",
+     "qty": 6,
+     "gold": 90
+    },
+    {
+     "item": "animal:egg",
+     "qty": 4,
+     "gold": 80
+    },
+    {
+     "item": "food:bread",
+     "qty": 3,
+     "gold": 110
+    }
+   ],
+   "dailySales": {},
+   "contribution": {
+    "gold": 10
+   },
+   "lines": {
+    "0": [
+     "Bánh mì ngon cần lúa mì tốt và lò nóng đều. Tôi có lò, bạn có ruộng: hợp nhau đấy.",
+     "Sáng sớm tôi đã nhóm lửa. Ghé lấy bánh còn nóng nhé."
+    ],
+    "3": [
+     "Dân làng thích bánh hơn là lời hứa. Bạn mang lúa, tôi mang niềm vui."
+    ],
+    "6": [
+     "Công thức bánh của mẹ tôi cần cả sữa lẫn trứng. Một ngày nào đó tôi sẽ dạy bạn."
+    ]
+   }
+  },
+  {
+   "id": "nomad",
+   "name": "Ông Sa",
+   "job": "Lữ khách sa mạc",
+   "places": {
+    "home": [
+     70,
+     150
+    ],
+    "work": [
+     73,
+     150
+    ],
+    "market": [
+     71,
+     150
+    ]
+   },
+   "schedule": [
+    [
+     6,
+     12,
+     "work"
+    ],
+    [
+     12,
+     14,
+     "market"
+    ],
+    [
+     14,
+     19,
+     "work"
+    ],
+    [
+     19,
+     6,
+     "home"
+    ]
+   ],
+   "loves": [
+    "fish:oasis_koi",
+    "food:grilled_fish"
+   ],
+   "likes": [
+    "fish:sandfish",
+    "fish:carp",
+    "res:ember_core"
+   ],
+   "stamina": 15,
+   "requests": [
+    {
+     "item": "fish:sandfish",
+     "qty": 3,
+     "gold": 120
+    },
+    {
+     "item": "res:stone",
+     "qty": 8,
+     "gold": 90
+    },
+    {
+     "item": "res:ash",
+     "qty": 4,
+     "gold": 100
+    }
+   ],
+   "dailySales": {},
+   "contribution": {
+    "gold": 10
+   },
+   "lines": {
+    "0": [
+     "Cát ban ngày đốt chân, ban đêm đóng băng. Mang đồ chống nóng, rồi mang đồ chống lạnh.",
+     "Ốc đảo có cá. Câu chiều tối, đừng để nắng gắt làm mờ mắt."
+    ],
+    "3": [
+     "Tôi đi qua nhiều làng. Làng bạn là nơi hiếm hoi có người đón khách bằng bát canh."
+    ],
+    "6": [
+     "Có tiếng đồn về con rồng ngủ dưới đồng tro. Đừng đánh thức nó khi chưa chuẩn bị."
+    ]
+   }
+  }
+ ]
 }

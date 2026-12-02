@@ -6,6 +6,7 @@ import { DialogShell } from './DialogShell';
 import { KeyCap, SmallButton } from './FarmHud';
 import { itemInfo } from './itemInfo';
 import { ItemIcon, PagedList } from './ui';
+import { ACHIEVEMENTS, achievementDone, achievementProgress } from '../sim/achievements';
 
 const C = CONTENT;
 const mono = GAME_MONO;
@@ -58,6 +59,8 @@ const ATTACK_NAMES: Record<string, string> = { swing: 'vồ', slam: 'đập đ�
 export function CodexDialog({ v, onClose }: { v: VillageState; onClose(): void }) {
   const entries = useMemo(allEntries, []);
   const [group, setGroup] = useState('all');
+  const [view, setView] = useState<'codex' | 'ach'>('codex');
+  const doneCount = ACHIEVEMENTS.filter((a) => achievementDone(v, a, C)).length;
   const unlocked = (e: Entry) => (e.monster ? (v.combat.kills[e.monster] ?? 0) > 0 : !!v.seen[seenKey(e.key)]);
   const list = entries.filter((e) => group === 'all' || e.group === group);
   const [sel, setSel] = useState<string>(() => entries.find((e) => unlocked(e))?.key ?? entries[0].key);
@@ -67,11 +70,21 @@ export function CodexDialog({ v, onClose }: { v: VillageState; onClose(): void }
   return (
     <DialogShell width={700} onClose={onClose} label="Sổ tay">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-        <span style={{ color: '#ffd166', fontSize: 14 }}>📖 Sổ tay</span>
+        <span style={{ display: 'flex', gap: 4 }}>
+          {(['codex', 'ach'] as const).map((id) => (
+            <button key={id} type="button" onClick={() => setView(id)} style={{ border: 'none', borderRadius: 8, padding: '3px 12px', fontSize: 13, fontFamily: 'inherit', cursor: 'pointer', background: view === id ? '#5a4a28' : '#2a241c', color: view === id ? '#ffd166' : '#bfb6a3' }}>
+              {id === 'codex' ? '📖 Sổ tay' : `🏆 Thành tựu ${doneCount}/${ACHIEVEMENTS.length}`}
+            </button>
+          ))}
+        </span>
         <span style={{ fontSize: 11, color: '#9a917f' }}>
-          đã mở {got}/{total} · món nào bạn từng có (hoặc quái từng hạ) sẽ hiện chi tiết · <KeyCap>N</KeyCap>
+          {view === 'codex' ? `đã mở ${got}/${total} · món nào bạn từng có (hoặc quái từng hạ) sẽ hiện chi tiết` : 'tính từ tiến trình của bạn, không cần nhận'} · <KeyCap>N</KeyCap>
         </span>
       </div>
+      {view === 'ach' ? (
+        <AchievementsPane v={v} />
+      ) : (
+        <>
       <div role="tablist" style={{ display: 'flex', gap: 2, flexWrap: 'wrap', borderBottom: '1px solid #3a342c', marginBottom: 6 }}>
         {GROUPS.map((g) => {
           const n = entries.filter((e) => (g.id === 'all' || e.group === g.id) && unlocked(e)).length;
@@ -110,6 +123,8 @@ export function CodexDialog({ v, onClose }: { v: VillageState; onClose(): void }
         </div>
         <div style={{ borderLeft: '1px solid #3a342c', paddingLeft: 10 }}>{cur && <Detail v={v} e={cur} open={unlocked(cur)} />}</div>
       </div>
+        </>
+      )}
       <div style={{ textAlign: 'right', marginTop: 8 }}>
         <SmallButton onClick={onClose}>Đóng</SmallButton>
       </div>
@@ -197,5 +212,37 @@ function MonsterDetail({ v, id }: { v: VillageState; id: string }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** The achievements: done ones lit and first, the rest with how far you are. */
+function AchievementsPane({ v }: { v: VillageState }) {
+  const items = ACHIEVEMENTS.map((a, i) => ({ a, i, p: achievementProgress(v, a, C) })).sort((x, y) => Number(y.p.have >= y.p.need) - Number(x.p.have >= x.p.need) || x.i - y.i);
+  return (
+    <PagedList
+      items={items}
+      text={(x) => `${x.a.name} ${x.a.text}`}
+      perPage={7}
+      render={(x) => {
+        const done = x.p.have >= x.p.need;
+        return (
+          <div style={{ display: 'grid', gridTemplateColumns: '34px 1fr 140px', gap: 10, alignItems: 'center', padding: '5px 8px', margin: '2px 0', borderRadius: 8, background: done ? '#2c2618' : '#1d1915', opacity: done ? 1 : 0.8 }}>
+            <span style={{ fontSize: 22, textAlign: 'center', filter: done ? undefined : 'grayscale(1) brightness(0.6)' }}>{x.a.icon}</span>
+            <span style={{ minWidth: 0 }}>
+              <b style={{ color: done ? '#ffd166' : '#bfb6a3', fontSize: 13 }}>{x.a.name}</b>
+              <div style={{ fontSize: 11, color: '#9a917f' }}>{x.a.text}</div>
+            </span>
+            <span style={{ fontFamily: mono, fontSize: 11, textAlign: 'right', color: done ? '#7bd88f' : '#bfb6a3' }}>
+              {done ? '✓ Hoàn thành' : `${Math.min(x.p.have, x.p.need).toLocaleString('vi-VN')}/${x.p.need.toLocaleString('vi-VN')}`}
+              {!done && (
+                <span style={{ display: 'block', height: 4, borderRadius: 2, background: '#15120f', marginTop: 3, overflow: 'hidden' }}>
+                  <span style={{ display: 'block', height: '100%', width: `${(x.p.have / x.p.need) * 100}%`, background: '#e9c46a' }} />
+                </span>
+              )}
+            </span>
+          </div>
+        );
+      }}
+    />
   );
 }

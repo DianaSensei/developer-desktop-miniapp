@@ -1,0 +1,286 @@
+{
+ "_comment": "Achievements, worked out from the save (nothing extra is stored). kinds: killsAny (monsters defeated), kills (monster id), bosses (different bosses defeated), seen (codex entries), seenPrefix (codex entries with a key prefix), built (your structures and pens), gold, level (character), skill (skill id, level), hearts (most hearts with one resident), heartsPeople (residents at `hearts` or more), learned (combat skills).",
+ "achievements": [
+  {
+   "id": "first_blood",
+   "name": "Lần đầu ra tay",
+   "icon": "🗡️",
+   "text": "Hạ quái vật đầu tiên.",
+   "check": {
+    "kind": "killsAny",
+    "n": 1
+   }
+  },
+  {
+   "id": "hunter100",
+   "name": "Thợ săn lành nghề",
+   "icon": "🏹",
+   "text": "Hạ 100 quái vật.",
+   "check": {
+    "kind": "killsAny",
+    "n": 100
+   }
+  },
+  {
+   "id": "hunter500",
+   "name": "Nỗi kinh hoàng của rừng",
+   "icon": "☠️",
+   "text": "Hạ 500 quái vật.",
+   "check": {
+    "kind": "killsAny",
+    "n": 500
+   }
+  },
+  {
+   "id": "wolf_slayer",
+   "name": "Khắc tinh bầy sói",
+   "icon": "🐺",
+   "text": "Hạ 25 con sói bóng.",
+   "check": {
+    "kind": "kills",
+    "monster": "wolf",
+    "n": 25
+   }
+  },
+  {
+   "id": "boss1",
+   "name": "Kẻ đối đầu",
+   "icon": "👑",
+   "text": "Hạ một boss.",
+   "check": {
+    "kind": "bosses",
+    "n": 1
+   }
+  },
+  {
+   "id": "boss4",
+   "name": "Kẻ săn boss",
+   "icon": "🏆",
+   "text": "Hạ 4 loại boss khác nhau.",
+   "check": {
+    "kind": "bosses",
+    "n": 4
+   }
+  },
+  {
+   "id": "boss8",
+   "name": "Huyền thoại vùng hoang",
+   "icon": "🐉",
+   "text": "Hạ 8 loại boss khác nhau.",
+   "check": {
+    "kind": "bosses",
+    "n": 8
+   }
+  },
+  {
+   "id": "drake",
+   "name": "Kẻ hạ Rồng Tro",
+   "icon": "🔥",
+   "text": "Hạ Rồng Tro.",
+   "check": {
+    "kind": "kills",
+    "monster": "ember_drake",
+    "n": 1
+   }
+  },
+  {
+   "id": "collector30",
+   "name": "Người sưu tầm",
+   "icon": "📖",
+   "text": "Sổ tay có 30 mục.",
+   "check": {
+    "kind": "seen",
+    "n": 30
+   }
+  },
+  {
+   "id": "collector80",
+   "name": "Nhà bác học",
+   "icon": "📚",
+   "text": "Sổ tay có 80 mục.",
+   "check": {
+    "kind": "seen",
+    "n": 80
+   }
+  },
+  {
+   "id": "crops10",
+   "name": "Vườn đủ loại",
+   "icon": "🌱",
+   "text": "Từng thu hoạch 10 loại nông sản.",
+   "check": {
+    "kind": "seenPrefix",
+    "prefix": "crop:",
+    "n": 10
+   }
+  },
+  {
+   "id": "crops20",
+   "name": "Nhà nông bách thảo",
+   "icon": "🌾",
+   "text": "Từng thu hoạch 20 loại nông sản.",
+   "check": {
+    "kind": "seenPrefix",
+    "prefix": "crop:",
+    "n": 20
+   }
+  },
+  {
+   "id": "fish8",
+   "name": "Cần thủ",
+   "icon": "🎣",
+   "text": "Từng câu 8 loài cá.",
+   "check": {
+    "kind": "seenPrefix",
+    "prefix": "fish:",
+    "n": 8
+   }
+  },
+  {
+   "id": "fish16",
+   "name": "Vua cá",
+   "icon": "🐟",
+   "text": "Từng câu 16 loài cá.",
+   "check": {
+    "kind": "seenPrefix",
+    "prefix": "fish:",
+    "n": 16
+   }
+  },
+  {
+   "id": "gear8",
+   "name": "Thợ rèn giỏi",
+   "icon": "⚒️",
+   "text": "Từng sở hữu 8 trang bị khác nhau.",
+   "check": {
+    "kind": "seenPrefix",
+    "prefix": "gear:",
+    "n": 8
+   }
+  },
+  {
+   "id": "gear16",
+   "name": "Kho vũ khí",
+   "icon": "🛡️",
+   "text": "Từng sở hữu 16 trang bị khác nhau.",
+   "check": {
+    "kind": "seenPrefix",
+    "prefix": "gear:",
+    "n": 16
+   }
+  },
+  {
+   "id": "builder5",
+   "name": "Người xây làng",
+   "icon": "🏠",
+   "text": "Có 5 công trình của bạn.",
+   "check": {
+    "kind": "built",
+    "n": 5
+   }
+  },
+  {
+   "id": "builder25",
+   "name": "Kiến trúc sư",
+   "icon": "🏰",
+   "text": "Có 25 công trình của bạn.",
+   "check": {
+    "kind": "built",
+    "n": 25
+   }
+  },
+  {
+   "id": "rich1k",
+   "name": "Có của ăn của để",
+   "icon": "💰",
+   "text": "Giữ 1.000 vàng.",
+   "check": {
+    "kind": "gold",
+    "n": 1000
+   }
+  },
+  {
+   "id": "rich10k",
+   "name": "Phú ông",
+   "icon": "💎",
+   "text": "Giữ 10.000 vàng.",
+   "check": {
+    "kind": "gold",
+    "n": 10000
+   }
+  },
+  {
+   "id": "lvl10",
+   "name": "Người từng trải",
+   "icon": "⭐",
+   "text": "Đạt cấp nhân vật 10.",
+   "check": {
+    "kind": "level",
+    "n": 10
+   }
+  },
+  {
+   "id": "lvl25",
+   "name": "Bậc thầy",
+   "icon": "🌟",
+   "text": "Đạt cấp nhân vật 25.",
+   "check": {
+    "kind": "level",
+    "n": 25
+   }
+  },
+  {
+   "id": "fishing8",
+   "name": "Bậc thầy câu cá",
+   "icon": "🎏",
+   "text": "Kỹ năng câu cá cấp 8.",
+   "check": {
+    "kind": "skill",
+    "skill": "fishing",
+    "n": 8
+   }
+  },
+  {
+   "id": "combat10",
+   "name": "Chiến binh dày dạn",
+   "icon": "⚔️",
+   "text": "Kỹ năng chiến đấu cấp 10.",
+   "check": {
+    "kind": "skill",
+    "skill": "combat",
+    "n": 10
+   }
+  },
+  {
+   "id": "friend",
+   "name": "Bạn của làng",
+   "icon": "♥",
+   "text": "Đạt 5 tim với một người.",
+   "check": {
+    "kind": "hearts",
+    "n": 5
+   }
+  },
+  {
+   "id": "beloved",
+   "name": "Người được yêu mến",
+   "icon": "💖",
+   "text": "Đạt 5 tim với 6 người.",
+   "check": {
+    "kind": "heartsPeople",
+    "n": 6,
+    "hearts": 5
+   }
+  },
+  {
+   "id": "skills10",
+   "name": "Đa năng",
+   "icon": "🧰",
+   "text": "Học 10 kỹ năng chiến đấu.",
+   "check": {
+    "kind": "learned",
+    "n": 10
+   }
+  }
+ ]
+}

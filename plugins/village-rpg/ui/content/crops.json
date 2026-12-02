@@ -322,6 +322,95 @@
       "yields": {
         "res:hay": 3
       }
+    },
+    {
+      "id": "radish",
+      "name": "Củ cải đỏ",
+      "seasons": [
+        0,
+        2
+      ],
+      "growMinutes": 8,
+      "sellPrice": 18,
+      "seedPrice": 6,
+      "xp": 3,
+      "color": "#e0506a",
+      "leaf": "#7fb046",
+      "shape": "root"
+    },
+    {
+      "id": "pepper",
+      "name": "Ớt chuông",
+      "seasons": [
+        1
+      ],
+      "growMinutes": 20,
+      "sellPrice": 52,
+      "seedPrice": 18,
+      "xp": 7,
+      "color": "#e8452c",
+      "leaf": "#6a9a3a",
+      "shape": "bush"
+    },
+    {
+      "id": "sunflower",
+      "name": "Hướng dương",
+      "seasons": [
+        1,
+        2
+      ],
+      "growMinutes": 16,
+      "sellPrice": 40,
+      "seedPrice": 14,
+      "xp": 6,
+      "color": "#f2c230",
+      "leaf": "#6f9a3a",
+      "shape": "head"
+    },
+    {
+      "id": "blueberry",
+      "name": "Việt quất",
+      "seasons": [
+        0,
+        1
+      ],
+      "growMinutes": 24,
+      "sellPrice": 70,
+      "seedPrice": 24,
+      "xp": 8,
+      "color": "#4a5cc8",
+      "leaf": "#4f8a46",
+      "shape": "berry"
+    },
+    {
+      "id": "beet",
+      "name": "Củ dền",
+      "seasons": [
+        2,
+        3
+      ],
+      "growMinutes": 14,
+      "sellPrice": 34,
+      "seedPrice": 11,
+      "xp": 5,
+      "color": "#a02858",
+      "leaf": "#7a9a46",
+      "shape": "root"
+    },
+    {
+      "id": "rice",
+      "name": "Lúa nước",
+      "seasons": [
+        0,
+        1
+      ],
+      "growMinutes": 18,
+      "sellPrice": 44,
+      "seedPrice": 15,
+      "xp": 6,
+      "color": "#e8e0b0",
+      "leaf": "#8fb04a",
+      "shape": "wheat"
     }
   ]
 }

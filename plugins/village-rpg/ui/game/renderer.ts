@@ -173,6 +173,8 @@ const NPC_PALETTES: Record<string, Palette> = {
   hunter: { skin: '#e2b08a', hair: '#3b2a1e', tunic: '#4f6a3a', pants: '#3b2c22', boots: '#2a1a10', hat: 'hood', hatColor: '#3f5a3a', cape: '#5a3a22', prop: 'spear' },
   fisher: { skin: '#d9a77c', hair: '#c9a64a', tunic: '#3d6fb5', pants: '#3b4a5a', boots: '#2a1a10', hat: 'straw', prop: 'basket', scarf: '#e0b04a' },
   miner: { skin: '#d6a47c', hair: '#8a3a1a', tunic: '#7a5a3a', pants: '#4a3b2a', boots: '#2a1a10', build: 'broad', helmet: 'mining', prop: 'pickaxe', beard: true },
+  baker: { skin: '#f0cba8', hair: '#8a5a3a', tunic: '#e8d8b8', pants: '#8a6a4a', boots: '#3a2a1c', apron: true, scarf: '#d9a05a', prop: 'basket' },
+  nomad: { skin: '#c99a6a', hair: '#3b2a1e', tunic: '#c8a870', pants: '#7a5a3a', boots: '#3a2a1c', hat: 'hood', hatColor: '#c8a870', robe: true, prop: 'cane', scarf: '#a85a3a' },
 };
 
 /** Gem flying from the ground into the player after a pickup. */
