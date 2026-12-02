@@ -1,5 +1,7 @@
 # Bản thiết kế cốt truyện: KHẾ ƯỚC MƯỜI HAI CỔNG
 
+> Tài liệu liên quan: `STORY_SEASONS.md` (dàn ý từng mùa), `STORY_GAME_LINK.md` (truyện gắn với cách chơi, sinh từ `content/story-plan.json` và kiểm tra bằng test).
+>
 > Bản nháp 1. Mục **A** là những gì bạn đã chốt. Mục **B** là đề xuất của mình để bạn duyệt; các chỗ có dấu **[?]** là ngã rẽ cần bạn quyết. Sau khi chốt, mỗi mùa được viết thành dữ liệu (chương, bước, hội thoại, câu đố) theo khung trong `STORY.md` và `NPC_INTERACTION.md`.
 
 ---

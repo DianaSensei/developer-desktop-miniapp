@@ -1,0 +1,1335 @@
+{
+  "_comment": "Kế hoạch truyện dạng dữ liệu (không nạp vào game). Test sim/storyplan.test.ts kiểm tra: mọi twist có manh mối trước khi hé lộ, mọi bí mật có người biết trước khi lộ, mỗi mùa đủ thành phần, câu đố có hệ thống hỗ trợ từ trước, quyết định không đảo ngược có báo trước, mảnh khắc đủ 36, tiên tri đủ 12 câu. Sửa kế hoạch ở đây rồi chạy test.",
+  "seasons": [
+    {
+      "n": 0,
+      "id": "lamp",
+      "name": "Lá thư và ngọn đèn",
+      "region": "village",
+      "guardian": null,
+      "chapters": 4,
+      "level": 1,
+      "gear": "Hạt Tro Sơ Khởi",
+      "seed": "Hạt Tro Sơ Khởi",
+      "gearSet": null,
+      "fragments": [
+        "f01"
+      ],
+      "prophecy": [],
+      "puzzles": [
+        "environment"
+      ],
+      "setPiece": "night-attack",
+      "choices": [
+        "gtk-small"
+      ],
+      "hook": "Bích họa dưới ngọn đèn: Sổ điều tra tự mở Biên Niên Sử Gãy 1/36",
+      "easter": "Con gà thần thoại",
+      "guidance": [
+        "goal",
+        "quest-tab",
+        "journal",
+        "investigation"
+      ],
+      "link": {
+        "farm": "Cuốc, gieo, tưới, thu hoạch ở ruộng thuê; nấu bữa ăn cùng Lira",
+        "build": "Góp ván, đá, vàng thắp ngọn đèn bậc 1; sửa rào",
+        "combat": "Trận đêm đầu với bóng tối; vũ khí gỗ",
+        "craft": "Làm ván ở bàn mộc, nấu món đầu tiên",
+        "social": "Gặp mọi cư dân; dạy Lira lần 1"
+      }
+    },
+    {
+      "n": 1,
+      "id": "veyra",
+      "name": "Rừng sâu · Xà thần Veyra",
+      "region": "deep",
+      "guardian": "Veyra",
+      "chapters": 3,
+      "level": 3,
+      "gearSet": "Veyra",
+      "seed": "Hạt Rễ Xà",
+      "fragments": [
+        "f02",
+        "f03"
+      ],
+      "prophecy": [
+        1
+      ],
+      "puzzles": [
+        "environment",
+        "dialogue"
+      ],
+      "setPiece": "chase",
+      "choices": [
+        "gtk-guardian"
+      ],
+      "hook": "Veyra: Cột thứ mười hai chỉ hiện khi trăng đứng (Sổ điều tra ghi rõ)",
+      "easter": "Con gà đội mão xuất hiện lại",
+      "guidance": [
+        "goal",
+        "map",
+        "quest-tab",
+        "investigation"
+      ],
+      "link": {
+        "farm": "Hạt Rễ Xà trồng ở ven rừng cho nguyên liệu đầu tiên",
+        "build": "Dựng hàng rào ranh giới quanh ruộng khi sương đổi lối",
+        "combat": "Thanh Vệ tuần tra, sói rừng; trận bảo vệ Veyra",
+        "craft": "Làm Găng Ấn nâng cấp (kéo xa)",
+        "social": "Rook gia nhập; dạy Lira lần 2"
+      }
+    },
+    {
+      "n": 2,
+      "id": "naiya",
+      "name": "Đầm lầy Sương · Mẫu Thủy Naiya",
+      "region": "swamp",
+      "guardian": "Naiya",
+      "chapters": 4,
+      "level": 6,
+      "gearSet": "Naiya",
+      "seed": "Hạt Sen Đêm",
+      "fragments": [
+        "f04",
+        "f05",
+        "f06"
+      ],
+      "prophecy": [
+        2
+      ],
+      "puzzles": [
+        "investigation",
+        "alchemy"
+      ],
+      "setPiece": "night-attack",
+      "choices": [
+        "gtk-guardian",
+        "npc-loss-warned"
+      ],
+      "hook": "Sổ điều tra liệt kê: Mảnh trong túi người đã chết?",
+      "easter": "Con ếch đội mão",
+      "guidance": [
+        "goal",
+        "map",
+        "quest-tab",
+        "journal",
+        "investigation"
+      ],
+      "link": {
+        "farm": "Hạt Sen Đêm và thảo dược lọc nước; trồng đúng loại cho công thức",
+        "build": "Dựng rào chống bầy lai trước đêm tấn công (báo trước)",
+        "combat": "Bầy lai, bóng ma đầm; boss Naiya",
+        "craft": "Bàn giả kim lọc nước theo tỉ lệ 2:1:3",
+        "social": "Điều tra án mạng với Kael; Orrin cố vấn giả kim"
+      }
+    },
+    {
+      "n": 3,
+      "id": "ordun",
+      "name": "Núi Đá Xám · Cự thạch Ordun",
+      "region": "crag",
+      "guardian": "Ordun",
+      "chapters": 3,
+      "level": 9,
+      "gearSet": "Ordun",
+      "seed": "Hạt Đá Nở",
+      "fragments": [
+        "f07",
+        "f08",
+        "f09"
+      ],
+      "prophecy": [
+        2
+      ],
+      "puzzles": [
+        "balance",
+        "environment",
+        "rule"
+      ],
+      "setPiece": "cave-in",
+      "choices": [
+        "gtk-guardian",
+        "rescue-tradeoff"
+      ],
+      "hook": "Skadira trao Nhật ký Đồ Tể 0/9",
+      "easter": "Tượng đá xin bánh (mùa 4) được gài ở đây bằng một tảng đá có tay",
+      "guidance": [
+        "goal",
+        "map",
+        "quest-tab",
+        "journal",
+        "investigation"
+      ],
+      "link": {
+        "farm": "Hạt Đá Nở mọc trên đất đá, cho khoáng nhẹ",
+        "build": "Chống hầm bằng cột gỗ; cứu người kẹt cần vật liệu",
+        "combat": "Quái đá, tượng đá, Hội viên; boss Ordun",
+        "craft": "Rèn Búa Ordun; dùng cân ba đĩa",
+        "social": "Tor; gặp Hội Gãy Xích lần đầu; dạy Lira lần 4"
+      }
+    },
+    {
+      "n": 4,
+      "id": "kalrath",
+      "name": "Đồng Tro · Rồng Tro Kalrath",
+      "region": "ash",
+      "guardian": "Kalrath",
+      "chapters": 4,
+      "level": 12,
+      "gearSet": "Kalrath",
+      "seed": "Hạt Lửa Rồng",
+      "fragments": [
+        "f10",
+        "f11",
+        "f12"
+      ],
+      "prophecy": [
+        3
+      ],
+      "puzzles": [
+        "rule",
+        "memory"
+      ],
+      "setPiece": "dragon",
+      "choices": [
+        "gtk-guardian",
+        "break-chains"
+      ],
+      "hook": "Vảy Kalrath khắc 'Bảy lần ba': mục Cổng Mười Ba 0/3",
+      "easter": "Tượng người đá xin bánh tặng hạt hiếm",
+      "guidance": [
+        "goal",
+        "map",
+        "quest-tab",
+        "journal",
+        "investigation"
+      ],
+      "link": {
+        "farm": "Hạt Lửa Rồng nuôi Lira tạm; trồng trên tro nóng",
+        "build": "Dựng trạm nghỉ ở rìa tro; xây nhà cho người sống sót",
+        "combat": "Vùng cấm giết: đối thoại thay đánh; boss Kalrath",
+        "craft": "Phá chuỗi xích bằng ấn thu từ ba mùa",
+        "social": "Ilva nói sự thật; đồng hồ Lira bắt đầu; Valdor lộ qua ký ức"
+      }
+    },
+    {
+      "n": 5,
+      "id": "sahrem",
+      "name": "Sa mạc Cát Đỏ · Thần Cát Sahrem",
+      "region": "desert",
+      "guardian": "Sahrem",
+      "chapters": 5,
+      "level": 14,
+      "gearSet": "Sahrem",
+      "seed": "Hạt Cát Vàng",
+      "fragments": [
+        "f13",
+        "f14",
+        "f15"
+      ],
+      "prophecy": [
+        4
+      ],
+      "puzzles": [
+        "time",
+        "dialogue"
+      ],
+      "setPiece": "sandstorm-countdown",
+      "choices": [
+        "gtk-guardian",
+        "forgive-or-confront"
+      ],
+      "hook": "Sổ điều tra: Một mảnh nằm ở nơi người của Giáo hội cất",
+      "easter": "Lạc đà biển hiệu 'Không phải rồng'",
+      "guidance": [
+        "goal",
+        "map",
+        "quest-tab",
+        "journal",
+        "investigation"
+      ],
+      "perspective": "Isolde",
+      "link": {
+        "farm": "Hạt Cát Vàng chịu hạn; nước và thời điểm tưới quyết định",
+        "build": "Dựng trạm đá chống bão cát",
+        "combat": "Quái sa mạc; hộ tống qua bão",
+        "craft": "Giả kim chống nóng; đồng hồ cát",
+        "social": "Valdor: tha thứ hay đối đầu; Zahir đồng minh; chương Isolde"
+      }
+    },
+    {
+      "n": 6,
+      "id": "lilune",
+      "name": "Thung lũng Xanh · Hoa Thần Lilune",
+      "region": "valley",
+      "guardian": "Lilune",
+      "chapters": 5,
+      "level": 16,
+      "gearSet": "Lilune",
+      "seed": "Hạt Hoa Linh",
+      "fragments": [
+        "f16",
+        "f17",
+        "f18"
+      ],
+      "prophecy": [
+        5
+      ],
+      "puzzles": [
+        "environment",
+        "dialogue"
+      ],
+      "setPiece": "apocalypse-night",
+      "choices": [
+        "gtk-guardian",
+        "rook-betrayal",
+        "kael-fate",
+        "npc-loss-warned"
+      ],
+      "hook": "Nhật ký Đồ Tể 3/9 tiến độ hiển thị",
+      "easter": "Bù nhìn biết nói tên (mùa 9) gài bằng một bù nhìn không tên ở thung lũng",
+      "guidance": [
+        "goal",
+        "map",
+        "quest-tab",
+        "journal",
+        "investigation"
+      ],
+      "link": {
+        "farm": "Hạt Hoa Linh phải trồng đúng thứ tự giờ/mùa; hoa là đời người",
+        "build": "Phòng thủ làng cho Đêm Không Bình Minh; dựng đèn phụ",
+        "combat": "Đêm tấn công lớn; Kael trên cầu",
+        "craft": "Chuẩn bị thuốc, bẫy, rào",
+        "social": "Rook, Kael, Ilva; dạy Lira; hai tuyến gặp nhau"
+      }
+    },
+    {
+      "n": 7,
+      "id": "mairo",
+      "name": "Vùng hồ · Hải Long Mairo",
+      "region": "lakes",
+      "guardian": "Mairo",
+      "chapters": 3,
+      "level": 18,
+      "gearSet": "Mairo",
+      "seed": "Hạt Sóng",
+      "fragments": [
+        "f19",
+        "f20",
+        "f21"
+      ],
+      "prophecy": [
+        6
+      ],
+      "puzzles": [
+        "environment",
+        "cipher"
+      ],
+      "setPiece": "ritual-countdown",
+      "choices": [
+        "gtk-guardian",
+        "mercy-or-pass"
+      ],
+      "hook": "Sổ điều tra: Người rỗng nào cũng có một ký hiệu trên ngực",
+      "easter": "Vịt đội mão đẻ trứng vàng",
+      "guidance": [
+        "goal",
+        "map",
+        "quest-tab",
+        "journal",
+        "investigation"
+      ],
+      "link": {
+        "farm": "Thiếu hạt hậu tận thế: nông trại nuôi người tị nạn; Hạt Sóng",
+        "build": "Lều cho người tị nạn, nhà bếp chung",
+        "combat": "Vùng Hư phản chiếu dấu vết G/T/K; Thanh Vệ nhà an dưỡng",
+        "craft": "Thuốc, thức ăn số lượng lớn",
+        "social": "Người tị nạn có tên; chuỗi bên lề người rỗng"
+      }
+    },
+    {
+      "n": 8,
+      "id": "vorth",
+      "name": "Vườn quả · Quỷ Tham Vorth",
+      "region": "orchard",
+      "guardian": "Vorth",
+      "chapters": 4,
+      "level": 20,
+      "gearSet": "Vorth",
+      "seed": "Quả Cấm",
+      "fragments": [
+        "f22",
+        "f23",
+        "f24"
+      ],
+      "prophecy": [
+        7
+      ],
+      "puzzles": [
+        "dialogue",
+        "investigation"
+      ],
+      "setPiece": "trap",
+      "choices": [
+        "gtk-guardian",
+        "pay-price",
+        "tell-or-hide-king"
+      ],
+      "hook": "Sổ điều tra: Bàn đá của nghi lễ chắc còn một dòng khắc",
+      "easter": "Cây táo biết nói",
+      "guidance": [
+        "goal",
+        "map",
+        "quest-tab",
+        "journal",
+        "investigation"
+      ],
+      "perspective": "Isolde",
+      "link": {
+        "farm": "Quả Cấm và hạt vườn: ăn thì nhớ, trồng thì dụ",
+        "build": "Dựng khu an toàn cho dân vườn thoát khế ước nhỏ",
+        "combat": "Không bắt buộc đánh: dụ dỗ và bẫy; Vorth",
+        "craft": "Giả kim giải khế ước nhỏ",
+        "social": "Lira biết sự thật; hứa Đỉnh Vọng Nguyệt; chương Isolde ở cung"
+      }
+    },
+    {
+      "n": 9,
+      "id": "terrahn",
+      "name": "Cánh đồng xa · Thần Mùa Terrahn",
+      "region": "farmland",
+      "guardian": "Terrahn",
+      "chapters": 4,
+      "level": 22,
+      "gearSet": "Terrahn",
+      "seed": "Hạt Mùa",
+      "fragments": [
+        "f25",
+        "f26",
+        "f27"
+      ],
+      "prophecy": [
+        8
+      ],
+      "puzzles": [
+        "alchemy",
+        "memory"
+      ],
+      "setPiece": "biggest-night",
+      "choices": [
+        "gtk-guardian",
+        "npc-loss-warned",
+        "valdor-resolution"
+      ],
+      "hook": "Trang đầu Biên Niên Sử: Có một người thứ mười ba",
+      "easter": "Bù nhìn hát ru",
+      "guidance": [
+        "goal",
+        "map",
+        "quest-tab",
+        "journal",
+        "investigation"
+      ],
+      "perspective": "Valdor",
+      "link": {
+        "farm": "Cối đá đánh thức hạt hiếm; nguồn hạt giống và cống phẩm",
+        "build": "Rào và đèn góc đông; bảo vệ đêm lớn nhất",
+        "combat": "Nhiều đợt Vùng Hư; Kael giúp nếu được cứu",
+        "craft": "Công thức hạt giống",
+        "social": "Origin Valdor; Lira lần 8"
+      }
+    },
+    {
+      "n": 10,
+      "id": "ossuar",
+      "name": "Rừng sồi · Vua Xương Ossuar",
+      "region": "grove",
+      "guardian": "Ossuar",
+      "chapters": 4,
+      "level": 24,
+      "gearSet": "Ossuar",
+      "seed": "Hạt Xương Sáng",
+      "fragments": [
+        "f28",
+        "f29",
+        "f30"
+      ],
+      "prophecy": [
+        9
+      ],
+      "puzzles": [
+        "rule",
+        "sound"
+      ],
+      "setPiece": "farewell",
+      "choices": [
+        "gtk-guardian",
+        "sacrifice-or-share",
+        "npc-loss-warned"
+      ],
+      "hook": "Sổ điều tra: Một mảnh chỉ hiện khi không có ánh sáng",
+      "easter": "Quạ xương đọc thơ",
+      "guidance": [
+        "goal",
+        "map",
+        "quest-tab",
+        "journal",
+        "investigation"
+      ],
+      "link": {
+        "farm": "Hạt Xương Sáng; làm vườn trong ngày yên dài nhất",
+        "build": "Dựng nơi tưởng niệm; nhà an dưỡng người chết sống",
+        "combat": "Vùng Hư nặng nhất; luật không ánh sáng",
+        "craft": "Đèn không lửa; vật phẩm có ký ức",
+        "social": "Tiễn biệt: chọn dâng, chia hoặc từ chối; Lira lần 9"
+      }
+    },
+    {
+      "n": 11,
+      "id": "aelith",
+      "name": "Đồng cỏ Gió · Sứ giả Aelith",
+      "region": "meadowfar",
+      "guardian": "Aelith",
+      "chapters": 4,
+      "level": 26,
+      "gearSet": "Aelith",
+      "seed": "Hạt Gió",
+      "fragments": [
+        "f31",
+        "f32",
+        "f33"
+      ],
+      "prophecy": [
+        10
+      ],
+      "puzzles": [
+        "sound",
+        "cipher",
+        "dialogue"
+      ],
+      "setPiece": "chase-final",
+      "choices": [
+        "gtk-guardian",
+        "haldren-confrontation"
+      ],
+      "hook": "Sổ điều tra: Còn ba mảnh nữa, một ở nơi cuối cùng, một ở nơi đầu tiên",
+      "easter": "Cánh diều đọc tên thần bị xóa",
+      "guidance": [
+        "goal",
+        "map",
+        "quest-tab",
+        "journal",
+        "investigation"
+      ],
+      "link": {
+        "farm": "Hạt Gió; hạt Zeph cho Zeph nói thật",
+        "build": "Cầu gió và cột nốt",
+        "combat": "Truy đuổi Thanh Vệ; Haldren (tùy chọn chiến đấu)",
+        "craft": "Giải mã bản gốc Thập Nhị Ngôn",
+        "social": "Haldren; Zeph lộ mặt; Lira lần 10"
+      }
+    },
+    {
+      "n": 12,
+      "id": "gate-root",
+      "name": "Đầm lầy Sâu · Đỉnh Vọng Nguyệt · Cổng Gốc",
+      "region": "marsh",
+      "guardian": "Mordhain",
+      "chapters": 5,
+      "level": 28,
+      "gearSet": "Mordhain",
+      "seed": "Hạt Đêm",
+      "fragments": [
+        "f34",
+        "f35",
+        "f36"
+      ],
+      "prophecy": [
+        11,
+        12
+      ],
+      "puzzles": [
+        "environment",
+        "alchemy",
+        "time",
+        "cipher",
+        "memory",
+        "investigation",
+        "dialogue",
+        "rule",
+        "sound",
+        "balance"
+      ],
+      "setPiece": "final",
+      "choices": [
+        "gtk-guardian",
+        "final-covenant",
+        "lira-fate"
+      ],
+      "hook": "Ba ký hiệu Cổng Mười Ba mở cổng bí mật sau truyện",
+      "easter": "Ghế vàng 'Dành cho khách' ở kinh đô chìm",
+      "guidance": [
+        "goal",
+        "map",
+        "quest-tab",
+        "journal",
+        "investigation"
+      ],
+      "link": {
+        "farm": "Mọi hạt hiếm đã gom; nấu bữa ăn cuối cùng ở Đỉnh Vọng Nguyệt",
+        "build": "Cổng Gốc dưới làng; toàn làng đứng lại",
+        "combat": "Trận cuối theo ba mặt",
+        "craft": "Áo Thập Nhị Cổng khi đủ 12 bộ",
+        "social": "Mọi đồng hành và cư dân; kết cục Lira"
+      }
+    }
+  ],
+  "twists": [
+    {
+      "id": "T1",
+      "name": "Lira đã chết",
+      "reveal": 4,
+      "plants": [
+        {
+          "season": 0,
+          "clue": "Lira không có bóng dưới trăng"
+        },
+        {
+          "season": 0,
+          "clue": "Lira không ăn, nói no rồi"
+        },
+        {
+          "season": 3,
+          "clue": "Ảo ảnh Skadira: bé gái, dao"
+        },
+        {
+          "season": 3,
+          "clue": "Lira ngất, tim không đập"
+        }
+      ]
+    },
+    {
+      "id": "T2",
+      "name": "Ký ức giả",
+      "reveal": 4,
+      "plants": [
+        {
+          "season": 0,
+          "clue": "Bạn đọc được chữ cổ"
+        },
+        {
+          "season": 0,
+          "clue": "Sẹo không khớp quá khứ lính"
+        },
+        {
+          "season": 1,
+          "clue": "Nhận ra ký hiệu cấm"
+        }
+      ]
+    },
+    {
+      "id": "T3",
+      "name": "Valdor xóa ký ức bạn",
+      "reveal": 5,
+      "plants": [
+        {
+          "season": 0,
+          "clue": "Ông biết nhiều hơn người thường"
+        },
+        {
+          "season": 1,
+          "clue": "Ông dạy Găng Ấn quá thạo"
+        },
+        {
+          "season": 4,
+          "clue": "Vảy ký ức: phòng đá, giáo sĩ già"
+        }
+      ]
+    },
+    {
+      "id": "T4",
+      "name": "Hội kín chia hai",
+      "reveal": 6,
+      "plants": [
+        {
+          "season": 3,
+          "clue": "Hội viên áo xám mười ba ngón"
+        },
+        {
+          "season": 3,
+          "clue": "Ký hiệu khác với xăm của Rook"
+        },
+        {
+          "season": 5,
+          "clue": "Hai kiểu ký hiệu trên bom"
+        }
+      ]
+    },
+    {
+      "id": "T5",
+      "name": "Rook bị ép phản bội",
+      "reveal": 6,
+      "plants": [
+        {
+          "season": 1,
+          "clue": "Vết xăm cổ tay trái"
+        },
+        {
+          "season": 3,
+          "clue": "Biến mất ban đêm"
+        },
+        {
+          "season": 5,
+          "clue": "Hỏi về Lira quá nhiều"
+        }
+      ]
+    },
+    {
+      "id": "Kael",
+      "name": "Kael là Kẻ Đồ Tể",
+      "reveal": 6,
+      "plants": [
+        {
+          "season": 0,
+          "clue": "Kael không ngủ"
+        },
+        {
+          "season": 2,
+          "clue": "Tay run, bùn dưới giày"
+        },
+        {
+          "season": 2,
+          "clue": "Mùi Thánh Dược Ilva phát"
+        }
+      ]
+    },
+    {
+      "id": "T6",
+      "name": "Giáo Chủ sống ba trăm năm",
+      "reveal": 7,
+      "plants": [
+        {
+          "season": 5,
+          "clue": "Cuộc gặp đầu: ông không già"
+        },
+        {
+          "season": 6,
+          "clue": "Thanh Vệ nhắc 'ba thế kỷ phục vụ'"
+        }
+      ]
+    },
+    {
+      "id": "T13",
+      "name": "Giáo hội ký hiệp ước phụ với quỷ",
+      "reveal": 7,
+      "plants": [
+        {
+          "season": 2,
+          "clue": "Ký hiệu quỷ cuối trang xưởng đầm"
+        },
+        {
+          "season": 6,
+          "clue": "Ký hiệu quỷ trong sổ Kael"
+        },
+        {
+          "season": 6,
+          "clue": "Quỷ nhỏ trong đội Thanh Vệ ở thung lũng"
+        }
+      ]
+    },
+    {
+      "id": "T7",
+      "name": "Điều Khoản Thứ Mười Ba",
+      "reveal": 7,
+      "plants": [
+        {
+          "season": 3,
+          "clue": "Skadira: bản khế ước thiếu một trang"
+        },
+        {
+          "season": 5,
+          "clue": "Thư viện Thánh Thành thiếu một cuốn"
+        }
+      ]
+    },
+    {
+      "id": "T8",
+      "name": "Vua là quỷ giả dạng",
+      "reveal": 8,
+      "plants": [
+        {
+          "season": 4,
+          "clue": "Chiếu chỉ ác độc vào đêm không trăng"
+        },
+        {
+          "season": 6,
+          "clue": "Sứ giả triều đình không có bóng"
+        },
+        {
+          "season": 7,
+          "clue": "Một đại thần nói vua 'đổi tính đột ngột'"
+        }
+      ]
+    },
+    {
+      "id": "T12a",
+      "name": "Bạn làm lễ cho Lira",
+      "reveal": 8,
+      "plants": [
+        {
+          "season": 3,
+          "clue": "Ảo ảnh Skadira: bé gái, dao"
+        },
+        {
+          "season": 4,
+          "clue": "Giấc mơ bàn đá, bạn cầm dao"
+        },
+        {
+          "season": 4,
+          "clue": "Lira nói: Em nhớ cái bàn"
+        }
+      ]
+    },
+    {
+      "id": "Zeph",
+      "name": "Zeph là Lục Sự đầu tiên mở cổng",
+      "reveal": 11,
+      "plants": [
+        {
+          "season": 0,
+          "clue": "Hạt biết nói quá hiểu hệ thống"
+        },
+        {
+          "season": 2,
+          "clue": "Nó biết công thức giả kim cấm"
+        },
+        {
+          "season": 9,
+          "clue": "Nó sợ khi bạn nghe Terrahn"
+        }
+      ]
+    },
+    {
+      "id": "T9",
+      "name": "Seramis hưởng lợi",
+      "reveal": 10,
+      "plants": [
+        {
+          "season": 0,
+          "clue": "Ký hiệu trên đèn là chữ ký Seramis"
+        },
+        {
+          "season": 5,
+          "clue": "Sahrem: Ngươi hỏi cùng một câu"
+        },
+        {
+          "season": 8,
+          "clue": "Vorth: thần không hỏi giá vì không phải trả"
+        }
+      ]
+    },
+    {
+      "id": "T10",
+      "name": "Khế ước là cái lồng",
+      "reveal": 11,
+      "plants": [
+        {
+          "season": 2,
+          "clue": "Naiya: Ta bị giam từ lâu hơn khế ước"
+        },
+        {
+          "season": 7,
+          "clue": "Mairo: dòng thêm vào khế ước"
+        },
+        {
+          "season": 9,
+          "clue": "Terrahn: giữ ngươi sống bằng cái chết người khác"
+        }
+      ]
+    },
+    {
+      "id": "T11",
+      "name": "Bạn viết lời tiên tri; vòng lặp",
+      "reveal": 12,
+      "plants": [
+        {
+          "season": 3,
+          "clue": "Mực thư khô trước khi Lira chết"
+        },
+        {
+          "season": 5,
+          "clue": "Dấu tay bạn trong đền cát cũ trăm năm"
+        },
+        {
+          "season": 8,
+          "clue": "Giấy thư từ Vườn quả"
+        },
+        {
+          "season": 9,
+          "clue": "Valdor: Lại là con"
+        },
+        {
+          "season": 11,
+          "clue": "Hàng chục lá thư nhiều vòng"
+        }
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "id": "lira-dead",
+      "truth": "Lira đã chết trong nghi lễ",
+      "knownBy": [
+        {
+          "who": "Valdor",
+          "from": 0
+        },
+        {
+          "who": "Ilva",
+          "from": 1
+        },
+        {
+          "who": "Skadira",
+          "from": 3
+        },
+        {
+          "who": "Isolde",
+          "from": 5
+        }
+      ],
+      "revealedBy": {
+        "who": "Ilva",
+        "season": 4
+      }
+    },
+    {
+      "id": "memory-wipe",
+      "truth": "Ký ức bạn bị xóa",
+      "knownBy": [
+        {
+          "who": "Valdor",
+          "from": 0
+        },
+        {
+          "who": "Haldren",
+          "from": 0
+        }
+      ],
+      "revealedBy": {
+        "who": "Valdor",
+        "season": 5
+      }
+    },
+    {
+      "id": "kael-butcher",
+      "truth": "Kael là Kẻ Đồ Tể",
+      "knownBy": [
+        {
+          "who": "Ilva",
+          "from": 2
+        },
+        {
+          "who": "Yrenne",
+          "from": 0
+        },
+        {
+          "who": "Haldren",
+          "from": 0
+        }
+      ],
+      "revealedBy": {
+        "who": "Ilva",
+        "season": 6
+      }
+    },
+    {
+      "id": "haldren-age",
+      "truth": "Giáo Chủ ba trăm năm",
+      "knownBy": [
+        {
+          "who": "Haldren",
+          "from": 0
+        },
+        {
+          "who": "Isolde",
+          "from": 5
+        }
+      ],
+      "revealedBy": {
+        "who": "documents",
+        "season": 7
+      }
+    },
+    {
+      "id": "demon-pact",
+      "truth": "Hiệp ước phụ Giáo hội và quỷ",
+      "knownBy": [
+        {
+          "who": "Haldren",
+          "from": 0
+        },
+        {
+          "who": "Yrenne",
+          "from": 0
+        }
+      ],
+      "revealedBy": {
+        "who": "documents",
+        "season": 7
+      }
+    },
+    {
+      "id": "king-dead",
+      "truth": "Vua đã chết, quỷ giả dạng",
+      "knownBy": [
+        {
+          "who": "Skiv",
+          "from": 0
+        },
+        {
+          "who": "Haldren",
+          "from": 0
+        },
+        {
+          "who": "Isolde",
+          "from": 8
+        }
+      ],
+      "revealedBy": {
+        "who": "Isolde",
+        "season": 8
+      }
+    },
+    {
+      "id": "loop",
+      "truth": "Vòng lặp của Seramis",
+      "knownBy": [
+        {
+          "who": "Seramis",
+          "from": 0
+        },
+        {
+          "who": "Valdor",
+          "from": 0
+        },
+        {
+          "who": "Skadira",
+          "from": 3
+        },
+        {
+          "who": "Sahrem",
+          "from": 5
+        },
+        {
+          "who": "Aelith",
+          "from": 11
+        },
+        {
+          "who": "Mordhain",
+          "from": 12
+        }
+      ],
+      "revealedBy": {
+        "who": "Seramis",
+        "season": 12
+      }
+    },
+    {
+      "id": "zeph-origin",
+      "truth": "Zeph từng là Lục Sự",
+      "knownBy": [
+        {
+          "who": "Zeph",
+          "from": 0
+        },
+        {
+          "who": "Valdor",
+          "from": 0
+        }
+      ],
+      "revealedBy": {
+        "who": "Zeph",
+        "season": 11
+      }
+    },
+    {
+      "id": "seramis-benefit",
+      "truth": "Seramis hưởng cống phẩm",
+      "knownBy": [
+        {
+          "who": "Seramis",
+          "from": 0
+        },
+        {
+          "who": "Ossuar",
+          "from": 10
+        }
+      ],
+      "revealedBy": {
+        "who": "Ossuar",
+        "season": 10
+      }
+    }
+  ],
+  "systems": [
+    {
+      "id": "investigation-book",
+      "introduced": 0,
+      "status": "missing"
+    },
+    {
+      "id": "interact-objects",
+      "introduced": 0,
+      "status": "missing"
+    },
+    {
+      "id": "seal-glove",
+      "introduced": 0,
+      "status": "missing"
+    },
+    {
+      "id": "reputation",
+      "introduced": 0,
+      "status": "partial"
+    },
+    {
+      "id": "teach-lira",
+      "introduced": 0,
+      "status": "missing"
+    },
+    {
+      "id": "side-stories",
+      "introduced": 0,
+      "status": "partial"
+    },
+    {
+      "id": "alchemy-forbidden",
+      "introduced": 2,
+      "status": "missing"
+    },
+    {
+      "id": "underground-works-counter",
+      "introduced": 2,
+      "status": "missing"
+    },
+    {
+      "id": "balance-scale",
+      "introduced": 3,
+      "status": "missing"
+    },
+    {
+      "id": "world-rules",
+      "introduced": 3,
+      "status": "missing"
+    },
+    {
+      "id": "memory-puzzle",
+      "introduced": 4,
+      "status": "missing"
+    },
+    {
+      "id": "lira-fade-clock",
+      "introduced": 4,
+      "status": "missing"
+    },
+    {
+      "id": "gate13-signs",
+      "introduced": 4,
+      "status": "missing"
+    },
+    {
+      "id": "time-puzzle",
+      "introduced": 5,
+      "status": "partial"
+    },
+    {
+      "id": "perspective-chapters",
+      "introduced": 5,
+      "status": "missing"
+    },
+    {
+      "id": "cipher-notebook",
+      "introduced": 0,
+      "status": "missing"
+    },
+    {
+      "id": "sound-puzzle",
+      "introduced": 10,
+      "status": "missing"
+    },
+    {
+      "id": "contracts",
+      "introduced": 1,
+      "status": "missing"
+    },
+    {
+      "id": "quiet-days",
+      "introduced": 1,
+      "status": "partial"
+    },
+    {
+      "id": "vuc-hu",
+      "introduced": 12,
+      "status": "missing"
+    },
+    {
+      "id": "dialogue",
+      "introduced": 0,
+      "status": "done"
+    },
+    {
+      "id": "quests",
+      "introduced": 0,
+      "status": "done"
+    },
+    {
+      "id": "recap",
+      "introduced": 0,
+      "status": "missing"
+    },
+    {
+      "id": "choice-warning",
+      "introduced": 0,
+      "status": "partial"
+    }
+  ],
+  "puzzleSystem": {
+    "environment": [
+      "interact-objects",
+      "seal-glove"
+    ],
+    "dialogue": [
+      "dialogue"
+    ],
+    "investigation": [
+      "investigation-book"
+    ],
+    "alchemy": [
+      "alchemy-forbidden"
+    ],
+    "balance": [
+      "balance-scale"
+    ],
+    "rule": [
+      "world-rules"
+    ],
+    "memory": [
+      "memory-puzzle"
+    ],
+    "time": [
+      "time-puzzle"
+    ],
+    "cipher": [
+      "cipher-notebook"
+    ],
+    "sound": [
+      "sound-puzzle"
+    ]
+  },
+  "irreversible": [
+    {
+      "id": "veyra-gtk",
+      "season": 1,
+      "what": "Giết/Tha/Kết giao Veyra",
+      "warn": {
+        "season": 1,
+        "how": "Veyra nói ranh giới sẽ tan nếu cô chết"
+      }
+    },
+    {
+      "id": "naiya-night",
+      "season": 2,
+      "what": "Có thể mất một cư dân phụ ở đêm bầy lai",
+      "warn": {
+        "season": 2,
+        "how": "Kael báo hàng rào phía đông còn yếu"
+      }
+    },
+    {
+      "id": "ordun-rescue",
+      "season": 3,
+      "what": "Cứu cả ba người hay cứu Tor",
+      "warn": {
+        "season": 3,
+        "how": "Tor nói cỗ máy sẽ chạy nếu để nguyên"
+      }
+    },
+    {
+      "id": "rook-betrayal",
+      "season": 6,
+      "what": "Rook phản bội hay không",
+      "warn": {
+        "season": 5,
+        "how": "Rook hỏi về Lira nhiều; hội thoại nhắc giúp Rook tìm người thân"
+      }
+    },
+    {
+      "id": "kael-fate",
+      "season": 6,
+      "what": "Cứu hay giết Kael",
+      "warn": {
+        "season": 6,
+        "how": "Kael nói anh nghe tiếng nó; Ilva xin tha"
+      }
+    },
+    {
+      "id": "night-9",
+      "season": 9,
+      "what": "Mất cư dân ở đêm lớn nhất",
+      "warn": {
+        "season": 9,
+        "how": "Kael/Bram báo góc đông yếu"
+      }
+    },
+    {
+      "id": "sacrifice",
+      "season": 10,
+      "what": "Dâng một người để nuôi Lira",
+      "warn": {
+        "season": 10,
+        "how": "Ossuar nói giá rõ ràng trước khi chọn"
+      }
+    },
+    {
+      "id": "covenant",
+      "season": 12,
+      "what": "Giữ, Phá hay Viết lại khế ước",
+      "warn": {
+        "season": 12,
+        "how": "Seramis, Mordhain, Haldren nói hậu quả từng hướng"
+      }
+    }
+  ],
+  "liraFade": [
+    0,
+    0,
+    0,
+    10,
+    25,
+    25,
+    35,
+    45,
+    50,
+    55,
+    70,
+    80,
+    100
+  ],
+  "oldNames": [
+    "Mi",
+    "Nhạn",
+    "Tư Lệ",
+    "Lão Thạch Ngôn",
+    "Thạch Ngôn",
+    "Hạt Thì Thầm",
+    "Bác Tám",
+    "Thầy Mộc",
+    "Thảo",
+    "Lão Rêu",
+    "Bà Hạnh",
+    "Ông Sa",
+    "Sơ Ilva",
+    "Già Pell"
+  ]
+}

@@ -10,7 +10,8 @@
     "build": "vite build --config plugins/village-rpg/vite.config.ts",
     "lint:manifests": "node scripts/lint-manifests.mjs",
     "sim": "SIM_REPORT=1 vitest run plugins/village-rpg/ui/sim/balance.test.ts --reporter=verbose",
-    "story-map": "esbuild scripts/story-map.ts --bundle --platform=node --format=esm --loader:.json=json --outfile=/tmp/story-map.mjs --log-level=error && node /tmp/story-map.mjs"
+    "story-map": "esbuild scripts/story-map.ts --bundle --platform=node --format=esm --loader:.json=json --outfile=/tmp/story-map.mjs --log-level=error && node /tmp/story-map.mjs",
+    "story-plan": "esbuild scripts/story-plan-doc.ts --bundle --platform=node --format=esm --loader:.json=json --outfile=/tmp/story-plan-doc.mjs --log-level=error && node /tmp/story-plan-doc.mjs"
   },
   "devDependencies": {
     "@testing-library/react": "^16.0.0",
