@@ -192,7 +192,7 @@ describe('story', () => {
   it('every journal page is reachable and none is orphaned', () => {
     const granted = new Set<string>(['journal-1', ...C.beacon.stages.flatMap((b) => b.unlocks.pages)]);
     const reward = (r?: { page?: string }) => r?.page && granted.add(r.page);
-    for (const ch of C.chapters) for (const st of ch.steps) reward(st.reward);
+    for (const ch of C.chapters) (reward(ch.reward), ch.steps.forEach((st) => reward(st.reward)));
     for (const d of C.dialogues) for (const n of Object.values(d.nodes)) for (const c of n.choices) reward(c.reward);
     expect([...C.pages.keys()].filter((id) => !granted.has(id))).toEqual([]);
   });
@@ -701,5 +701,37 @@ describe('the chase after Rook', () => {
     const step = C.chapters.find((c) => c.id === 'forest_mist')!.steps.find((s) => s.id === 'pillars')!;
     const places = C.world.landmarks.map((l) => ({ id: l.id, x: l.center[0], y: l.center[1] }));
     expect(stepTarget(step, places, C)).toEqual(places.find((p) => p.id === 'border-pillars'));
+  });
+});
+
+describe('nothing is left dangling', () => {
+  it('every clue in the book can be found somewhere', () => {
+    const granted = new Set<string>();
+    const add = (r?: { clues?: string[] }) => r?.clues?.forEach((c) => granted.add(c));
+    for (const ch of C.chapters) (add(ch.reward), ch.steps.forEach((s) => add(s.reward)));
+    for (const d of C.dialogues) for (const n of Object.values(d.nodes)) for (const c of n.choices) add(c.reward);
+    for (const p of C.puzzles) add(p.reward);
+    for (const f of C.factions) f.quests.forEach((q) => add(q.reward));
+    // The first lines of counted collections are placed by hand and can come from the story's own beginning.
+    expect([...C.clueById.keys()].filter((k) => !granted.has(k))).toEqual([]);
+  });
+
+  it('every rare seed has a use in a recipe', () => {
+    const used = new Set(C.recipes.flatMap((r) => Object.keys(r.inputs)));
+    for (const c of C.crops.filter((x) => x.rare)) expect([...used].some((k) => k.startsWith(`crop:${c.id}`)), c.id).toBe(true);
+  });
+
+  it('Zeph tempts you at both guardians and says something about each outcome', () => {
+    expect(pendingScene(atStep('forest_veyra', 'hollow'), C)?.id).toBe('zeph_hollow');
+    expect(pendingScene(atStep('swamp_mother', 'pool'), C)?.id).toBe('zeph_pool');
+    const after = (flag: string, v: string) => ({ ...fresh(), story: { ...fresh().story, flags: { [flag]: v } } });
+    expect(nodeText(after('veyra_end', 'kill'), C.dialogueById.get('zeph_after_veyra')!, 'a1', C)).toMatch(/giết nó rồi/);
+    expect(nodeText(after('veyra_end', 'spare'), C.dialogueById.get('zeph_after_veyra')!, 'a1', C)).toMatch(/tha nó/);
+    expect(nodeText(after('naiya_end', 'bond'), C.dialogueById.get('zeph_after_naiya')!, 'a1', C)).toMatch(/làm sạch/);
+  });
+
+  it('villagers have something to say about the later chapters', () => {
+    const talkers = C.residents.filter((r) => Object.keys(r.lines).some((k) => /^from:(forest|swamp)/.test(k))).map((r) => r.id);
+    expect(talkers.length).toBeGreaterThanOrEqual(14);
   });
 });

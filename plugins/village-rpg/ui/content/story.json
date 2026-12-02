@@ -80,6 +80,16 @@
       "id": "journal-3",
       "title": "Trang nhật ký của {lore.predecessor}, mực đã nhoè",
       "text": "Tấm gương bắt ánh trăng rồi hắt ra tận đồng cỏ. Dưới ánh đó vùng hoang trông không chết, nó đang ngủ. {npc.keeper} bảo ngọn đèn này là ngọn thứ bảy trong bảy ngọn từng giữ {lore.dark} ở ngoài thế giới. Sáu ngọn kia tắt rồi. Tôi sẽ đi tìm chúng."
+    },
+    {
+      "id": "journal-4",
+      "title": "Trang nhật ký của {lore.predecessor}, nét chữ vội",
+      "text": "Rừng không thù ai. Con rắn nằm đó từ trước cả làng, và nó chỉ muốn được hứa một điều thật. Tôi hứa trả gỗ, rồi mãi chưa trả. Nếu bạn đọc được trang này, đừng để lời hứa của tôi nằm lại."
+    },
+    {
+      "id": "journal-5",
+      "title": "Trang nhật ký của {lore.predecessor}, mực lem",
+      "text": "Đầm có mùi thuốc. Tôi thấy Ilva mang túi tới nhà Kael, và Kael cứ uống mà không hỏi. Người ta tin nhau nhiều quá nên nghĩ không cần hỏi. Tôi viết trang này rồi sẽ giấu dưới đá, ở chỗ ngọn đèn."
     }
   ],
   "tutorial": [

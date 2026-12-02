@@ -4,7 +4,7 @@
 
 ## 1. Tổng quan
 
-- 11 chương, 41 bước, 3 trang nhật ký, 44 cuộc hội thoại.
+- 11 chương, 41 bước, 5 trang nhật ký, 48 cuộc hội thoại.
 - Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone; forest_stone → swamp_body; swamp_body → swamp_water; swamp_water → swamp_mother; swamp_mother → swamp_order.
 
 ## 2. Các chương và bước
@@ -115,7 +115,7 @@ Cần xong trước: `forest_veyra`
 
 Kết chương: Câu tiên tri đầu đã được đọc, và nó nói về cái cổng dưới chân làng bạn. Trong rừng, ai đó còn thì thầm một cái tên: Đầm. Nước nhớ.
 
-Thưởng chương: 300 vàng, 1 Giáp da Veyra
+Thưởng chương: 300 vàng, 1 Giáp da Veyra, 📜 Trang nhật ký của Han, nét chữ vội
 
 ### Chương 8 · Xác không còn lửa  `swamp_body`
 Cần xong trước: `forest_stone`
@@ -179,7 +179,7 @@ Cần xong trước: `swamp_mother`
 
 Kết chương: Bạn giữ một điều cho riêng mình. Orrin nói khẽ trước khi bạn rời đầm: "Núi nhớ lửa. Có kẻ đang đào dưới núi."
 
-Thưởng chương: 500 vàng
+Thưởng chương: 500 vàng, 📜 Trang nhật ký của Han, mực lem
 
 ## 3. Hội thoại và rẽ nhánh
 
@@ -573,7 +573,7 @@ Mở khi truyện ở bước `swamp_order/second`.
 Mở khi truyện ở bước `swamp_order/kael`.
 
 [k1] (bắt đầu) _(sad)_ Kael: "Ta không ngủ được. Từ lâu rồi. Cứ nhắm mắt là thấy hai người đó, và ta không nhớ đã nhìn thấy họ ở đâu."
-  1. "Ilva có đưa thuốc cho ông không?" → [k2]
+  1. "Ilva có đưa thuốc cho ông không?" → [k2] _(thưởng )_
   2. "Ông đã ở đâu đêm qua?" → [k2]
 
 [k2] Kael: "Ilva giấu nhiều hơn bà nói. Ta không biết bà giấu gì, chỉ biết ta chưa bao giờ hỏi. Ta chưa nói điều này với ai, ngoại trừ bạn."
@@ -585,10 +585,10 @@ Mở khi truyện ở bước `swamp_order/kael`.
 ### `lira_teach3` · Lira
 Mở khi truyện ở bước `swamp_order/lira`.
 
-[l1] (bắt đầu) Lira: "Em nghe nói có người chết. Người chết đi đâu hả?"
-  1. "Không ai biết chắc. Nhưng người ta nhớ họ." → [l2a]
-  2. "Họ ngủ thôi, em đừng lo." → [l2b]
-  3. "Đi ăn tối đi. Đến giờ rồi." → [l2c]
+[l1] (bắt đầu) Lira: "Trăng đã lên. Bạn ngồi cạnh Lira bên ngọn đèn và để ý dưới đất chỉ có một cái bóng, của bạn. Lira nhìn theo mắt bạn rồi nhìn đi chỗ khác. "Em nghe nói có người chết. Người chết đi đâu hả?""
+  1. "Không ai biết chắc. Nhưng người ta nhớ họ." → [l2a] _(thưởng )_
+  2. "Họ ngủ thôi, em đừng lo." → [l2b] _(thưởng )_
+  3. "Đi ăn tối đi. Đến giờ rồi." → [l2c] _(thưởng )_
 
 [l2a] _(smile)_ Lira: "Vậy mình phải nhớ cho thật kỹ. Em nhớ được mà."
   1. "Ừ." ⏹ kết thúc _(đặt `lira_teach3=tb`; +2 thân thiết)_
@@ -661,6 +661,10 @@ Mở khi: {"flag":"veyra_end"} (không gắn với bước nào).
   - nếu `{"flag":"veyra_end","is":"spare"}`: "Ranh giới vẫn yếu. Người Sương Mai chưa tới được, đường vẫn còn mờ. Cứ chờ thôi."
   - nếu `{"flag":"veyra_end","is":"bond"}`: "Đường mở lại rồi. Thương nhân Sương Mai tới được, họ đổi pho mát lấy gỗ. Nếu bạn cần, ta đổi giùm."
   1. "Hiểu rồi." ⏹ kết thúc _(đặt `valdor_after=yes`; +1 thân thiết)_
+  2. "Ông còn nhớ gì về tôi không?" → [a3]
+
+[a3] Valdor: "Người ta bảo bạn từng là lính. Nhưng vết sẹo trên tay bạn là sẹo của người dùng dây, không phải kiếm. Ta thấy nó từ ngày đầu và chưa nói với ai."
+  1. "Cảm ơn ông." ⏹ kết thúc _(đặt `valdor_after=yes`; +1 thân thiết; thưởng )_
 
 
 ### `neris_after` · Neris
@@ -838,6 +842,55 @@ Mở khi: {"faction":"ht","rank":3} (không gắn với bước nào).
   1. "Tôi hứa." ⏹ kết thúc _(đặt `ht_s3=keep`; thưởng )_
   2. "Tôi sẽ nói với Kael." ⏹ kết thúc _(đặt `ht_s3=tell`; thưởng )_
 
+
+### `zeph_hollow` · Zeph
+Mở khi truyện ở bước `forest_veyra/hollow`.
+
+[z1] (bắt đầu) _(smile)_ Zeph: "Ê, bạn đi rừng à? Nghe lời khuyên của một hạt giống nhé: con rắn đó lớn, nguy hiểm, và nằm yên như đang chờ bị lấy gì đó. Đừng nói chuyện dài dòng với nó. Đập trước, hỏi sau."
+  1. "Tôi sẽ tự quyết." → [z2]
+  2. "Sao ngươi muốn tôi giết nó?" → [z2]
+
+[z2] _(smile)_ Zeph: "Giết thì gọn. Ai nói chuyện với thần xong cũng đau đầu. Tôi chỉ muốn bạn đỡ đau đầu thôi mà."
+  1. "Tôi nghe rồi." ⏹ kết thúc _(đặt `zeph_hollow=yes`)_
+
+
+### `zeph_pool` · Zeph
+Mở khi truyện ở bước `swamp_mother/pool`.
+
+[z1] (bắt đầu) _(smile)_ Zeph: "Lại tôi đây. Mẹ Đầm đang đau, đúng không? Người đau là người đáng thương, và người đáng thương thì hay xin lòng tốt. Đừng cho. Xong chuyện thì đỡ phiền."
+  1. "Ngươi nói như đã từng cho." → [z2]
+  2. "Tôi sẽ nhìn bà ấy trước." → [z2]
+
+[z2] _(sad)_ Zeph: "Ừ thì... từng. Một lần. Nhưng đó là chuyện khác. Đi đi, tôi lo ruộng cho."
+  1. "Ừ." ⏹ kết thúc _(đặt `zeph_pool=yes`)_
+
+
+### `zeph_after_veyra` · Zeph
+Mở khi: {"flag":"veyra_end"} (không gắn với bước nào).
+
+[a1] (bắt đầu) _(smile)_ Zeph: "Nghe nói bạn gặp con rắn rồi."
+  - nếu `{"flag":"veyra_end","is":"kill"}`: "Bạn giết nó rồi. Tốt. Gọn. Sao mặt bạn trông không tốt lắm vậy?"
+  - nếu `{"flag":"veyra_end","is":"spare"}`: "Bạn tha nó. Hừ, bạn không nghe lời tôi. Cũng được, tôi quen rồi."
+  - nếu `{"flag":"veyra_end","is":"bond"}`: "Bạn còn hứa với nó nữa. Một lời hứa có thật. Tôi nhớ có người từng làm thế. Lâu rồi."
+  1. "Ngươi muốn biết gì?" → [a2]
+
+[a2] _(sad)_ Zeph: "Không gì. Chỉ là tôi để ý hạt giống của nó trông giống hạt của tôi."
+  - nếu `{"flag":"veyra_end","is":"kill"}`: "Không gì. Tôi cứ tưởng mình vui, mà hóa ra không."
+  1. "Hạt của ngươi?" ⏹ kết thúc _(đặt `zeph_after_veyra=yes`; +1 thân thiết)_
+
+
+### `zeph_after_naiya` · Zeph
+Mở khi: {"flag":"naiya_end"} (không gắn với bước nào).
+
+[a1] (bắt đầu) _(sad)_ Zeph: "Mẹ Đầm xong rồi hả."
+  - nếu `{"flag":"naiya_end","is":"kill"}`: "Bạn giết bà ấy. Tôi bảo thế mà bạn nghe. Sao tôi lại thấy nhẹ rồi lại thấy nặng thế này?"
+  - nếu `{"flag":"naiya_end","is":"spare"}`: "Bạn tha bà ấy. Tôi tưởng bạn sẽ không."
+  - nếu `{"flag":"naiya_end","is":"bond"}`: "Bạn làm sạch nước cho bà ấy. Bạn tốn rất nhiều đồ. Tôi từng không dám làm vậy."
+  1. "Xong rồi." → [a2]
+
+[a2] _(smile)_ Zeph: "Chuyện đã rồi. Tôi vẫn ở đây, vẫn chỉ cách làm ruộng. Bạn cần gì cứ hỏi."
+  1. "Cảm ơn." ⏹ kết thúc _(đặt `zeph_after_naiya=yes`; +1 thân thiết)_
+
 ## 4. Các cờ (lựa chọn) và nơi chúng được dùng
 
 | Cờ | Được đặt bởi (hội thoại=giá trị) | Dùng ở |
@@ -853,7 +906,7 @@ Mở khi: {"faction":"ht","rank":3} (không gắn với bước nào).
 | `warned` | guard_warning=yes | bước lamp_night/warning |
 | `night_done` | night_scene=yes | bước lamp_night/night |
 | `mist_envoy` | mist_scene=yes | bước forest_mist/envoy |
-| `veyra_end` | veyra_talk=spare, veyra_talk=kill, veyra_talk=bond | bước forest_veyra/parley; lời thoại stone_scene[s1]; câu trả lời trong hen_crown[c1]; câu trả lời trong hen_crown[c1]; câu trả lời trong hen_crown[c1]; mở hội thoại valdor_after; lời thoại valdor_after[a1]; lời thoại valdor_after[a1]; lời thoại valdor_after[a1]; lời thoại valdor_after[a2]; lời thoại valdor_after[a2]; lời thoại valdor_after[a2] |
+| `veyra_end` | veyra_talk=spare, veyra_talk=kill, veyra_talk=bond | bước forest_veyra/parley; lời thoại stone_scene[s1]; câu trả lời trong hen_crown[c1]; câu trả lời trong hen_crown[c1]; câu trả lời trong hen_crown[c1]; mở hội thoại valdor_after; lời thoại valdor_after[a1]; lời thoại valdor_after[a1]; lời thoại valdor_after[a1]; lời thoại valdor_after[a2]; lời thoại valdor_after[a2]; lời thoại valdor_after[a2]; mở hội thoại zeph_after_veyra; lời thoại zeph_after_veyra[a1]; lời thoại zeph_after_veyra[a1]; lời thoại zeph_after_veyra[a1]; lời thoại zeph_after_veyra[a2] |
 | `stone_told` | stone_scene=yes | bước forest_stone/stone |
 | `prophecy_1` | prophecy_scene=yes | bước forest_stone/prophecy; mở hội thoại hen_crown |
 | `glove_reach` | prophecy_scene=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
@@ -863,7 +916,7 @@ Mở khi: {"faction":"ht","rank":3} (không gắn với bước nào).
 | `neris_met` | neris_meet=hide, neris_meet=report | bước swamp_water/neris |
 | `lab_seen` | lab_scene=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `raid_warned` | kael_warn=yes | bước swamp_water/warn |
-| `naiya_end` | naiya_talk=kill, naiya_talk=spare, naiya_talk=bond | bước swamp_mother/naiya; mở hội thoại neris_after; lời thoại neris_after[n1]; lời thoại neris_after[n1]; lời thoại neris_after[n2] |
+| `naiya_end` | naiya_talk=kill, naiya_talk=spare, naiya_talk=bond | bước swamp_mother/naiya; mở hội thoại neris_after; lời thoại neris_after[n1]; lời thoại neris_after[n1]; lời thoại neris_after[n2]; mở hội thoại zeph_after_naiya; lời thoại zeph_after_naiya[a1]; lời thoại zeph_after_naiya[a1]; lời thoại zeph_after_naiya[a1] |
 | `gone_neris` | naiya_talk=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `vein_known` | vein_scene=yes | bước swamp_mother/reveal |
 | `second_body` | second_body=yes | bước swamp_order/second |
@@ -891,25 +944,75 @@ Mở khi: {"faction":"ht","rank":3} (không gắn với bước nào).
 | `ht_s1` | ht_s1=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `ht_s2` | ht_s2=church, ht_s2=secret, ht_s2=split | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `ht_s3` | ht_s3=keep, ht_s3=tell | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `zeph_hollow` | zeph_hollow=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `zeph_pool` | zeph_pool=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `zeph_after_veyra` | zeph_after_veyra=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `zeph_after_naiya` | zeph_after_naiya=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 
 ## 5. Hệ quả của các lựa chọn
 
-Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`, `chase_active`, `dl_s1`, `dl_s2`, `dl_s3`, `gh_s1`, `gh_s2`, `gh_s3`, `hk_s1`, `hk_s2`, `hk_s3`, `ht_s1`, `ht_s2`, `ht_s3`. Đây là chỗ có thể mở rộng thêm nhánh.
+Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`, `chase_active`, `dl_s1`, `dl_s2`, `dl_s3`, `gh_s1`, `gh_s2`, `gh_s3`, `hk_s1`, `hk_s2`, `hk_s3`, `ht_s1`, `ht_s2`, `ht_s3`, `zeph_hollow`, `zeph_pool`, `zeph_after_veyra`, `zeph_after_naiya`. Đây là chỗ có thể mở rộng thêm nhánh.
 
 ## 6. Trang nhật ký
 
 - Trang nhật ký của Han, ngày thứ ba (`journal-1`, nhận ở: hội thoại wake_scene): Ngày thứ ba ở làng Ngọn Đèn. Họ gọi tôi là người được gọi tới, như thể tôi tự chọn đến. Ngọn đèn giữa làng còn sáng nhưng nhỏ đi mỗi đêm. Cô giữ đèn tên Ilva, còn trẻ mà mắt đã mệt như người già. Cô bảo lửa sống nhờ những gì người ta góp vào. Tôi góp tấm ván đầu tiên. Nghĩ lại thấy ngớ ngẩn, nhưng đêm đó tôi ngủ được.
 - Trang nhật ký của Han, chữ nghiêng (`journal-2`, nhận ở: ngọn đèn giai đoạn 1): Làng ổn lại rồi. Dân làng đứng quanh đèn đến khuya, ai cũng cười. Tôi thì cứ nhìn bìa rừng. Bóng tối ngoài đó không lùi, nó đứng chờ, và có thứ gì đó đang học cách đi vòng qua ánh sáng. Nếu bạn đọc được trang này, đừng qua cầu đá lúc trời tối.
 - Trang nhật ký của Han, mực đã nhoè (`journal-3`, nhận ở: ngọn đèn giai đoạn 2): Tấm gương bắt ánh trăng rồi hắt ra tận đồng cỏ. Dưới ánh đó vùng hoang trông không chết, nó đang ngủ. Ilva bảo ngọn đèn này là ngọn thứ bảy trong bảy ngọn từng giữ Đêm Dài ở ngoài thế giới. Sáu ngọn kia tắt rồi. Tôi sẽ đi tìm chúng.
+- Trang nhật ký của Han, nét chữ vội (`journal-4`, nhận ở: ?): Rừng không thù ai. Con rắn nằm đó từ trước cả làng, và nó chỉ muốn được hứa một điều thật. Tôi hứa trả gỗ, rồi mãi chưa trả. Nếu bạn đọc được trang này, đừng để lời hứa của tôi nằm lại.
+- Trang nhật ký của Han, mực lem (`journal-5`, nhận ở: ?): Đầm có mùi thuốc. Tôi thấy Ilva mang túi tới nhà Kael, và Kael cứ uống mà không hỏi. Người ta tin nhau nhiều quá nên nghĩ không cần hỏi. Tôi viết trang này rồi sẽ giấu dưới đá, ở chỗ ngọn đèn.
 
 ## 7. Lời thoại thay đổi theo chương
 
 Ilva
 - từ chương `lamp_night`: "Bà không ngủ nổi từ đêm đó. Con cũng nên nghỉ."
 
+Pell
+- từ chương `forest_mist`: "Sương ngoài ruộng dày hơn mọi năm. Cây trồng không héo, nhưng cứ chậm lớn như đang chờ gì đó."
+
+Borra
+- từ chương `forest_mist`: "Người Sương Mai tới mua đinh mà không dám ở lại. Họ bảo đường về cứ dẫn họ quay vòng."
+
+Mira
+- từ chương `forest_mist`: "Thương nhân qua đây ít hẳn. Ai cũng kể đường biến mất, mà chẳng ai dám nói ai làm."
+
 Kael
 - từ chương `lamp_night`: "Họ sẽ quay lại. Tôi chưa biết khi nào."
 
+Thessa
+- từ chương `swamp_body`: "Torvin chết nhẹ lắm, không vết thương. Thuốc nào làm người ta chết nhẹ vậy, tôi không biết."
+
 Orrin
 - từ chương `swamp_mother`: "Ngươi đã làm một việc mà ta đợi cả đời. Ta sẽ làm thuốc cho ngươi, miễn ngươi đừng hỏi ta vì sao ta biết đọc dòng chảy."
+
+Tor
+- từ chương `swamp_body`: "Dưới hầm tôi nghe nhiều thứ. Hôm nay nghe cả tiếng người tranh nhau chuyện ai sẽ bị ghi tên tiếp."
+
+Bram
+- từ chương `forest_mist`: "Rào dựng xong thì sương khựng lại. Tôi không hiểu vì sao, nhưng tôi không hỏi."
+
+Sera
+- từ chương `forest_mist`: "Dấu thú trong rừng đổi hướng hết. Tôi đi cùng một lối cả chục năm mà nay lạc."
+
+Pip
+- từ chương `swamp_body`: "Torvin ngồi bên tôi mười năm. Nay cái ghế đó trống. Tôi không muốn ra bãi sông nữa."
+
+Marta
+- từ chương `swamp_body`: "Bà nướng thêm một ổ bánh cho nhà Torvin, rồi mới nhớ nhà đó không còn ai."
+
+Zahir
+- từ chương `swamp_mother`: "Ngươi nên đi khi nước còn trong. Ta thấy nhiều làng ở đây rồi biến mất cùng sương."
+
+Lira
+- từ chương `swamp_order`: "Em mơ thấy bãi sông. Em không biết mình đứng đó làm gì."
+- từ chương `forest_stone`: "Anh Valdor kể về con rắn. Em muốn gặp nó, nhưng em chưa dám."
+
+Zeph
+- từ chương `swamp_body`: "Có chuyện không hay trong làng nhỉ. Tôi nghe rồi, tôi sợ thật."
+
+Valdor
+- từ chương `forest_stone`: "Cái găng chưa quen tay bạn thì đừng dùng ở chỗ nguy hiểm. Mất ba ngày mới thuộc."
+- từ chương `swamp_mother`: "Nước đầm thay đổi rồi. Ta chưa biết tốt hay xấu, nhưng không còn đục như hôm trước."
+
+Isolde
+- từ chương `swamp_body`: "Giáo hội có phần trong vụ này, tôi biết. Tôi chưa biết phần nào."
 

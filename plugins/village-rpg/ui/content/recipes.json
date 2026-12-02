@@ -1092,6 +1092,20 @@
         "faction": "ht",
         "rank": 2
       }
+    },
+    {
+      "id": "ash_tea",
+      "station": "kitchen",
+      "inputs": {
+        "crop:ash_sprout": 1,
+        "res:herb": 1
+      },
+      "output": "food:ash_tea",
+      "minutes": 1.8,
+      "xp": 6,
+      "when": {
+        "flag": "night_done"
+      }
     }
   ]
 }

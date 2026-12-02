@@ -259,7 +259,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
         <ToolButton icon="🔨" k="K" on={buildOpen || !!placing} onClick={onToggleBuild} title={buildOpen ? 'Đóng Xây dựng (K)' : 'Xây dựng (K)'} />
         <ToolButton icon="📖" k="N" on={codexOpen} onClick={onToggleCodex} title={codexOpen ? 'Đóng Sổ tay (N)' : 'Sổ tay vật phẩm, quái vật (N)'} />
         <ToolButton icon="📊" k="I" dot={!showStatus && hasStatusAlerts(v)} on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
-        <ToolButton icon="⚑" k="H" on={social.factionOpen} onClick={social.onToggleFaction} title="Phe phái (H)" />
+        <ToolButton icon="⚑" k="Y" on={social.factionOpen} onClick={social.onToggleFaction} title="Phe phái (Y)" />
         <ToolButton icon="🔍" k="O" on={social.bookOpen} onClick={social.onToggleBook} title="Sổ điều tra (O)" />
         <ToolButton icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn mục tiêu (G)' : 'Hiện mục tiêu (G)'} />
       </div>

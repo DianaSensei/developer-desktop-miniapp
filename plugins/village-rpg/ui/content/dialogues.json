@@ -1037,7 +1037,8 @@
               "reward": {
                 "clues": [
                   "p01",
-                  "gate_cracked"
+                  "gate_cracked",
+                  "lamp_signature"
                 ]
               },
               "points": 1
@@ -1639,7 +1640,12 @@
           "choices": [
             {
               "text": "Ilva có đưa thuốc cho ông không?",
-              "next": "k2"
+              "next": "k2",
+              "reward": {
+                "clues": [
+                  "ilva_sleeping_draught"
+                ]
+              }
             },
             {
               "text": "Ông đã ở đâu đêm qua?",
@@ -1703,14 +1709,19 @@
       "start": "l1",
       "nodes": {
         "l1": {
-          "text": "Em nghe nói có người chết. Người chết đi đâu hả?",
-          "backdrop": "lamp",
+          "text": "Trăng đã lên. Bạn ngồi cạnh Lira bên ngọn đèn và để ý dưới đất chỉ có một cái bóng, của bạn. Lira nhìn theo mắt bạn rồi nhìn đi chỗ khác. \"Em nghe nói có người chết. Người chết đi đâu hả?\"",
+          "backdrop": "night",
           "choices": [
             {
               "text": "Không ai biết chắc. Nhưng người ta nhớ họ.",
               "next": "l2a",
               "values": {
                 "tb": 1
+              },
+              "reward": {
+                "clues": [
+                  "lira_shadow"
+                ]
               }
             },
             {
@@ -1718,6 +1729,11 @@
               "next": "l2b",
               "values": {
                 "td": 1
+              },
+              "reward": {
+                "clues": [
+                  "lira_shadow"
+                ]
               }
             },
             {
@@ -1725,6 +1741,11 @@
               "next": "l2c",
               "values": {
                 "pk": 1
+              },
+              "reward": {
+                "clues": [
+                  "lira_shadow"
+                ]
               }
             }
           ]
@@ -2102,6 +2123,29 @@
               "end": true,
               "set": {
                 "valdor_after": "yes"
+              },
+              "points": 1
+            },
+            {
+              "text": "Ông còn nhớ gì về tôi không?",
+              "next": "a3"
+            }
+          ]
+        },
+        "a3": {
+          "text": "Người ta bảo bạn từng là lính. Nhưng vết sẹo trên tay bạn là sẹo của người dùng dây, không phải kiếm. Ta thấy nó từ ngày đầu và chưa nói với ai.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Cảm ơn ông.",
+              "end": true,
+              "set": {
+                "valdor_after": "yes"
+              },
+              "reward": {
+                "clues": [
+                  "scar_mismatch"
+                ]
               },
               "points": 1
             }
@@ -2937,6 +2981,213 @@
                   "borra_knife"
                 ]
               }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zeph_hollow",
+      "npc": "zeph",
+      "at": "forest_veyra/hollow",
+      "scene": true,
+      "auto": true,
+      "start": "z1",
+      "nodes": {
+        "z1": {
+          "text": "Ê, bạn đi rừng à? Nghe lời khuyên của một hạt giống nhé: con rắn đó lớn, nguy hiểm, và nằm yên như đang chờ bị lấy gì đó. Đừng nói chuyện dài dòng với nó. Đập trước, hỏi sau.",
+          "mood": "smile",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Tôi sẽ tự quyết.",
+              "next": "z2"
+            },
+            {
+              "text": "Sao ngươi muốn tôi giết nó?",
+              "next": "z2"
+            }
+          ]
+        },
+        "z2": {
+          "text": "Giết thì gọn. Ai nói chuyện với thần xong cũng đau đầu. Tôi chỉ muốn bạn đỡ đau đầu thôi mà.",
+          "mood": "smile",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Tôi nghe rồi.",
+              "end": true,
+              "set": {
+                "zeph_hollow": "yes"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zeph_pool",
+      "npc": "zeph",
+      "at": "swamp_mother/pool",
+      "scene": true,
+      "auto": true,
+      "start": "z1",
+      "nodes": {
+        "z1": {
+          "text": "Lại tôi đây. Mẹ Đầm đang đau, đúng không? Người đau là người đáng thương, và người đáng thương thì hay xin lòng tốt. Đừng cho. Xong chuyện thì đỡ phiền.",
+          "mood": "smile",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ngươi nói như đã từng cho.",
+              "next": "z2"
+            },
+            {
+              "text": "Tôi sẽ nhìn bà ấy trước.",
+              "next": "z2"
+            }
+          ]
+        },
+        "z2": {
+          "text": "Ừ thì... từng. Một lần. Nhưng đó là chuyện khác. Đi đi, tôi lo ruộng cho.",
+          "mood": "sad",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "zeph_pool": "yes"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zeph_after_veyra",
+      "npc": "zeph",
+      "when": {
+        "flag": "veyra_end"
+      },
+      "priority": 1,
+      "start": "a1",
+      "nodes": {
+        "a1": {
+          "text": "Nghe nói bạn gặp con rắn rồi.",
+          "mood": "smile",
+          "backdrop": "day",
+          "variants": [
+            {
+              "if": {
+                "flag": "veyra_end",
+                "is": "kill"
+              },
+              "text": "Bạn giết nó rồi. Tốt. Gọn. Sao mặt bạn trông không tốt lắm vậy?"
+            },
+            {
+              "if": {
+                "flag": "veyra_end",
+                "is": "spare"
+              },
+              "text": "Bạn tha nó. Hừ, bạn không nghe lời tôi. Cũng được, tôi quen rồi."
+            },
+            {
+              "if": {
+                "flag": "veyra_end",
+                "is": "bond"
+              },
+              "text": "Bạn còn hứa với nó nữa. Một lời hứa có thật. Tôi nhớ có người từng làm thế. Lâu rồi."
+            }
+          ],
+          "choices": [
+            {
+              "text": "Ngươi muốn biết gì?",
+              "next": "a2"
+            }
+          ]
+        },
+        "a2": {
+          "text": "Không gì. Chỉ là tôi để ý hạt giống của nó trông giống hạt của tôi.",
+          "mood": "sad",
+          "backdrop": "day",
+          "variants": [
+            {
+              "if": {
+                "flag": "veyra_end",
+                "is": "kill"
+              },
+              "text": "Không gì. Tôi cứ tưởng mình vui, mà hóa ra không."
+            }
+          ],
+          "choices": [
+            {
+              "text": "Hạt của ngươi?",
+              "end": true,
+              "set": {
+                "zeph_after_veyra": "yes"
+              },
+              "points": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zeph_after_naiya",
+      "npc": "zeph",
+      "when": {
+        "flag": "naiya_end"
+      },
+      "priority": 1,
+      "start": "a1",
+      "nodes": {
+        "a1": {
+          "text": "Mẹ Đầm xong rồi hả.",
+          "mood": "sad",
+          "backdrop": "day",
+          "variants": [
+            {
+              "if": {
+                "flag": "naiya_end",
+                "is": "kill"
+              },
+              "text": "Bạn giết bà ấy. Tôi bảo thế mà bạn nghe. Sao tôi lại thấy nhẹ rồi lại thấy nặng thế này?"
+            },
+            {
+              "if": {
+                "flag": "naiya_end",
+                "is": "spare"
+              },
+              "text": "Bạn tha bà ấy. Tôi tưởng bạn sẽ không."
+            },
+            {
+              "if": {
+                "flag": "naiya_end",
+                "is": "bond"
+              },
+              "text": "Bạn làm sạch nước cho bà ấy. Bạn tốn rất nhiều đồ. Tôi từng không dám làm vậy."
+            }
+          ],
+          "choices": [
+            {
+              "text": "Xong rồi.",
+              "next": "a2"
+            }
+          ]
+        },
+        "a2": {
+          "text": "Chuyện đã rồi. Tôi vẫn ở đây, vẫn chỉ cách làm ruộng. Bạn cần gì cứ hỏi.",
+          "mood": "smile",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Cảm ơn.",
+              "end": true,
+              "set": {
+                "zeph_after_naiya": "yes"
+              },
+              "points": 1
             }
           ]
         }

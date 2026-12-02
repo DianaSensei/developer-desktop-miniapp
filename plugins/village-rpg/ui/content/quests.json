@@ -253,7 +253,8 @@
         "gold": 300,
         "items": {
           "gear:veyra_hide": 1
-        }
+        },
+        "page": "journal-4"
       },
       "steps": [
         {
@@ -442,7 +443,8 @@
       "intro": "Bạn về làng và thấy cờ đen buộc trước một cửa nhà. Án mạng thứ hai.",
       "outro": "Bạn giữ một điều cho riêng mình. Orrin nói khẽ trước khi bạn rời đầm: \"Núi nhớ lửa. Có kẻ đang đào dưới núi.\"",
       "reward": {
-        "gold": 500
+        "gold": 500,
+        "page": "journal-5"
       },
       "steps": [
         {

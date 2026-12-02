@@ -609,7 +609,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     } else if (k === 'l') {
       closeDialogs();
       setLandPlot('home');
-    } else if (k === 'h') {
+    } else if (k === 'y') {
       const open = factionOpen;
       closeDialogs();
       setFactionOpen(!open);
@@ -1114,6 +1114,9 @@ const KEYS: [string, string][] = [
   ['C', 'Nhân vật: cấp, thể lực, kỹ năng, dụng cụ (hoặc bấm vào avatar góc trái trên). Tab Chiến đấu: kéo kỹ năng vào ô phím, rê chuột xem sát thương/phạm vi; kỹ năng lên cấp 1–10 khi dùng.'],
   ['F', 'Ăn món hồi thể lực tốt nhất.'],
   ['L · J · T', 'Đất nhà · Nhật ký · Chợ người chơi (online).'],
+  ['O', 'Sổ điều tra: các bí ẩn, manh mối đã tìm và gợi ý cho manh mối chưa thấy. Biên Niên Sử luôn hiện số mảnh đã gom.'],
+  ['Y', 'Phe phái: gia nhập một trong bốn phe, mua đồ phe, học kỹ năng phe, nhận việc phe giao. Rời phe thì mất đồ phe và 48 giờ game sau mới vào phe khác được.'],
+  ['Cảnh truyện', 'Cảnh toàn màn hình: phím 1–9 chọn câu trả lời, Space / Enter hiện hết chữ hoặc đi tiếp. Câu đố mở khi bạn tới đúng nơi (hoặc từ đèn giữa làng).'],
   ['V', 'Hiện/ẩn thời gian còn lại trên ô ruộng, xưởng, cây đá đang mọc lại.'],
   ['M', 'Bản đồ toàn cảnh: mọi vùng theo tên, địa danh, cổng chưa mở, rương, quái và boss đang có, vùng bạn đã khám phá (Esc đóng).'],
   ['Shift + M', 'Bật/tắt bản đồ nhỏ góc dưới phải: mũi tên chỉ hướng bạn nhìn, chấm quái đỏ, boss nhấp nháy (mũi tên ở rìa chỉ hướng), rương, cổng khóa, ◆ xanh là nơi nhiệm vụ cần đến. + / − để phóng to / thu nhỏ.'],

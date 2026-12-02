@@ -1,5 +1,5 @@
 /**
- * The factions panel (key H). Without a faction: the four of them, what each offers and whether you can join.
+ * The factions panel (key Y). Without a faction: the four of them, what each offers and whether you can join.
  * In one: your rank and standing, what the faction sells, its errands, and leaving (which asks twice).
  */
 import { useState } from 'react';

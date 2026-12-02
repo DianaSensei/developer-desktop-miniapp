@@ -12,7 +12,7 @@ Cơ chế dùng chung: `appears` (cư dân xuất hiện theo truyện), `gone_<
 
 ## Phe phái
 
-Bốn phe, vào ở bảng Phe (phím H hoặc nút ⚑). Dữ liệu: `content/factions.json`; cảnh truyện: `dialogues.json` (`dl_s1`…`ht_s3`); engine: `sim/faction.ts`.
+Bốn phe, vào ở bảng Phe (phím Y hoặc nút ⚑). Dữ liệu: `content/factions.json`; cảnh truyện: `dialogues.json` (`dl_s1`…`ht_s3`); engine: `sim/faction.ts`.
 
 | Phe | Người đứng đầu | Mở sau chương | Đồ riêng | Cốt truyện |
 | --- | --- | --- | --- | --- |
@@ -36,4 +36,13 @@ Chiến đấu của từng phe (phe nào cũng có đủ vũ khí, giáp, bùa 
 | Hội kín | Dao Găm Hội (chí mạng, né) | Áo Choàng Đêm (né) | Chìa Khóa Vòng (bậc 3) | Bước đêm (1), Nhát giấu mặt (3) |
 | Hội Thợ | Búa Chiến Thợ; Búa Chủ Xưởng (bậc 3) | Tạp Dề Thợ Cả | Nhẫn Thợ (thêm vàng) | Búa nện (2), Nhịp búa (3) |
 
-Kỹ năng phe học ở tab "Kỹ năng" của bảng Phe (H), không nằm trong danh sách của Kael, và mất khi rời phe.
+Kỹ năng phe học ở tab "Kỹ năng" của bảng Phe (Y), không nằm trong danh sách của Kael, và mất khi rời phe.
+
+## Còn thiếu (rà soát gần nhất)
+
+- Phe phái chưa tác động lên cảnh chính: Kael, Ilva, Valdor và Thanh Vệ trong đêm tấn công nói y như nhau dù bạn ở phe nào.
+- Rook là thưởng thụ động (+15% vàng), chưa phải nhân vật đi theo đánh cùng.
+- Gà và ếch dùng mô hình người thu nhỏ vì chưa có mô hình thú.
+- Sổ công trình ngầm mới 1/6, Biên Niên Sử 6/36, Bài ca 3/12: đúng tiến độ tới hết Mùa 2.
+- Mùa 3 trở đi chưa viết. Sau Mùa 2 trò chơi không còn chương nào để chơi tiếp.
+- Cân bằng số liệu (giá đồ phe, ngưỡng danh tiếng, chỉ số trang bị phe) mới là ước lượng, chưa chơi thử.

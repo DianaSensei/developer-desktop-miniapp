@@ -1390,6 +1390,19 @@
         },
         "type": "hammer"
       }
+    },
+    {
+      "key": "food:ash_tea",
+      "name": "Trà tro",
+      "sellPrice": 55,
+      "stamina": 35,
+      "hp": 25,
+      "rarity": "rare",
+      "climate": {
+        "warm": 5,
+        "hours": 8
+      },
+      "memory": "Trà đen, hơi khói. Lira bảo nó có vị của nơi nào đó em chưa từng tới."
     }
   ]
 }
