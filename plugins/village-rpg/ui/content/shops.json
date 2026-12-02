@@ -374,6 +374,51 @@
         "harvest": 0
       },
       "upgrades": []
+    },
+    "tool:village_hoe": {
+      "text": "Cuốc đất và thu hoạch không tốn thể lực. Chỉ hội viên Hội Làng dùng được.",
+      "faction": "dl",
+      "stamina": {
+        "till": 0,
+        "harvest": 0
+      }
+    },
+    "tool:guard_axe": {
+      "text": "Chặt cây tốn 1 thể lực, có thêm gỗ. Chỉ hội viên Giáo hội dùng được.",
+      "faction": "gh",
+      "stamina": {
+        "gather:wood": 1,
+        "gather:ash": 1
+      },
+      "bonusFor": [
+        "wood",
+        "ash"
+      ],
+      "baseBonus": 0.3
+    },
+    "tool:mist_rod": {
+      "text": "Câu cá không tốn thể lực. Chỉ hội viên Hội kín dùng được.",
+      "faction": "hk",
+      "stamina": {
+        "gather:pond": 0
+      },
+      "bonusFor": [
+        "pond"
+      ],
+      "baseBonus": 0.25
+    },
+    "tool:master_pick": {
+      "text": "Đập đá và đào quặng tốn 1 thể lực, có thêm khoáng. Chỉ hội viên Hội Thợ dùng được.",
+      "faction": "ht",
+      "stamina": {
+        "gather:stone": 1,
+        "gather:ore": 1
+      },
+      "bonusFor": [
+        "stone",
+        "ore"
+      ],
+      "baseBonus": 0.3
     }
   },
   "fertilizer": {

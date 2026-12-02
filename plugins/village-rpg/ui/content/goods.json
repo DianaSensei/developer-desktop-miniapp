@@ -1105,6 +1105,148 @@
       "hp": 40,
       "rarity": "rare",
       "memory": "Vị đắng đi trước, vị ngọt đi sau. Veyra từng nói cống phẩm thật phải có đủ cả hai."
+    },
+    {
+      "key": "tool:village_hoe",
+      "name": "Cuốc Làng",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "faction": "dl",
+      "memory": "Cán cuốc mòn nhẵn, mỗi người trong làng từng cầm nó một mùa trước khi truyền cho người sau."
+    },
+    {
+      "key": "gear:thread_charm",
+      "name": "Dây Tơ Làng",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "faction": "dl",
+      "memory": "Sợi tơ đỏ, mỗi nút thắt là một nhà trong làng. Hội Làng thắt thêm một nút mỗi khi có người mới.",
+      "gear": {
+        "slot": "charm",
+        "atk": 0,
+        "hp": 30,
+        "effects": {
+          "regen": 8
+        }
+      }
+    },
+    {
+      "key": "food:village_stew",
+      "name": "Súp Làng",
+      "sellPrice": 40,
+      "rarity": "uncommon",
+      "faction": "dl",
+      "memory": "Nồi nào của Hội Làng cũng có thêm một muỗng cho người đến muộn.",
+      "stamina": 60,
+      "hp": 30
+    },
+    {
+      "key": "tool:guard_axe",
+      "name": "Rìu Thanh Vệ",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "faction": "gh",
+      "memory": "Lưỡi rìu khắc dấu ấn của Hội đồng. Nặng hơn rìu thường, và không bao giờ cùn."
+    },
+    {
+      "key": "gear:guard_plate",
+      "name": "Áo giáp Thanh Vệ",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "faction": "gh",
+      "memory": "Mỗi mảnh giáp mang số hiệu của người từng mặc. Mảnh ngực của bạn mang một số đã bị mài đi.",
+      "gear": {
+        "slot": "armor",
+        "def": 8,
+        "hp": 20,
+        "effects": {
+          "thorns": 0.1
+        }
+      }
+    },
+    {
+      "key": "food:blessed_bread",
+      "name": "Bánh Thánh",
+      "sellPrice": 50,
+      "rarity": "uncommon",
+      "faction": "gh",
+      "memory": "Bánh nhạt, nướng theo một công thức mà không ai được ghi lại.",
+      "stamina": 25,
+      "hp": 70
+    },
+    {
+      "key": "tool:mist_rod",
+      "name": "Cần Câu Sương",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "faction": "hk",
+      "memory": "Cần mảnh như cành, kéo lên cá lẫn trong sương. Người Hội kín bảo nó nhớ cả những con cá chưa ai thấy."
+    },
+    {
+      "key": "gear:night_dagger",
+      "name": "Dao Găm Hội",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "faction": "hk",
+      "memory": "Chuôi dao khắc một vòng tròn ba vạch rất nhỏ. Người cầm nó phải học cách không nhìn xuống khi đi qua Thanh Vệ.",
+      "gear": {
+        "slot": "weapon",
+        "atk": 14,
+        "effects": {
+          "crit": 0.2,
+          "dodge": 0.05,
+          "accuracy": 0.05
+        },
+        "type": "dagger"
+      }
+    },
+    {
+      "key": "food:night_wine",
+      "name": "Rượu Đêm",
+      "sellPrice": 45,
+      "rarity": "uncommon",
+      "faction": "hk",
+      "memory": "Rượu nhẹ, ấm bụng, và uống lúc trời tối thì thấy đường rõ hơn.",
+      "stamina": 40,
+      "hp": 20,
+      "climate": {
+        "warm": 4,
+        "hours": 6
+      }
+    },
+    {
+      "key": "tool:master_pick",
+      "name": "Búa Thợ",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "faction": "ht",
+      "memory": "Búa nhỏ, cân bằng tới mức đập đá mà tay không thấy mỏi. Dấu của Hội Thợ in ở đầu búa."
+    },
+    {
+      "key": "gear:guild_ring",
+      "name": "Nhẫn Thợ",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "faction": "ht",
+      "memory": "Chiếc nhẫn đồng có khắc con số: giá của chính nó. Hội Thợ bảo thứ gì cũng nên có giá.",
+      "gear": {
+        "slot": "charm",
+        "atk": 0,
+        "hp": 10,
+        "effects": {
+          "loot": 0.08
+        }
+      }
+    },
+    {
+      "key": "food:guild_meal",
+      "name": "Cơm Thợ",
+      "sellPrice": 50,
+      "rarity": "uncommon",
+      "faction": "ht",
+      "memory": "Một bữa đầy bụng, nhanh, đủ để làm thêm một ca nữa.",
+      "stamina": 70,
+      "hp": 10
     }
   ]
 }

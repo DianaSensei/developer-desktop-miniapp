@@ -2320,6 +2320,627 @@
           ]
         }
       }
+    },
+    {
+      "id": "dl_s1",
+      "npc": "healer",
+      "when": {
+        "faction": "dl",
+        "rank": 1
+      },
+      "priority": 2,
+      "scene": true,
+      "start": "a1",
+      "nodes": {
+        "a1": {
+          "text": "Ngồi xuống đi. Hội Làng không có sổ sách, không có lời thề. Chúng ta chỉ có một cái nồi lớn, ai đói thì múc. Từ hôm Torvin mất, cái nồi ít người ngồi quanh hơn.",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Tôi muốn góp một tay.",
+              "next": "a2"
+            },
+            {
+              "text": "Torvin là người thế nào?",
+              "next": "a2"
+            }
+          ]
+        },
+        "a2": {
+          "text": "Anh ấy cứ để dành con cá to nhất cho người lạ. Bà không giỏi nói, nhưng Hội Làng sống nhờ những người như vậy. Cầm lấy cái cuốc này mà làm, cán nó đã qua tay nhiều người rồi.",
+          "mood": "smile",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Cảm ơn bà.",
+              "end": true,
+              "set": {
+                "dl_s1": "yes"
+              },
+              "points": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dl_s2",
+      "npc": "healer",
+      "when": {
+        "faction": "dl",
+        "rank": 2
+      },
+      "priority": 2,
+      "scene": true,
+      "start": "a1",
+      "nodes": {
+        "a1": {
+          "text": "Có một chuyện bà phải nói với bạn. Kael không ngủ được là do thuốc bà phát. Giáo hội đưa bà công thức và bảo nó chỉ giúp ngủ ngon. Bà tin, vì bà muốn tin.",
+          "mood": "sad",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Bà đã phát cho bao nhiêu người?",
+              "next": "a2"
+            },
+            {
+              "text": "Sao bà không nói sớm hơn?",
+              "next": "a2"
+            }
+          ]
+        },
+        "a2": {
+          "text": "Mười bốn người. Hai người đã chết, và Torvin là một trong số họ. Bà không thể nói với Kael. Bà nói với bạn, vì bạn là người duy nhất bà không sợ mất.",
+          "mood": "sad",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Tôi giữ bí mật này.",
+              "end": true,
+              "set": {
+                "dl_s2": "keep"
+              },
+              "reward": {
+                "clues": [
+                  "ilva_draught"
+                ]
+              },
+              "reputation": {
+                "dl": 1
+              }
+            },
+            {
+              "text": "Kael cần biết.",
+              "end": true,
+              "set": {
+                "dl_s2": "tell"
+              },
+              "reward": {
+                "clues": [
+                  "ilva_draught"
+                ]
+              },
+              "reputation": {
+                "gh": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dl_s3",
+      "npc": "healer",
+      "when": {
+        "faction": "dl",
+        "rank": 3
+      },
+      "priority": 2,
+      "scene": true,
+      "start": "a1",
+      "nodes": {
+        "a1": {
+          "text": "Han, người giữ ngọn đèn trước bạn, để lại một câu mà bà chưa nói với ai: \"Đèn không cần người, đèn cần lý do.\" Giáo hội sẽ đề nghị bạn làm Người Giữ Lửa. Họ gọi đó là vinh dự.",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Vinh dự hay cái giá?",
+              "next": "a2"
+            }
+          ]
+        },
+        "a2": {
+          "text": "Bà không biết. Bà chỉ biết Han cười khi nói câu đó, và không ai trong làng hỏi ông cười vì sao.",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Tôi từ chối họ.",
+              "end": true,
+              "set": {
+                "dl_s3": "refuse"
+              },
+              "reward": {
+                "clues": [
+                  "han_words"
+                ],
+                "gold": 100
+              },
+              "reputation": {
+                "dl": 1
+              }
+            },
+            {
+              "text": "Tôi chưa biết.",
+              "end": true,
+              "set": {
+                "dl_s3": "wait"
+              },
+              "reward": {
+                "clues": [
+                  "han_words"
+                ],
+                "gold": 100
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "gh_s1",
+      "npc": "isolde",
+      "when": {
+        "faction": "gh",
+        "rank": 1
+      },
+      "priority": 2,
+      "scene": true,
+      "start": "g1",
+      "nodes": {
+        "g1": {
+          "text": "Tôi là Isolde, pháp quan của Hội đồng. Giáo hội không bắt ai phải tin. Giáo hội chỉ yêu cầu giữ thứ tự. Bạn thề không?",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Tôi thề giữ thứ tự.",
+              "next": "g2"
+            },
+            {
+              "text": "Thứ tự của ai?",
+              "next": "g2"
+            }
+          ]
+        },
+        "g2": {
+          "text": "Của khế ước. Mười hai cổng, mỗi cổng một lời hứa. Nếu một cổng rạn thì cả thế giới rạn theo. Bạn đã thấy rừng, thấy đầm. Thứ tự là thứ duy nhất đứng giữa chúng ta và Đêm Dài.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Tôi hiểu.",
+              "end": true,
+              "set": {
+                "gh_s1": "yes"
+              },
+              "points": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "gh_s2",
+      "npc": "isolde",
+      "when": {
+        "faction": "gh",
+        "rank": 2
+      },
+      "priority": 2,
+      "scene": true,
+      "start": "g1",
+      "nodes": {
+        "g1": {
+          "text": "Hội đồng cần danh sách những người ven đầm đã đổi dạng. Chỉ cần tên và số, không cần lý do. Bạn giữ sổ này.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Cầm sổ.",
+              "next": "g2",
+              "reward": {
+                "clues": [
+                  "church_ledger"
+                ]
+              }
+            }
+          ]
+        },
+        "g2": {
+          "text": "Bạn lật tới trang cuối. Ở góc mỗi trang có một ký hiệu quỷ lạ, giống hệt cái bạn thấy ở xưởng dưới đầm. Isolde nhìn bạn, không chớp mắt.",
+          "speaker": "narrator",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Tôi sẽ ghi đủ.",
+              "end": true,
+              "set": {
+                "gh_s2": "comply"
+              },
+              "reputation": {
+                "gh": 2
+              }
+            },
+            {
+              "text": "Tôi sẽ ghi thiếu vài người.",
+              "end": true,
+              "set": {
+                "gh_s2": "falsify"
+              },
+              "reputation": {
+                "hk": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "gh_s3",
+      "npc": "isolde",
+      "when": {
+        "faction": "gh",
+        "rank": 3
+      },
+      "priority": 2,
+      "scene": true,
+      "start": "g1",
+      "nodes": {
+        "g1": {
+          "text": "Tôi phải nói thật. Hội đồng không đưa bạn tới ngôi làng này ngẫu nhiên. Bạn đã đưa cô bé tên Lira về chưa? Câu \"đưa con bé về\" không có nghĩa như bạn tưởng.",
+          "mood": "sad",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Ý bà là gì?",
+              "next": "g2"
+            }
+          ]
+        },
+        "g2": {
+          "text": "Khi Lira mờ hẳn, nơi đầu tiên cô quay về là dưới ngọn đèn. Hội đồng đã đặt người chờ ở đó. Tôi nói vì tôi không còn chắc điều mình đang làm.",
+          "mood": "sad",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Tôi sẽ không để họ chạm vào Lira.",
+              "end": true,
+              "set": {
+                "gh_s3": "defy"
+              },
+              "reward": {
+                "clues": [
+                  "lira_trap"
+                ]
+              },
+              "reputation": {
+                "hk": 1
+              }
+            },
+            {
+              "text": "Tôi sẽ cân nhắc.",
+              "end": true,
+              "set": {
+                "gh_s3": "hold"
+              },
+              "reward": {
+                "clues": [
+                  "lira_trap"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hk_s1",
+      "npc": "rook",
+      "when": {
+        "faction": "hk",
+        "rank": 1
+      },
+      "priority": 2,
+      "scene": true,
+      "start": "h1",
+      "nodes": {
+        "h1": {
+          "text": "Điều kiện thứ tư tôi chưa nói: hỏi tôi cái hình xăm là gì thì bạn sẽ muốn vào Hội. Vòng tròn, ba vạch. Ba thế hệ biết sự thật, và ba thế hệ bị bịt miệng. Hội không có lãnh đạo, chỉ có chìa khóa.",
+          "mood": "smile",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Hội làm gì?",
+              "next": "h2"
+            },
+            {
+              "text": "Cho tôi vào.",
+              "next": "h2"
+            }
+          ]
+        },
+        "h2": {
+          "text": "Đưa người ra khỏi sổ. Ai bị ghi tên mà không đồng ý thì Hội xóa tên đó. Cũng cần người nấp, người dẫn, người nhớ. Bạn chọn một cái đi, dần dần bạn sẽ làm cả ba.",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Tôi nhớ.",
+              "end": true,
+              "set": {
+                "hk_s1": "yes"
+              },
+              "points": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hk_s2",
+      "npc": "rook",
+      "when": {
+        "faction": "hk",
+        "rank": 2
+      },
+      "priority": 2,
+      "scene": true,
+      "start": "h1",
+      "nodes": {
+        "h1": {
+          "text": "Tối nay có sáu người lai cần ra khỏi đầm. Đường hầm cũ dưới lều Orrin còn dùng được, nhưng phải có người canh cửa phía bắc. Thanh Vệ tuần gần đó.",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Tôi canh cửa.",
+              "end": true,
+              "set": {
+                "hk_s2": "guard"
+              },
+              "reward": {
+                "clues": [
+                  "rook_tunnels"
+                ],
+                "items": {
+                  "food:night_wine": 2
+                }
+              },
+              "reputation": {
+                "hk": 2
+              }
+            },
+            {
+              "text": "Tôi dẫn họ đi vòng, an toàn hơn.",
+              "end": true,
+              "set": {
+                "hk_s2": "detour"
+              },
+              "reward": {
+                "clues": [
+                  "rook_tunnels"
+                ]
+              },
+              "reputation": {
+                "hk": 1,
+                "dl": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hk_s3",
+      "npc": "rook",
+      "when": {
+        "faction": "hk",
+        "rank": 3
+      },
+      "priority": 2,
+      "scene": true,
+      "start": "h1",
+      "nodes": {
+        "h1": {
+          "text": "Tôi nói điều này một lần. Ký hiệu ba nhát trên cổ tay Torvin không phải của người làng. Nó là chữ ký của một người trong Hội đồng, và nó giống chữ ký trong sổ xưởng.",
+          "mood": "sad",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Ai?",
+              "next": "h2"
+            }
+          ]
+        },
+        "h2": {
+          "text": "Tôi chưa biết tên. Người đó biết rõ mọi lối trong làng, và mệt tới mức không ngủ được. Tôi không nói là ai. Tôi chỉ nói bạn nên để ý ai đang mệt như vậy.",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Tôi sẽ để ý.",
+              "end": true,
+              "set": {
+                "hk_s3": "watch"
+              },
+              "reward": {
+                "clues": [
+                  "three_cuts"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ht_s1",
+      "npc": "merchant",
+      "when": {
+        "faction": "ht",
+        "rank": 1
+      },
+      "priority": 2,
+      "scene": true,
+      "start": "t1",
+      "nodes": {
+        "t1": {
+          "text": "Hội Thợ không bán đạo đức. Hội Thợ bán thứ thật: búa tốt, cưa sắc, ván thẳng. Ai cần thì mua, ai không cần thì khỏi. Ở đây ai cũng đúng, miễn trả giá.",
+          "mood": "smile",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Hội này sống nhờ ai?",
+              "next": "t2"
+            },
+            {
+              "text": "Tôi muốn vào.",
+              "next": "t2"
+            }
+          ]
+        },
+        "t2": {
+          "text": "Nhờ cả hai bên. Giáo hội cần sắt, Hội kín cần thuốc, làng cần ván. Chúng tôi bán cho tất cả, và không ai dám đóng cửa với chúng tôi.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Tôi làm được.",
+              "end": true,
+              "set": {
+                "ht_s1": "yes"
+              },
+              "points": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ht_s2",
+      "npc": "merchant",
+      "when": {
+        "faction": "ht",
+        "rank": 2
+      },
+      "priority": 2,
+      "scene": true,
+      "start": "t1",
+      "nodes": {
+        "t1": {
+          "text": "Giáo hội đặt bốn mươi thanh sắt trong tuần này, loại làm lưỡi giáo. Hội kín đặt cùng số sắt, loại làm cuốc. Tôi không hỏi để làm gì. Bạn muốn giao cho ai?",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Giao cho Giáo hội.",
+              "end": true,
+              "set": {
+                "ht_s2": "church"
+              },
+              "reward": {
+                "clues": [
+                  "guild_ledger"
+                ]
+              },
+              "reputation": {
+                "gh": 1,
+                "ht": 1
+              }
+            },
+            {
+              "text": "Giao cho Hội kín.",
+              "end": true,
+              "set": {
+                "ht_s2": "secret"
+              },
+              "reward": {
+                "clues": [
+                  "guild_ledger"
+                ]
+              },
+              "reputation": {
+                "hk": 1,
+                "ht": 1
+              }
+            },
+            {
+              "text": "Chia đôi.",
+              "end": true,
+              "set": {
+                "ht_s2": "split"
+              },
+              "reward": {
+                "clues": [
+                  "guild_ledger"
+                ]
+              },
+              "reputation": {
+                "ht": 2
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ht_s3",
+      "npc": "merchant",
+      "when": {
+        "faction": "ht",
+        "rank": 3
+      },
+      "priority": 2,
+      "scene": true,
+      "start": "t1",
+      "nodes": {
+        "t1": {
+          "text": "Borra không nhớ mình đã rèn con dao ba nhát. Nhưng sổ của tôi nhớ. Đơn đặt hàng tới từ một người mang thuốc ngủ, ký bằng vòng tròn ba vạch.",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Cho tôi xem sổ.",
+              "next": "t2"
+            }
+          ]
+        },
+        "t2": {
+          "text": "Đây. Nhưng bạn phải hứa: đừng để tên Borra ra ngoài. Cô ấy chỉ làm theo đơn.",
+          "mood": "sad",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Tôi hứa.",
+              "end": true,
+              "set": {
+                "ht_s3": "keep"
+              },
+              "reward": {
+                "clues": [
+                  "borra_knife"
+                ]
+              },
+              "reputation": {
+                "ht": 1
+              }
+            },
+            {
+              "text": "Tôi sẽ nói với Kael.",
+              "end": true,
+              "set": {
+                "ht_s3": "tell"
+              },
+              "reward": {
+                "clues": [
+                  "borra_knife"
+                ]
+              }
+            }
+          ]
+        }
+      }
     }
   ]
 }

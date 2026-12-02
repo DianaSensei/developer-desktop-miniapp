@@ -19,6 +19,7 @@ import questsJson from '../content/quests.json';
 import dialoguesJson from '../content/dialogues.json';
 import investigationJson from '../content/investigation.json';
 import puzzlesJson from '../content/puzzles.json';
+import factionsJson from '../content/factions.json';
 import buildingsJson from '../content/buildings.json';
 import worldJson from '../content/world.json';
 
@@ -59,6 +60,8 @@ export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legend
 
 export interface GoodDef {
   key: string;
+  /** Only this faction's members may use it; it is taken back when they leave. */
+  faction?: string;
   /** A line of the item's story, shown on its card (an item with a memory). */
   memory?: string;
   rarity?: Rarity;
@@ -188,6 +191,45 @@ export interface CombatSkillDef {
   needs: { level?: number; gold?: number; items?: Record<string, number>; kills?: Record<string, number>; hearts?: number };
 }
 
+/** A condition on the story or on faction membership. Everything given must hold. */
+export interface WhenCond {
+  flag?: string;
+  /** With `flag`: the value it must have. */
+  is?: string;
+  /** Member of this faction (at `rank` or higher, when given). */
+  faction?: string;
+  rank?: number;
+  /** Not a member of this faction. */
+  notFaction?: string;
+}
+
+export interface FactionQuestDef {
+  id: string;
+  text: string;
+  /** Lowest rank that can take it. */
+  rank: number;
+  /** What you hand over. */
+  give: { gold?: number; items?: Record<string, number> };
+  reward?: QuestReward;
+  /** Standing it changes, with this faction and others (rivals can lose some). */
+  rep?: Partial<Record<'dl' | 'gh' | 'hk' | 'ht', number>>;
+}
+export interface FactionDef {
+  id: 'dl' | 'gh' | 'hk' | 'ht';
+  name: string;
+  icon: string;
+  color: string;
+  /** Resident who speaks for the faction (their conversations unlock with rank). */
+  leader: string;
+  blurb: string;
+  /** Chapter that must be finished before you can join. */
+  unlockAfter: string;
+  perks: string[];
+  ranks: { name: string; rep: number }[];
+  store: { item: string; price: number; rank: number }[];
+  quests: FactionQuestDef[];
+}
+
 export interface SpawnZoneDef {
   id: string;
   monster: string;
@@ -197,7 +239,7 @@ export interface SpawnZoneDef {
   /** Story stage that opens the zone. */
   stage: number;
   /** Only while a story flag is set (to `is`, when given): what you chose changes what lives here. */
-  when?: { flag: string; is?: string };
+  when?: WhenCond;
 }
 export interface ChestTierDef {
   name: string;
@@ -299,6 +341,9 @@ export interface DialogueCond {
   minHearts?: number;
   gold?: number;
   items?: Record<string, number>;
+  /** Member of this faction (at `rank` or higher, when given). */
+  faction?: string;
+  rank?: number;
   /** At least this many of each kind of structure you built (e.g. { fence: 6 }). */
   built?: Record<string, number>;
   /** Fewer than this many of each kind (e.g. { fence: 6 } holds while you have 5 or fewer). */
@@ -326,7 +371,7 @@ export interface DialogueChoice {
   /** Counts toward the player's record with guardians: kill, spare, befriend. */
   trace?: 'G' | 'T' | 'K';
   /** Standing with the village (dl), the Church (gh), the secret society (hk). */
-  reputation?: Partial<Record<'dl' | 'gh' | 'hk', number>>;
+  reputation?: Partial<Record<'dl' | 'gh' | 'hk' | 'ht', number>>;
 }
 export interface DialogueNode {
   text: string;
@@ -430,13 +475,17 @@ export interface BarterDef {
   get: Record<string, number>;
   minHearts: number;
   daily: number;
-  /** Offered only once a story flag is set (to `is`, when given). */
-  when?: { flag: string; is?: string };
+  /** Offered only once a story flag is set (to `is`, when given), or to members of a faction. */
+  when?: WhenCond;
 }
 
 /** A tool: cheaper jobs, an optional extra-yield chance on some node types, and upgrades bought from the smith. */
 export interface ToolDef {
   text: string;
+  /** Works only for members of this faction. */
+  faction?: string;
+  /** Chance of an extra unit on `bonusFor` nodes, before any upgrade. */
+  baseBonus?: number;
   stamina: Record<string, number>;
   /** Node types the upgrades' `bonus` (chance of an extra unit) applies to. */
   bonusFor?: string[];
@@ -567,7 +616,7 @@ export interface RecipeDef {
   minutes: number;
   xp: number;
   /** Known only once a story flag is set (to `is`, when given): a recipe someone taught you. */
-  when?: { flag: string; is?: string };
+  when?: WhenCond;
 }
 
 export interface NodeTypeDef {
@@ -669,6 +718,8 @@ export interface Content {
   clueById: Map<string, ClueDef & { mystery: string }>;
   puzzles: PuzzleDef[];
   puzzleById: Map<string, PuzzleDef>;
+  factions: FactionDef[];
+  factionById: Map<string, FactionDef>;
   building: BuildingRules;
   world: WorldRules;
 }
@@ -709,6 +760,7 @@ export function buildContent(
   dialogues: unknown = dialoguesJson,
   investigationData: unknown = investigationJson,
   puzzlesData: unknown = puzzlesJson,
+  factionsData: unknown = factionsJson,
 ): Content {
   const list = (crops as { crops?: unknown })?.crops;
   if (!Array.isArray(list) || list.length === 0) throw new ContentError('crops.json has no crops');
@@ -1193,7 +1245,7 @@ export function buildContent(
           flagSetters.add(k);
         }
         condOkDef(c.requires, `${cw}.requires`);
-        for (const k of Object.keys(c.reputation ?? {})) if (!['dl', 'gh', 'hk'].includes(k)) throw new ContentError(`${cw}: unknown reputation ${k}`);
+        for (const k of Object.keys(c.reputation ?? {})) if (!['dl', 'gh', 'hk', 'ht'].includes(k)) throw new ContentError(`${cw}: unknown reputation ${k}`);
         rewardOk(c.reward, `${cw}.reward`);
         for (const k of Object.keys(c.cost?.items ?? {})) if (!knownItem(k)) throw new ContentError(`${cw}: unknown cost item ${k}`);
       });
@@ -1267,6 +1319,32 @@ export function buildContent(
   const inMap = (a: number[], where: string) => {
     if (!Array.isArray(a) || a.length !== 4 || a.some((n) => typeof n !== 'number' || n < 0) || a[0] > a[2] || a[1] > a[3] || a[2] >= wj.width! || a[3] >= wj.height!) throw new ContentError(`${where}: must be [x0, y0, x1, y1] inside the map`);
   };
+  // Factions: who you can join, what they sell, what they ask.
+  const factionMap = new Map<string, FactionDef>();
+  const factionList: FactionDef[] = ((factionsData as { factions?: FactionDef[] })?.factions ?? []).map((f) => {
+    const where = `faction ${String(f?.id)}`;
+    if (!/^[a-z]{2}$/.test(f?.id) || factionMap.has(f.id)) throw new ContentError(`${where}: bad or duplicate id`);
+    if (!residentMap.has(f.leader)) throw new ContentError(`${where}: unknown leader ${f.leader}`);
+    if (!chapterIds.has(f.unlockAfter)) throw new ContentError(`${where}: unknown chapter ${f.unlockAfter}`);
+    if (!f.ranks?.length || f.ranks[0].rep !== 0 || f.ranks.some((r, i) => i > 0 && r.rep <= f.ranks[i - 1].rep)) throw new ContentError(`${where}: ranks must start at 0 and rise`);
+    for (const st of f.store ?? []) {
+      if (!goodMap.has(st.item)) throw new ContentError(`${where}: store sells unknown item ${st.item}`);
+      num(st.price, `${where}.store.${st.item}`, 1);
+      if (!Number.isInteger(st.rank) || st.rank < 1 || st.rank > f.ranks.length) throw new ContentError(`${where}: store rank out of range for ${st.item}`);
+    }
+    const questIds = new Set<string>();
+    for (const q of f.quests ?? []) {
+      if (!/^[a-z][a-z0-9_]*$/.test(q.id) || questIds.has(q.id)) throw new ContentError(`${where}: bad or duplicate quest id ${q.id}`);
+      questIds.add(q.id);
+      if (!Number.isInteger(q.rank) || q.rank < 1 || q.rank > f.ranks.length) throw new ContentError(`${where}: quest ${q.id} rank out of range`);
+      for (const k of Object.keys(q.give?.items ?? {})) if (!knownItem(k)) throw new ContentError(`${where}: quest ${q.id} asks for unknown item ${k}`);
+      rewardOk(q.reward, `${where} quest ${q.id} reward`);
+    }
+    factionMap.set(f.id, f);
+    return f;
+  });
+  for (const g of goodMap.values()) if (g.faction && !factionMap.has(g.faction)) throw new ContentError(`good ${g.key}: unknown faction ${g.faction}`);
+
   const regionIds = new Set<string>();
   for (const r of wj.regions ?? []) {
     if (regionIds.has(r.id)) throw new ContentError(`region ${r.id}: duplicate id`);
@@ -1298,6 +1376,8 @@ export function buildContent(
     clueById: clueMap,
     puzzles: puzzleList,
     puzzleById: puzzleMap,
+    factions: factionList,
+    factionById: factionMap,
     animals: aj as AnimalRules,
     penById: penMap,
     fishing: fj as FishingRules,

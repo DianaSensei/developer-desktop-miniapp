@@ -10,6 +10,7 @@ import { NpcDialog } from './SocialHud';
 import { StoryScene } from './StoryScene';
 import { InvestigationBook } from './InvestigationBook';
 import { PuzzleDialog } from './PuzzleDialog';
+import { FactionDialog } from './FactionDialog';
 import { pendingScene } from '../sim/dialogue';
 import { TYPE_SPEED, Typed } from './talkAnim';
 
@@ -171,5 +172,43 @@ describe('conversation animation', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('the factions panel', () => {
+  const actions = () => {
+    const calls: string[] = [];
+    return { calls, a: { join: (id: string) => calls.push(`join:${id}`), leave: () => calls.push('leave'), buy: (i: string) => calls.push(`buy:${i}`), claim: (q: string) => calls.push(`claim:${q}`) } };
+  };
+  const open = (done: string[]) => {
+    const v = at('lamp_lira', 'meet');
+    return { ...v, story: { ...v.story, done } };
+  };
+
+  it('shows all four factions and lets you join only those that have found you', () => {
+    const { calls, a } = actions();
+    render(createElement(FactionDialog, { v: open(['lamp_wake', 'lamp_lira']), actions: a, onClose: () => {} }));
+    for (const name of ['Hội Làng', 'Giáo hội', 'Hội kín', 'Hội Thợ']) expect(screen.getAllByText(new RegExp(name)).length).toBeGreaterThan(0);
+    const joins = screen.getAllByRole('button', { name: 'Gia nhập' }) as HTMLButtonElement[];
+    expect(joins.map((b) => b.disabled)).toEqual([false, true, true, true]);
+    fireEvent.click(joins[0]);
+    expect(calls).toEqual(['join:dl']);
+  });
+
+  it('a member sees the store and errands, and leaving asks twice', () => {
+    const { calls, a } = actions();
+    const base = open(['lamp_wake', 'lamp_lira']);
+    const v = { ...base, gold: 1000, story: { ...base.story, flags: { ...(base.story.flags ?? {}), faction: 'dl' }, rep: { dl: 1, gh: 0, hk: 0, ht: 0 } } };
+    render(createElement(FactionDialog, { v, actions: a, onClose: () => {} }));
+    expect(screen.getByText(/Người trong làng/)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mua' })[0]);
+    expect(calls).toEqual(['buy:tool:village_hoe']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Việc phe giao' }));
+    expect(screen.getByText(/Phát 10 ổ bánh mì/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Rời phe' }));
+    fireEvent.click(screen.getByRole('button', { name: /Rời phe…/ }));
+    expect(calls).toEqual(['buy:tool:village_hoe']);
+    fireEvent.click(screen.getByRole('button', { name: 'Chắc chắn rời phe' }));
+    expect(calls).toEqual(['buy:tool:village_hoe', 'leave']);
   });
 });

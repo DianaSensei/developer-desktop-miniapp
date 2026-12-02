@@ -158,6 +158,11 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
   const trades = C.barters.filter((b) => Object.keys(b.give).some((n) => accepts(n, key)));
   if (trades.length) lines.push({ label: 'Đổi được', text: join(trades.map((b) => `${C.residentById.get(b.npc)?.name} → ${join(Object.entries(b.get).map(([k, n]) => `${n} ${itemName(k, C)}`))}`)) });
 
+  if (good?.faction) {
+    const f = C.factionById.get(good.faction);
+    lines.push({ label: 'Phe', text: `Chỉ hội viên ${f?.name} dùng được, mất khi rời phe`, ok: v.story.flags?.faction === good.faction });
+  }
+
   // People: who asks for it today, who loves / likes it as a gift.
   const base = key.startsWith('crop:') ? key.split(':').slice(0, 2).join(':') : key;
   const loves = C.residents.filter((r) => r.loves.includes(base)).map((r) => r.name);

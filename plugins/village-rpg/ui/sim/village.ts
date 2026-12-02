@@ -21,6 +21,7 @@ import { combatAct, emptyCombat, maxHp, regenHp, type CombatAction, type CombatS
 import { STORY_REV, emptyStory, progressStory, turnIn, type StoryAction, type StoryState } from './story';
 import { dialogueAct, type DialogueAction } from './dialogue';
 import { solvePuzzle } from './puzzle';
+import { factionAct, type FactionAction } from './faction';
 import { markAchieved } from './achievements';
 import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
 
@@ -253,6 +254,10 @@ export type VillageEvent =
   | { type: 'clue'; id: string }
   | { type: 'solved'; puzzle: string }
   | { type: 'wrong'; puzzle: string }
+  | { type: 'factionJoined'; faction: string }
+  | { type: 'factionLeft'; faction: string; taken: string[] }
+  | { type: 'factionBought'; item: string }
+  | { type: 'factionQuest'; faction: string; quest: string }
   | { type: 'skillLearned'; skill: string; slot: number }
   | { type: 'skillLevel'; skill: string; level: number }
   | { type: 'autoFarmStopped'; id: string }
@@ -296,7 +301,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = { kind: 'solve'; puzzle: string; answer: number[] } | { kind: 'turnin'; npc: string } | DialogueAction | AutoFarmAction | { kind: 'fillPond'; pond: string } | TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
+export type Action = FactionAction | { kind: 'solve'; puzzle: string; answer: number[] } | { kind: 'turnin'; npc: string } | DialogueAction | AutoFarmAction | { kind: 'fillPond'; pond: string } | TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -997,6 +1002,12 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     const s = cloneState(state);
     return { ok: true, state: s, events: [{ type: 'visited', place: action.place }] };
   }
+  if (action.kind === 'faction' || action.kind === 'factionBuy' || action.kind === 'factionClaim') {
+    const s = cloneState(state);
+    const events: VillageEvent[] = [];
+    const reason = factionAct(s, action, content, events);
+    return reason ? { ok: false, reason } : { ok: true, state: s, events };
+  }
   if (action.kind === 'solve') {
     const s = cloneState(state);
     const events: VillageEvent[] = [];
@@ -1256,7 +1267,7 @@ function work(state: VillageState, action: WorkAction | FishAction, content: Con
       const rc = content.recipeById.get(action.recipe);
       if (!st || !station) return { ok: false, reason: 'Không có xưởng này.' };
       if (!rc || rc.station !== action.station) return { ok: false, reason: 'Xưởng này không làm được món đó.' };
-      if (!whenOk(s, rc.when)) return { ok: false, reason: 'Bạn chưa biết công thức này. Ai đó trong làng có thể dạy.' };
+      if (!whenOk(s, rc.when, content)) return { ok: false, reason: 'Bạn chưa biết công thức này. Ai đó trong làng có thể dạy.' };
       const want = Math.max(1, Math.min(50, Math.floor(action.qty ?? 1)));
       const cap = stationQueueCap(s, action.station, content);
       const space = cap - st.queue.length;

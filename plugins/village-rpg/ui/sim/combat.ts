@@ -159,7 +159,7 @@ function gearSum(s: VillageState, stat: 'atk' | 'def' | 'hp', content: Content):
   let n = 0;
   for (const slot of GEAR_SLOTS) {
     const k = s.combat.equip[slot];
-    if (k) n += enhancedStat(content.goods.get(k)?.gear?.[stat] ?? 0, s.combat.upgrades[k] ?? 0, content);
+    if (k && (!content.goods.get(k)?.faction || content.goods.get(k)?.faction === s.story.flags?.faction)) n += enhancedStat(content.goods.get(k)?.gear?.[stat] ?? 0, s.combat.upgrades[k] ?? 0, content);
   }
   return n;
 }
@@ -254,6 +254,7 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
       const g = content.goods.get(action.item);
       if (!g?.gear) return 'Món này không mặc / cầm được.';
       if ((s.items[action.item] ?? 0) < 1) return `Bạn không có ${g.name}.`;
+      if (g.faction && s.story.flags?.faction !== g.faction) return `${g.name} chỉ thành viên ${content.factionById.get(g.faction)?.name ?? 'phe'} mới dùng được.`;
       const slot = g.gear.slot;
       const prev = s.combat.equip[slot];
       s.items[action.item] -= 1;

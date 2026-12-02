@@ -82,6 +82,15 @@ export interface Bolt {
   from: Monster;
 }
 
+/** A zone's `when`: a story flag set (to a value), or the player in / out of a faction (the flags carry the faction id). */
+export function zoneWhen(w: { flag?: string; is?: string; faction?: string; notFaction?: string } | undefined, flags: Record<string, string> | undefined): boolean {
+  if (!w) return true;
+  if (w.flag !== undefined && (flags?.[w.flag] === undefined || (w.is !== undefined && flags[w.flag] !== w.is))) return false;
+  if (w.faction !== undefined && flags?.faction !== w.faction) return false;
+  if (w.notFaction !== undefined && flags?.faction === w.notFaction) return false;
+  return true;
+}
+
 export type MonsterEvent = 'fire' | 'slam' | 'swing' | 'leap' | 'dash' | 'summon' | 'enrage' | 'stagger';
 
 export interface MonsterEnv {
@@ -404,7 +413,7 @@ export class MonsterField {
       if (!def) return;
       this.cooldown[i] = Math.max(0, this.cooldown[i] - dt);
       const alive = aliveBy[i];
-      const allowed = (!def.night || env.night) && (!def.boss || env.bossAvailable(z.monster)) && this.world.openStage >= z.stage && (!z.when || (this.world.flags?.[z.when.flag] !== undefined && (z.when.is === undefined || this.world.flags[z.when.flag] === z.when.is)));
+      const allowed = (!def.night || env.night) && (!def.boss || env.bossAvailable(z.monster)) && this.world.openStage >= z.stage && zoneWhen(z.when, this.world.flags);
       if (allowed && alive < z.max && this.cooldown[i] === 0 && near(z.area, ACTIVE_RANGE)) {
         this.spawn(i, player);
         this.cooldown[i] = z.every;

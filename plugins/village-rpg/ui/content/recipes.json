@@ -1032,6 +1032,66 @@
       "when": {
         "flag": "veyra_end"
       }
+    },
+    {
+      "id": "village_stew",
+      "station": "kitchen",
+      "inputs": {
+        "food:bread": 1,
+        "crop:turnip": 2
+      },
+      "output": "food:village_stew",
+      "minutes": 1.6,
+      "xp": 5,
+      "when": {
+        "faction": "dl",
+        "rank": 1
+      }
+    },
+    {
+      "id": "blessed_bread",
+      "station": "kitchen",
+      "inputs": {
+        "food:bread": 1,
+        "res:herb": 2
+      },
+      "output": "food:blessed_bread",
+      "minutes": 2.0,
+      "xp": 6,
+      "when": {
+        "faction": "gh",
+        "rank": 2
+      }
+    },
+    {
+      "id": "night_wine",
+      "station": "kitchen",
+      "inputs": {
+        "crop:wheat": 2,
+        "res:herb": 1
+      },
+      "output": "food:night_wine",
+      "minutes": 2.0,
+      "xp": 6,
+      "when": {
+        "faction": "hk",
+        "rank": 1
+      }
+    },
+    {
+      "id": "guild_meal",
+      "station": "kitchen",
+      "inputs": {
+        "crop:wheat": 3,
+        "res:charcoal": 1
+      },
+      "output": "food:guild_meal",
+      "minutes": 1.8,
+      "xp": 6,
+      "when": {
+        "faction": "ht",
+        "rank": 2
+      }
     }
   ]
 }

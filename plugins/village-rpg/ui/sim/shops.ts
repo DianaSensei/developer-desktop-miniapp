@@ -8,7 +8,8 @@
  * shopkeeper takes a little off.
  */
 import { dayIndexOf } from './clock';
-import type { Content, ShopDef } from './content';
+import type { Content, ShopDef, WhenCond } from './content';
+import { factionOf, whenHolds } from './faction';
 import { hearts, holdingFor, take } from './social';
 import type { VillageEvent, VillageState } from './village';
 
@@ -96,18 +97,18 @@ export function barterLeft(s: VillageState, offerId: string, content: Content): 
 }
 
 /** Does a `when` (story flag, optionally with a value) hold? No `when`: always. */
-export const whenOk = (s: VillageState, w?: { flag: string; is?: string }): boolean => !w || (s.story.flags?.[w.flag] !== undefined && (w.is === undefined || s.story.flags[w.flag] === w.is));
+export const whenOk = (s: VillageState, w: WhenCond | undefined, content: Content): boolean => whenHolds(s, w, content);
 
 export const barterUnlocked = (s: VillageState, offerId: string, content: Content): boolean => {
   const b = content.barterById.get(offerId);
-  return !!b && hearts(s.npcs[b.npc]?.points ?? 0, content) >= b.minHearts && whenOk(s, b.when);
+  return !!b && hearts(s.npcs[b.npc]?.points ?? 0, content) >= b.minHearts && whenOk(s, b.when, content);
 };
 
 /** Stamina for a job, after the best tool the player owns. */
 export function toolStamina(s: VillageState, job: string, base: number, content: Content): number {
   let cost = base;
   for (const [tool, def] of Object.entries(content.shopRules.tools)) {
-    if ((s.items[tool] ?? 0) < 1) continue;
+    if ((s.items[tool] ?? 0) < 1 || (def.faction && factionOf(s) !== def.faction)) continue;
     if (def.stamina[job] !== undefined) cost = Math.min(cost, def.stamina[job]);
     // An upgraded tool is cheaper still.
     const lvl = s.toolLevels?.[tool] ?? 0;
@@ -121,7 +122,8 @@ export function toolStamina(s: VillageState, job: string, base: number, content:
 export function toolBonus(s: VillageState, nodeType: string, content: Content): number {
   let b = 0;
   for (const [tool, def] of Object.entries(content.shopRules.tools)) {
-    if ((s.items[tool] ?? 0) < 1 || !def.bonusFor?.includes(nodeType)) continue;
+    if ((s.items[tool] ?? 0) < 1 || !def.bonusFor?.includes(nodeType) || (def.faction && factionOf(s) !== def.faction)) continue;
+    b += def.baseBonus ?? 0;
     const lvl = s.toolLevels?.[tool] ?? 0;
     if (lvl > 0) b += def.upgrades?.[lvl - 1]?.bonus ?? 0;
   }

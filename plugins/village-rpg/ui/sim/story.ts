@@ -27,8 +27,8 @@ export interface StoryState {
   values?: { tb: number; td: number; pk: number };
   /** Meetings with guardians: killed (g), spared (t), befriended (k). */
   trace?: { g: number; t: number; k: number };
-  /** Standing with the village (dl), the Church (gh), the secret society (hk). */
-  rep?: { dl: number; gh: number; hk: number };
+  /** Standing with the village (dl), the Church (gh), the secret society (hk), the guild (ht). */
+  rep?: { dl: number; gh: number; hk: number; ht?: number };
   /** Which version of the story this save follows (see STORY_REV). */
   rev?: number;
 }

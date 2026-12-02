@@ -18,6 +18,7 @@ import { CodexDialog } from './Codex';
 import { StoryScene } from './StoryScene';
 import { InvestigationBook } from './InvestigationBook';
 import { PuzzleDialog } from './PuzzleDialog';
+import { FactionDialog } from './FactionDialog';
 import { MiniMap } from './MiniMap';
 import type { AutoFarmAction } from '../sim/autofarm';
 import { FullMap } from './FullMap';
@@ -62,6 +63,9 @@ export interface SocialProps {
   journalOpen: boolean;
   onCloseJournal(): void;
   onToggleBook(): void;
+  factionOpen: boolean;
+  onToggleFaction(): void;
+  onFaction: { join(id: string): void; leave(): void; buy(item: string): void; claim(quest: string): void };
   /** Full-screen story scene (a dialogue id) and the investigation book / puzzle panels. */
   scene: string | null;
   onCloseScene(): void;
@@ -255,6 +259,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
         <ToolButton icon="🔨" k="K" on={buildOpen || !!placing} onClick={onToggleBuild} title={buildOpen ? 'Đóng Xây dựng (K)' : 'Xây dựng (K)'} />
         <ToolButton icon="📖" k="N" on={codexOpen} onClick={onToggleCodex} title={codexOpen ? 'Đóng Sổ tay (N)' : 'Sổ tay vật phẩm, quái vật (N)'} />
         <ToolButton icon="📊" k="I" dot={!showStatus && hasStatusAlerts(v)} on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
+        <ToolButton icon="⚑" k="H" on={social.factionOpen} onClick={social.onToggleFaction} title="Phe phái (H)" />
         <ToolButton icon="🔍" k="O" on={social.bookOpen} onClick={social.onToggleBook} title="Sổ điều tra (O)" />
         <ToolButton icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn mục tiêu (G)' : 'Hiện mục tiêu (G)'} />
       </div>
@@ -269,6 +274,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       {social.pond && <PondDialog v={v} pond={social.pond} onManual={social.onPondManual} onAuto={social.onPondAuto} onFill={social.onFillPond} onClose={social.onClosePond} />}
       {social.tradeOpen && <TradeDialog v={v} trading={social.trading} onClose={social.onCloseTrade} />}
       {social.beaconOpen && <BeaconDialog v={v} onPuzzle={social.onOpenPuzzle} onClose={social.onCloseBeacon} />}
+      {social.factionOpen && <FactionDialog v={v} actions={social.onFaction} onClose={social.onToggleFaction} />}
       {social.bookOpen && <InvestigationBook v={v} onClose={social.onCloseBook} />}
       {social.puzzle && <PuzzleDialog v={v} puzzle={social.puzzle} onTry={(a) => social.onTryPuzzle(social.puzzle!, a)} onClose={social.onClosePuzzle} />}
       {social.scene && <StoryScene key={social.scene} v={v} dialogue={social.scene} onChoose={social.onChoose} onClose={social.onCloseScene} />}

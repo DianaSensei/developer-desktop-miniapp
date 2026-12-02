@@ -263,6 +263,53 @@
           "hint": "Orrin nói con ếch ở lều chỉ chịu ăn bánh mì."
         }
       ]
+    },
+    {
+      "id": "factions",
+      "title": "Những bàn tay phía sau",
+      "intro": "Mỗi phe giữ một mảnh sự thật và giấu mảnh còn lại. Chỉ ở trong phe mới thấy được mảnh của họ.",
+      "clues": [
+        {
+          "id": "ilva_draught",
+          "text": "Ilva đã phát thuốc ngủ theo công thức do Giáo hội đưa, cho mười bốn người. Hai người đã chết, Torvin là một trong số đó.",
+          "hint": "Hội Làng: bậc Người giữ bếp."
+        },
+        {
+          "id": "han_words",
+          "text": "Han để lại một câu: \"Đèn không cần người, đèn cần lý do.\" Giáo hội sẽ đề nghị bạn làm Người Giữ Lửa.",
+          "hint": "Hội Làng: bậc Trưởng xóm."
+        },
+        {
+          "id": "church_ledger",
+          "text": "Sổ đối tượng của Hội đồng cuối mỗi trang đều có ký hiệu quỷ lạ giống ở xưởng dưới đầm.",
+          "hint": "Giáo hội: bậc Thanh Vệ."
+        },
+        {
+          "id": "lira_trap",
+          "text": "Hội đồng đã đặt người chờ dưới ngọn đèn: khi Lira mờ hẳn, nơi đầu tiên cô quay về là đó. \"Đưa con bé về\" nghĩa là giao cô cho họ.",
+          "hint": "Giáo hội: bậc Pháp quan."
+        },
+        {
+          "id": "rook_tunnels",
+          "text": "Hội kín dùng đường hầm cũ dưới lều Orrin để đưa người lai ra khỏi đầm, tránh Thanh Vệ.",
+          "hint": "Hội kín: bậc Kẻ giấu mặt."
+        },
+        {
+          "id": "three_cuts",
+          "text": "Ký hiệu ba nhát trên cổ tay Torvin là chữ ký của một người trong Hội đồng, giống ký hiệu trong sổ xưởng. Người đó mệt tới mức không ngủ được.",
+          "hint": "Hội kín: bậc Người giữ chìa."
+        },
+        {
+          "id": "guild_ledger",
+          "text": "Hội Thợ bán sắt cho cả Giáo hội lẫn Hội kín, cùng số lượng, và không hỏi để làm gì.",
+          "hint": "Hội Thợ: bậc Thợ cả."
+        },
+        {
+          "id": "borra_knife",
+          "text": "Sổ của Mira ghi đơn đặt con dao ba nhát, ký bằng vòng tròn ba vạch. Borra chỉ làm theo đơn và không nhớ gì.",
+          "hint": "Hội Thợ: bậc Chủ xưởng."
+        }
+      ]
     }
   ]
 }

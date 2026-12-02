@@ -3,6 +3,7 @@
  * Answers can set story flags, give or take goods, raise friendship; a quest step can wait for a flag
  * (`check.flag`), so a choice in a conversation is what moves the story on. Pure functions, like the rest of the sim.
  */
+import { factionOk } from './faction';
 import type { Content, DialogueChoice, DialogueCond, DialogueDef } from './content';
 import { grant } from './story';
 import { addPoints, hearts, holdingFor, take } from './social';
@@ -25,6 +26,7 @@ export function condOk(s: VillageState, c: DialogueCond | undefined, content: Co
   if (c.minHearts !== undefined && hearts(npc ? (s.npcs[npc]?.points ?? 0) : 0, content) < c.minHearts) return false;
   if (c.gold !== undefined && s.gold < c.gold) return false;
   for (const [k, n] of Object.entries(c.items ?? {})) if (holdingFor(s, k) < n) return false;
+  if (!factionOk(s, c, content)) return false;
   const built = (kind: string) => s.structures.filter((b) => b.kind === kind).length;
   for (const [k, n] of Object.entries(c.built ?? {})) if (built(k) < n) return false;
   for (const [k, n] of Object.entries(c.builtBelow ?? {})) if (built(k) >= n) return false;
@@ -95,8 +97,8 @@ export function dialogueAct(s: VillageState, a: DialogueAction, content: Content
   for (const [k, n] of Object.entries(c.values ?? {})) values[k as 'tb' | 'td' | 'pk'] += n ?? 0;
   const trace = { g: 0, t: 0, k: 0, ...(s.story.trace ?? {}) };
   if (c.trace) trace[c.trace.toLowerCase() as 'g' | 't' | 'k'] += 1;
-  const rep = { dl: 0, gh: 0, hk: 0, ...(s.story.rep ?? {}) };
-  for (const [k, n] of Object.entries(c.reputation ?? {})) rep[k as 'dl' | 'gh' | 'hk'] += n ?? 0;
+  const rep = { dl: 0, gh: 0, hk: 0, ht: 0, ...(s.story.rep ?? {}) };
+  for (const [k, n] of Object.entries(c.reputation ?? {})) rep[k as 'dl' | 'gh' | 'hk' | 'ht'] = Math.max(0, rep[k as 'dl' | 'gh' | 'hk' | 'ht'] + (n ?? 0));
   s.story = { ...s.story, flags, values, trace, rep };
   if (c.points) addPoints(s, d.npc, c.points, content, events);
   grant(s, c.reward, events);

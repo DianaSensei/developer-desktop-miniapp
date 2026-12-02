@@ -9,3 +9,20 @@ Tài liệu này viết tay. STORY_MAP.md và STORY_GAME_LINK.md được sinh r
 | 2 · Đầm lầy · Naiya | Hoàn chỉnh. Án mạng Torvin (suy luận sai mất 30 phút trong game), Neris, nước lọc tỉ lệ 2:1:3 (đòi 2 than, 1 thảo dược, 3 đá), xưởng ngầm, đêm bầy lai chỉ ban đêm, 6 đoạn rào phía bắc giữ Marta ở lại, ba cách gặp Naiya, án mạng thứ hai, Kael, Lira lần 3. Công thức Thuốc giải độc chỉ mở sau khi lọc nước. Hậu quả: giết Naiya thì Neris chết và Bóng Hư tràn ra đầm; tha thì Neris khỏe dần; kết giao thì nước trong, Neris nhớ lại một phần tên và đổi trà thảo dược. Orrin đổi thuốc hồi sức lấy thảo dược. Gà và ếch có lời dẫn trong Sổ điều tra | Sổ công trình ngầm mới 1/6 (năm công trình còn lại thuộc các mùa sau) |
 
 Cơ chế dùng chung: `appears` (cư dân xuất hiện theo truyện), `gone_<id>` (cư dân rời làng), điều kiện hội thoại `built` và `builtBelow` (theo công trình đã dựng), lựa chọn `hideIfBlocked`, câu đố `night` và `requires.flag`., câu đố `wrongMinutes`, bước `built`, vùng quái/trao đổi/công thức theo cờ (`when`).
+
+## Phe phái
+
+Bốn phe, vào ở bảng Phe (phím H hoặc nút ⚑). Dữ liệu: `content/factions.json`; cảnh truyện: `dialogues.json` (`dl_s1`…`ht_s3`); engine: `sim/faction.ts`.
+
+| Phe | Người đứng đầu | Mở sau chương | Đồ riêng | Cốt truyện |
+| --- | --- | --- | --- | --- |
+| Hội Làng | Ilva | Lira | Cuốc Làng (cuốc, thu hoạch miễn thể lực), Dây Tơ Làng, Súp Làng | Ilva thú nhận đã phát thuốc ngủ cho Giáo hội; lời của Han về ngọn đèn |
+| Giáo hội | Isolde | Đêm Thanh Vệ | Rìu Thanh Vệ, Áo giáp Thanh Vệ, Bánh Thánh; Thanh Vệ tuần rừng sâu không đánh hội viên | Lời thề thứ tự; sổ đối tượng mang ký hiệu của xưởng; cái bẫy dưới ngọn đèn cho Lira |
+| Hội kín | Rook | Sương đổi lối | Cần Câu Sương, Dao Găm Hội, Rượu Đêm | Vòng tròn ba vạch; đường hầm cứu người lai; chữ ký ba nhát của một người trong Hội đồng |
+| Hội Thợ | Mira | Người ở bìa rừng | Búa Thợ, Nhẫn Thợ, Cơm Thợ | Giá của mọi thứ; sắt bán cho cả hai bên; đơn đặt dao ba nhát của Borra |
+
+Luật chung:
+- Chỉ ở một phe một lúc. Vào phe thì được 1 điểm danh tiếng; bậc 2 từ 4 điểm, bậc 3 từ 9 điểm.
+- Rời phe: mất 3 điểm danh tiếng với phe đó, mất mọi đồ của phe (cả đồ đang mặc), công thức của phe khóa lại, và 48 giờ game sau mới vào phe nào được, kể cả phe cũ.
+- Đồ riêng mua ở "Kho phe" (theo bậc). Việc phe giao là nộp đồ hoặc vàng để lấy danh tiếng; một số việc làm hạ danh tiếng của phe đối nghịch.
+- Cảnh truyện của phe chơi bằng cách nói chuyện với người đứng đầu, theo thứ tự bậc.

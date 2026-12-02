@@ -4,7 +4,7 @@
 
 ## 1. Tổng quan
 
-- 11 chương, 41 bước, 3 trang nhật ký, 32 cuộc hội thoại.
+- 11 chương, 41 bước, 3 trang nhật ký, 44 cuộc hội thoại.
 - Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone; forest_stone → swamp_body; swamp_body → swamp_water; swamp_water → swamp_mother; swamp_mother → swamp_order.
 
 ## 2. Các chương và bước
@@ -711,6 +711,133 @@ Mở khi truyện ở bước `forest_mist/rook_end`.
 [r4g] _(sad)_ Rook: "Ra là vậy. Bạn là người của họ. Được thôi. Chỉ nhớ giùm: cái túi này đáng giá hơn bạn nghĩ."
   1. "Giao túi cho Thanh Vệ." ⏹ kết thúc _(đặt `rook_met=give`, `chase_active=no`; thưởng 80 vàng)_
 
+
+### `dl_s1` · Ilva
+Mở khi: {"faction":"dl","rank":1} (không gắn với bước nào).
+
+[a1] (bắt đầu) Ilva: "Ngồi xuống đi. Hội Làng không có sổ sách, không có lời thề. Chúng ta chỉ có một cái nồi lớn, ai đói thì múc. Từ hôm Torvin mất, cái nồi ít người ngồi quanh hơn."
+  1. "Tôi muốn góp một tay." → [a2]
+  2. "Torvin là người thế nào?" → [a2]
+
+[a2] _(smile)_ Ilva: "Anh ấy cứ để dành con cá to nhất cho người lạ. Bà không giỏi nói, nhưng Hội Làng sống nhờ những người như vậy. Cầm lấy cái cuốc này mà làm, cán nó đã qua tay nhiều người rồi."
+  1. "Cảm ơn bà." ⏹ kết thúc _(đặt `dl_s1=yes`; +2 thân thiết)_
+
+
+### `dl_s2` · Ilva
+Mở khi: {"faction":"dl","rank":2} (không gắn với bước nào).
+
+[a1] (bắt đầu) _(sad)_ Ilva: "Có một chuyện bà phải nói với bạn. Kael không ngủ được là do thuốc bà phát. Giáo hội đưa bà công thức và bảo nó chỉ giúp ngủ ngon. Bà tin, vì bà muốn tin."
+  1. "Bà đã phát cho bao nhiêu người?" → [a2]
+  2. "Sao bà không nói sớm hơn?" → [a2]
+
+[a2] _(sad)_ Ilva: "Mười bốn người. Hai người đã chết, và Torvin là một trong số họ. Bà không thể nói với Kael. Bà nói với bạn, vì bạn là người duy nhất bà không sợ mất."
+  1. "Tôi giữ bí mật này." ⏹ kết thúc _(đặt `dl_s2=keep`; thưởng )_
+  2. "Kael cần biết." ⏹ kết thúc _(đặt `dl_s2=tell`; thưởng )_
+
+
+### `dl_s3` · Ilva
+Mở khi: {"faction":"dl","rank":3} (không gắn với bước nào).
+
+[a1] (bắt đầu) Ilva: "Han, người giữ ngọn đèn trước bạn, để lại một câu mà bà chưa nói với ai: "Đèn không cần người, đèn cần lý do." Giáo hội sẽ đề nghị bạn làm Người Giữ Lửa. Họ gọi đó là vinh dự."
+  1. "Vinh dự hay cái giá?" → [a2]
+
+[a2] Ilva: "Bà không biết. Bà chỉ biết Han cười khi nói câu đó, và không ai trong làng hỏi ông cười vì sao."
+  1. "Tôi từ chối họ." ⏹ kết thúc _(đặt `dl_s3=refuse`; thưởng 100 vàng)_
+  2. "Tôi chưa biết." ⏹ kết thúc _(đặt `dl_s3=wait`; thưởng 100 vàng)_
+
+
+### `gh_s1` · Isolde
+Mở khi: {"faction":"gh","rank":1} (không gắn với bước nào).
+
+[g1] (bắt đầu) Isolde: "Tôi là Isolde, pháp quan của Hội đồng. Giáo hội không bắt ai phải tin. Giáo hội chỉ yêu cầu giữ thứ tự. Bạn thề không?"
+  1. "Tôi thề giữ thứ tự." → [g2]
+  2. "Thứ tự của ai?" → [g2]
+
+[g2] Isolde: "Của khế ước. Mười hai cổng, mỗi cổng một lời hứa. Nếu một cổng rạn thì cả thế giới rạn theo. Bạn đã thấy rừng, thấy đầm. Thứ tự là thứ duy nhất đứng giữa chúng ta và Đêm Dài."
+  1. "Tôi hiểu." ⏹ kết thúc _(đặt `gh_s1=yes`; +2 thân thiết)_
+
+
+### `gh_s2` · Isolde
+Mở khi: {"faction":"gh","rank":2} (không gắn với bước nào).
+
+[g1] (bắt đầu) Isolde: "Hội đồng cần danh sách những người ven đầm đã đổi dạng. Chỉ cần tên và số, không cần lý do. Bạn giữ sổ này."
+  1. "Cầm sổ." → [g2] _(thưởng )_
+
+[g2] Isolde: "Bạn lật tới trang cuối. Ở góc mỗi trang có một ký hiệu quỷ lạ, giống hệt cái bạn thấy ở xưởng dưới đầm. Isolde nhìn bạn, không chớp mắt."
+  1. "Tôi sẽ ghi đủ." ⏹ kết thúc _(đặt `gh_s2=comply`)_
+  2. "Tôi sẽ ghi thiếu vài người." ⏹ kết thúc _(đặt `gh_s2=falsify`)_
+
+
+### `gh_s3` · Isolde
+Mở khi: {"faction":"gh","rank":3} (không gắn với bước nào).
+
+[g1] (bắt đầu) _(sad)_ Isolde: "Tôi phải nói thật. Hội đồng không đưa bạn tới ngôi làng này ngẫu nhiên. Bạn đã đưa cô bé tên Lira về chưa? Câu "đưa con bé về" không có nghĩa như bạn tưởng."
+  1. "Ý bà là gì?" → [g2]
+
+[g2] _(sad)_ Isolde: "Khi Lira mờ hẳn, nơi đầu tiên cô quay về là dưới ngọn đèn. Hội đồng đã đặt người chờ ở đó. Tôi nói vì tôi không còn chắc điều mình đang làm."
+  1. "Tôi sẽ không để họ chạm vào Lira." ⏹ kết thúc _(đặt `gh_s3=defy`; thưởng )_
+  2. "Tôi sẽ cân nhắc." ⏹ kết thúc _(đặt `gh_s3=hold`; thưởng )_
+
+
+### `hk_s1` · Rook
+Mở khi: {"faction":"hk","rank":1} (không gắn với bước nào).
+
+[h1] (bắt đầu) _(smile)_ Rook: "Điều kiện thứ tư tôi chưa nói: hỏi tôi cái hình xăm là gì thì bạn sẽ muốn vào Hội. Vòng tròn, ba vạch. Ba thế hệ biết sự thật, và ba thế hệ bị bịt miệng. Hội không có lãnh đạo, chỉ có chìa khóa."
+  1. "Hội làm gì?" → [h2]
+  2. "Cho tôi vào." → [h2]
+
+[h2] Rook: "Đưa người ra khỏi sổ. Ai bị ghi tên mà không đồng ý thì Hội xóa tên đó. Cũng cần người nấp, người dẫn, người nhớ. Bạn chọn một cái đi, dần dần bạn sẽ làm cả ba."
+  1. "Tôi nhớ." ⏹ kết thúc _(đặt `hk_s1=yes`; +2 thân thiết)_
+
+
+### `hk_s2` · Rook
+Mở khi: {"faction":"hk","rank":2} (không gắn với bước nào).
+
+[h1] (bắt đầu) Rook: "Tối nay có sáu người lai cần ra khỏi đầm. Đường hầm cũ dưới lều Orrin còn dùng được, nhưng phải có người canh cửa phía bắc. Thanh Vệ tuần gần đó."
+  1. "Tôi canh cửa." ⏹ kết thúc _(đặt `hk_s2=guard`; thưởng 2 Rượu Đêm)_
+  2. "Tôi dẫn họ đi vòng, an toàn hơn." ⏹ kết thúc _(đặt `hk_s2=detour`; thưởng )_
+
+
+### `hk_s3` · Rook
+Mở khi: {"faction":"hk","rank":3} (không gắn với bước nào).
+
+[h1] (bắt đầu) _(sad)_ Rook: "Tôi nói điều này một lần. Ký hiệu ba nhát trên cổ tay Torvin không phải của người làng. Nó là chữ ký của một người trong Hội đồng, và nó giống chữ ký trong sổ xưởng."
+  1. "Ai?" → [h2]
+
+[h2] Rook: "Tôi chưa biết tên. Người đó biết rõ mọi lối trong làng, và mệt tới mức không ngủ được. Tôi không nói là ai. Tôi chỉ nói bạn nên để ý ai đang mệt như vậy."
+  1. "Tôi sẽ để ý." ⏹ kết thúc _(đặt `hk_s3=watch`; thưởng )_
+
+
+### `ht_s1` · Mira
+Mở khi: {"faction":"ht","rank":1} (không gắn với bước nào).
+
+[t1] (bắt đầu) _(smile)_ Mira: "Hội Thợ không bán đạo đức. Hội Thợ bán thứ thật: búa tốt, cưa sắc, ván thẳng. Ai cần thì mua, ai không cần thì khỏi. Ở đây ai cũng đúng, miễn trả giá."
+  1. "Hội này sống nhờ ai?" → [t2]
+  2. "Tôi muốn vào." → [t2]
+
+[t2] Mira: "Nhờ cả hai bên. Giáo hội cần sắt, Hội kín cần thuốc, làng cần ván. Chúng tôi bán cho tất cả, và không ai dám đóng cửa với chúng tôi."
+  1. "Tôi làm được." ⏹ kết thúc _(đặt `ht_s1=yes`; +2 thân thiết)_
+
+
+### `ht_s2` · Mira
+Mở khi: {"faction":"ht","rank":2} (không gắn với bước nào).
+
+[t1] (bắt đầu) Mira: "Giáo hội đặt bốn mươi thanh sắt trong tuần này, loại làm lưỡi giáo. Hội kín đặt cùng số sắt, loại làm cuốc. Tôi không hỏi để làm gì. Bạn muốn giao cho ai?"
+  1. "Giao cho Giáo hội." ⏹ kết thúc _(đặt `ht_s2=church`; thưởng )_
+  2. "Giao cho Hội kín." ⏹ kết thúc _(đặt `ht_s2=secret`; thưởng )_
+  3. "Chia đôi." ⏹ kết thúc _(đặt `ht_s2=split`; thưởng )_
+
+
+### `ht_s3` · Mira
+Mở khi: {"faction":"ht","rank":3} (không gắn với bước nào).
+
+[t1] (bắt đầu) Mira: "Borra không nhớ mình đã rèn con dao ba nhát. Nhưng sổ của tôi nhớ. Đơn đặt hàng tới từ một người mang thuốc ngủ, ký bằng vòng tròn ba vạch."
+  1. "Cho tôi xem sổ." → [t2]
+
+[t2] _(sad)_ Mira: "Đây. Nhưng bạn phải hứa: đừng để tên Borra ra ngoài. Cô ấy chỉ làm theo đơn."
+  1. "Tôi hứa." ⏹ kết thúc _(đặt `ht_s3=keep`; thưởng )_
+  2. "Tôi sẽ nói với Kael." ⏹ kết thúc _(đặt `ht_s3=tell`; thưởng )_
+
 ## 4. Các cờ (lựa chọn) và nơi chúng được dùng
 
 | Cờ | Được đặt bởi (hội thoại=giá trị) | Dùng ở |
@@ -752,10 +879,22 @@ Mở khi truyện ở bước `forest_mist/rook_end`.
 | `rook_seen` | rook_start=yes | bước forest_mist/rook |
 | `chase_active` | rook_start=yes, rook_end=no | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `rook_met` | rook_end=help, rook_end=give | bước forest_mist/rook_end |
+| `dl_s1` | dl_s1=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `dl_s2` | dl_s2=keep, dl_s2=tell | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `dl_s3` | dl_s3=refuse, dl_s3=wait | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `gh_s1` | gh_s1=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `gh_s2` | gh_s2=comply, gh_s2=falsify | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `gh_s3` | gh_s3=defy, gh_s3=hold | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `hk_s1` | hk_s1=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `hk_s2` | hk_s2=guard, hk_s2=detour | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `hk_s3` | hk_s3=watch | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `ht_s1` | ht_s1=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `ht_s2` | ht_s2=church, ht_s2=secret, ht_s2=split | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `ht_s3` | ht_s3=keep, ht_s3=tell | chưa dùng ở đâu (chỉ để ghi nhận) |
 
 ## 5. Hệ quả của các lựa chọn
 
-Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`, `chase_active`. Đây là chỗ có thể mở rộng thêm nhánh.
+Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`, `chase_active`, `dl_s1`, `dl_s2`, `dl_s3`, `gh_s1`, `gh_s2`, `gh_s3`, `hk_s1`, `hk_s2`, `hk_s3`, `ht_s1`, `ht_s2`, `ht_s3`. Đây là chỗ có thể mở rộng thêm nhánh.
 
 ## 6. Trang nhật ký
 

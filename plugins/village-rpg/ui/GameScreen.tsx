@@ -124,13 +124,14 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [journalOpen, setJournalOpen] = useState(false);
   const [scene, setScene] = useState<string | null>(null);
   const [bookOpen, setBookOpen] = useState(false);
+  const [factionOpen, setFactionOpen] = useState(false);
   const [puzzle, setPuzzle] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || !!machine || !!confirmDemolish || sheetOpen || codexOpen || mapOpen || !!penDialog || !!scene || bookOpen || !!puzzle;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || !!machine || !!confirmDemolish || sheetOpen || codexOpen || mapOpen || !!penDialog || !!scene || bookOpen || factionOpen || !!puzzle;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -149,6 +150,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     setBeaconOpen(false);
     setJournalOpen(false);
     setBookOpen(false);
+    setFactionOpen(false);
     setPuzzle(null);
     setMenuOpen(false);
     setHelpOpen(false);
@@ -229,6 +231,14 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         flash(`Đã giao cho ${C.residentById.get(e.npc)?.name}`);
       } else if (e.type === 'heartUp') {
         flash(`♥ ${C.residentById.get(e.npc)?.name} quý bạn hơn (${e.hearts} tim)`);
+      } else if (e.type === 'factionJoined') {
+        flash(`Bạn đã gia nhập ${C.factionById.get(e.faction)?.name}.`);
+      } else if (e.type === 'factionLeft') {
+        flash(`Bạn đã rời ${C.factionById.get(e.faction)?.name}${e.taken.length ? ` và mất ${e.taken.map((k) => itemName(k, C)).join(', ')}` : ''}.`);
+      } else if (e.type === 'factionBought') {
+        fxRef.current?.floatText(`Mua ${itemName(e.item, C)}`, '#ffcf7a');
+      } else if (e.type === 'factionQuest') {
+        flash(`Hoàn thành việc của ${C.factionById.get(e.faction)?.name}.`);
       } else if (e.type === 'beaconStage') {
         fxRef.current?.floatText(`${e.name}!`, '#ffcf7a');
         flash(`${e.name} đã mở.${e.stage === 1 ? ' Đất phía đông đã mở.' : ''}`);
@@ -599,6 +609,10 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     } else if (k === 'l') {
       closeDialogs();
       setLandPlot('home');
+    } else if (k === 'h') {
+      const open = factionOpen;
+      closeDialogs();
+      setFactionOpen(!open);
     } else if (k === 'o') {
       const open = bookOpen;
       closeDialogs();
@@ -940,6 +954,18 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           onCloseScene: () => setScene(null),
           bookOpen,
           onCloseBook: () => setBookOpen(false),
+          factionOpen,
+          onToggleFaction: () => {
+            const open = factionOpen;
+            closeDialogs();
+            setFactionOpen(!open);
+          },
+          onFaction: {
+            join: (id: string) => void perform({ kind: 'faction', op: 'join', id }),
+            leave: () => void perform({ kind: 'faction', op: 'leave' }),
+            buy: (item: string) => void perform({ kind: 'factionBuy', item }),
+            claim: (quest: string) => void perform({ kind: 'factionClaim', quest }),
+          },
           onToggleBook: () => {
             const open = bookOpen;
             closeDialogs();

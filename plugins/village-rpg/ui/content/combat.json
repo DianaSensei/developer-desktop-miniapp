@@ -2807,7 +2807,10 @@
       ],
       "max": 3,
       "every": 18,
-      "stage": 2
+      "stage": 2,
+      "when": {
+        "notFaction": "gh"
+      }
     },
     {
       "id": "hybrid-raid",

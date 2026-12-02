@@ -1,0 +1,414 @@
+{
+  "_comment": "Bốn phe. Vào một phe tại bảng Phe (phím H); rời phe thì mất 3 điểm danh tiếng, mất đồ của phe, và 48 giờ game sau mới vào phe khác được. Đồ trong `store` chỉ bán cho hội viên đủ bậc. `quests` là việc phe giao: nộp đồ để lấy danh tiếng và thưởng. Cảnh truyện của phe nằm trong dialogues.json (when.faction, when.rank), nói với người đứng đầu phe.",
+  "factions": [
+    {
+      "id": "dl",
+      "name": "Hội Làng",
+      "icon": "🏠",
+      "color": "#d8a85a",
+      "leader": "healer",
+      "unlockAfter": "lamp_lira",
+      "blurb": "Không sổ sách, không lời thề, chỉ một cái nồi lớn. Ai đói thì múc, ai mệt thì ngồi. Ilva giữ nồi.",
+      "perks": [
+        "Cuốc Làng: cuốc đất và thu hoạch không tốn thể lực",
+        "Dây Tơ Làng: hồi máu chậm quanh người",
+        "Súp Làng: bữa ăn đầy thể lực"
+      ],
+      "ranks": [
+        {
+          "name": "Người trong làng",
+          "rep": 0
+        },
+        {
+          "name": "Người giữ bếp",
+          "rep": 4
+        },
+        {
+          "name": "Trưởng xóm",
+          "rep": 9
+        }
+      ],
+      "store": [
+        {
+          "item": "tool:village_hoe",
+          "price": 400,
+          "rank": 1
+        },
+        {
+          "item": "food:village_stew",
+          "price": 80,
+          "rank": 1
+        },
+        {
+          "item": "gear:thread_charm",
+          "price": 600,
+          "rank": 2
+        }
+      ],
+      "quests": [
+        {
+          "id": "bread",
+          "text": "Phát 10 ổ bánh mì cho các nhà ven làng",
+          "rank": 1,
+          "give": {
+            "items": {
+              "food:bread": 10
+            }
+          },
+          "rep": {
+            "dl": 2
+          },
+          "reward": {
+            "gold": 60
+          }
+        },
+        {
+          "id": "roof",
+          "text": "Góp 15 ván gỗ sửa mái nhà chung",
+          "rank": 1,
+          "give": {
+            "items": {
+              "mat:plank": 15
+            }
+          },
+          "rep": {
+            "dl": 2
+          }
+        },
+        {
+          "id": "antidote",
+          "text": "Nấu 3 thuốc giải độc cho người ven đầm",
+          "rank": 2,
+          "give": {
+            "items": {
+              "food:antidote": 3
+            }
+          },
+          "rep": {
+            "dl": 2,
+            "hk": 1
+          },
+          "reward": {
+            "gold": 120
+          }
+        },
+        {
+          "id": "fund",
+          "text": "Góp 300 vàng vào quỹ chung của làng",
+          "rank": 2,
+          "give": {
+            "gold": 300
+          },
+          "rep": {
+            "dl": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "gh",
+      "name": "Giáo hội",
+      "icon": "⚖️",
+      "color": "#9ab4e8",
+      "leader": "isolde",
+      "unlockAfter": "lamp_night",
+      "blurb": "Hội đồng và Thanh Vệ giữ thứ tự của khế ước. Họ tin rằng một cổng rạn là cả thế giới rạn, và họ làm mọi thứ để cổng không rạn.",
+      "perks": [
+        "Rìu Thanh Vệ: chặt cây gần như không tốn sức, có thêm gỗ",
+        "Áo giáp Thanh Vệ: thủ cao, phản đòn",
+        "Thanh Vệ tuần tra rừng sâu không tấn công hội viên"
+      ],
+      "ranks": [
+        {
+          "name": "Tập sự",
+          "rep": 0
+        },
+        {
+          "name": "Thanh Vệ",
+          "rep": 4
+        },
+        {
+          "name": "Pháp quan",
+          "rep": 9
+        }
+      ],
+      "store": [
+        {
+          "item": "tool:guard_axe",
+          "price": 450,
+          "rank": 1
+        },
+        {
+          "item": "gear:guard_plate",
+          "price": 900,
+          "rank": 2
+        },
+        {
+          "item": "food:blessed_bread",
+          "price": 120,
+          "rank": 2
+        }
+      ],
+      "quests": [
+        {
+          "id": "tax",
+          "text": "Nộp 200 vàng thuế bảo hộ",
+          "rank": 1,
+          "give": {
+            "gold": 200
+          },
+          "rep": {
+            "gh": 2
+          }
+        },
+        {
+          "id": "bones",
+          "text": "Nộp 6 xương quái để Hội đồng kiểm tra Vùng Hư",
+          "rank": 1,
+          "give": {
+            "items": {
+              "res:bone": 6
+            }
+          },
+          "rep": {
+            "gh": 2
+          },
+          "reward": {
+            "gold": 80
+          }
+        },
+        {
+          "id": "mud",
+          "text": "Nộp 8 chất nhờn đầm cho viện của Giáo hội",
+          "rank": 2,
+          "give": {
+            "items": {
+              "res:slime_gel": 8
+            }
+          },
+          "rep": {
+            "gh": 2,
+            "dl": -1
+          }
+        },
+        {
+          "id": "iron",
+          "text": "Nộp 4 thanh sắt đúc giáp Thanh Vệ",
+          "rank": 2,
+          "give": {
+            "items": {
+              "mat:iron_bar": 4
+            }
+          },
+          "rep": {
+            "gh": 3
+          },
+          "reward": {
+            "gold": 150
+          }
+        }
+      ]
+    },
+    {
+      "id": "hk",
+      "name": "Hội kín",
+      "icon": "🌒",
+      "color": "#b48ae8",
+      "leader": "rook",
+      "unlockAfter": "forest_mist",
+      "blurb": "Không lãnh đạo, chỉ có chìa khóa. Vòng tròn ba vạch là dấu của những người biết sự thật và những người đã bị bịt miệng. Rook đứng cửa.",
+      "perks": [
+        "Cần Câu Sương: câu cá không tốn sức",
+        "Dao Găm Hội: sắc, hiểm, dễ né",
+        "Rượu Đêm: ấm bụng, uống lúc tối thì thấy đường"
+      ],
+      "ranks": [
+        {
+          "name": "Kẻ theo",
+          "rep": 0
+        },
+        {
+          "name": "Kẻ giấu mặt",
+          "rep": 4
+        },
+        {
+          "name": "Người giữ chìa",
+          "rep": 9
+        }
+      ],
+      "store": [
+        {
+          "item": "tool:mist_rod",
+          "price": 420,
+          "rank": 1
+        },
+        {
+          "item": "food:night_wine",
+          "price": 90,
+          "rank": 1
+        },
+        {
+          "item": "gear:night_dagger",
+          "price": 800,
+          "rank": 2
+        }
+      ],
+      "quests": [
+        {
+          "id": "pelt",
+          "text": "Mang 4 da sói làm áo choàng cho những người đi đêm",
+          "rank": 1,
+          "give": {
+            "items": {
+              "res:wolf_pelt": 4
+            }
+          },
+          "rep": {
+            "hk": 2
+          }
+        },
+        {
+          "id": "bread",
+          "text": "Mang 6 ổ bánh mì cho người đang trốn trong hang",
+          "rank": 1,
+          "give": {
+            "items": {
+              "food:bread": 6
+            }
+          },
+          "rep": {
+            "hk": 2
+          },
+          "reward": {
+            "gold": 50
+          }
+        },
+        {
+          "id": "herb",
+          "text": "Mang 10 thảo dược cho người lai ngoài đầm",
+          "rank": 2,
+          "give": {
+            "items": {
+              "res:herb": 10
+            }
+          },
+          "rep": {
+            "hk": 2,
+            "gh": -1
+          }
+        },
+        {
+          "id": "fund",
+          "text": "Góp 250 vàng cho quỹ đường hầm",
+          "rank": 2,
+          "give": {
+            "gold": 250
+          },
+          "rep": {
+            "hk": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "ht",
+      "name": "Hội Thợ",
+      "icon": "⚒️",
+      "color": "#e8c05a",
+      "leader": "merchant",
+      "unlockAfter": "lamp_village",
+      "blurb": "Hội Thợ không bán đạo đức. Họ bán búa tốt, cưa sắc, ván thẳng, cho bất kỳ ai trả giá. Mira giữ sổ.",
+      "perks": [
+        "Búa Thợ: đập đá, đào quặng gần như không tốn sức, có thêm khoáng",
+        "Nhẫn Thợ: thêm vàng khi hạ quái",
+        "Cơm Thợ: bữa nhanh đủ làm thêm một ca"
+      ],
+      "ranks": [
+        {
+          "name": "Thợ học việc",
+          "rep": 0
+        },
+        {
+          "name": "Thợ cả",
+          "rep": 4
+        },
+        {
+          "name": "Chủ xưởng",
+          "rep": 9
+        }
+      ],
+      "store": [
+        {
+          "item": "tool:master_pick",
+          "price": 500,
+          "rank": 1
+        },
+        {
+          "item": "gear:guild_ring",
+          "price": 700,
+          "rank": 2
+        },
+        {
+          "item": "food:guild_meal",
+          "price": 100,
+          "rank": 2
+        }
+      ],
+      "quests": [
+        {
+          "id": "plank",
+          "text": "Giao 10 ván gỗ cho xưởng của Hội",
+          "rank": 1,
+          "give": {
+            "items": {
+              "mat:plank": 10
+            }
+          },
+          "rep": {
+            "ht": 2
+          }
+        },
+        {
+          "id": "stone",
+          "text": "Giao 15 đá cho xưởng của Hội",
+          "rank": 1,
+          "give": {
+            "items": {
+              "res:stone": 15
+            }
+          },
+          "rep": {
+            "ht": 2
+          },
+          "reward": {
+            "gold": 70
+          }
+        },
+        {
+          "id": "iron",
+          "text": "Giao 3 thanh sắt cho đơn hàng lớn",
+          "rank": 2,
+          "give": {
+            "items": {
+              "mat:iron_bar": 3
+            }
+          },
+          "rep": {
+            "ht": 2
+          }
+        },
+        {
+          "id": "fund",
+          "text": "Góp 400 vàng vào quỹ mua nguyên liệu của Hội",
+          "rank": 2,
+          "give": {
+            "gold": 400
+          },
+          "rep": {
+            "ht": 3
+          }
+        }
+      ]
+    }
+  ]
+}
