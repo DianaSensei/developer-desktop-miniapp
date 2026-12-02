@@ -255,6 +255,9 @@ export interface QuestCheck {
   tutorialDone?: boolean;
   /** Done when a conversation answer has set this flag. */
   flag?: string;
+  /** Hand over `n` of this item (or "gold") to the resident `to`, from their Quests tab. */
+  give?: string;
+  to?: string;
   beacon?: number;
   talk?: string;
   equip?: GearSlot;
@@ -271,6 +274,8 @@ export interface QuestReward {
 export interface QuestStep {
   id: string;
   text: string;
+  /** The resident who gives this quest: it is listed in their Quests tab. A `give` step lists under whoever it is handed to. */
+  giver?: string;
   check: QuestCheck;
   reward?: QuestReward;
 }
@@ -302,6 +307,8 @@ export interface DialogueChoice {
 }
 export interface DialogueNode {
   text: string;
+  /** The resident's face while saying this (default: normal). */
+  mood?: 'normal' | 'smile' | 'angry' | 'sad';
   /** The first one whose condition holds replaces `text`. */
   variants?: { if: DialogueCond; text: string }[];
   choices: DialogueChoice[];
@@ -1018,7 +1025,7 @@ export function buildContent(
     title: fill(ch.title),
     intro: fill(ch.intro),
     outro: fill(ch.outro),
-    steps: ch.steps.map((stp) => ({ ...stp, text: fill(stp.text), check: resolveCheck(stp.check ?? {}) })),
+    steps: ch.steps.map((stp) => ({ ...stp, text: fill(stp.text), giver: typeof stp.giver === 'string' && stp.giver.startsWith('@') ? String(refTarget(stp.giver.slice(1))) : stp.giver, check: resolveCheck(stp.check ?? {}) })),
   }));
   for (const [id, p] of [...pageMap]) pageMap.set(id, { ...p, title: fill(p.title), text: fill(p.text) });
   const chapterIds = new Set<string>();
@@ -1068,6 +1075,7 @@ export function buildContent(
     for (const [nid, n] of Object.entries(d.nodes)) {
       const nw = `${where} node ${nid}`;
       if (!n.text || !n.choices?.length) throw new ContentError(`${nw}: needs text and at least one choice`);
+      if (n.mood !== undefined && !['normal', 'smile', 'angry', 'sad'].includes(n.mood)) throw new ContentError(`${nw}: unknown mood ${n.mood}`);
       for (const v of n.variants ?? []) condOkDef(v.if, `${nw} variant`);
       n.choices.forEach((c, i) => {
         const cw = `${nw} choice ${i}`;
@@ -1093,11 +1101,15 @@ export function buildContent(
     for (const stp of ch.steps) {
       const where = `chapter ${ch.id} step ${stp.id}`;
       const c = stp.check ?? {};
-      if (Object.keys(c).filter((k) => k !== 'n').length !== 1) throw new ContentError(`${where}: needs exactly one check`);
+      if (Object.keys(c).filter((k) => k !== 'n' && k !== 'to').length !== 1) throw new ContentError(`${where}: needs exactly one check`);
       if (c.talk && !residentMap.has(c.talk)) throw new ContentError(`${where}: unknown resident ${c.talk}`);
       if (c.visit && c.visit !== 'camp' && !(worldRules as { landmarks?: { id: string }[] }).landmarks?.some((l) => l.id === c.visit)) throw new ContentError(`${where}: unknown place ${c.visit}`);
       if (c.defeat && !cj.monsters[c.defeat]) throw new ContentError(`${where}: unknown monster ${c.defeat}`);
       if (c.equip && !GEAR_SLOTS.includes(c.equip)) throw new ContentError(`${where}: unknown slot ${c.equip}`);
+      if (c.give && (c.give !== 'gold' && !knownItem(c.give))) throw new ContentError(`${where}: unknown item ${c.give}`);
+      if (c.give && (!c.to || !residentMap.has(c.to))) throw new ContentError(`${where}: a give step needs "to", the resident it is handed to`);
+      if (c.to && !c.give) throw new ContentError(`${where}: "to" only goes with give`);
+      if (stp.giver !== undefined && !residentMap.has(stp.giver)) throw new ContentError(`${where}: unknown giver ${stp.giver}`);
       if (c.flag && !flagSetters.has(c.flag)) throw new ContentError(`${where}: nothing sets flag ${c.flag} (a conversation answer must, see dialogues.json)`);
       if (c.have && !knownItem(c.have)) throw new ContentError(`${where}: unknown item ${c.have}`);
       if (c.beacon !== undefined && (c.beacon < 1 || c.beacon > bj.stages.length)) throw new ContentError(`${where}: beacon stage out of range`);

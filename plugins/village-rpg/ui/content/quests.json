@@ -1,5 +1,5 @@
 {
-  "_comment": "Story chapters, written against names, not ids: a step's check says '@boss.forest' or '@place.swamp' and its text says {boss.forest}; story.json \"refs\" says which monster / resident / place / beacon stage that is, so the story follows the game when content changes (see docs/STORY.md). A chapter lists `requires` (chapter ids that must be finished first); the first open chapter in this list is played next. Checks: tutorialDone, flag (a conversation answer set it: dialogues.json), beacon (stage reached), talk (resident), equip (a slot worn), defeat (monster, n times during the step), visit (a place), have (item, n). reward: gold, items, page (journal). A finished chapter shows its outro once.",
+  "_comment": "Story chapters, written against names, not ids: a step's check says '@boss.forest' or '@place.swamp' and its text says {boss.forest}; story.json \"refs\" says which monster / resident / place / beacon stage that is, so the story follows the game when content changes (see docs/STORY.md). A chapter lists `requires` (chapter ids that must be finished first); the first open chapter in this list is played next. Checks: tutorialDone, flag (a conversation answer set it: dialogues.json), beacon (stage reached), talk (resident), equip (a slot worn), defeat (monster, n times during the step), visit (a place), have (item, n), give (hand over n of an item or \"gold\" to the resident in `to`, from their Quests tab). A step may name its `giver` (@npc.x): it is listed in that resident's Quests tab. reward: gold, items, page (journal). A finished chapter shows its outro once.",
   "chapters": [
     {
       "id": "arrival",
@@ -73,7 +73,8 @@
           },
           "reward": {
             "gold": 60
-          }
+          },
+          "giver": "@npc.guard"
         },
         {
           "id": "camp",
@@ -86,14 +87,16 @@
             "items": {
               "res:ember_core": 1
             }
-          }
+          },
+          "giver": "@npc.guard"
         },
         {
           "id": "mirror",
           "text": "Thắp Gương phản chiếu trên ngọn đèn để soi sáng rừng sâu",
           "check": {
             "beacon": "@stage.mirror"
-          }
+          },
+          "giver": "@npc.keeper"
         },
         {
           "id": "boss",
@@ -104,7 +107,8 @@
           },
           "reward": {
             "page": "journal-5"
-          }
+          },
+          "giver": "@npc.guard"
         }
       ]
     },
@@ -155,7 +159,8 @@
           },
           "reward": {
             "gold": 100
-          }
+          },
+          "giver": "@npc.hermit"
         },
         {
           "id": "matron",
@@ -167,7 +172,8 @@
           "reward": {
             "page": "journal-7",
             "gold": 200
-          }
+          },
+          "giver": "@npc.hermit"
         }
       ]
     },
@@ -208,6 +214,19 @@
           }
         },
         {
+          "id": "feed",
+          "text": "Nộp 6 quặng sắt cho {npc.miner} để nhóm lại lò",
+          "giver": "@npc.miner",
+          "check": {
+            "give": "@item.ore",
+            "n": 6,
+            "to": "@npc.miner"
+          },
+          "reward": {
+            "gold": 80
+          }
+        },
+        {
           "id": "golems",
           "text": "Đánh bại 2 {mob.crag} chặn đường mỏ",
           "check": {
@@ -216,7 +235,8 @@
           },
           "reward": {
             "gold": 120
-          }
+          },
+          "giver": "@npc.miner"
         },
         {
           "id": "titan",
@@ -227,7 +247,8 @@
           },
           "reward": {
             "gold": 200
-          }
+          },
+          "giver": "@npc.miner"
         }
       ]
     },
@@ -270,7 +291,8 @@
           },
           "reward": {
             "gold": 150
-          }
+          },
+          "giver": "@npc.keeper"
         },
         {
           "id": "cinder",
@@ -281,7 +303,8 @@
           },
           "reward": {
             "gold": 250
-          }
+          },
+          "giver": "@npc.keeper"
         }
       ]
     },
@@ -317,7 +340,8 @@
           "text": "Thắp Ngọn lửa hợp nhất: góp đủ cho ngọn đèn giai đoạn 3",
           "check": {
             "beacon": "@stage.union"
-          }
+          },
+          "giver": "@npc.keeper"
         }
       ]
     },
@@ -345,7 +369,8 @@
           },
           "reward": {
             "page": "journal-11"
-          }
+          },
+          "giver": "@npc.fisher"
         },
         {
           "id": "pip",
@@ -366,7 +391,8 @@
           },
           "reward": {
             "gold": 250
-          }
+          },
+          "giver": "@npc.hunter"
         },
         {
           "id": "grove",
@@ -407,6 +433,16 @@
           }
         },
         {
+          "id": "guide",
+          "text": "Nộp 200 vàng cho {npc.nomad} để thuê người dẫn đường qua cát",
+          "giver": "@npc.nomad",
+          "check": {
+            "give": "gold",
+            "n": 200,
+            "to": "@npc.nomad"
+          }
+        },
+        {
           "id": "well",
           "text": "Đến {place.desert} giữa {region.desert}",
           "check": {
@@ -414,7 +450,8 @@
           },
           "reward": {
             "page": "journal-13"
-          }
+          },
+          "giver": "@npc.nomad"
         },
         {
           "id": "ruin",
@@ -432,7 +469,8 @@
           },
           "reward": {
             "gold": 300
-          }
+          },
+          "giver": "@npc.nomad"
         },
         {
           "id": "frost",
@@ -443,7 +481,8 @@
           },
           "reward": {
             "gold": 300
-          }
+          },
+          "giver": "@npc.nomad"
         }
       ]
     },
@@ -471,7 +510,8 @@
           },
           "reward": {
             "page": "journal-14"
-          }
+          },
+          "giver": "@npc.keeper"
         },
         {
           "id": "night",
@@ -482,7 +522,8 @@
           },
           "reward": {
             "gold": 300
-          }
+          },
+          "giver": "@npc.guard"
         },
         {
           "id": "king",
@@ -493,7 +534,8 @@
           },
           "reward": {
             "gold": 400
-          }
+          },
+          "giver": "@npc.guard"
         }
       ]
     },
@@ -522,7 +564,8 @@
           },
           "reward": {
             "gold": 800
-          }
+          },
+          "giver": "@npc.keeper"
         },
         {
           "id": "farewell",

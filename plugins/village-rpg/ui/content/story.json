@@ -38,7 +38,9 @@
     "stage.light": 1,
     "stage.mirror": 2,
     "stage.union": 3,
-    "stage.dawn": 4
+    "stage.dawn": 4,
+    "item.ore": "res:iron_ore",
+    "npc.hunter": "hunter"
   },
   "lore": {
     "predecessor": "Han",

@@ -6,6 +6,7 @@ import { CONTENT } from '../sim/content';
 import { CELL, type VillageState } from '../sim/village';
 import type { World } from '../game/world';
 import { currentStep } from '../sim/story';
+import { stepTarget } from '../sim/quests';
 import { drawChest, drawLandmark, drawLock, drawMonster, drawNpc, MAP_S, worldImage } from './mapArt';
 
 const C = CONTENT;
@@ -102,7 +103,7 @@ export function MiniMap({ v, world, poll, children }: { v: VillageState; world: 
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const step = currentStep(v, C);
-  const goal = step?.check.visit ? world.places.find((p) => p.id === step.check.visit) : undefined;
+  const goal = stepTarget(step, world.places, C) ?? undefined;
   useEffect(() => {
     const TILES_W = ZOOMS[zoom];
     const TILES_H = Math.round((TILES_W * H) / W);

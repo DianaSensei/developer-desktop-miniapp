@@ -8,6 +8,10 @@ import { attackPower, defense, dismantleYield, effectTexts, enhanceCost, enhance
 import { currentStep } from '../sim/story';
 import { Portrait } from './Portrait';
 import { ConversationPane } from './Conversation';
+import { QuestPane } from './QuestPane';
+import { TalkStyles, animationsOn, talking } from './talkAnim';
+import { questsFor } from '../sim/quests';
+import type { Mood } from '../game/portrait';
 import { dialogueFor } from '../sim/dialogue';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
@@ -75,6 +79,7 @@ export function NpcDialog({
   onGift,
   onDeliver,
   onChoose,
+  onTurnIn,
   onShop,
   onMarket,
   onBuy,
@@ -91,6 +96,8 @@ export function NpcDialog({
   onDeliver(): void;
   /** Gives an answer in a conversation (dialogues.json); false when the game refused it. */
   onChoose(dialogue: string, node: string, choice: number): boolean;
+  /** Hands over what the current quest asks for, to this resident. */
+  onTurnIn(): void;
   onShop?(): void;
   onMarket?(): void;
   /** Opens this resident's shop (if they have one). */
@@ -128,15 +135,16 @@ export function NpcDialog({
   const story = dialogueFor(v, npc, C);
   const tabs: { id: string; icon: string; label: string; badge?: string; show: boolean }[] = [
     { id: 'talk', icon: '💬', label: 'Trò chuyện', badge: story ? '❗' : undefined, show: true },
-    { id: 'request', icon: '📋', label: 'Việc nhờ', badge: req ? '!' : undefined, show: true },
+    { id: 'quests', icon: '📋', label: 'Nhiệm vụ', badge: req || questsFor(v, npc, C).entries.some((e) => e.state === 'active') ? '!' : undefined, show: true },
     { id: 'shop', icon: '🛒', label: 'Mua bán', show: !!(onShop || onMarket || (shop && onBuy)) },
     { id: 'barter', icon: '🔁', label: 'Đổi đồ', badge: offers.some((b) => barterUnlocked(v, b.id, C) && barterLeft(v, b.id, C) > 0) ? '•' : undefined, show: offers.length > 0 },
     { id: 'skills', icon: '⚔️', label: 'Dạy kỹ năng', badge: teaches && Object.keys(C.combat.skills).some((id) => !v.combat.learned.includes(id) && skillConditions(v, id, C).every((c) => c.ok)) ? '!' : undefined, show: teaches },
     { id: 'upgrade', icon: '⚒', label: 'Nâng cấp', show: npc === 'smith' && !!onEnhance },
     { id: 'gift', icon: '🎁', label: 'Tặng quà', show: true },
   ].filter((t) => t.show);
-  const [tab, setTab] = useState(() => (story ? 'talk' : req ? 'request' : tabs.find((t) => t.id === 'shop') ? 'shop' : teaches ? 'skills' : 'gift'));
+  const [tab, setTab] = useState(() => (story ? 'talk' : req ? 'quests' : tabs.find((t) => t.id === 'shop') ? 'shop' : teaches ? 'skills' : 'gift'));
   const cur = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
+  const [face, setFace] = useState<{ mood: Mood; speaking: boolean }>({ mood: 'normal', speaking: false });
   return (
     <Dialog
       title={
@@ -156,7 +164,10 @@ export function NpcDialog({
       onClose={onClose}
     >
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-        <Portrait id={npc} scale={1} mood={giftedToday || h >= C.social.maxHearts - 1 ? 'smile' : 'normal'} />
+        <div className="vrpg-anim" style={face.speaking && animationsOn() ? talking : undefined}>
+          <Portrait id={npc} scale={1} mood={cur === 'talk' && face.mood !== 'normal' ? face.mood : giftedToday || h >= C.social.maxHearts - 1 ? 'smile' : 'normal'} />
+        </div>
+        <TalkStyles />
         <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: '#bfb6a3', lineHeight: 1.6 }}>
           <div>{giftedToday ? '🎁 Hôm nay bạn đã tặng quà' : '🎁 Hôm nay chưa tặng quà'}</div>
           <div>{req ? '📋 Có việc nhờ chưa giao' : '✓ Không có việc nhờ'}</div>
@@ -190,25 +201,8 @@ export function NpcDialog({
       </div>
 
       <div style={{ minHeight: 180 }}>
-        {cur === 'talk' && <ConversationPane v={v} npc={npc} greeting={line} onChoose={onChoose} />}
-        {cur === 'request' && (
-          <div>
-            {req ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                <span style={{ flex: 1 }}>
-                  {goodsRow({ [req.item]: req.qty })} <span style={muted}>(có {holdingFor(v, req.item)})</span>
-                </span>
-                <span style={{ fontFamily: mono, color: '#ffd166' }}>+{req.gold} ●</span>
-                <SmallButton primary={holdingFor(v, req.item) >= req.qty} onClick={onDeliver} disabled={holdingFor(v, req.item) < req.qty}>
-                  Giao
-                </SmallButton>
-              </div>
-            ) : (
-              <div style={muted}>✓ Đã giao hôm nay. Mai có việc mới.</div>
-            )}
-            <div style={{ ...muted, marginTop: 6 }}>Giao xong: +{C.social.requestPoints} điểm thân thiết, và vàng. Việc nhờ cũng có trên bảng tin.</div>
-          </div>
-        )}
+        {cur === 'talk' && <ConversationPane v={v} npc={npc} greeting={line} onChoose={onChoose} onFace={(mood, speaking) => setFace({ mood, speaking })} />}
+        {cur === 'quests' && <QuestPane v={v} npc={npc} onDeliver={onDeliver} onTurnIn={onTurnIn} />}
 
         {cur === 'upgrade' && onEnhance && (
           <div style={{ display: 'grid', gap: 5 }}>

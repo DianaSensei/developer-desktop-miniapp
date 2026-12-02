@@ -10,6 +10,7 @@ import { STEP_MS, autoFarmAct } from './autofarm';
 import { buildVillage } from '../game/world';
 import { STORY_REV } from './story';
 import { dialogueDone, dialogueFor, nodeText } from './dialogue';
+import { KIND_ICON, kindOf, questsFor, stepTarget } from './quests';
 import dialoguesJson from '../content/dialogues.json';
 import { residentLine } from './social';
 
@@ -131,6 +132,11 @@ describe('story', () => {
     else if (c.beacon !== undefined) s.beacon = { ...s.beacon, stage: Math.max(s.beacon.stage, c.beacon) };
     else if (c.equip) s.combat.equip[c.equip] = c.equip === 'weapon' ? 'gear:wood_sword' : s.combat.equip[c.equip];
     else if (c.have) s.items[c.have] = (s.items[c.have] ?? 0) + (c.n ?? 1);
+    else if (c.give) {
+      if (c.give === 'gold') s.gold += c.n ?? 1;
+      else s.items[c.give] = (s.items[c.give] ?? 0) + (c.n ?? 1);
+      return must(s, { kind: 'turnin', npc: c.to! });
+    }
     else if (c.flag) return playFlag(s, c.flag);
     else if (c.talk) return must(s, { kind: 'talk', npc: c.talk });
     else if (c.visit) return must(s, { kind: 'visit', place: c.visit });
@@ -251,7 +257,7 @@ describe('conversations', () => {
     s = must(s, { kind: 'choose', dialogue: d.id, node: 'river', choice: 0 });
     expect(s.story.flags).toMatchObject({ swamp_hermit: 'yes', swamp_heart: 'kind' });
     expect(dialogueDone(s, d.id)).toBe(true);
-    expect(dialogueFor(s, 'hermit', C)).toBeNull();
+    expect(dialogueFor(s, 'hermit', C)?.id).toBe('hermit_thanks'); // being kind earns the hermit's thanks
     expect(s.story.step).toBeGreaterThan(0); // the step that waited for the flag is done
     expect(act(s, { kind: 'choose', dialogue: d.id, node: 'hello', choice: 0 }, C).ok).toBe(false);
   });
@@ -306,5 +312,103 @@ describe('conversations', () => {
     expect(bad((d) => (d.dialogues[0].npc = '@npc.nobody'))).toThrow(/unknown reference/);
     expect(bad((d) => d.dialogues[0].nodes.hello.choices.forEach((c: { end?: boolean }) => delete c.end))).toThrow();
     expect(bad((d) => (d.dialogues = d.dialogues.filter((x: { id: string }) => x.id !== 'bridge_briefing')))).toThrow(/nothing sets flag/);
+  });
+});
+
+describe('quests with a resident', () => {
+  const atStep = (chapterId: string, stepId: string): VillageState => {
+    const s = fresh();
+    s.tutorial = C.tutorial.length;
+    const done = C.chapters.slice(0, C.chapters.findIndex((c) => c.id === chapterId)).map((c) => c.id);
+    s.story = { ...s.story, done, cur: chapterId, step: C.chapters.find((c) => c.id === chapterId)!.steps.findIndex((st) => st.id === stepId), count: 0, chapter: 0 };
+    return parseVillage(plain(s), C);
+  };
+
+  it('lists the quest the story is at under the resident who gives it, with its kind and progress', () => {
+    const s = atStep('swamp', 'bogs');
+    const { entries } = questsFor(s, 'hermit', C);
+    const active = entries.find((e) => e.state === 'active')!;
+    expect(active.key).toBe('swamp/bogs');
+    expect(active.kind).toBe('fight');
+    expect(active.progress).toEqual({ have: 0, need: 5 });
+    expect(active.target).toEqual({ kind: 'monster', id: 'bog_slime' });
+    expect(entries.some((e) => e.key === 'swamp/matron' && e.state === 'upcoming')).toBe(true);
+    expect(questsFor(s, 'baker', C).entries).toHaveLength(0);
+  });
+
+  it('a conversation waiting at the step is marked on its quest', () => {
+    const e = questsFor(atStep('swamp', 'hermit'), 'hermit', C).entries.find((x) => x.state === 'active')!;
+    expect(e.kind).toBe('talk');
+    expect(e.hasConversation).toBe(true);
+  });
+
+  it('hands over items or gold to the right resident, and only then moves on', () => {
+    let s = atStep('crag', 'feed');
+    const step = C.chapters.find((c) => c.id === 'crag')!.steps.find((st) => st.id === 'feed')!;
+    expect(questsFor(s, 'miner', C).entries.find((e) => e.state === 'active')?.give).toMatchObject({ qty: 6, enough: false });
+    expect(act(s, { kind: 'turnin', npc: 'miner' }, C).ok).toBe(false); // nothing to give yet
+    s.items[step.check.give!] = 6;
+    expect(act(s, { kind: 'turnin', npc: 'guard' }, C).ok).toBe(false); // wrong resident
+    s = must(s, { kind: 'turnin', npc: 'miner' });
+    expect(s.items[step.check.give!] ?? 0).toBe(0);
+    expect(s.story.step).toBeGreaterThan(C.chapters.find((c) => c.id === 'crag')!.steps.indexOf(step));
+    // Gold works the same way.
+    let g = atStep('lost_lands', 'guide');
+    g.gold = 150;
+    expect(act(g, { kind: 'turnin', npc: 'nomad' }, C).ok).toBe(false);
+    g.gold = 250;
+    g = must(g, { kind: 'turnin', npc: 'nomad' });
+    expect(g.gold).toBe(50);
+  });
+
+  it('every quest kind has an icon and the map can point at fights and places', () => {
+    const w = buildVillage();
+    for (const ch of C.chapters) for (const st of ch.steps) {
+      expect(KIND_ICON[kindOf(st)], `${ch.id}/${st.id}`).toBeTruthy();
+      if (st.check.defeat || st.check.visit) expect(stepTarget(st, w.places, C), `${ch.id}/${st.id} has no place on the map`).not.toBeNull();
+    }
+  });
+});
+
+describe('what choices lead to', () => {
+  const at = (chapter: string, step: string): VillageState => {
+    const s = fresh();
+    s.tutorial = C.tutorial.length;
+    const done = C.chapters.slice(0, C.chapters.findIndex((c) => c.id === chapter)).map((c) => c.id);
+    s.story = { ...s.story, done, cur: chapter, step: C.chapters.find((c) => c.id === chapter)!.steps.findIndex((st) => st.id === step), count: 0, chapter: 0 };
+    return parseVillage(plain(s), C);
+  };
+
+  it('a hasty answer to the hermit can be mended later, and then the thanks follow', () => {
+    let s = at('swamp', 'hermit');
+    s = must(s, { kind: 'choose', dialogue: 'hermit_river', node: 'hello', choice: 2 }); // "just passing through"
+    expect(s.story.flags?.swamp_heart).toBe('brisk');
+    expect(dialogueFor(s, 'hermit', C)?.id).toBe('hermit_scold');
+    s = must(s, { kind: 'choose', dialogue: 'hermit_scold', node: 'hello', choice: 0 });
+    expect(s.story.flags?.swamp_heart).toBe('kind');
+    s = must(s, { kind: 'choose', dialogue: 'hermit_scold', node: 'hello_kind', choice: 0 });
+    expect(dialogueFor(s, 'hermit', C)?.id).toBe('hermit_thanks');
+  });
+
+  it('staying at the miner\'s side is rewarded, taking the coal leaves a grudge that can be mended', () => {
+    let s = at('crag', 'miner');
+    s = must(s, { kind: 'choose', dialogue: 'miner_forge', node: 'hello', choice: 1 });
+    s = must(s, { kind: 'choose', dialogue: 'miner_forge', node: 'coal', choice: 1 }); // "I will take it"
+    expect(dialogueFor(s, 'miner', C)?.id).toBe('miner_grudge');
+    s = must(s, { kind: 'choose', dialogue: 'miner_grudge', node: 'hello', choice: 0 });
+    expect(dialogueFor(s, 'miner', C)?.id).toBe('miner_thanks');
+    const bars = s.items['mat:iron_bar'] ?? 0;
+    s = must(s, { kind: 'choose', dialogue: 'miner_thanks', node: 'hello', choice: 0 });
+    expect(s.items['mat:iron_bar']).toBe(bars + 2);
+  });
+
+  it('each ending has its own epilogue with someone else in the village', () => {
+    for (const [ending, npc, id] of [['stay', 'guard', 'epilogue_stay'], ['wander', 'nomad', 'epilogue_wander']] as const) {
+      let s = at('finale', 'farewell');
+      s = must(s, { kind: 'choose', dialogue: 'keeper_farewell', node: 'hello', choice: ending === 'stay' ? 0 : 1 });
+      expect(s.story.flags?.ending).toBe(ending);
+      expect(dialogueFor(s, npc, C)?.id).toBe(id);
+      expect(dialogueFor(s, ending === 'stay' ? 'nomad' : 'guard', C)).toBeNull();
+    }
   });
 });

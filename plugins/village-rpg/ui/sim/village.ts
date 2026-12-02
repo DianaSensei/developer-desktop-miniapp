@@ -18,7 +18,7 @@ import { advanceAutoFish, basketCount, rollFish, type AutoFishState, type FishAc
 import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolBonus, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
 import { buildAct, fillPondAct, type BuildAction, type Structure } from './building';
 import { combatAct, emptyCombat, maxHp, regenHp, type CombatAction, type CombatState } from './combat';
-import { STORY_REV, emptyStory, progressStory, type StoryAction, type StoryState } from './story';
+import { STORY_REV, emptyStory, progressStory, turnIn, type StoryAction, type StoryState } from './story';
 import { dialogueAct, type DialogueAction } from './dialogue';
 import { markAchieved } from './achievements';
 import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
@@ -247,6 +247,7 @@ export type VillageEvent =
   | { type: 'storyStep'; chapter: string; step: string }
   | { type: 'chapterDone'; chapter: string }
   | { type: 'chose'; dialogue: string; node: string; choice: number }
+  | { type: 'gave'; npc: string; key: string; qty: number }
   | { type: 'skillLearned'; skill: string; slot: number }
   | { type: 'skillLevel'; skill: string; level: number }
   | { type: 'autoFarmStopped'; id: string }
@@ -290,7 +291,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = DialogueAction | AutoFarmAction | { kind: 'fillPond'; pond: string } | TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
+export type Action = { kind: 'turnin'; npc: string } | DialogueAction | AutoFarmAction | { kind: 'fillPond'; pond: string } | TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -990,6 +991,12 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
   if (action.kind === 'visit') {
     const s = cloneState(state);
     return { ok: true, state: s, events: [{ type: 'visited', place: action.place }] };
+  }
+  if (action.kind === 'turnin') {
+    const s = cloneState(state);
+    const events: VillageEvent[] = [];
+    const reason = turnIn(s, action.npc, content, events);
+    return reason ? { ok: false, reason } : { ok: true, state: s, events };
   }
   if (action.kind === 'choose') {
     const s = cloneState(state);

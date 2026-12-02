@@ -4,11 +4,13 @@
  * can change the story. Without one, you chat about the topics in npcs.json (deeper ones need more hearts).
  * What the resident says is worked out when drawn, so lines that depend on earlier choices stay right.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { Mood } from '../game/portrait';
+import { TalkStyles, Typed, animationsOn, fadeIn, popIn } from './talkAnim';
 import { CONTENT as C } from '../sim/content';
 import { choiceBlock, dialogueFor, nodeText } from '../sim/dialogue';
 import { hearts } from '../sim/social';
-import type { VillageState } from '../sim/village';
+import { itemName, type VillageState } from '../sim/village';
 
 type Msg = { from: 'npc'; text: string } | { from: 'npc'; dialogue: string; node: string } | { from: 'you'; text: string };
 
@@ -38,13 +40,20 @@ const answer = (disabled: boolean, story: boolean) => ({
   border: 'none',
 });
 
-export function ConversationPane({ v, npc, greeting, onChoose }: { v: VillageState; npc: string; greeting: string; onChoose(dialogue: string, node: string, choice: number): boolean }) {
+export function ConversationPane({ v, npc, greeting, onChoose, onFace }: { v: VillageState; npc: string; greeting: string; onChoose(dialogue: string, node: string, choice: number): boolean; /** The resident's face and whether they are speaking, for the portrait. */ onFace?(mood: Mood, speaking: boolean): void }) {
   const r = C.residentById.get(npc);
   // The conversation on offer is fixed when the window opens: answers change flags, which must not pull it away mid-way.
   const [dlgId, setDlgId] = useState<string | null>(() => dialogueFor(v, npc, C)?.id ?? null);
   const [node, setNode] = useState<string | null>(dlgId ? (C.dialogueById.get(dlgId)?.start ?? null) : null);
   const [log, setLog] = useState<Msg[]>(() => [{ from: 'npc', text: greeting }, ...(dlgId ? [{ from: 'npc' as const, dialogue: dlgId, node: C.dialogueById.get(dlgId)!.start }] : [])]);
   const [left, setLeft] = useState(false); // closed a conversation without finishing it
+  const [shown, setShown] = useState(0); // how many messages are fully on screen
+  const anim = useRef(animationsOn()).current;
+  const last = log[log.length - 1];
+  const typing = anim && last.from === 'npc' && shown < log.length;
+  const lastNode = last.from === 'npc' && 'dialogue' in last ? C.dialogueById.get(last.dialogue)?.nodes[last.node] : undefined;
+  const mood: Mood = lastNode?.mood ?? 'normal';
+  useEffect(() => onFace?.(mood, typing), [mood, typing]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!r) return null;
   const d = dlgId ? C.dialogueById.get(dlgId) : undefined;
   const h = hearts(v.npcs[npc]?.points ?? 0, C);
@@ -75,21 +84,33 @@ export function ConversationPane({ v, npc, greeting, onChoose }: { v: VillageSta
   const topics = r.topics ?? [];
   return (
     <div style={{ display: 'grid', gap: 8 }}>
+      <TalkStyles />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minHeight: 120, justifyContent: 'flex-end' }}>
-        {log.slice(-SHOWN).map((m, i) => (
-          <div key={log.length - SHOWN + i} style={bubble(m.from === 'you')}>
-            {m.from === 'npc' ? `“${text(m)}”` : text(m)}
-          </div>
-        ))}
+        {log.slice(-SHOWN).map((m, i, arr) => {
+          const idx = log.length - arr.length + i;
+          const live = anim && idx === log.length - 1 && m.from === 'npc';
+          return (
+            <div key={idx} className="vrpg-anim" style={{ ...bubble(m.from === 'you'), ...(anim ? popIn : null) }}>
+              {m.from === 'npc' ? (
+                <>
+                  “{live ? <Typed text={text(m)} animate onDone={() => setShown(log.length)} /> : text(m)}”
+                </>
+              ) : (
+                text(m)
+              )}
+            </div>
+          );
+        })}
       </div>
-      {d && node ? (
+      {typing ? null : d && node ? (
         <div style={{ display: 'grid', gap: 4 }}>
           {d.nodes[node].choices.map((c, i) => {
             const block = choiceBlock(v, d, c, C);
             return (
-              <button key={i} type="button" disabled={!!block} title={block ?? undefined} onClick={() => choose(i)} style={answer(!!block, !!c.end)}>
+              <button key={`${node}:${i}`} type="button" className="vrpg-anim" disabled={!!block} title={block ?? undefined} onClick={() => choose(i)} style={{ ...answer(!!block, !!c.end), ...(anim ? fadeIn(i) : null) }}>
                 {c.end ? '▸ ' : `${i + 1}. `}
                 {c.text}
+                {c.cost ? <span style={{ marginLeft: 6, fontSize: 11, color: block ? '#ff8a7a' : '#ffd166' }}>({[c.cost.gold ? `${c.cost.gold} ●` : '', ...Object.entries(c.cost.items ?? {}).map(([k, n]) => `${n} ${itemName(k, C)}`)].filter(Boolean).join(', ')})</span> : null}
                 {block ? <span style={{ marginLeft: 6, fontSize: 11 }}>({block})</span> : null}
               </button>
             );

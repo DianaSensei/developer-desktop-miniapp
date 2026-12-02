@@ -34,6 +34,7 @@
         },
         "beyond": {
           "text": "Rừng hoang, rồi rừng sâu. Ở đó có thứ ăn ánh lửa: {boss.forest}. Nó yếu đi khi ngọn đèn sáng, mạnh lên khi đèn tắt. Vì thế ngọn đèn không chỉ là cái đèn.",
+          "mood": "angry",
           "choices": [
             {
               "text": "Tôi hiểu rồi. Mở đường cho tôi.",
@@ -51,6 +52,7 @@
         },
         "han": {
           "text": "{lore.predecessor}? Một người ít nói. Ông ấy đi qua cầu vào một đêm không trăng, nói sẽ về trước bình minh. Tôi vẫn đứng đây chờ.",
+          "mood": "sad",
           "choices": [
             {
               "text": "Tôi sẽ tìm ông ấy.",
@@ -93,6 +95,7 @@
         },
         "river": {
           "text": "Một con sông. Nước chảy từ núi qua làng, ngày trước trẻ con tắm ở đây. Khi lửa tắt, nước quên mất mình là sông. Giờ nó chỉ nhớ đau.",
+          "mood": "sad",
           "choices": [
             {
               "text": "Tôi sẽ giúp nó nhớ lại.",
@@ -111,6 +114,7 @@
         },
         "help": {
           "text": "Hạ {boss.swamp}, thứ giữ nỗi đau của đầm. Khi nó ngã xuống, nước sẽ chảy lại. Đừng căm nó: nó chỉ là đầm đang nhớ.",
+          "mood": "normal",
           "choices": [
             {
               "text": "Tôi sẽ làm.",
@@ -141,6 +145,7 @@
       "nodes": {
         "hello": {
           "text": "Tiền đồn này từng có mười người. Giờ chỉ còn tôi và cái lò. Lò tắt mười năm rồi. Bạn lên đây làm gì?",
+          "mood": "sad",
           "choices": [
             {
               "text": "Tôi tới giúp ông nhóm lại lò.",
@@ -163,6 +168,7 @@
         },
         "coal": {
           "text": "Chà, ai kể cho bạn thế? Phải, nó nằm trong lò, vẫn còn ấm sau bao năm. Tôi không dám nhóm nó, sợ mình là người làm nó tắt hẳn.",
+          "mood": "sad",
           "choices": [
             {
               "text": "Hai người cùng nhóm thì không sao. Tôi ở đây.",
@@ -193,6 +199,7 @@
       "nodes": {
         "hello": {
           "text": "Bạn mang ba ngọn lửa về, tôi thấy chúng sáng trong túi bạn. Có điều tôi chưa nói với ai. Bạn có muốn nghe không?",
+          "mood": "normal",
           "choices": [
             {
               "text": "Tôi nghe.",
@@ -206,6 +213,7 @@
         },
         "confess": {
           "text": "Ngọn đèn không sống nhờ dầu. Nó sống nhờ người giữ nó. Bốn mươi năm, mỗi đêm một chút, tôi cho nó những năm tháng của mình. Mùa đông năm ngoái tôi hết sức, và đèn tắt. Dân làng không biết.",
+          "mood": "sad",
           "choices": [
             {
               "text": "Từ giờ bà không phải giữ một mình. Cả làng sẽ cùng giữ.",
@@ -231,6 +239,7 @@
         },
         "why": {
           "text": "Tôi sợ. Nếu họ biết đèn cần người đốt mình, ai sẽ dám làm người giữ lửa? Tôi muốn họ ngủ ngon. Han cũng nghĩ vậy, và bạn thấy ông ấy ra sao.",
+          "mood": "sad",
           "choices": [
             {
               "text": "Tôi hiểu.",
@@ -251,6 +260,7 @@
       "nodes": {
         "hello": {
           "text": "Tôi nghe nói bạn nói với cả làng về ngọn đèn rồi. Bà con xôn xao cả buổi. Tôi nướng cho bạn ít bánh: đây là phần của tôi cho ngọn lửa.",
+          "mood": "smile",
           "choices": [
             {
               "text": "Cảm ơn bà. Tôi sẽ góp vào ngọn đèn.",
@@ -295,6 +305,7 @@
         },
         "lantern": {
           "text": "Một chiếc đèn nhỏ. Tôi giữ nó mười năm, chờ ông ấy về. Giờ bạn là người đầu tiên hỏi.",
+          "mood": "sad",
           "choices": [
             {
               "text": "Cho tôi giữ nó.",
@@ -317,6 +328,7 @@
         },
         "said": {
           "text": "Ông ấy bảo: ai cũng cần một bàn tay đưa củi. Tôi tưởng ông nói đùa.",
+          "mood": "smile",
           "choices": [
             {
               "text": "Còn gì nữa không?",
@@ -351,6 +363,7 @@
         },
         "wrong": {
           "text": "Ông ấy bảo: tôi sẽ là ngọn đèn cho tất cả. Rồi ông ấy đi một mình, và ta không thấy ông ấy nữa.",
+          "mood": "sad",
           "choices": [
             {
               "text": "Tôi sẽ nghe câu hỏi.",
@@ -401,6 +414,7 @@
       "nodes": {
         "hello": {
           "text": "Đêm Dài lùi rồi, và tôi vẫn đứng đây, không mệt. Bạn đã làm điều mà {lore.predecessor} không làm được. Giờ bạn muốn làm gì?",
+          "mood": "smile",
           "variants": [
             {
               "if": {
@@ -415,6 +429,20 @@
                 "is": "lamp"
               },
               "text": "Bạn đã chọn làm ngọn đèn, tôi nghe ông lữ khách kể. Tôi hiểu, tôi cũng từng chọn vậy. Nhưng bạn cũng thấy rồi: bạn không cần phải sáng một mình. Giờ bạn muốn làm gì?"
+            },
+            {
+              "if": {
+                "flag": "han_lantern",
+                "is": "left"
+              },
+              "text": "Pip giữ lại chiếc đèn của {lore.predecessor} là phải. Có những thứ nên ở yên chỗ cũ. Còn bạn, giờ bạn muốn làm gì?"
+            },
+            {
+              "if": {
+                "flag": "han_lantern",
+                "is": "taken"
+              },
+              "text": "Chiếc đèn của {lore.predecessor} đang sáng trong túi bạn, tôi thấy. Ông ấy sẽ vui. Còn bạn, giờ bạn muốn làm gì?"
             }
           ],
           "choices": [
@@ -448,6 +476,179 @@
             {
               "text": "Cho tôi thêm chút thời gian.",
               "leave": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hermit_thanks",
+      "npc": "@npc.hermit",
+      "when": {
+        "flag": "swamp_heart",
+        "is": "kind"
+      },
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Ngươi nhớ đến đầm như nhớ một người bạn. Ta không có gì quý, chỉ có thảo dược mọc quanh lều. Nhận lấy.",
+          "mood": "smile",
+          "choices": [
+            {
+              "text": "Cảm ơn ông. Tôi sẽ quay lại thăm.",
+              "reward": {
+                "items": {
+                  "res:herb": 6
+                }
+              },
+              "points": 3,
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hermit_scold",
+      "npc": "@npc.hermit",
+      "when": {
+        "flag": "swamp_heart",
+        "is": "brisk"
+      },
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Ngươi đi vội quá. Đầm không oán ngươi, nhưng ta thì thấy tiếc. Nó chỉ cần một lời nhẹ nhàng.",
+          "mood": "sad",
+          "choices": [
+            {
+              "text": "Ông nói đúng. Tôi xin lỗi vì đã vội.",
+              "set": {
+                "swamp_heart": "kind"
+              },
+              "points": 2,
+              "next": "hello_kind"
+            },
+            {
+              "text": "Tôi có việc phải làm.",
+              "leave": true
+            }
+          ]
+        },
+        "hello_kind": {
+          "text": "Vậy thì tốt. Ngươi biết cách nhận lỗi, thứ mà nhiều người đến sau {lore.predecessor} không biết.",
+          "mood": "smile",
+          "choices": [
+            {
+              "text": "Cảm ơn ông.",
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "miner_thanks",
+      "npc": "@npc.miner",
+      "when": {
+        "flag": "crag_pledge",
+        "is": "help"
+      },
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Lò sáng rồi, nhờ bạn đã ở lại nhóm cùng tôi. Tôi rèn được mấy thỏi sắt, bạn cầm lấy, đừng từ chối.",
+          "mood": "smile",
+          "choices": [
+            {
+              "text": "Cảm ơn ông. Tôi sẽ dùng chúng cho làng.",
+              "reward": {
+                "items": {
+                  "mat:iron_bar": 2
+                }
+              },
+              "points": 2,
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "miner_grudge",
+      "npc": "@npc.miner",
+      "when": {
+        "flag": "crag_pledge",
+        "is": "take"
+      },
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Viên than ấy nằm trong lò mười năm. Bạn lấy nó vì làng, tôi hiểu. Chỉ là lò của tôi giờ lạnh hơn một chút.",
+          "mood": "sad",
+          "choices": [
+            {
+              "text": "Tôi sẽ quay lại giúp ông nhóm lò.",
+              "set": {
+                "crag_pledge": "help"
+              },
+              "points": 2,
+              "end": true
+            },
+            {
+              "text": "Xin lỗi, tôi cần nó hơn.",
+              "leave": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "epilogue_stay",
+      "npc": "@npc.guard",
+      "when": {
+        "flag": "ending",
+        "is": "stay"
+      },
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Bạn ở lại làng, vậy tôi có thêm một người gác chung. Bốn mươi năm đứng một mình, giờ có người đứng cùng.",
+          "mood": "smile",
+          "choices": [
+            {
+              "text": "Tôi sẽ luôn có mặt ở cầu.",
+              "reward": {
+                "gold": 200
+              },
+              "points": 3,
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "epilogue_wander",
+      "npc": "@npc.nomad",
+      "when": {
+        "flag": "ending",
+        "is": "wander"
+      },
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Gió dẫn ngươi đi tiếp rồi. Ta đã thấy ánh sáng ở cực nam. Mang theo thuốc này, và nhớ: đừng đi một mình.",
+          "choices": [
+            {
+              "text": "Tôi sẽ nhớ.",
+              "reward": {
+                "items": {
+                  "food:heal_potion": 3
+                }
+              },
+              "points": 3,
+              "end": true
             }
           ]
         }

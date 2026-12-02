@@ -5,6 +5,7 @@
  * to someone, defeating monsters, reaching a place).
  */
 import type { Content, QuestReward, QuestStep } from './content';
+import { holdingFor, take } from './social';
 import type { VillageEvent, VillageState } from './village';
 
 export interface StoryState {
@@ -64,6 +65,30 @@ export function syncStory(s: VillageState, content: Content): void {
   if (st.chapter !== chapter || st.cur !== next || st.done !== done || st.step !== step || st.count !== count) s.story = { ...st, chapter, cur: next, done, step, count };
 }
 
+/** Flag that records a `give` step as handed over (the step is told apart by its chapter and step id). */
+function givenKey(s: VillageState, content: Content): string {
+  const ch = content.chapters[s.story.chapter];
+  return `given:${ch?.id}/${ch?.steps[s.story.step]?.id}`;
+}
+
+/** Hands over what the current `give` step asks for, to the resident it names. Returns a reason when refused. Mutates `s`. */
+export function turnIn(s: VillageState, npc: string, content: Content, events: VillageEvent[]): string | null {
+  const step = currentStep(s, content);
+  const c = step?.check;
+  if (!step || !c?.give || c.to !== npc) return 'Không có gì để nộp cho người này lúc này.';
+  const n = c.n ?? 1;
+  if (c.give === 'gold') {
+    if (s.gold < n) return `Chưa đủ ${n} vàng.`;
+    s.gold -= n;
+  } else {
+    if (holdingFor(s, c.give) < n) return 'Chưa đủ vật phẩm để nộp.';
+    take(s, c.give, n);
+  }
+  s.story = { ...s.story, flags: { ...(s.story.flags ?? {}), [givenKey(s, content)]: 'yes' } };
+  events.push({ type: 'gave', npc, key: c.give, qty: n });
+  return null;
+}
+
 function stateDone(s: VillageState, step: QuestStep, content: Content): boolean {
   const c = step.check;
   if (c.tutorialDone) return s.tutorial >= content.tutorial.length;
@@ -71,6 +96,7 @@ function stateDone(s: VillageState, step: QuestStep, content: Content): boolean 
   if (c.equip) return !!s.combat.equip[c.equip];
   if (c.have) return (s.items[c.have] ?? 0) >= (c.n ?? 1);
   if (c.flag) return s.story.flags?.[c.flag] !== undefined;
+  if (c.give) return s.story.flags?.[givenKey(s, content)] !== undefined;
   return false;
 }
 
