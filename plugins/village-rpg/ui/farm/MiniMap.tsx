@@ -197,6 +197,7 @@ export function MiniMap({ v, world, poll, children }: { v: VillageState; world: 
         }
       }
       for (const n of world.npcs) {
+        if (n.hidden) continue;
         const x = X(n.x - 0.5);
         const y = Y(n.y - 0.5);
         if (inside(x, y)) drawNpc(g, x, y, Math.max(3, Math.min(6, k * 0.7)), W >= 280 ? n.name.replace(/^(Già|Lão|Sơ)\s+/, '')[0] : undefined);

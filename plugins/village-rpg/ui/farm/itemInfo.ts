@@ -20,6 +20,8 @@ export interface ItemInfo {
   kind: string;
   have: number;
   lines: InfoLine[];
+  /** The item's own story, one line (goods.json `memory`). */
+  memory?: string;
 }
 
 const KIND: [string, string][] = [
@@ -170,5 +172,5 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
     headline = g.atk ? { label: 'CÔNG', value: `+${enhancedStat(g.atk, up, C)}` } : g.def ? { label: 'THỦ', value: `+${enhancedStat(g.def, up, C)}` } : g.hp ? { label: 'MÁU', value: `+${enhancedStat(g.hp, up, C)}` } : null;
   } else if (good?.stamina) headline = { label: 'THỂ LỰC', value: `+${good.stamina}` };
   else if (/^(crop|food|res|mat|fish|animal):/.test(key)) headline = { label: 'GIÁ GỐC', value: `${itemValue(key, C)}` };
-  return { rarity: good?.rarity ?? 'common', headline, name, stars, kind, have: key.startsWith('seed:') ? (v.items[seedKey(key.slice(5))] ?? 0) : have, lines };
+  return { rarity: good?.rarity ?? 'common', headline, name, stars, kind, have: key.startsWith('seed:') ? (v.items[seedKey(key.slice(5))] ?? 0) : have, lines, memory: good?.memory };
 }

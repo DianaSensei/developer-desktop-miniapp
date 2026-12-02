@@ -1,6 +1,8 @@
 import type { Vec2 } from '../data/model';
 import type { Content, ResidentDef } from '../sim/content';
 import { timeOf } from '../sim/clock';
+import { storyReached } from '../sim/story';
+import type { VillageState } from '../sim/village';
 import { findPath, walkable, type Npc, type World } from './world';
 import { advancePhase, settlePhase } from './anim/motion';
 import { sideOf } from './iso';
@@ -23,11 +25,13 @@ export function placeAt(r: ResidentDef, hour: number): keyof ResidentDef["places
  * call (and after a long jump of the clock) residents appear at their current
  * place instead of walking across the map.
  */
-export function stepNpcs(world: World, content: Content, gameMs: number, player: Vec2, dt: number): void {
+export function stepNpcs(world: World, content: Content, gameMs: number, player: Vec2, dt: number, story?: VillageState): void {
   const hour = timeOf(gameMs, content.rules).hour;
   for (const n of world.npcs) {
     const r = content.residentById.get(n.id);
     if (!r) continue;
+    n.hidden = !!(r.appears && story && !storyReached(story, content, r.appears));
+    if (n.hidden) continue;
     const place = placeAt(r, hour);
     const [gx, gy] = r.places[place];
     if (n.goal === undefined) {
@@ -91,6 +95,7 @@ export function npcAtTile(world: World, t: Vec2): Npc | null {
   let best: Npc | null = null;
   let bestD = 0.8;
   for (const n of world.npcs) {
+    if (n.hidden) continue;
     const d = Math.hypot(n.x - t.x, n.y - t.y);
     if (d < bestD) (best = n), (bestD = d);
   }

@@ -76,7 +76,7 @@ export function FullMap({ v, world, poll, onClose }: { v: VillageState; world: W
       g.beginPath();
       g.arc((world.beacon.x + 0.5) * k, (world.beacon.y + 0.5) * k, Math.max(3, k * 0.6), 0, Math.PI * 2);
       g.fill();
-      for (const n of world.npcs) drawNpc(g, n.x * k, n.y * k, Math.max(5, k * 0.9), n.name.replace(/^(Già|Lão|Sơ)\s+/, '')[0]);
+      for (const n of world.npcs) if (!n.hidden) drawNpc(g, n.x * k, n.y * k, Math.max(5, k * 0.9), n.name.replace(/^(Già|Lão|Sơ)\s+/, '')[0]);
       for (const c of st.chests ?? []) drawChest(g, c.x * k, c.y * k, Math.max(4, k * 0.7), c.tier);
       for (const m of st.mon ?? []) drawMonster(g, (m.x + 0.5) * k, (m.y + 0.5) * k, m.boss ? Math.max(7, k * 1.2) : Math.max(3.5, k * 0.55), m.boss);
       // You: a pulsing marker.

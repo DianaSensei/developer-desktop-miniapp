@@ -155,3 +155,20 @@ describe('hills', () => {
     }
   });
 });
+
+describe('residents the story brings later', () => {
+  it('stay out of the world until their step, then walk in', async () => {
+    const { stepNpcs, npcAtTile } = await import('./npcMotion');
+    const { newVillage } = await import('../sim/village');
+    const w = buildVillage();
+    const s = newVillage(CONTENT, w.parcels, 7, 1_000, w.nodes);
+    const isolde = w.npcs.find((n) => n.id === 'isolde')!;
+    stepNpcs(w, CONTENT, 1_000, { x: 12, y: 14 }, 0.05, s);
+    expect(isolde.hidden).toBe(true);
+    expect(npcAtTile(w, { x: isolde.x, y: isolde.y })?.id).not.toBe('isolde');
+    const ch = CONTENT.chapters.find((c) => c.id === 'lamp_night')!;
+    s.story = { ...s.story, done: CONTENT.chapters.slice(0, CONTENT.chapters.indexOf(ch)).map((c) => c.id), cur: 'lamp_night', step: ch.steps.findIndex((x) => x.id === 'night'), chapter: CONTENT.chapters.indexOf(ch) };
+    stepNpcs(w, CONTENT, 1_000, { x: 12, y: 14 }, 0.05, s);
+    expect(isolde.hidden).toBe(false);
+  });
+});

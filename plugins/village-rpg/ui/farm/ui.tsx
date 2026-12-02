@@ -195,6 +195,11 @@ export function ItemCardLayer({ v }: { v: VillageState }) {
           </div>
         );
       })}
+      {info.memory && (
+        <div style={{ padding: '6px 10px', background: '#1d1810', color: '#d8c9a0', fontStyle: 'italic', lineHeight: 1.45 }} data-item-memory>
+          “{info.memory}”
+        </div>
+      )}
       <div style={{ padding: '4px 10px 6px', display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: '#bfb6a3' }}>
         <span>{price ? price.text.replace(' · bán ở chỗ Mira', '') : ''}</span>
         <span>

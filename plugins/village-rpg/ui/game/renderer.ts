@@ -1108,7 +1108,7 @@ export class Renderer {
       if (w.wx < view.minX - 40 || w.wx > view.maxX + 40 || w.wy < view.minY - 10 || w.wy > view.maxY + 40) continue;
       list.push({ depth: w.depth, kind: 1, index: i });
     }
-    st.world.npcs.forEach((n, i) => list.push({ depth: n.x + n.y + 0.01, kind: 2, index: i }));
+    st.world.npcs.forEach((n, i) => n.hidden || list.push({ depth: n.x + n.y + 0.01, kind: 2, index: i }));
     st.world.loot.forEach((l, i) => {
       if (!st.lootTaken.has(l.id)) list.push({ depth: l.x + l.y - 0.05, kind: 3, index: i });
     });

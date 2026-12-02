@@ -48,6 +48,15 @@ export function currentStep(s: VillageState, content: Content): QuestStep | null
  * list that is not finished and whose `requires` are all finished. A save with no `cur` (older) is read from
  * its chapter index: the chapters before it count as finished.
  */
+/** Has the story got to "chapter/step" (that step or anything after it)? */
+export function storyReached(s: VillageState, content: Content, at: string): boolean {
+  const [cid, sid] = at.split('/');
+  if (s.story.done?.includes(cid)) return true;
+  if (s.story.cur !== cid) return false;
+  const ch = content.chapters.find((c) => c.id === cid);
+  return !!ch && s.story.step >= ch.steps.findIndex((x) => x.id === sid);
+}
+
 export function syncStory(s: VillageState, content: Content): void {
   const ch = content.chapters;
   const st = s.story;

@@ -172,6 +172,7 @@ function Detail({ v, e, open }: { v: VillageState; e: Entry; open: boolean }) {
           </span>
         </Row>
       ))}
+      {info.memory && <div style={{ marginTop: 8, color: '#d8c9a0', fontStyle: 'italic', lineHeight: 1.5 }}>“{info.memory}”</div>}
     </div>
   );
 }

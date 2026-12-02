@@ -581,6 +581,8 @@ export interface ResidentDef {
   stamina?: number;
   requests: { item: string; qty: number; gold: number }[];
   dailySales: Record<string, number>;
+  /** "chapter/step": the resident is not in the world until the story reaches that step. */
+  appears?: string;
   /** Lines by minimum hearts ("0", "3", "6"), or by story chapter ("from:<chapter id>"). */
   lines: Record<string, string[]>;
   /** Things to ask about when chatting; deeper ones need more hearts. */
@@ -1117,6 +1119,11 @@ export function buildContent(
     for (const [k, v] of Object.entries(rd.lines)) {
       if (k.startsWith('from:') && !chapterIds.has(k.slice(5))) throw new ContentError(`resident ${rd.id}: lines.${k} names an unknown chapter`);
       lines[k] = v.map(fill);
+    }
+    if (rd.appears) {
+      const [cid, sid] = rd.appears.split('/');
+      const ch = (qj.chapters ?? []).find((c) => c.id === cid);
+      if (!ch || !ch.steps.some((x) => x.id === sid)) throw new ContentError(`resident ${rd.id}: appears names an unknown chapter/step ${rd.appears}`);
     }
     const out = { ...rd, lines, topics: rd.topics?.map((t) => ({ ...t, ask: fill(t.ask), say: fill(t.say) })) };
     residentMap.set(rd.id, out);

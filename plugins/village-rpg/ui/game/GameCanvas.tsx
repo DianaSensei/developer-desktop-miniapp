@@ -988,6 +988,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       } else {
         let nd = 1.6;
         for (const n of world.npcs) {
+          if (n.hidden) continue;
           const d = Math.hypot(n.x - player.x, n.y - player.y);
           if (d < nd) (npc = n), (nd = d);
         }
@@ -1315,7 +1316,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           }
         }
       }
-      if (farm) stepNpcs(world, farm.content, farm.village.gameMs, player, dt);
+      if (farm) stepNpcs(world, farm.content, farm.village.gameMs, player, dt, farm.village);
       if (farm) {
         chests.update(dt, player);
         field.update(dt, player, monsterEnv);

@@ -56,6 +56,8 @@ export interface Npc {
   goal?: string;
   moving?: boolean;
   phase?: number;
+  /** Not in the world yet: the story has not brought them (resident `appears`). Set by npcMotion. */
+  hidden?: boolean;
   facing?: 1 | -1;
 }
 

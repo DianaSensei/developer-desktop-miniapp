@@ -150,7 +150,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
   const compact = useViewportWidth() < 1240;
   if (!v) return null;
   const at = (p: { x: number; y: number }) => !!hint && hint.tile.x === p.x && hint.tile.y === p.y;
-  const npc = hint ? world.npcs.find((n) => Math.hypot(n.x - hint.tile.x, n.y - hint.tile.y) < 0.8) : undefined;
+  const npc = hint ? world.npcs.find((n) => !n.hidden && Math.hypot(n.x - hint.tile.x, n.y - hint.tile.y) < 0.8) : undefined;
   const res = npc ? CONTENT.residentById.get(npc.id) : undefined;
   const pond = hint ? world.ponds.find((p) => hint.tile.x >= p.x0 && hint.tile.x < p.x0 + p.w && hint.tile.y >= p.y0 && hint.tile.y < p.y0 + p.h) : undefined;
   const pondNode = pond ? nodeAt(v.nodes, pond.id, CONTENT) : undefined;
