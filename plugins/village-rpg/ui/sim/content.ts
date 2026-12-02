@@ -437,7 +437,9 @@ export interface PuzzleDef {
   hints?: string[];
   reward?: QuestReward;
   /** Goods the player must hold to try it (for example the Seal Glove). */
-  requires?: { items?: Record<string, number>; flag?: string };
+  requires?: { items?: Record<string, number>; flag?: string; clues?: string[] };
+  /** Each wrong try hurts: this much health lost (never to death). */
+  wrongHurt?: number;
   /** Each wrong try costs this many game minutes (the day moves on while you reason it out). */
   wrongMinutes?: number;
   /** Only at night (the story says the thing shows only by moonlight). */

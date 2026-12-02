@@ -261,7 +261,7 @@ export function buildVillage(): World {
   const npcs: Npc[] = [
     { id: 'smith', name: 'Borra', x: 7, y: 7, body: '#7b4a2a', hair: '#c4532b' },
     { id: 'baker', name: 'Marta', x: 18, y: 8, body: '#e8d8b8', hair: '#8a5a3a' },
-    { id: 'nomad', name: 'Zahir', x: 70, y: 150, body: '#c8a870', hair: '#3b2a1e' },
+    { id: 'nomad', name: 'Zahir', x: 70, y: 148, body: '#c8a870', hair: '#3b2a1e' },
     { id: 'healer', name: 'Ilva', x: 13, y: 10, body: '#e8e4da', hair: '#e9c46a' },
     { id: 'merchant', name: 'Mira', x: 14, y: 13, body: '#7a3e6a', hair: '#2b1d14' },
     { id: 'farmer', name: 'Pell', x: 20, y: 21, body: '#b39b72', hair: '#d9c28a' },
@@ -281,6 +281,8 @@ export function buildVillage(): World {
     { id: 'naiya', name: 'Naiya', x: 46, y: 48, body: '#3a5a7a', hair: '#6a9a8a' },
     { id: 'hen', name: 'Gà', x: 14, y: 18, body: '#e8d8b8', hair: '#d9a05a' },
     { id: 'frog', name: 'Ếch', x: 48, y: 62, body: '#4a8a4a', hair: '#2a5a2a' },
+    { id: 'skadira', name: 'Skadira', x: 90, y: 5, body: '#bcd4e8', hair: '#f0f4ff' },
+    { id: 'ordun', name: 'Ordun', x: 89, y: 24, body: '#6a6e76', hair: '#4a4e56' },
     { id: 'isolde', name: 'Isolde', x: 40, y: 10, body: '#d8d4e8', hair: '#e8e4f0' },
   ];
 

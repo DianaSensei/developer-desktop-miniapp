@@ -50,6 +50,8 @@ export const LOOKS: Record<string, Look> = {
   naiya: { skin: '#a8c8d8', hair: '#6a9a8a', eye: '#e0f0f8', style: 'long', outfit: '#3a5a7a', trim: '#8fc0e0', hat: 'hood', hatColor: '#2a4a6a', wrinkles: true },
   hen: { skin: '#f4e4c8', hair: '#d9a05a', eye: '#2b1d14', style: 'none', outfit: '#f0e0b0', hat: 'hood', hatColor: '#d9a05a' },
   frog: { skin: '#7fc07f', hair: '#2a5a2a', eye: '#f0e060', style: 'none', outfit: '#4a8a4a', hat: 'hood', hatColor: '#3a6a3a' },
+  skadira: { skin: '#e4eef8', hair: '#f0f4ff', eye: '#7ac0f0', style: 'long', outfit: '#bcd4e8', trim: '#e8f4ff', hat: 'hood', hatColor: '#9ab8d8', wrinkles: true },
+  ordun: { skin: '#8a8e96', hair: '#5a5e66', eye: '#f0d060', style: 'none', outfit: '#6a6e76', beard: 'long', broad: true, wrinkles: true },
   isolde: { skin: '#f4e4e0', hair: '#e8e4f0', eye: '#8a9ad8', style: 'long', outfit: '#d8d4e8', trim: '#b8a8e8', hat: 'hood', hatColor: '#c8c0e0' },
   nomad: { skin: '#c99a6a', hair: '#3b2a1e', eye: '#3a2a22', style: 'none', outfit: '#c8a870', hat: 'hood', hatColor: '#c8a870', beard: 'short', wrinkles: true, scarf: '#a85a3a' },
 };

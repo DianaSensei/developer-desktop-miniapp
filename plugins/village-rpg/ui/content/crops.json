@@ -465,6 +465,24 @@
       "leaf": "#3a4a6a",
       "shape": "root",
       "rare": true
+    },
+    {
+      "id": "stone_bloom",
+      "name": "Hoa đá",
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "growMinutes": 28,
+      "sellPrice": 95,
+      "seedPrice": 50,
+      "xp": 14,
+      "color": "#8a8f9a",
+      "leaf": "#5a6a62",
+      "shape": "root",
+      "rare": true
     }
   ]
 }

@@ -1106,6 +1106,20 @@
       "when": {
         "flag": "night_done"
       }
+    },
+    {
+      "id": "stone_cake",
+      "station": "kitchen",
+      "inputs": {
+        "crop:stone_bloom": 1,
+        "food:bread": 1
+      },
+      "output": "food:stone_cake",
+      "minutes": 2.4,
+      "xp": 8,
+      "when": {
+        "flag": "ordun_end"
+      }
     }
   ]
 }

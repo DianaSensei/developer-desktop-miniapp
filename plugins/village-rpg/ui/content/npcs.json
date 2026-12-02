@@ -797,6 +797,9 @@
         ],
         "from:swamp_body": [
           "Dưới hầm tôi nghe nhiều thứ. Hôm nay nghe cả tiếng người tranh nhau chuyện ai sẽ bị ghi tên tiếp."
+        ],
+        "from:crag_trapped": [
+          "Dưới đó tối lắm. Tôi vẫn thấy tối khi nhắm mắt. Cảm ơn bạn, thật đấy."
         ]
       },
       "topics": [
@@ -1213,15 +1216,15 @@
       "places": {
         "home": [
           70,
-          150
+          148
         ],
         "work": [
           73,
-          150
+          148
         ],
         "market": [
           71,
-          150
+          148
         ]
       },
       "schedule": [
@@ -1980,6 +1983,126 @@
         }
       ],
       "appears": "swamp_water/enter"
+    },
+    {
+      "id": "skadira",
+      "name": "Skadira",
+      "job": "Nhà tiên tri",
+      "places": {
+        "home": [
+          90,
+          5
+        ],
+        "work": [
+          90,
+          5
+        ],
+        "market": [
+          90,
+          5
+        ]
+      },
+      "schedule": [
+        [
+          0,
+          24,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:herb_tea"
+      ],
+      "likes": [
+        "res:frost_shard"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "res:frost_shard",
+          "qty": 1,
+          "gold": 40
+        }
+      ],
+      "dailySales": {},
+      "lines": {
+        "0": [
+          "Ta không nói chuyện với kẻ chưa biết mình đã làm gì."
+        ],
+        "3": [
+          "Ngươi đứng gần ta mà không run. Lâu lắm ta không gặp người như vậy."
+        ],
+        "6": [
+          "Ta thấy cả hai phần của ngươi. Chưa phần nào là sai."
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Bà thấy gì ở tôi?",
+          "say": "Ta thấy một người đang mang cái bóng dài hơn mình.",
+          "minHearts": 0
+        }
+      ],
+      "appears": "crag_peak/climb"
+    },
+    {
+      "id": "ordun",
+      "name": "Ordun",
+      "job": "Cự thạch",
+      "places": {
+        "home": [
+          89,
+          24
+        ],
+        "work": [
+          89,
+          24
+        ],
+        "market": [
+          89,
+          24
+        ]
+      },
+      "schedule": [
+        [
+          0,
+          24,
+          "home"
+        ]
+      ],
+      "loves": [
+        "res:stone"
+      ],
+      "likes": [
+        "res:iron_ore"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "res:stone",
+          "qty": 4,
+          "gold": 10
+        }
+      ],
+      "dailySales": {},
+      "lines": {
+        "0": [
+          "Đá nhớ lâu hơn người. Đá cũng đau lâu hơn người."
+        ],
+        "3": [
+          "Ngươi nói chậm. Ta thích. Núi ghét kẻ vội."
+        ],
+        "6": [
+          "Ngươi nhớ tên người tạc ta. Ta chưa quên ơn đó."
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Ông có đau không?",
+          "say": "Mỗi nhịp máy là một nhịp ta bị rút ra. Đau là từ đó.",
+          "minHearts": 0
+        }
+      ],
+      "appears": "crag_trapped/ordun_hall"
     }
   ]
 }

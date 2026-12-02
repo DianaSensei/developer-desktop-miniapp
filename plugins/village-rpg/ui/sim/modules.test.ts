@@ -143,6 +143,8 @@ function solveFlag(s: VillageState, flag: string): VillageState | null {
   const p = C.puzzles.find((x) => (x.flag ?? `solved:${x.id}`) === flag);
   if (!p) return null;
   for (const [k, n] of Object.entries(p.requires?.items ?? {})) s.items[k] = Math.max(s.items[k] ?? 0, n);
+  if (p.requires?.flag) s.story = { ...s.story, flags: { ...(s.story.flags ?? {}), [p.requires.flag]: 'yes' } };
+  s.clues = { ...(s.clues ?? {}), ...Object.fromEntries((p.requires?.clues ?? []).map((id) => [id, 1])) };
   if (p.night) s.gameMs = Math.ceil(((24 - C.rules.time.startHour) / 24) * dayMs(C.rules)); // midnight
   return must(s, { kind: 'solve', puzzle: p.id, answer: p.solution });
 }
@@ -760,5 +762,88 @@ describe('the rest of the plan, part two', () => {
     expect(ROOK_SHARE).toBeGreaterThan(0);
     expect(ROOK_SHARE).toBeLessThan(1);
     expect(ROOK_EVERY).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('season 3: the crag', () => {
+  const choose = (s: VillageState, d: string, path: [string, number][]) => path.reduce((st, [node, choice]) => must(st, { kind: 'choose', dialogue: d, node, choice }), s);
+  const withFlags = (s: VillageState, flags: Record<string, string>): VillageState => ({ ...s, story: { ...s.story, flags: { ...(s.story.flags ?? {}), ...flags } } });
+
+  it('Tor is missing from the village while he is trapped, and back when he is saved', () => {
+    const start = playFlag(atStep('crag_dig', 'call'), 'tor_missing');
+    expect(residentGone(start, 'miner')).toBe(true);
+    const saved = choose(withFlags(atStep('crag_trapped', 'rescue'), { machine_choice: 'on' }), 'rescue_scene', [['r1', 0], ['r2t', 0]]);
+    expect(residentGone(saved, 'miner')).toBe(false);
+    expect(saved.story.flags?.rescue).toBe('tor');
+    expect(saved.clues?.f07).toBeDefined();
+  });
+
+  it('the scale needs what you carry, and the mirrors need the reaching glove and hurt when wrong', () => {
+    const scale = C.puzzleById.get('scale_machine')!;
+    expect(puzzleOpen(atStep('crag_dig', 'scale'), scale, C)).toBe(false);
+    const s = atStep('crag_dig', 'scale');
+    Object.assign(s.items, { 'res:stone': 3, 'res:iron_ore': 1, 'res:charcoal': 2 });
+    expect(puzzleOpen(s, scale, C)).toBe(true);
+    const mirror = C.puzzleById.get('mirror_hall')!;
+    const m = atStep('crag_dig', 'mirrors');
+    m.items['tool:seal_glove'] = 1;
+    expect(puzzleOpen(m, mirror, C)).toBe(false); // the glove does not reach yet
+    const reach = withFlags(m, { glove_reach: 'yes' });
+    expect(puzzleOpen(reach, mirror, C)).toBe(true);
+    const before = reach.combat.hp;
+    const after = must(reach, { kind: 'solve', puzzle: mirror.id, answer: [0, 0, 0] });
+    expect(after.combat.hp).toBeLessThan(before);
+    expect(after.combat.hp).toBeGreaterThanOrEqual(1);
+  });
+
+  it('saving everyone is possible either way you chose before; the machine ends up off', () => {
+    for (const m of ['off', 'on']) {
+      const s = choose(withFlags(atStep('crag_trapped', 'rescue'), { machine_choice: m }), 'rescue_scene', [['r1', 0], ['r2a', 0]]);
+      expect(s.story.flags?.rescue).toBe('all');
+      expect(s.story.flags?.machine_choice).toBe('off');
+    }
+    const d = C.dialogueById.get('rescue_scene')!;
+    expect(visibleChoices(withFlags(atStep('crag_trapped', 'rescue'), { machine_choice: 'on' }), d, 'r1', C)).toHaveLength(2);
+  });
+
+  it('Ordun: a wrong name sends you back, the right one needs what you read at the bottom of the mine', () => {
+    const base = atStep('crag_trapped', 'ordun');
+    const bond = choose(base, 'ordun_talk', [['u1', 0], ['u1p', 0], ['u2', 2], ['u3b', 0], ['u3n', 0], ['u3b', 1], ['u3y', 0]]);
+    expect(bond.story.flags?.ordun_end).toBe('bond');
+    expect(bond.story.trace?.k).toBe(1);
+    expect(bond.clues?.p02b).toBeDefined();
+    const kill = choose(base, 'ordun_talk', [['u1', 0], ['u1p', 0], ['u2', 0], ['u3k', 0]]);
+    expect(kill.items['gear:ordun_hammer']).toBe(1);
+    const spare = choose(base, 'ordun_talk', [['u1', 0], ['u1p', 0], ['u2', 1], ['u3s', 0]]);
+    expect(spare.items['seed:stone_bloom']).toBe(2);
+    expect(C.cropById.get('stone_bloom')?.rare).toBe(true);
+  });
+
+  it('Skadira asks for your silence: the puzzle waits for three fragments from before', () => {
+    const p = C.puzzleById.get('silence_trial')!;
+    const s = atStep('crag_peak', 'silence');
+    expect(puzzleOpen(s, p, C)).toBe(false);
+    s.clues = { f01: 1, f02: 1, f03: 1 };
+    expect(puzzleOpen(s, p, C)).toBe(true);
+    const done = must(s, { kind: 'solve', puzzle: p.id, answer: p.solution });
+    expect(done.clues?.f09).toBeDefined();
+  });
+
+  it('the vision gives the first page of the stranger\'s diary, and the letter\'s ink', () => {
+    const s = playFlag(atStep('crag_peak', 'vision'), 'vision_seen');
+    expect(s.clues?.butcher_note1).toBeDefined();
+    expect(s.clues?.ink_dry).toBeDefined();
+    expect(C.investigation.mysteries.find((m) => m.id === 'butcher')?.total).toBe(9);
+  });
+
+  it('Lira asks why you came back quiet, and how you answer teaches her', () => {
+    const s = choose(atStep('crag_peak', 'lira'), 'lira_teach4', [['l1', 2], ['l2c', 0]]);
+    expect(s.story.values?.pk).toBe(1);
+    expect(s.story.flags?.lira_teach4).toBe('pk');
+  });
+
+  it('the guardians of the peak and the heart wait for their chapters', () => {
+    expect(C.residentById.get('skadira')!.appears).toBe('crag_peak/climb');
+    expect(C.residentById.get('ordun')!.appears).toBe('crag_trapped/ordun_hall');
   });
 });

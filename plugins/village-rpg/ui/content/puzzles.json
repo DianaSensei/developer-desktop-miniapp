@@ -338,6 +338,174 @@
           "f04"
         ]
       }
+    },
+    {
+      "id": "scale_machine",
+      "title": "Cân ba đĩa của Ordun",
+      "text": "Trước cỗ máy đá là cái cân ba đĩa. Từ trong hầm vọng ra tiếng đập: một, ba, hai, rồi lặp lại. Đặt đá, quặng và than lên ba đĩa cho cân.",
+      "at": "crag_dig/scale",
+      "where": "machine-gate",
+      "requires": {
+        "items": {
+          "res:stone": 3,
+          "res:iron_ore": 1,
+          "res:charcoal": 2
+        }
+      },
+      "dials": [
+        {
+          "label": "Đĩa đá",
+          "symbols": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        {
+          "label": "Đĩa quặng",
+          "symbols": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        {
+          "label": "Đĩa than",
+          "symbols": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        }
+      ],
+      "solution": [
+        3,
+        1,
+        2
+      ],
+      "hints": [
+        "Tiếng đập có ba nhịp: một, ba, hai. Nhưng thứ tự đĩa không giống thứ tự nhịp.",
+        "Đĩa nào nặng nhất thì đá, và đá là nhịp ba."
+      ],
+      "reward": {
+        "clues": [
+          "lab_crag"
+        ]
+      }
+    },
+    {
+      "id": "mirror_hall",
+      "title": "Sảnh gương",
+      "text": "Ba tấm gương dẫn ánh đèn tới những tinh thể. Găng Ấn kéo xa chỉnh được từng tấm. Chỉnh sai thì trần hầm rung và đá rơi.",
+      "at": "crag_dig/mirrors",
+      "where": "mirror-hall",
+      "requires": {
+        "items": {
+          "tool:seal_glove": 1
+        },
+        "flag": "glove_reach"
+      },
+      "dials": [
+        {
+          "label": "Gương thứ nhất",
+          "symbols": [
+            "Nghiêng trái",
+            "Thẳng",
+            "Nghiêng phải"
+          ]
+        },
+        {
+          "label": "Gương thứ hai",
+          "symbols": [
+            "Nghiêng trái",
+            "Thẳng",
+            "Nghiêng phải"
+          ]
+        },
+        {
+          "label": "Gương thứ ba",
+          "symbols": [
+            "Nghiêng trái",
+            "Thẳng",
+            "Nghiêng phải"
+          ]
+        }
+      ],
+      "solution": [
+        2,
+        0,
+        1
+      ],
+      "wrongHurt": 8,
+      "hints": [
+        "Ánh đèn vào từ bên phải: gương đầu nghiêng đón nó.",
+        "Gương cuối hắt xuống tinh thể ở thấp, nên nghiêng nhẹ vào trong."
+      ],
+      "reward": {
+        "clues": [
+          "f08"
+        ]
+      }
+    },
+    {
+      "id": "silence_trial",
+      "title": "Thử thách im lặng",
+      "text": "Skadira không nói. Bà chỉ vào ba chỗ trống trên nền băng. Hãy đặt ba mảnh khắc bạn đã gom: mảnh người đứng riêng, mảnh vòng người quanh con rắn, mảnh người khắc chữ có hai bóng.",
+      "at": "crag_peak/silence",
+      "where": "skadira-peak",
+      "requires": {
+        "clues": [
+          "f01",
+          "f02",
+          "f03"
+        ]
+      },
+      "dials": [
+        {
+          "label": "Mảnh người đứng riêng",
+          "symbols": [
+            "Trái",
+            "Giữa",
+            "Phải"
+          ]
+        },
+        {
+          "label": "Mảnh vòng người quanh rắn",
+          "symbols": [
+            "Trái",
+            "Giữa",
+            "Phải"
+          ]
+        },
+        {
+          "label": "Mảnh người khắc chữ",
+          "symbols": [
+            "Trái",
+            "Giữa",
+            "Phải"
+          ]
+        }
+      ],
+      "solution": [
+        0,
+        1,
+        2
+      ],
+      "hints": [
+        "Các mảnh được gom theo thứ tự thời gian: mảnh cũ nhất ở bên trái.",
+        "Mảnh bạn tìm sau cùng đặt ở bên phải."
+      ],
+      "reward": {
+        "clues": [
+          "f09"
+        ]
+      }
     }
   ]
 }

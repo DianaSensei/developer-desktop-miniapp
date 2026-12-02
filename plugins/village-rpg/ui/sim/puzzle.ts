@@ -27,6 +27,7 @@ export function puzzleOpen(s: VillageState, p: PuzzleDef, content: Content): boo
   if (!puzzleWaits(s, p, content)) return false;
   if (p.night && timeOf(s.gameMs, content.rules).night < 0.5) return false;
   if (p.requires?.flag && s.story.flags?.[p.requires.flag] === undefined) return false;
+  if ((p.requires?.clues ?? []).some((id) => s.clues?.[id] === undefined)) return false;
   return Object.entries(p.requires?.items ?? {}).every(([k, n]) => (s.items[k] ?? 0) >= n);
 }
 
@@ -56,6 +57,7 @@ export function solvePuzzle(s: VillageState, a: PuzzleAction, content: Content, 
   if (!a.answer.every((x, i) => x === p.solution[i])) {
     flags[`tries:${p.id}`] = String(puzzleTries(s, p.id) + 1);
     s.story = { ...s.story, flags };
+    if (p.wrongHurt) s.combat = { ...s.combat, hp: Math.max(1, s.combat.hp - p.wrongHurt) };
     if (p.wrongMinutes) s.gameMs += p.wrongMinutes / gameMinutesPerRealMs(content.rules);
     events.push({ type: 'wrong', puzzle: p.id });
     return null; // a wrong try is kept (it unlocks hints), so the action succeeds and the panel reads the event

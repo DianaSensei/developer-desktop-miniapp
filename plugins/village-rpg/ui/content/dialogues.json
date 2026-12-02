@@ -3452,6 +3452,527 @@
           ]
         }
       }
+    },
+    {
+      "id": "tor_missing",
+      "npc": "@npc.valdor",
+      "at": "crag_dig/call",
+      "scene": true,
+      "auto": true,
+      "start": "t1",
+      "nodes": {
+        "t1": {
+          "text": "Tor, thợ mỏ, không về làng ba ngày. Sáng nay có người đi ngang, bảo trên núi có tiếng đập đều như nhịp tim, ngày cũng đập, đêm cũng đập.",
+          "speaker": "narrator",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Tôi sẽ lên xem.",
+              "next": "t2"
+            }
+          ]
+        },
+        "t2": {
+          "text": "Đi đi. Mang theo ít đá, ít quặng, ít than. Dưới đó có cái gì cần cân, ta nghe vậy. Còn Rook, nếu cậu ấy ở bên bạn thì có thêm một đôi mắt.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Tôi nhớ.",
+              "end": true,
+              "set": {
+                "tor_missing": "yes",
+                "gone_miner": "yes"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "order_scene",
+      "npc": "@npc.valdor",
+      "at": "crag_dig/order",
+      "scene": true,
+      "auto": true,
+      "start": "o1",
+      "nodes": {
+        "o1": {
+          "text": "Sau cánh cửa đá, có ba người mặc áo xám đứng quanh cỗ máy. Trên mu bàn tay họ có vạch dấu một bàn tay mười ba ngón. Họ không rút vũ khí. Người đứng đầu cúi chào.",
+          "speaker": "narrator",
+          "backdrop": "cellar",
+          "variants": [
+            {
+              "if": {
+                "faction": "hk"
+              },
+              "text": "Sau cánh cửa đá, có ba người mặc áo xám đứng quanh cỗ máy. Trên mu bàn tay họ vạch dấu một bàn tay mười ba ngón, khác hẳn vòng tròn ba vạch ở cổ tay bạn mà Hội kín biết. Họ không rút vũ khí, và người đứng đầu nhìn dấu của bạn rất lâu."
+            }
+          ],
+          "choices": [
+            {
+              "text": "Các người là ai?",
+              "next": "o2"
+            }
+          ]
+        },
+        "o2": {
+          "text": "Chúng tôi không phải kẻ thù. Chúng tôi cứu các người. Cỗ máy này hút sức của Ordun để giữ cổng yên. Tôi biết các người nghĩ gì. Nhưng nếu không có nó, ba làng gần đây đã biến mất cùng sương.",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Nghe có lý.",
+              "next": "o3"
+            },
+            {
+              "text": "Nó đang làm đau một người.",
+              "next": "o3"
+            }
+          ]
+        },
+        "o3": {
+          "text": "Có lý, và đau. Cả hai đều đúng. Bạn là người chọn. Tắt máy thì cổng rạn thêm một chút, và Ordun nhẹ đi một chút. Để máy chạy thì cổng giữ, và Ordun chịu thêm. Tôi không xin bạn tin. Tôi xin bạn chọn có biết.",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Tắt cỗ máy.",
+              "end": true,
+              "set": {
+                "machine_choice": "off"
+              },
+              "reward": {
+                "clues": [
+                  "grey_sign"
+                ]
+              },
+              "reputation": {
+                "hk": 1
+              }
+            },
+            {
+              "text": "Để cỗ máy chạy.",
+              "end": true,
+              "set": {
+                "machine_choice": "on"
+              },
+              "reward": {
+                "clues": [
+                  "grey_sign"
+                ]
+              },
+              "reputation": {
+                "gh": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "rescue_scene",
+      "npc": "@npc.tor",
+      "at": "crag_trapped/rescue",
+      "scene": true,
+      "start": "r1",
+      "nodes": {
+        "r1": {
+          "text": "Đáy hầm sập từng mảng. Tor ngồi ép lưng vào vách đá, bên cạnh có ba người khác, mặt bê bết bụi. Trên tảng đá phía sau họ có một dòng khắc: \"Marik tạc ta khi tuyết chưa tan.\"",
+          "speaker": "narrator",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Kéo Tor ra trước.",
+              "next": "r2t"
+            },
+            {
+              "text": "Mở cơ quan cứu cả bốn người.",
+              "next": "r2a",
+              "hideIfBlocked": true,
+              "requires": {
+                "flag": "machine_choice",
+                "is": "off"
+              }
+            },
+            {
+              "text": "Tắt cỗ máy ngay bây giờ để cứu cả bốn người.",
+              "next": "r2a",
+              "hideIfBlocked": true,
+              "requires": {
+                "flag": "machine_choice",
+                "is": "on"
+              }
+            }
+          ]
+        },
+        "r2t": {
+          "text": "Bạn kéo Tor ra. Ba người còn lại im lặng nhìn theo. Phía sau lưng bạn, đá sập thêm một mảng.",
+          "speaker": "narrator",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Đi tiếp.",
+              "end": true,
+              "set": {
+                "rescue": "tor",
+                "gone_miner": "no"
+              },
+              "reward": {
+                "clues": [
+                  "f07"
+                ],
+                "gold": 100
+              },
+              "reputation": {
+                "gh": 1
+              }
+            }
+          ]
+        },
+        "r2a": {
+          "text": "Bạn xoay một cơ quan cũ trên vách. Cả bốn người thoát ra trong tiếng đá rền. Cỗ máy ngưng lại, và núi dưới chân bạn thở dài một tiếng rất dài.",
+          "speaker": "narrator",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Đi tiếp.",
+              "end": true,
+              "set": {
+                "rescue": "all",
+                "gone_miner": "no",
+                "machine_choice": "off"
+              },
+              "reward": {
+                "clues": [
+                  "f07"
+                ],
+                "gold": 100
+              },
+              "reputation": {
+                "dl": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ordun_talk",
+      "npc": "@npc.ordun",
+      "at": "crag_trapped/ordun",
+      "scene": true,
+      "start": "u1",
+      "nodes": {
+        "u1": {
+          "text": "Tim núi là một hang tròn, và giữa hang là một tảng đá cao như ngôi nhà, mặt đá khắc thành hình một người ngồi. Dây xích đá trói từ vai tảng xuống cỗ máy. Mắt tảng đá mở ra.",
+          "speaker": "narrator",
+          "backdrop": "cellar",
+          "variants": [
+            {
+              "if": {
+                "flag": "machine_choice",
+                "is": "off"
+              },
+              "text": "Tim núi là một hang tròn, và giữa hang là một tảng đá cao như ngôi nhà, mặt đá khắc thành hình một người ngồi. Cỗ máy đã ngừng, dây xích đá rách từng đoạn. Mắt tảng đá mở ra, chậm."
+            }
+          ],
+          "choices": [
+            {
+              "text": "Tiến lại gần.",
+              "next": "u1p"
+            }
+          ]
+        },
+        "u1p": {
+          "text": "Nghe cho kỹ trước khi nói gì khác. Nước nhớ sông, núi nhớ lửa, lửa nhớ tay người. Bài đó có người hát rất lâu rồi. Ta chỉ hát nửa sau.",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Tôi ghi lại.",
+              "next": "u2",
+              "reward": {
+                "clues": [
+                  "p02b"
+                ]
+              }
+            }
+          ]
+        },
+        "u2": {
+          "text": "Mỗi nhịp máy là một nhịp ta bị rút ra. Đau từ đó. Ngươi tới để làm gì, hay chỉ để nhìn?",
+          "mood": "sad",
+          "backdrop": "cellar",
+          "variants": [
+            {
+              "if": {
+                "flag": "machine_choice",
+                "is": "on"
+              },
+              "text": "Cỗ máy vẫn đập. Ordun nghiến đá thành tiếng rít. Mỗi nhịp, tảng đá run lên. Ngươi tới để làm gì, hay chỉ để nhìn?"
+            }
+          ],
+          "choices": [
+            {
+              "text": "Tôi tới lấy chiếc búa của ông.",
+              "next": "u3k"
+            },
+            {
+              "text": "Tôi tới xem ông ra sao.",
+              "next": "u3s"
+            },
+            {
+              "text": "Tôi muốn giúp ông nhớ.",
+              "next": "u3b"
+            }
+          ]
+        },
+        "u3s": {
+          "text": "Xem ta ra sao. Có người hỏi lại rồi. Cầm lấy, ta nhớ mình còn một chỗ cất.",
+          "mood": "smile",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Nhận hạt giống.",
+              "end": true,
+              "set": {
+                "ordun_end": "spare"
+              },
+              "trace": "T",
+              "reward": {
+                "items": {
+                  "seed:stone_bloom": 2
+                }
+              },
+              "points": 2,
+              "reputation": {
+                "dl": 1
+              }
+            }
+          ]
+        },
+        "u3k": {
+          "text": "Búa. Phải, ta có một chiếc. Ngươi thấy nó khi ta chưa từng thấy ai tới lấy.",
+          "mood": "sad",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Làm đi.",
+              "end": true,
+              "set": {
+                "ordun_end": "kill"
+              },
+              "trace": "G",
+              "reward": {
+                "items": {
+                  "gear:ordun_hammer": 1
+                }
+              },
+              "reputation": {
+                "gh": 1
+              }
+            },
+            {
+              "text": "Khoan. Tôi nghĩ lại.",
+              "next": "u2"
+            }
+          ]
+        },
+        "u3b": {
+          "text": "Nhớ gì? Ta nhớ rất nhiều thứ. Chỉ có một điều ta quên: tên người đã tạc ta. Nếu ngươi biết, nói đi.",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Kerrin.",
+              "next": "u3n"
+            },
+            {
+              "text": "Marik.",
+              "next": "u3y"
+            },
+            {
+              "text": "Torvin.",
+              "next": "u3n"
+            }
+          ]
+        },
+        "u3n": {
+          "text": "Không. Không phải tên đó. Ta nhớ nó có tiếng như đá lăn.",
+          "mood": "sad",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Để tôi nghĩ lại.",
+              "next": "u3b"
+            }
+          ]
+        },
+        "u3y": {
+          "text": "Marik. Marik! Tay ông ấy ấm, và ông ấy hát khi đục. Ta nhớ rồi. Cảm ơn ngươi. Núi sẽ yên cho ngươi, ở những chỗ ta có tiếng nói.",
+          "mood": "smile",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Tôi chỉ đọc nó dưới đáy hầm.",
+              "end": true,
+              "set": {
+                "ordun_end": "bond"
+              },
+              "trace": "K",
+              "reward": {
+                "items": {
+                  "seed:stone_bloom": 1
+                }
+              },
+              "points": 3,
+              "reputation": {
+                "dl": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "skadira_vision",
+      "npc": "@npc.skadira",
+      "at": "crag_peak/vision",
+      "scene": true,
+      "auto": true,
+      "start": "s1",
+      "nodes": {
+        "s1": {
+          "text": "Nền băng không có bước chân nào ngoài của bạn. Skadira ngồi giữa một vòng sương lạnh, mắt nhắm. Bà nghiêng đầu như nghe một giọng rất xa.",
+          "speaker": "narrator",
+          "backdrop": "dream",
+          "choices": [
+            {
+              "text": "Đứng yên.",
+              "next": "s2"
+            }
+          ]
+        },
+        "s2": {
+          "text": "Ngươi đã im lặng đúng cách. Lạ, ít ai im được. Nhìn đây.",
+          "backdrop": "dream",
+          "choices": [
+            {
+              "text": "Nhìn.",
+              "next": "s3"
+            }
+          ]
+        },
+        "s3": {
+          "text": "Một bé gái đứng trên nền đá, và bạn đứng cạnh, tay cầm một con dao nhỏ. Bé gái nhìn bạn, không sợ. Rồi sương tan, và không còn gì cả.",
+          "speaker": "narrator",
+          "backdrop": "dream",
+          "choices": [
+            {
+              "text": "Tôi không nhớ cảnh này.",
+              "next": "s4"
+            }
+          ]
+        },
+        "s4": {
+          "text": "Ta nhìn lá thư trong túi áo ngươi. Mực này khô trước khi em ấy chết. Ngươi đã thấy phần của ngươi chưa? Nếu chưa, đây, ta đưa ngươi một cuốn sổ rách. Chỉ trang đầu còn đọc được.",
+          "mood": "sad",
+          "backdrop": "dream",
+          "choices": [
+            {
+              "text": "Nhận cuốn sổ.",
+              "end": true,
+              "set": {
+                "vision_seen": "yes"
+              },
+              "reward": {
+                "clues": [
+                  "ink_dry",
+                  "butcher_note1"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "lira_teach4",
+      "npc": "@npc.lira",
+      "at": "crag_peak/lira",
+      "scene": true,
+      "auto": true,
+      "start": "l1",
+      "nodes": {
+        "l1": {
+          "text": "Anh về mà không nói gì. Em đợi cả buổi. Có chuyện gì ở trên núi vậy?",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Có một chuyện hơi lạ, nhưng không sao.",
+              "next": "l2a",
+              "values": {
+                "tb": 1
+              }
+            },
+            {
+              "text": "Không có gì. Đường xa quá thôi.",
+              "next": "l2b",
+              "values": {
+                "td": 1
+              }
+            },
+            {
+              "text": "Ôm Lira, không nói gì.",
+              "next": "l2c",
+              "values": {
+                "pk": 1
+              }
+            }
+          ]
+        },
+        "l2a": {
+          "text": "Hơi lạ là sao. Anh nói thật với em đi. Em không sợ đâu.",
+          "mood": "sad",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Để anh nghĩ cách nói.",
+              "end": true,
+              "set": {
+                "lira_teach4": "tb"
+              },
+              "points": 2
+            }
+          ]
+        },
+        "l2b": {
+          "text": "Ừ. Nhưng tay anh lạnh quá, anh lạnh hơn lúc đi.",
+          "mood": "sad",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Gió trên núi thôi.",
+              "end": true,
+              "set": {
+                "lira_teach4": "td"
+              },
+              "points": 1
+            }
+          ]
+        },
+        "l2c": {
+          "text": "Ơ. Anh làm sao vậy. Em không sao mà. Tay em lạnh thôi, tại trời.",
+          "mood": "smile",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "lira_teach4": "pk"
+              },
+              "points": 2
+            }
+          ]
+        }
+      }
     }
   ]
 }

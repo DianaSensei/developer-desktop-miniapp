@@ -36,6 +36,21 @@
           "id": "f06",
           "text": "Mảnh trong túi người đã chết: nét khắc quen, và một ký hiệu cắt ba nhát ở góc.",
           "hint": "Mảnh trong túi người đã chết?"
+        },
+        {
+          "id": "f07",
+          "text": "Đáy hầm: một người thợ đá khắc lên tảng đá lớn, và dưới chân tảng có tên: Marik. \"Marik tạc ta khi tuyết chưa tan.\"",
+          "hint": "Có chữ khắc dưới đáy hầm."
+        },
+        {
+          "id": "f08",
+          "text": "Sau tấm gương: hai người nắm tay trước một ngọn lửa, và một người thứ ba cầm dao đứng sau họ.",
+          "hint": "Có mảnh khắc phía sau sảnh gương."
+        },
+        {
+          "id": "f09",
+          "text": "Đỉnh núi: một bé gái đứng trên nền đá, và bóng của bé gái ấy dài hơn bé gái.",
+          "hint": "Mảnh cuối nằm trên đỉnh, nơi chỉ người im lặng qua được."
         }
       ]
     },
@@ -150,6 +165,11 @@
         {
           "id": "p02",
           "text": "Câu 2: \"Nước nhớ sông, núi nhớ lửa.\""
+        },
+        {
+          "id": "p02b",
+          "text": "Ordun nói nửa sau: \"Núi nhớ lửa, lửa nhớ tay người.\"",
+          "hint": "Nghe Ordun nói hết."
         }
       ]
     },
@@ -222,6 +242,11 @@
           "id": "lab_ledger",
           "text": "Xưởng dưới đầm: sổ ghi chép các \"đối tượng lai\", bản vẽ một Lò Lọc nhỏ, và ở cuối mỗi trang một ký hiệu quỷ lạ.",
           "hint": "Có cửa hầm ở phía đông đầm."
+        },
+        {
+          "id": "lab_crag",
+          "text": "Dưới núi có một cỗ máy đá đập theo nhịp một, ba, hai. Nó rút sức Ordun để chạy. Người áo xám bảo họ đang cứu chúng ta.",
+          "hint": "Có tiếng đập đều dưới núi."
         }
       ]
     },
@@ -308,6 +333,36 @@
           "id": "borra_knife",
           "text": "Sổ của Mira ghi đơn đặt con dao ba nhát, ký bằng vòng tròn ba vạch. Borra chỉ làm theo đơn và không nhớ gì.",
           "hint": "Hội Thợ: bậc Chủ xưởng."
+        }
+      ]
+    },
+    {
+      "id": "crag_extra",
+      "title": "Người dưới núi",
+      "intro": "Có những người mặc áo xám và vạch dấu bàn tay mười ba ngón. Họ nói họ không phải kẻ thù.",
+      "clues": [
+        {
+          "id": "grey_sign",
+          "text": "Dấu bàn tay mười ba ngón của Hội Gãy Xích khác vòng tròn ba vạch của Rook. Hai nhóm không cùng gốc.",
+          "hint": "Nhìn tay áo của người mặc xám."
+        },
+        {
+          "id": "ink_dry",
+          "text": "Skadira đọc lá thư của Lira trong túi bạn: \"Mực này khô trước khi em ấy chết.\"",
+          "hint": "Đưa lá thư cho người biết đọc thời gian."
+        }
+      ]
+    },
+    {
+      "id": "butcher",
+      "title": "Nhật ký người lạ",
+      "intro": "Một cuốn sổ rách mà Skadira tìm được trên núi. Người viết đếm những người họ chọn. Chỉ có trang đầu đọc được.",
+      "total": 9,
+      "clues": [
+        {
+          "id": "butcher_note1",
+          "text": "Trang 1: \"Hôm nay tôi chọn người đầu tiên. Tôi không thích nhìn mặt, nên tôi đếm tay.\"",
+          "hint": "Skadira giữ một cuốn sổ."
         }
       ]
     }

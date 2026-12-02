@@ -471,6 +471,148 @@
           "giver": "@npc.lira"
         }
       ]
+    },
+    {
+      "id": "crag_dig",
+      "requires": [
+        "swamp_order"
+      ],
+      "title": "Tiếng đào dưới núi",
+      "intro": "{npc.tor} không về làng ba ngày. Từ phía núi vọng về tiếng đập đều như nhịp tim.",
+      "outro": "Cỗ máy đã được quyết định số phận. Dưới hầm có người đang chờ.",
+      "reward": {
+        "gold": 400
+      },
+      "steps": [
+        {
+          "id": "call",
+          "text": "Nghe tin về {npc.tor}",
+          "check": {
+            "flag": "tor_missing"
+          }
+        },
+        {
+          "id": "machine",
+          "text": "Tới {place.machine}",
+          "check": {
+            "visit": "@place.machine"
+          }
+        },
+        {
+          "id": "scale",
+          "text": "Cân ba đĩa trước cỗ máy (cần 3 đá, 1 quặng sắt, 2 than)",
+          "check": {
+            "flag": "solved:scale_machine"
+          }
+        },
+        {
+          "id": "mirrors",
+          "text": "Chỉnh ba tấm gương ở {place.mirror} bằng Găng Ấn",
+          "check": {
+            "flag": "solved:mirror_hall"
+          }
+        },
+        {
+          "id": "order",
+          "text": "Nói chuyện với người áo xám ở cỗ máy",
+          "check": {
+            "flag": "machine_choice"
+          }
+        }
+      ]
+    },
+    {
+      "id": "crag_trapped",
+      "requires": [
+        "crag_dig"
+      ],
+      "title": "Người dưới hầm",
+      "intro": "Hầm sập từng mảng. Dưới đáy có tiếng người gõ vào đá.",
+      "outro": "Ordun đã nói hết câu mà Naiya bắt đầu. Skadira đang chờ trên đỉnh.",
+      "reward": {
+        "gold": 600,
+        "items": {
+          "gear:ordun_plate": 1
+        }
+      },
+      "steps": [
+        {
+          "id": "bottom",
+          "text": "Xuống {place.bottom}",
+          "check": {
+            "visit": "@place.bottom"
+          }
+        },
+        {
+          "id": "rescue",
+          "text": "Cứu những người bị kẹt",
+          "check": {
+            "flag": "rescue"
+          }
+        },
+        {
+          "id": "ordun_hall",
+          "text": "Tới {place.ordun}, nơi {npc.ordun} bị trói vào cỗ máy",
+          "check": {
+            "visit": "@place.ordun"
+          }
+        },
+        {
+          "id": "ordun",
+          "text": "Nói chuyện với {npc.ordun}",
+          "check": {
+            "flag": "ordun_end"
+          },
+          "giver": "@npc.ordun"
+        }
+      ]
+    },
+    {
+      "id": "crag_peak",
+      "requires": [
+        "crag_trapped"
+      ],
+      "title": "Người trên đỉnh",
+      "intro": "Trên đỉnh băng có một người đàn bà biết nhiều hơn bà nói.",
+      "outro": "Trên đường xuống núi, Lira ngất đi. Bạn bế cô lên, bàn tay cô lạnh như đá, và ngực không đập.",
+      "reward": {
+        "gold": 800,
+        "items": {
+          "seed:stone_bloom": 2
+        },
+        "page": "journal-6"
+      },
+      "steps": [
+        {
+          "id": "climb",
+          "text": "Leo tới {place.peak}",
+          "check": {
+            "visit": "@place.peak"
+          }
+        },
+        {
+          "id": "silence",
+          "text": "Trả lời {npc.skadira} bằng hành động, không bằng lời",
+          "check": {
+            "flag": "solved:silence_trial"
+          }
+        },
+        {
+          "id": "vision",
+          "text": "Nhìn điều {npc.skadira} cho bạn thấy",
+          "check": {
+            "flag": "vision_seen"
+          }
+        },
+        {
+          "id": "lira",
+          "text": "Nói chuyện với {npc.lira} khi xuống núi",
+          "check": {
+            "flag": "lira_teach4"
+          },
+          "giver": "@npc.lira"
+        }
+      ]
     }
   ]
 }

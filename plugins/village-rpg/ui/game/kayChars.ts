@@ -46,6 +46,8 @@ export const KAY_LOOKS: Record<string, KayLook> = {
   naiya: { char: 'Mage', tint: 0x8fc0e0, hand: 'staff', idle: 'Idle_B' },
   hen: { char: 'Rogue', tint: 0xf0e0b0, size: 0.45, hand: undefined },
   frog: { char: 'Rogue_Hooded', tint: 0x7fc07f, size: 0.4 },
+  skadira: { char: 'Mage', tint: 0xcfe8ff, hand: 'staff', idle: 'Idle_B' },
+  ordun: { char: 'Barbarian', tint: 0x9a9ea8, size: 1.7, hand: 'axe_2handed' },
   isolde: { char: 'Mage', tint: 0xf0ecff, hand: 'wand', idle: 'Idle_B' },
   nomad: { char: 'Mage', tint: 0xe0c090, hand: 'cane', idle: 'Idle_B' },
 };

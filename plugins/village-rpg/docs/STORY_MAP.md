@@ -4,8 +4,8 @@
 
 ## 1. Tổng quan
 
-- 11 chương, 41 bước, 5 trang nhật ký, 48 cuộc hội thoại.
-- Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone; forest_stone → swamp_body; swamp_body → swamp_water; swamp_water → swamp_mother; swamp_mother → swamp_order.
+- 14 chương, 54 bước, 6 trang nhật ký, 54 cuộc hội thoại.
+- Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone; forest_stone → swamp_body; swamp_body → swamp_water; swamp_water → swamp_mother; swamp_mother → swamp_order; swamp_order → crag_dig; crag_dig → crag_trapped; crag_trapped → crag_peak.
 
 ## 2. Các chương và bước
 
@@ -180,6 +180,55 @@ Cần xong trước: `swamp_mother`
 Kết chương: Bạn giữ một điều cho riêng mình. Orrin nói khẽ trước khi bạn rời đầm: "Núi nhớ lửa. Có kẻ đang đào dưới núi."
 
 Thưởng chương: 500 vàng, 📜 Trang nhật ký của Han, mực lem
+
+### Chương 12 · Tiếng đào dưới núi  `crag_dig`
+Cần xong trước: `swamp_order`
+
+> Mở đầu: Tor không về làng ba ngày. Từ phía núi vọng về tiếng đập đều như nhịp tim.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 💬 Trò chuyện | Nghe tin về Tor | · | chờ lựa chọn "tor_missing" trong hội thoại | · |
+| 2 | 📍 Đến nơi | Tới Cửa cỗ máy đá | · | đến Cửa cỗ máy đá | · |
+| 3 | 💬 Trò chuyện | Cân ba đĩa trước cỗ máy (cần 3 đá, 1 quặng sắt, 2 than) | · | chờ lựa chọn "solved:scale_machine" trong hội thoại | · |
+| 4 | 💬 Trò chuyện | Chỉnh ba tấm gương ở Sảnh gương bằng Găng Ấn | · | chờ lựa chọn "solved:mirror_hall" trong hội thoại | · |
+| 5 | 💬 Trò chuyện | Nói chuyện với người áo xám ở cỗ máy | · | chờ lựa chọn "machine_choice" trong hội thoại | · |
+
+Kết chương: Cỗ máy đã được quyết định số phận. Dưới hầm có người đang chờ.
+
+Thưởng chương: 400 vàng
+
+### Chương 13 · Người dưới hầm  `crag_trapped`
+Cần xong trước: `crag_dig`
+
+> Mở đầu: Hầm sập từng mảng. Dưới đáy có tiếng người gõ vào đá.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 📍 Đến nơi | Xuống Đáy hầm | · | đến Đáy hầm | · |
+| 2 | 💬 Trò chuyện | Cứu những người bị kẹt | · | chờ lựa chọn "rescue" trong hội thoại | · |
+| 3 | 📍 Đến nơi | Tới Tim núi, nơi Ordun bị trói vào cỗ máy | · | đến Tim núi | · |
+| 4 | 💬 Trò chuyện | Nói chuyện với Ordun | Ordun | chờ lựa chọn "ordun_end" trong hội thoại | · |
+
+Kết chương: Ordun đã nói hết câu mà Naiya bắt đầu. Skadira đang chờ trên đỉnh.
+
+Thưởng chương: 600 vàng, 1 Giáp Ordun
+
+### Chương 14 · Người trên đỉnh  `crag_peak`
+Cần xong trước: `crag_trapped`
+
+> Mở đầu: Trên đỉnh băng có một người đàn bà biết nhiều hơn bà nói.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 📍 Đến nơi | Leo tới Đỉnh băng | · | đến Đỉnh băng | · |
+| 2 | 💬 Trò chuyện | Trả lời Skadira bằng hành động, không bằng lời | · | chờ lựa chọn "solved:silence_trial" trong hội thoại | · |
+| 3 | 💬 Trò chuyện | Nhìn điều Skadira cho bạn thấy | · | chờ lựa chọn "vision_seen" trong hội thoại | · |
+| 4 | 💬 Trò chuyện | Nói chuyện với Lira khi xuống núi | Lira | chờ lựa chọn "lira_teach4" trong hội thoại | · |
+
+Kết chương: Trên đường xuống núi, Lira ngất đi. Bạn bế cô lên, bàn tay cô lạnh như đá, và ngực không đập.
+
+Thưởng chương: 800 vàng, 2 seed:stone_bloom, 📜 Trang nhật ký của Han, nét chữ cứng
 
 ## 3. Hội thoại và rẽ nhánh
 
@@ -939,6 +988,116 @@ Mở khi: {"flag":"naiya_end"} (không gắn với bước nào).
 [a2] _(smile)_ Zeph: "Chuyện đã rồi. Tôi vẫn ở đây, vẫn chỉ cách làm ruộng. Bạn cần gì cứ hỏi."
   1. "Cảm ơn." ⏹ kết thúc _(đặt `zeph_after_naiya=yes`; +1 thân thiết)_
 
+
+### `tor_missing` · Valdor
+Mở khi truyện ở bước `crag_dig/call`.
+
+[t1] (bắt đầu) Valdor: "Tor, thợ mỏ, không về làng ba ngày. Sáng nay có người đi ngang, bảo trên núi có tiếng đập đều như nhịp tim, ngày cũng đập, đêm cũng đập."
+  1. "Tôi sẽ lên xem." → [t2]
+
+[t2] Valdor: "Đi đi. Mang theo ít đá, ít quặng, ít than. Dưới đó có cái gì cần cân, ta nghe vậy. Còn Rook, nếu cậu ấy ở bên bạn thì có thêm một đôi mắt."
+  1. "Tôi nhớ." ⏹ kết thúc _(đặt `tor_missing=yes`, `gone_miner=yes`)_
+
+
+### `order_scene` · Valdor
+Mở khi truyện ở bước `crag_dig/order`.
+
+[o1] (bắt đầu) Valdor: "Sau cánh cửa đá, có ba người mặc áo xám đứng quanh cỗ máy. Trên mu bàn tay họ có vạch dấu một bàn tay mười ba ngón. Họ không rút vũ khí. Người đứng đầu cúi chào."
+  - nếu `{"faction":"hk"}`: "Sau cánh cửa đá, có ba người mặc áo xám đứng quanh cỗ máy. Trên mu bàn tay họ vạch dấu một bàn tay mười ba ngón, khác hẳn vòng tròn ba vạch ở cổ tay bạn mà Hội kín biết. Họ không rút vũ khí, và người đứng đầu nhìn dấu của bạn rất lâu."
+  1. "Các người là ai?" → [o2]
+
+[o2] Valdor: "Chúng tôi không phải kẻ thù. Chúng tôi cứu các người. Cỗ máy này hút sức của Ordun để giữ cổng yên. Tôi biết các người nghĩ gì. Nhưng nếu không có nó, ba làng gần đây đã biến mất cùng sương."
+  1. "Nghe có lý." → [o3]
+  2. "Nó đang làm đau một người." → [o3]
+
+[o3] Valdor: "Có lý, và đau. Cả hai đều đúng. Bạn là người chọn. Tắt máy thì cổng rạn thêm một chút, và Ordun nhẹ đi một chút. Để máy chạy thì cổng giữ, và Ordun chịu thêm. Tôi không xin bạn tin. Tôi xin bạn chọn có biết."
+  1. "Tắt cỗ máy." ⏹ kết thúc _(đặt `machine_choice=off`; thưởng )_
+  2. "Để cỗ máy chạy." ⏹ kết thúc _(đặt `machine_choice=on`; thưởng )_
+
+
+### `rescue_scene` · Tor
+Mở khi truyện ở bước `crag_trapped/rescue`.
+
+[r1] (bắt đầu) Tor: "Đáy hầm sập từng mảng. Tor ngồi ép lưng vào vách đá, bên cạnh có ba người khác, mặt bê bết bụi. Trên tảng đá phía sau họ có một dòng khắc: "Marik tạc ta khi tuyết chưa tan.""
+  1. "Kéo Tor ra trước." → [r2t]
+  2. "Mở cơ quan cứu cả bốn người." → [r2a] _(cần {"flag":"machine_choice","is":"off"})_
+  3. "Tắt cỗ máy ngay bây giờ để cứu cả bốn người." → [r2a] _(cần {"flag":"machine_choice","is":"on"})_
+
+[r2t] Tor: "Bạn kéo Tor ra. Ba người còn lại im lặng nhìn theo. Phía sau lưng bạn, đá sập thêm một mảng."
+  1. "Đi tiếp." ⏹ kết thúc _(đặt `rescue=tor`, `gone_miner=no`; thưởng 100 vàng)_
+
+[r2a] Tor: "Bạn xoay một cơ quan cũ trên vách. Cả bốn người thoát ra trong tiếng đá rền. Cỗ máy ngưng lại, và núi dưới chân bạn thở dài một tiếng rất dài."
+  1. "Đi tiếp." ⏹ kết thúc _(đặt `rescue=all`, `gone_miner=no`, `machine_choice=off`; thưởng 100 vàng)_
+
+
+### `ordun_talk` · Ordun
+Mở khi truyện ở bước `crag_trapped/ordun`.
+
+[u1] (bắt đầu) Ordun: "Tim núi là một hang tròn, và giữa hang là một tảng đá cao như ngôi nhà, mặt đá khắc thành hình một người ngồi. Dây xích đá trói từ vai tảng xuống cỗ máy. Mắt tảng đá mở ra."
+  - nếu `{"flag":"machine_choice","is":"off"}`: "Tim núi là một hang tròn, và giữa hang là một tảng đá cao như ngôi nhà, mặt đá khắc thành hình một người ngồi. Cỗ máy đã ngừng, dây xích đá rách từng đoạn. Mắt tảng đá mở ra, chậm."
+  1. "Tiến lại gần." → [u1p]
+
+[u1p] Ordun: "Nghe cho kỹ trước khi nói gì khác. Nước nhớ sông, núi nhớ lửa, lửa nhớ tay người. Bài đó có người hát rất lâu rồi. Ta chỉ hát nửa sau."
+  1. "Tôi ghi lại." → [u2] _(thưởng )_
+
+[u2] _(sad)_ Ordun: "Mỗi nhịp máy là một nhịp ta bị rút ra. Đau từ đó. Ngươi tới để làm gì, hay chỉ để nhìn?"
+  - nếu `{"flag":"machine_choice","is":"on"}`: "Cỗ máy vẫn đập. Ordun nghiến đá thành tiếng rít. Mỗi nhịp, tảng đá run lên. Ngươi tới để làm gì, hay chỉ để nhìn?"
+  1. "Tôi tới lấy chiếc búa của ông." → [u3k]
+  2. "Tôi tới xem ông ra sao." → [u3s]
+  3. "Tôi muốn giúp ông nhớ." → [u3b]
+
+[u3s] _(smile)_ Ordun: "Xem ta ra sao. Có người hỏi lại rồi. Cầm lấy, ta nhớ mình còn một chỗ cất."
+  1. "Nhận hạt giống." ⏹ kết thúc _(đặt `ordun_end=spare`; +2 thân thiết; thưởng 2 seed:stone_bloom)_
+
+[u3k] _(sad)_ Ordun: "Búa. Phải, ta có một chiếc. Ngươi thấy nó khi ta chưa từng thấy ai tới lấy."
+  1. "Làm đi." ⏹ kết thúc _(đặt `ordun_end=kill`; thưởng 1 Búa Ordun)_
+  2. "Khoan. Tôi nghĩ lại." → [u2]
+
+[u3b] Ordun: "Nhớ gì? Ta nhớ rất nhiều thứ. Chỉ có một điều ta quên: tên người đã tạc ta. Nếu ngươi biết, nói đi."
+  1. "Kerrin." → [u3n]
+  2. "Marik." → [u3y]
+  3. "Torvin." → [u3n]
+
+[u3n] _(sad)_ Ordun: "Không. Không phải tên đó. Ta nhớ nó có tiếng như đá lăn."
+  1. "Để tôi nghĩ lại." → [u3b]
+
+[u3y] _(smile)_ Ordun: "Marik. Marik! Tay ông ấy ấm, và ông ấy hát khi đục. Ta nhớ rồi. Cảm ơn ngươi. Núi sẽ yên cho ngươi, ở những chỗ ta có tiếng nói."
+  1. "Tôi chỉ đọc nó dưới đáy hầm." ⏹ kết thúc _(đặt `ordun_end=bond`; +3 thân thiết; thưởng 1 seed:stone_bloom)_
+
+
+### `skadira_vision` · Skadira
+Mở khi truyện ở bước `crag_peak/vision`.
+
+[s1] (bắt đầu) Skadira: "Nền băng không có bước chân nào ngoài của bạn. Skadira ngồi giữa một vòng sương lạnh, mắt nhắm. Bà nghiêng đầu như nghe một giọng rất xa."
+  1. "Đứng yên." → [s2]
+
+[s2] Skadira: "Ngươi đã im lặng đúng cách. Lạ, ít ai im được. Nhìn đây."
+  1. "Nhìn." → [s3]
+
+[s3] Skadira: "Một bé gái đứng trên nền đá, và bạn đứng cạnh, tay cầm một con dao nhỏ. Bé gái nhìn bạn, không sợ. Rồi sương tan, và không còn gì cả."
+  1. "Tôi không nhớ cảnh này." → [s4]
+
+[s4] _(sad)_ Skadira: "Ta nhìn lá thư trong túi áo ngươi. Mực này khô trước khi em ấy chết. Ngươi đã thấy phần của ngươi chưa? Nếu chưa, đây, ta đưa ngươi một cuốn sổ rách. Chỉ trang đầu còn đọc được."
+  1. "Nhận cuốn sổ." ⏹ kết thúc _(đặt `vision_seen=yes`; thưởng )_
+
+
+### `lira_teach4` · Lira
+Mở khi truyện ở bước `crag_peak/lira`.
+
+[l1] (bắt đầu) Lira: "Anh về mà không nói gì. Em đợi cả buổi. Có chuyện gì ở trên núi vậy?"
+  1. "Có một chuyện hơi lạ, nhưng không sao." → [l2a]
+  2. "Không có gì. Đường xa quá thôi." → [l2b]
+  3. "Ôm Lira, không nói gì." → [l2c]
+
+[l2a] _(sad)_ Lira: "Hơi lạ là sao. Anh nói thật với em đi. Em không sợ đâu."
+  1. "Để anh nghĩ cách nói." ⏹ kết thúc _(đặt `lira_teach4=tb`; +2 thân thiết)_
+
+[l2b] _(sad)_ Lira: "Ừ. Nhưng tay anh lạnh quá, anh lạnh hơn lúc đi."
+  1. "Gió trên núi thôi." ⏹ kết thúc _(đặt `lira_teach4=td`; +1 thân thiết)_
+
+[l2c] _(smile)_ Lira: "Ơ. Anh làm sao vậy. Em không sao mà. Tay em lạnh thôi, tại trời."
+  1. "Ừ." ⏹ kết thúc _(đặt `lira_teach4=pk`; +2 thân thiết)_
+
 ## 4. Các cờ (lựa chọn) và nơi chúng được dùng
 
 | Cờ | Được đặt bởi (hội thoại=giá trị) | Dùng ở |
@@ -996,10 +1155,17 @@ Mở khi: {"flag":"naiya_end"} (không gắn với bước nào).
 | `zeph_pool` | zeph_pool=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `zeph_after_veyra` | zeph_after_veyra=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `zeph_after_naiya` | zeph_after_naiya=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `tor_missing` | tor_missing=yes | bước crag_dig/call |
+| `gone_miner` | tor_missing=yes, rescue_scene=no | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `machine_choice` | order_scene=off, order_scene=on, rescue_scene=off | bước crag_dig/order; câu trả lời trong rescue_scene[r1]; câu trả lời trong rescue_scene[r1]; lời thoại ordun_talk[u1]; lời thoại ordun_talk[u2] |
+| `rescue` | rescue_scene=tor, rescue_scene=all | bước crag_trapped/rescue |
+| `ordun_end` | ordun_talk=spare, ordun_talk=kill, ordun_talk=bond | bước crag_trapped/ordun |
+| `vision_seen` | skadira_vision=yes | bước crag_peak/vision |
+| `lira_teach4` | lira_teach4=tb, lira_teach4=td, lira_teach4=pk | bước crag_peak/lira |
 
 ## 5. Hệ quả của các lựa chọn
 
-Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`, `chase_active`, `dl_s1`, `dl_s2`, `dl_s3`, `gh_s1`, `gh_s2`, `gh_s3`, `hk_s1`, `hk_s2`, `hk_s3`, `ht_s1`, `ht_s2`, `ht_s3`, `zeph_hollow`, `zeph_pool`, `zeph_after_veyra`, `zeph_after_naiya`. Đây là chỗ có thể mở rộng thêm nhánh.
+Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`, `chase_active`, `dl_s1`, `dl_s2`, `dl_s3`, `gh_s1`, `gh_s2`, `gh_s3`, `hk_s1`, `hk_s2`, `hk_s3`, `ht_s1`, `ht_s2`, `ht_s3`, `zeph_hollow`, `zeph_pool`, `zeph_after_veyra`, `zeph_after_naiya`, `gone_miner`. Đây là chỗ có thể mở rộng thêm nhánh.
 
 ## 6. Trang nhật ký
 
@@ -1008,6 +1174,7 @@ Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira
 - Trang nhật ký của Han, mực đã nhoè (`journal-3`, nhận ở: ngọn đèn giai đoạn 2): Tấm gương bắt ánh trăng rồi hắt ra tận đồng cỏ. Dưới ánh đó vùng hoang trông không chết, nó đang ngủ. Ilva bảo ngọn đèn này là ngọn thứ bảy trong bảy ngọn từng giữ Đêm Dài ở ngoài thế giới. Sáu ngọn kia tắt rồi. Tôi sẽ đi tìm chúng.
 - Trang nhật ký của Han, nét chữ vội (`journal-4`, nhận ở: ?): Rừng không thù ai. Con rắn nằm đó từ trước cả làng, và nó chỉ muốn được hứa một điều thật. Tôi hứa trả gỗ, rồi mãi chưa trả. Nếu bạn đọc được trang này, đừng để lời hứa của tôi nằm lại.
 - Trang nhật ký của Han, mực lem (`journal-5`, nhận ở: ?): Đầm có mùi thuốc. Tôi thấy Ilva mang túi tới nhà Kael, và Kael cứ uống mà không hỏi. Người ta tin nhau nhiều quá nên nghĩ không cần hỏi. Tôi viết trang này rồi sẽ giấu dưới đá, ở chỗ ngọn đèn.
+- Trang nhật ký của Han, nét chữ cứng (`journal-6`, nhận ở: ?): Dưới núi có tiếng đập đều như nhịp tim. Tôi xuống hầm ba lần và ba lần nghe cùng một nhịp: một, ba, hai. Tôi nghĩ nó đang đếm thứ gì đó. Người trong hầm mặc áo xám bảo họ đang cứu chúng tôi, và họ không nói dối. Chuyện đó mới đáng sợ.
 
 ## 7. Lời thoại thay đổi theo chương
 
@@ -1034,6 +1201,7 @@ Orrin
 
 Tor
 - từ chương `swamp_body`: "Dưới hầm tôi nghe nhiều thứ. Hôm nay nghe cả tiếng người tranh nhau chuyện ai sẽ bị ghi tên tiếp."
+- từ chương `crag_trapped`: "Dưới đó tối lắm. Tôi vẫn thấy tối khi nhắm mắt. Cảm ơn bạn, thật đấy."
 
 Bram
 - từ chương `forest_mist`: "Rào dựng xong thì sương khựng lại. Tôi không hiểu vì sao, nhưng tôi không hỏi."

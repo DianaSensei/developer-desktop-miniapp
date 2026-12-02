@@ -153,8 +153,20 @@ function buildCrop(def: { id: string; color: string; leaf: string; shape?: strin
   return root;
 }
 
-function buildAnimal(kind: string): Container3D {
+/** A farm animal or small creature, as a 3D figure (also used for the hen and the frog among the residents). */
+export function buildAnimal(kind: string): Container3D {
   const root = new Container3D();
+  if (kind === 'frog') {
+    const skin = flat(0x5fae5a, 0.8);
+    put(root, sphere(0.16), skin, 0, 0.14, 0, { sy: 0.7, sz: 1.2 });
+    put(root, sphere(0.09), flat(0xcfe8a8, 0.8), 0, 0.1, 0.1, { sy: 0.6 });
+    for (const x of [-1, 1]) {
+      put(root, sphere(0.045), flat(0xf4f0c0, 0.6), x * 0.07, 0.27, 0.12);
+      put(root, box(0.02, 0.02, 0.02), flat(0x1a1410), x * 0.07, 0.28, 0.16, { shadow: false });
+      put(root, box(0.06, 0.04, 0.16), skin, x * 0.13, 0.03, -0.04, { shadow: false });
+    }
+    return root;
+  }
   if (kind === 'cow') {
     const hide = flat(0xf3efe6, 0.9);
     const spot = flat(0x3a2e2a, 0.9);

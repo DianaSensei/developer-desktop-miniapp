@@ -114,7 +114,7 @@ export function addPoints(s: VillageState, npc: string, pts: number, content: Co
 
 /** How many of an item the player holds; "gold" is the gold held, "food:*" counts every food. */
 /** A resident the story has taken from the village (flag "gone_<id>"). */
-export const residentGone = (s: VillageState, id: string): boolean => s.story.flags?.[`gone_${id}`] !== undefined;
+export const residentGone = (s: VillageState, id: string): boolean => s.story.flags?.[`gone_${id}`] === 'yes';
 
 export function holdingFor(s: VillageState, key: string): number {
   if (key === 'gold') return s.gold;

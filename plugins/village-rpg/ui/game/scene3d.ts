@@ -20,6 +20,10 @@ import { paintGround, TEX_PER_TILE } from './ground3d';
 import { buildProp, M, type Built, type Glow } from './props3d';
 import type { Sprite } from './sprites';
 import { Character3D, buildHuman, type Anim, type HumanSpec } from './chars3d';
+import { buildAnimal } from './farm3d';
+
+/** Residents who are small animals, and the figure each one wears. */
+const CREATURES: Record<string, string> = { hen: 'chicken', frog: 'frog' };
 import { buildMonster } from './monsters3d';
 import { Sky3D } from './sky3d';
 import { getZoom, groundHeight } from './iso';
@@ -348,6 +352,18 @@ export class Scene3D {
   }
 
   human(spec: HumanSpec): () => Character3D {
+    const creature = spec.who ? CREATURES[spec.who] : undefined;
+    if (creature) {
+      // The hen and the frog are not people: a small animal that hops while it moves.
+      return () => {
+        const c = new Character3D((a, self) => {
+          self.yaw.position.y = a.moving ? Math.abs(Math.sin(a.phase * Math.PI * 2)) * 0.06 : 0;
+        });
+        c.yaw.addChild(buildAnimal(creature));
+        c.collect();
+        return c;
+      };
+    }
     return () => {
       const look = spec.who ? KAY_LOOKS[spec.who] : undefined;
       if (look && kayReady()) {

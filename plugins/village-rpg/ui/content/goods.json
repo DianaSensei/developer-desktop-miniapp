@@ -1403,6 +1403,43 @@
         "hours": 8
       },
       "memory": "Trà đen, hơi khói. Lira bảo nó có vị của nơi nào đó em chưa từng tới."
+    },
+    {
+      "key": "gear:ordun_hammer",
+      "name": "Búa Ordun",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "gear": {
+        "slot": "weapon",
+        "atk": 18,
+        "effects": {
+          "crit": 0.08,
+          "burn": 0
+        },
+        "type": "hammer"
+      },
+      "memory": "Một tảng đá được đẽo thành búa. Nặng ngang một đứa trẻ, mà tay bạn cầm nhẹ như chuôi dao."
+    },
+    {
+      "key": "gear:ordun_plate",
+      "name": "Giáp Ordun",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "gear": {
+        "slot": "armor",
+        "def": 9,
+        "hp": 35
+      },
+      "memory": "Từng mảng đá xám ghép bằng dây da. Mặc vào nghe tiếng đập rất chậm trong ngực, như có ai đang đếm hộ."
+    },
+    {
+      "key": "food:stone_cake",
+      "name": "Bánh đá nở",
+      "sellPrice": 65,
+      "stamina": 80,
+      "hp": 40,
+      "rarity": "rare",
+      "memory": "Cắn một miếng nghe tiếng giòn như đá vỡ, rồi mềm ra như bánh mật. Tor bảo thợ mỏ làm món này mỗi khi một ca hầm xong."
     }
   ]
 }

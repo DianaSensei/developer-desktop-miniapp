@@ -58,7 +58,15 @@
     "place.lab": "lab-hatch",
     "place.pool": "naiya-pool",
     "mob.hybrid": "hybrid",
-    "place.hideout": "rook-hideout"
+    "place.hideout": "rook-hideout",
+    "npc.tor": "miner",
+    "npc.skadira": "skadira",
+    "npc.ordun": "ordun",
+    "place.machine": "machine-gate",
+    "place.mirror": "mirror-hall",
+    "place.bottom": "mine-bottom",
+    "place.ordun": "ordun-heart",
+    "place.peak": "skadira-peak"
   },
   "lore": {
     "predecessor": "Han",
@@ -90,6 +98,11 @@
       "id": "journal-5",
       "title": "Trang nhật ký của {lore.predecessor}, mực lem",
       "text": "Đầm có mùi thuốc. Tôi thấy Ilva mang túi tới nhà Kael, và Kael cứ uống mà không hỏi. Người ta tin nhau nhiều quá nên nghĩ không cần hỏi. Tôi viết trang này rồi sẽ giấu dưới đá, ở chỗ ngọn đèn."
+    },
+    {
+      "id": "journal-6",
+      "title": "Trang nhật ký của {lore.predecessor}, nét chữ cứng",
+      "text": "Dưới núi có tiếng đập đều như nhịp tim. Tôi xuống hầm ba lần và ba lần nghe cùng một nhịp: một, ba, hai. Tôi nghĩ nó đang đếm thứ gì đó. Người trong hầm mặc áo xám bảo họ đang cứu chúng tôi, và họ không nói dối. Chuyện đó mới đáng sợ."
     }
   ],
   "tutorial": [

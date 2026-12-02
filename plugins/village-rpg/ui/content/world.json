@@ -878,6 +878,81 @@
       ],
       "r": 3,
       "clear": 4
+    },
+    {
+      "id": "machine-gate",
+      "name": "Cửa cỗ máy đá",
+      "kind": "lair",
+      "x": 64,
+      "y": 16,
+      "w": 1,
+      "h": 1,
+      "center": [
+        65,
+        17
+      ],
+      "r": 3,
+      "clear": 5
+    },
+    {
+      "id": "mirror-hall",
+      "name": "Sảnh gương",
+      "kind": "rock",
+      "x": 78,
+      "y": 10,
+      "w": 2,
+      "h": 1,
+      "center": [
+        79,
+        11
+      ],
+      "r": 3,
+      "clear": 5
+    },
+    {
+      "id": "mine-bottom",
+      "name": "Đáy hầm",
+      "kind": "rock",
+      "x": 78,
+      "y": 30,
+      "w": 2,
+      "h": 1,
+      "center": [
+        79,
+        31
+      ],
+      "r": 3,
+      "clear": 5
+    },
+    {
+      "id": "ordun-heart",
+      "name": "Tim núi",
+      "kind": "lair",
+      "x": 88,
+      "y": 23,
+      "w": 1,
+      "h": 1,
+      "center": [
+        89,
+        24
+      ],
+      "r": 3,
+      "clear": 5
+    },
+    {
+      "id": "skadira-peak",
+      "name": "Đỉnh băng",
+      "kind": "camp",
+      "x": 89,
+      "y": 4,
+      "w": 2,
+      "h": 1,
+      "center": [
+        90,
+        5
+      ],
+      "r": 3,
+      "clear": 5
     }
   ],
   "cliffs": [
