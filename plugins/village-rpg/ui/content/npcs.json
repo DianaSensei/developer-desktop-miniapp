@@ -672,6 +672,9 @@
         ],
         "6": [
           "Ngươi mà hạ được bà ta thì đầm sẽ ngủ lại. Mang theo thuốc, đừng đánh lúc sương dày."
+        ],
+        "from:swamp_mother": [
+          "Ngươi đã làm một việc mà ta đợi cả đời. Ta sẽ làm thuốc cho ngươi, miễn ngươi đừng hỏi ta vì sao ta biết đọc dòng chảy."
         ]
       },
       "topics": [
@@ -684,6 +687,16 @@
           "ask": "Nước nói gì?",
           "say": "Nó nhớ. Nhớ hoài, mà nhớ thì đau.",
           "minHearts": 3
+        },
+        {
+          "ask": "Ông giúp tôi pha thuốc được không?",
+          "say": "Được. Mang thảo dược và than tới, ta đổi cho ngươi thuốc hồi sức. Ta già rồi nhưng tay chưa quên công thức nào.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Con ếch ở lều ông là sao?",
+          "say": "Nó chỉ ăn bánh mì. Mà bánh nào cũng chọn đúng loại. Ngươi thấy lạ không? Ta thấy lạ lắm.",
+          "minHearts": 0
         }
       ]
     },
@@ -1611,6 +1624,11 @@
           "ask": "Cái hình ở cổ tay là gì?",
           "say": "Tôi nói sau. Đừng nhìn chằm chằm nữa, nó nhột.",
           "minHearts": 2
+        },
+        {
+          "ask": "Bạn đi theo tôi làm gì?",
+          "say": "Ba điều kiện, nhớ không? Điều thứ tư là tôi nhặt được nhiều hơn khi đi cùng bạn. Hạ quái xong thế nào cũng thấy đồng vàng lăn ra.",
+          "minHearts": 0
         }
       ],
       "appears": "forest_veyra/hollow"
@@ -1795,6 +1813,125 @@
         }
       ],
       "appears": "swamp_mother/pool"
+    },
+    {
+      "id": "hen",
+      "name": "Gà",
+      "job": "Con gà lạ",
+      "places": {
+        "home": [
+          14,
+          18
+        ],
+        "work": [
+          14,
+          18
+        ],
+        "market": [
+          14,
+          18
+        ]
+      },
+      "schedule": [
+        [
+          0,
+          24,
+          "home"
+        ]
+      ],
+      "loves": [
+        "crop:wheat"
+      ],
+      "likes": [
+        "food:bread"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "crop:turnip",
+          "qty": 1,
+          "gold": 6
+        }
+      ],
+      "dailySales": {},
+      "lines": {
+        "0": [
+          "Cục tác. (Nó nhìn bạn rất có ý đồ.)"
+        ],
+        "3": [
+          "Cục tác cục tác. (Hình như nó đang nói gì đó.)"
+        ],
+        "6": [
+          "Cục. (Nó cúi đầu, rất lịch sự.)"
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Gà đứng đây làm gì?",
+          "say": "Cục tác. (Nó chỉ bằng mỏ về phía ngọn đèn rồi nhìn đi chỗ khác.)",
+          "minHearts": 0
+        }
+      ]
+    },
+    {
+      "id": "frog",
+      "name": "Ếch",
+      "job": "Con ếch lạ",
+      "places": {
+        "home": [
+          48,
+          62
+        ],
+        "work": [
+          48,
+          62
+        ],
+        "market": [
+          48,
+          62
+        ]
+      },
+      "schedule": [
+        [
+          0,
+          24,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:bread"
+      ],
+      "likes": [
+        "res:herb"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "res:herb",
+          "qty": 1,
+          "gold": 6
+        }
+      ],
+      "dailySales": {},
+      "lines": {
+        "0": [
+          "Ộp. (Nó chớp mắt chậm rãi.)"
+        ],
+        "3": [
+          "Ộp ộp. (Nó nhích lại gần túi bánh của bạn.)"
+        ],
+        "6": [
+          "Ộp. (Hình như nó nhớ bạn.)"
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Ếch ở đây lâu chưa?",
+          "say": "Ộp. (Nó nhìn Orrin, rồi nhìn bạn, như thể cả hai đều đã quên điều gì.)",
+          "minHearts": 0
+        }
+      ],
+      "appears": "swamp_water/enter"
     }
   ]
 }

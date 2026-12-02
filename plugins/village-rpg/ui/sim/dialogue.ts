@@ -25,6 +25,9 @@ export function condOk(s: VillageState, c: DialogueCond | undefined, content: Co
   if (c.minHearts !== undefined && hearts(npc ? (s.npcs[npc]?.points ?? 0) : 0, content) < c.minHearts) return false;
   if (c.gold !== undefined && s.gold < c.gold) return false;
   for (const [k, n] of Object.entries(c.items ?? {})) if (holdingFor(s, k) < n) return false;
+  const built = (kind: string) => s.structures.filter((b) => b.kind === kind).length;
+  for (const [k, n] of Object.entries(c.built ?? {})) if (built(k) < n) return false;
+  for (const [k, n] of Object.entries(c.builtBelow ?? {})) if (built(k) >= n) return false;
   return true;
 }
 
@@ -64,6 +67,11 @@ export function choiceBlock(s: VillageState, d: DialogueDef, c: DialogueChoice, 
     for (const [k, n] of Object.entries(c.cost.items ?? {})) if (holdingFor(s, k) < n) return 'Thiếu vật phẩm';
   }
   return null;
+}
+
+/** The answers to show at a node: those that are not hidden while blocked (each keeps its index in the node). */
+export function visibleChoices(s: VillageState, d: DialogueDef, nodeId: string, content: Content): { c: DialogueChoice; i: number }[] {
+  return d.nodes[nodeId].choices.map((c, i) => ({ c, i })).filter(({ c }) => !(c.hideIfBlocked && !condOk(s, c.requires, content, d.npc)));
 }
 
 /** Gives an answer: pays its cost, sets its flags, hands out its reward. Returns a reason when refused. Mutates `s`. */

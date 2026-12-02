@@ -48,6 +48,8 @@ export const LOOKS: Record<string, Look> = {
   veyra: { skin: '#9fcf9a', hair: '#2f5a3a', eye: '#e0c050', style: 'long', outfit: '#2f5a3a', trim: '#8fd08a', hat: 'hood', hatColor: '#24472e', wrinkles: true },
   neris: { skin: '#9fbfa0', hair: '#2a4a3a', eye: '#d0c050', style: 'long', outfit: '#4a6a5a', hat: 'hood', hatColor: '#3a5a4a', scarf: '#8fd0b0' },
   naiya: { skin: '#a8c8d8', hair: '#6a9a8a', eye: '#e0f0f8', style: 'long', outfit: '#3a5a7a', trim: '#8fc0e0', hat: 'hood', hatColor: '#2a4a6a', wrinkles: true },
+  hen: { skin: '#f4e4c8', hair: '#d9a05a', eye: '#2b1d14', style: 'none', outfit: '#f0e0b0', hat: 'hood', hatColor: '#d9a05a' },
+  frog: { skin: '#7fc07f', hair: '#2a5a2a', eye: '#f0e060', style: 'none', outfit: '#4a8a4a', hat: 'hood', hatColor: '#3a6a3a' },
   isolde: { skin: '#f4e4e0', hair: '#e8e4f0', eye: '#8a9ad8', style: 'long', outfit: '#d8d4e8', trim: '#b8a8e8', hat: 'hood', hatColor: '#c8c0e0' },
   nomad: { skin: '#c99a6a', hair: '#3b2a1e', eye: '#3a2a22', style: 'none', outfit: '#c8a870', hat: 'hood', hatColor: '#c8a870', beard: 'short', wrinkles: true, scarf: '#a85a3a' },
 };

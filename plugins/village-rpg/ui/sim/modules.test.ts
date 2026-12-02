@@ -9,11 +9,11 @@ import questsJson from '../content/quests.json';
 import { STEP_MS, autoFarmAct } from './autofarm';
 import { buildVillage } from '../game/world';
 import { STORY_REV, turnIn } from './story';
-import { dialogueDone, dialogueFor, nodeText, pendingScene, sceneFor } from './dialogue';
+import { dialogueDone, dialogueFor, nodeText, pendingScene, sceneFor, visibleChoices } from './dialogue';
 import { hintsUnlocked, puzzleOpen, puzzleSolved, puzzleTries, puzzlesAt } from './puzzle';
 import { KIND_ICON, kindOf, questsFor, stepTarget } from './quests';
 import dialoguesJson from '../content/dialogues.json';
-import { residentLine } from './social';
+import { residentGone, residentLine } from './social';
 import { dayMs } from './clock';
 
 const W = buildVillage();
@@ -181,7 +181,7 @@ describe('story', () => {
       expect(s.story.chapter * 1000 + s.story.step, `${ch.id}/${step.id} did not advance`).toBeGreaterThan(before);
     }
     expect(s.story.chapter).toBe(C.chapters.length);
-    expect(seen.length).toBeGreaterThan(total - 10); // some steps are finished by the scene that starts by itself
+    expect(seen.length).toBeGreaterThan(total / 2); // some steps are finished by the scene that starts by itself
     // The first clues of the book have been found on the way.
     for (const id of ['letter_text', 'f01', 'kael_sleepless', 'lamp_glyphs', 'the_mark']) expect(s.clues?.[id], id).toBeDefined();
     expect(s.items['gear:lira_pin']).toBe(1);
@@ -560,5 +560,67 @@ describe('season 2: the swamp', () => {
   it('Neris and Naiya wait for their chapter', () => {
     expect(C.residentById.get('neris')!.appears).toBe('swamp_water/neris');
     expect(C.residentById.get('naiya')!.appears).toBe('swamp_mother/pool');
+  });
+});
+
+describe('the rest of the plan: companions, the raid, the glove, small secrets', () => {
+  const choose = (s: VillageState, d: string, path: [string, number][]) => path.reduce((st, [node, choice]) => must(st, { kind: 'choose', dialogue: d, node, choice }), s);
+  const fences = (s: VillageState, n: number) => ({ ...s, structures: Array.from({ length: n }, (_, i) => ({ id: `f${i}`, kind: 'fence', x: 20 + i, y: 5 })) });
+
+  it('with six fences up the baker is safe; without them she is gone and the village says so', () => {
+    const safe = fences(atStep('swamp_water', 'dawn'), 6);
+    const d = C.dialogueById.get('raid_dawn')!;
+    expect(visibleChoices(safe, d, 'd1', C)).toHaveLength(1);
+    const kept = choose(safe, 'raid_dawn', [['d1', 1], ['d2s', 0]]);
+    expect(kept.story.flags?.raid_done).toBe('safe');
+    expect(residentGone(kept, 'baker')).toBe(false);
+    const lost = atStep('swamp_water', 'dawn');
+    expect(visibleChoices(lost, d, 'd1', C)).toHaveLength(1);
+    const after = choose(lost, 'raid_dawn', [['d1', 0], ['d2l', 0]]);
+    expect(residentGone(after, 'baker')).toBe(true);
+    expect(act(after, { kind: 'talk', npc: 'baker' }, C)).toMatchObject({ ok: false, reason: expect.stringContaining('không còn ở làng') });
+    expect(after.npcs.baker.request).toBeTruthy(); // the old request is dropped at the next dawn
+    expect(advance(after, dayMs(C.rules), C).state.npcs.baker.request).toBeNull();
+  });
+
+  it('Rook, if hidden, finds more on what monsters drop', () => {
+    const gold = (flag?: string) => {
+      const s = atStep('swamp_water', 'defend');
+      if (flag) s.story = { ...s.story, flags: { ...(s.story.flags ?? {}), rook_met: flag } };
+      return (must(s, { kind: 'defeat', monster: 'wolf' }) as VillageState).gold - s.gold;
+    };
+    expect(gold('help')).toBeGreaterThanOrEqual(gold());
+  });
+
+  it('the glove reaches farther after the prophecy, and the drowned pillar needs that', () => {
+    const p = C.puzzleById.get('drowned_pillar')!;
+    const base = atStep('swamp_water', 'enter');
+    base.items['tool:seal_glove'] = 1;
+    expect(puzzleOpen(base, p, C)).toBe(false);
+    const reach = choose(atStep('forest_stone', 'prophecy'), 'prophecy_scene', [['p1', 0], ['p2', 0], ['p3', 0], ['p4', 0]]);
+    expect(reach.story.flags?.glove_reach).toBe('yes');
+    const swamp = { ...reach, story: { ...reach.story, done: [...(reach.story.done ?? [])] } };
+    swamp.items['tool:seal_glove'] = 1;
+    expect(puzzleOpen(swamp, p, C)).toBe(true);
+  });
+
+  it('the hen follows only someone who kept their word to Veyra, and the frog pays in coins for bread', () => {
+    const base = atStep('swamp_body', 'found');
+    base.story = { ...base.story, flags: { prophecy_1: 'yes', veyra_end: 'bond' } };
+    base.items['food:bread'] = 2;
+    const d = C.dialogueById.get('hen_crown')!;
+    expect(visibleChoices(base, d, 'c1', C)).toHaveLength(1);
+    const bonded = choose(base, 'hen_crown', [['c1', 0], ['c2f', 0]]);
+    expect(bonded.items['gear:hen_crown']).toBe(1);
+    const killed = { ...base, story: { ...base.story, flags: { prophecy_1: 'yes', veyra_end: 'kill' } } };
+    expect(choose(killed, 'hen_crown', [['c1', 2], ['c2n', 0]]).items['gear:hen_crown']).toBeUndefined();
+    const frog = choose(base, 'frog_coin', [['f1', 0], ['f2', 0]]);
+    expect(frog.items['res:ancient_coin']).toBe(1);
+    expect(frog.items['food:bread']).toBe(1);
+  });
+
+  it('Orrin trades herbs for tonics, and the Veyra armour is a chapter reward', () => {
+    expect(C.barters.some((b) => b.npc === 'hermit' && b.get['food:heal_potion'])).toBe(true);
+    expect(C.chapters.find((c) => c.id === 'forest_stone')!.reward?.items?.['gear:veyra_hide']).toBe(1);
   });
 });

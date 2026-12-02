@@ -113,6 +113,9 @@ export function addPoints(s: VillageState, npc: string, pts: number, content: Co
 }
 
 /** How many of an item the player holds; "gold" is the gold held, "food:*" counts every food. */
+/** A resident the story has taken from the village (flag "gone_<id>"). */
+export const residentGone = (s: VillageState, id: string): boolean => s.story.flags?.[`gone_${id}`] !== undefined;
+
 export function holdingFor(s: VillageState, key: string): number {
   if (key === 'gold') return s.gold;
   if (key === 'food:*') return Object.entries(s.items).reduce((a, [k, n]) => a + (k.startsWith('food:') ? n : 0), 0);
@@ -141,7 +144,7 @@ export function assignRequests(s: VillageState, day: number, content: Content): 
   content.residents.forEach((r, i) => {
     const st = s.npcs[r.id] ?? { points: 0, talkedDay: -1, giftedDay: -1, request: null };
     const pick = r.requests[Math.floor(hash01(s.seed, day, i, 9) * r.requests.length)];
-    s.npcs[r.id] = { ...st, request: { ...pick } };
+    s.npcs[r.id] = { ...st, request: residentGone(s, r.id) ? null : { ...pick } };
   });
 }
 
@@ -158,6 +161,7 @@ export function socialAct(s: VillageState, action: SocialAction, day: number, co
   const r = content.residentById.get(action.npc);
   const st = s.npcs[action.npc];
   if (!r || !st) return 'Không có người này.';
+  if (residentGone(s, action.npc)) return `${r.name} không còn ở làng nữa.`;
   switch (action.kind) {
     case 'talk': {
       const first = st.talkedDay !== day;

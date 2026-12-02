@@ -296,6 +296,10 @@ export interface DialogueCond {
   minHearts?: number;
   gold?: number;
   items?: Record<string, number>;
+  /** At least this many of each kind of structure you built (e.g. { fence: 6 }). */
+  built?: Record<string, number>;
+  /** Fewer than this many of each kind (e.g. { fence: 6 } holds while you have 5 or fewer). */
+  builtBelow?: Record<string, number>;
 }
 export interface DialogueChoice {
   text: string;
@@ -308,6 +312,8 @@ export interface DialogueChoice {
   /** Story flags this answer sets (name -> value). */
   set?: Record<string, string>;
   requires?: DialogueCond;
+  /** Not shown at all while `requires` fails (instead of shown greyed out). */
+  hideIfBlocked?: boolean;
   cost?: { gold?: number; items?: Record<string, number> };
   reward?: QuestReward;
   /** Friendship points with the resident. */
@@ -380,7 +386,7 @@ export interface PuzzleDef {
   hints?: string[];
   reward?: QuestReward;
   /** Goods the player must hold to try it (for example the Seal Glove). */
-  requires?: { items?: Record<string, number> };
+  requires?: { items?: Record<string, number>; flag?: string };
   /** Only at night (the story says the thing shows only by moonlight). */
   night?: boolean;
   /** What the player is told when they are at the place, the story waits for the puzzle, but it cannot be tried yet. */

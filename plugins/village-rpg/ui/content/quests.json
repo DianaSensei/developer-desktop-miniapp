@@ -228,7 +228,10 @@
       "intro": "Cột đá cổ nhất nằm ở phía bắc, và nó chỉ hiện ra vào một lúc rất cụ thể.",
       "outro": "Câu tiên tri đầu đã được đọc, và nó nói về cái cổng dưới chân làng bạn. Trong rừng, ai đó còn thì thầm một cái tên: Đầm. Nước nhớ.",
       "reward": {
-        "gold": 300
+        "gold": 300,
+        "items": {
+          "gear:veyra_hide": 1
+        }
       },
       "steps": [
         {
@@ -360,6 +363,13 @@
           "check": {
             "defeat": "@mob.hybrid",
             "n": 6
+          }
+        },
+        {
+          "id": "dawn",
+          "text": "Xem làng sau đêm bầy lai tấn công",
+          "check": {
+            "flag": "raid_done"
           }
         }
       ]

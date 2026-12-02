@@ -241,6 +241,28 @@
           "hint": "Orrin nhớ công thức bị rách."
         }
       ]
+    },
+    {
+      "id": "small",
+      "title": "Những điều nhỏ",
+      "intro": "Có những sinh vật nhỏ trong làng và ngoài đầm cứ nhìn bạn như biết chuyện. Có thể chúng chỉ là gà và ếch.",
+      "clues": [
+        {
+          "id": "hen_note",
+          "text": "Một con gà ở làng nhìn bạn như đã đợi từ lâu, và chỉ bằng mỏ về phía ngọn đèn.",
+          "hint": "Có một con gà đứng gần ngọn đèn."
+        },
+        {
+          "id": "hen_crown_note",
+          "text": "Con gà đã đội một chiếc mão vàng lá nhỏ. Nó chỉ chịu nhận bánh từ người đã kết giao với Veyra.",
+          "hint": "Sau khi qua rừng, hỏi con gà lần nữa."
+        },
+        {
+          "id": "frog_note",
+          "text": "Con ếch ở lều Orrin chỉ chịu ăn bánh mì, và nhả ra một đồng xu cổ có hình chính nó đội mão.",
+          "hint": "Orrin nói con ếch ở lều chỉ chịu ăn bánh mì."
+        }
+      ]
     }
   ]
 }

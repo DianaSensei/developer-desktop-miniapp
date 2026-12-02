@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Mood } from '../game/portrait';
 import { TalkStyles, Typed, animationsOn, fadeIn, popIn } from './talkAnim';
 import { CONTENT as C } from '../sim/content';
-import { choiceBlock, dialogueFor, nodeText } from '../sim/dialogue';
+import { choiceBlock, dialogueFor, nodeText, visibleChoices } from '../sim/dialogue';
 import { hearts } from '../sim/social';
 import { itemName, type VillageState } from '../sim/village';
 
@@ -104,11 +104,11 @@ export function ConversationPane({ v, npc, greeting, onChoose, onFace }: { v: Vi
       </div>
       {typing ? null : d && node ? (
         <div style={{ display: 'grid', gap: 4 }}>
-          {d.nodes[node].choices.map((c, i) => {
+          {visibleChoices(v, d, node, C).map(({ c, i }, pos) => {
             const block = choiceBlock(v, d, c, C);
             return (
               <button key={`${node}:${i}`} type="button" className="vrpg-anim" disabled={!!block} title={block ?? undefined} onClick={() => choose(i)} style={{ ...answer(!!block, !!c.end), ...(anim ? fadeIn(i) : null) }}>
-                {c.end ? '▸ ' : `${i + 1}. `}
+                {c.end ? '▸ ' : `${pos + 1}. `}
                 {c.text}
                 {c.cost ? <span style={{ marginLeft: 6, fontSize: 11, color: block ? '#ff8a7a' : '#ffd166' }}>({[c.cost.gold ? `${c.cost.gold} ●` : '', ...Object.entries(c.cost.items ?? {}).map(([k, n]) => `${n} ${itemName(k, C)}`)].filter(Boolean).join(', ')})</span> : null}
                 {block ? <span style={{ marginLeft: 6, fontSize: 11 }}>({block})</span> : null}

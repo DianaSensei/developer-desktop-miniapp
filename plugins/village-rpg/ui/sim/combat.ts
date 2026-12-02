@@ -165,6 +165,9 @@ function gearSum(s: VillageState, stat: 'atk' | 'def' | 'hp', content: Content):
 }
 
 /** Sum of a special effect over worn gear (crit chance, thorns damage, …). */
+/** Rook, if you hid him in the forest, comes along and finds more on what monsters drop. */
+export const ROOK_LOOT = 0.15;
+
 export function effectSum(s: VillageState, effect: GearEffect, content: Content): number {
   let n = 0;
   for (const slot of GEAR_SLOTS) {
@@ -294,7 +297,7 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
         if (!bossAvailable(s, action.monster, content)) return `${m.name} đã bị hạ hôm nay.`;
       }
       const roll = (salt: number) => hash01(s.seed, s.actions, salt, 23);
-      const gold = Math.round((m.gold[0] + (m.gold[1] - m.gold[0]) * roll(1)) * (1 + effectSum(s, 'loot', content)));
+      const gold = Math.round((m.gold[0] + (m.gold[1] - m.gold[0]) * roll(1)) * (1 + effectSum(s, 'loot', content) + (s.story.flags?.rook_met === 'help' ? ROOK_LOOT : 0)));
       const kh = effectSum(s, 'killHeal', content);
       if (kh) s.combat = { ...s.combat, hp: Math.min(maxHp(s, content), s.combat.hp + kh) };
       const drops: Record<string, number> = {};

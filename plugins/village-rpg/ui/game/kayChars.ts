@@ -11,6 +11,8 @@ import { M, box, cone, cyl, flat, put } from './props3d';
 
 export interface KayLook {
   char: KayChar;
+  /** Size next to the other residents (default 1): a hen or a frog is small. */
+  size?: number;
   tint?: number;
   /** Held in the right hand: a KayKit weapon name, or a plain tool built here. */
   hand?: string;
@@ -42,6 +44,8 @@ export const KAY_LOOKS: Record<string, KayLook> = {
   veyra: { char: 'Mage', tint: 0x9fe0a0, hand: 'staff', idle: 'Idle_B' },
   neris: { char: 'Rogue_Hooded', tint: 0x9fd0b8, hand: 'basket' },
   naiya: { char: 'Mage', tint: 0x8fc0e0, hand: 'staff', idle: 'Idle_B' },
+  hen: { char: 'Rogue', tint: 0xf0e0b0, size: 0.45, hand: undefined },
+  frog: { char: 'Rogue_Hooded', tint: 0x7fc07f, size: 0.4 },
   isolde: { char: 'Mage', tint: 0xf0ecff, hand: 'wand', idle: 'Idle_B' },
   nomad: { char: 'Mage', tint: 0xe0c090, hand: 'cane', idle: 'Idle_B' },
 };

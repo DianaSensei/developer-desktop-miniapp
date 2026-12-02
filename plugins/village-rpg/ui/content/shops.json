@@ -659,6 +659,31 @@
       },
       "minHearts": 0,
       "daily": 2
+    },
+    {
+      "id": "orrin-tonic",
+      "npc": "hermit",
+      "give": {
+        "res:herb": 3
+      },
+      "get": {
+        "food:heal_potion": 1
+      },
+      "minHearts": 0,
+      "daily": 3
+    },
+    {
+      "id": "orrin-tonic-plus",
+      "npc": "hermit",
+      "give": {
+        "res:herb": 3,
+        "res:charcoal": 2
+      },
+      "get": {
+        "food:heal_potion": 3
+      },
+      "minHearts": 3,
+      "daily": 2
     }
   ]
 }

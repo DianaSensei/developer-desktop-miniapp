@@ -26,6 +26,7 @@ export const puzzleWaits = (s: VillageState, p: PuzzleDef, content: Content): bo
 export function puzzleOpen(s: VillageState, p: PuzzleDef, content: Content): boolean {
   if (!puzzleWaits(s, p, content)) return false;
   if (p.night && timeOf(s.gameMs, content.rules).night < 0.5) return false;
+  if (p.requires?.flag && s.story.flags?.[p.requires.flag] === undefined) return false;
   return Object.entries(p.requires?.items ?? {}).every(([k, n]) => (s.items[k] ?? 0) >= n);
 }
 

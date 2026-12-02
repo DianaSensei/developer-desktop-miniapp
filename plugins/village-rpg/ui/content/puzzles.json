@@ -298,12 +298,13 @@
     {
       "id": "drowned_pillar",
       "title": "Cột đá dưới đáy đầm",
-      "text": "Cột đá nằm nửa chìm trong bùn, khắc một vòng ký hiệu cũ. Găng Ấn có thể kéo nó lên, nhưng phải đúng hướng và đúng lực.",
+      "text": "Cột đá nằm nửa chìm trong bùn, xa hơn tầm tay. Găng Ấn đã được Valdor chỉnh để kéo từ xa. Bạn chỉ cần chọn đúng hướng và đúng lực.",
       "where": "drowned-pillar",
       "requires": {
         "items": {
           "tool:seal_glove": 1
-        }
+        },
+        "flag": "glove_reach"
       },
       "dials": [
         {

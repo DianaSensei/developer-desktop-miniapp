@@ -46,6 +46,7 @@ export function InvestigationBook({ v, onClose }: { v: VillageState; onClose(): 
       <div style={{ marginTop: 10, fontSize: 12, color: '#9a917f' }}>Đã tìm {found}/{total}.</div>
       <div style={{ marginTop: 10, display: 'grid', gap: 3, fontSize: 12, color: '#c8bfa8' }}>
         {v.story.values && Object.keys(v.story.values).length > 0 && <div>Điều bạn dạy Lira: {Object.entries(v.story.values).map(([k, n]) => `${k} ${n}`).join(' · ')}</div>}
+        {v.story.flags?.rook_met === 'help' && <div>Đồng hành: Rook (+15% vàng khi hạ quái)</div>}
         {v.story.rep && Object.keys(v.story.rep).length > 0 && <div>Danh tiếng: {Object.entries(v.story.rep).map(([k, n]) => `${k} ${n}`).join(' · ')}</div>}
       </div>
       <div style={{ textAlign: 'right', marginTop: 10 }}>

@@ -1051,6 +1051,42 @@
         }
       },
       "memory": "Vải ướt mà không bao giờ khô. Mặc vào nghe tiếng nước chảy rất xa."
+    },
+    {
+      "key": "res:ancient_coin",
+      "name": "Đồng xu cổ",
+      "sellPrice": 150,
+      "rarity": "rare",
+      "memory": "Mặt khắc hình một con ếch đội mão nhỏ xíu. Không ai nói được nó thuộc thời nào."
+    },
+    {
+      "key": "gear:hen_crown",
+      "name": "Mão gà",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "gear": {
+        "slot": "charm",
+        "atk": 0,
+        "effects": {
+          "loot": 0.05
+        }
+      },
+      "memory": "Một chiếc mão nhỏ bằng vàng lá, vừa vặn với đầu một con gà. Bạn không dám hỏi nó lấy ở đâu."
+    },
+    {
+      "key": "gear:veyra_hide",
+      "name": "Giáp da Veyra",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "gear": {
+        "slot": "armor",
+        "def": 5,
+        "hp": 20,
+        "effects": {
+          "regen": 4
+        }
+      },
+      "memory": "Da rắn đã thay, nhẹ như lụa. Chạm vào thì thấy ấm, như vừa có ai mặc."
     }
   ]
 }

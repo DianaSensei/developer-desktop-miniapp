@@ -2,6 +2,7 @@ import type { Vec2 } from '../data/model';
 import type { Content, ResidentDef } from '../sim/content';
 import { timeOf } from '../sim/clock';
 import { storyReached } from '../sim/story';
+import { residentGone } from '../sim/social';
 import type { VillageState } from '../sim/village';
 import { findPath, walkable, type Npc, type World } from './world';
 import { advancePhase, settlePhase } from './anim/motion';
@@ -30,7 +31,7 @@ export function stepNpcs(world: World, content: Content, gameMs: number, player:
   for (const n of world.npcs) {
     const r = content.residentById.get(n.id);
     if (!r) continue;
-    n.hidden = !!(r.appears && story && !storyReached(story, content, r.appears));
+    n.hidden = !!(story && ((r.appears && !storyReached(story, content, r.appears)) || residentGone(story, r.id)));
     if (n.hidden) continue;
     const place = placeAt(r, hour);
     const [gx, gy] = r.places[place];

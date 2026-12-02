@@ -1145,10 +1145,7 @@
           "choices": [
             {
               "text": "Nhìn quen. Tôi không nhớ vì sao.",
-              "end": true,
-              "set": {
-                "prophecy_1": "yes"
-              },
+              "next": "p4",
               "reward": {
                 "clues": [
                   "p01",
@@ -1156,6 +1153,20 @@
                 ]
               },
               "points": 1
+            }
+          ]
+        },
+        "p4": {
+          "text": "Giờ tới chiếc găng. Đưa đây. Ta chỉnh lại một vòng ký hiệu, để nó kéo được những thứ xa hơn tầm tay. Bạn sẽ cần nó khi gặp thứ gì đó chìm dưới nước.",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Đưa găng.",
+              "end": true,
+              "set": {
+                "prophecy_1": "yes",
+                "glove_reach": "yes"
+              }
             }
           ]
         }
@@ -1460,7 +1471,7 @@
       "start": "k1",
       "nodes": {
         "k1": {
-          "text": "Bầy lai từ xưởng sẽ ra ngoài khi trời tối. Ta thấy dấu chân gần bãi sông. Dựng rào được thì dựng, không dựng được thì đứng sau lưng ta.",
+          "text": "Bầy lai từ xưởng sẽ ra ngoài khi trời tối. Ta thấy dấu chân gần bãi sông. Nhà Marta ở phía bắc làng, chỗ đó không có rào. Ít nhất sáu đoạn rào dựng ở đó trước khi trời tối, nếu không bà ấy chỉ còn mình ta lo.",
           "backdrop": "day",
           "choices": [
             {
@@ -1870,6 +1881,259 @@
                 "lira_teach3": "pk"
               },
               "points": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "raid_dawn",
+      "npc": "@npc.guard",
+      "at": "swamp_water/dawn",
+      "scene": true,
+      "auto": true,
+      "start": "d1",
+      "nodes": {
+        "d1": {
+          "text": "Trời sáng. Bạn đi một vòng quanh làng. Còn nhà ai đứng, nhà ai trống thì chưa biết.",
+          "speaker": "narrator",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Đi về phía bắc làng.",
+              "next": "d2l",
+              "hideIfBlocked": true,
+              "requires": {
+                "builtBelow": {
+                  "fence": 6
+                }
+              }
+            },
+            {
+              "text": "Đi về phía bắc làng.",
+              "next": "d2s",
+              "hideIfBlocked": true,
+              "requires": {
+                "built": {
+                  "fence": 6
+                }
+              }
+            }
+          ]
+        },
+        "d2l": {
+          "text": "Hàng rào phía bắc có một lỗ lớn. Cửa nhà Marta mở toang, bếp lạnh. Không ai thấy bà đâu nữa. Trên bàn còn một ổ bánh nướng dở, và ở góc nhà có một dấu bàn tay in bằng bột mì.",
+          "speaker": "narrator",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Đứng một lúc lâu.",
+              "end": true,
+              "set": {
+                "raid_done": "loss",
+                "gone_baker": "yes"
+              }
+            }
+          ]
+        },
+        "d2s": {
+          "text": "Hàng rào phía bắc còn đứng, chằng chịt vết cào. Marta ngồi ở bậc cửa, tay còn run nhưng đã cười được. Bà đưa cho bạn một ổ bánh còn nóng mà không hỏi gì.",
+          "speaker": "narrator",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Nhận bánh.",
+              "end": true,
+              "set": {
+                "raid_done": "safe"
+              },
+              "reward": {
+                "items": {
+                  "food:bread": 2
+                }
+              },
+              "reputation": {
+                "dl": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hen_first",
+      "npc": "hen",
+      "when": {
+        "notFlag": "hen_seen"
+      },
+      "start": "h1",
+      "nodes": {
+        "h1": {
+          "text": "Con gà đứng ngay trên hàng rào, nhìn bạn như đã đợi từ lâu. Nó cục tác một tiếng rất có ý đồ rồi chỉ bằng mỏ về phía ngọn đèn.",
+          "speaker": "narrator",
+          "choices": [
+            {
+              "text": "Chào.",
+              "end": true,
+              "set": {
+                "hen_seen": "yes"
+              },
+              "reward": {
+                "clues": [
+                  "hen_note"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hen_crown",
+      "npc": "hen",
+      "when": {
+        "flag": "prophecy_1"
+      },
+      "priority": 1,
+      "start": "c1",
+      "nodes": {
+        "c1": {
+          "text": "Con gà đã đội thêm một chiếc mão vàng lá nhỏ xíu. Nó ưỡn ngực và nhìn bạn, đầu nghiêng nghiêng như một vị vua đã quen được chào.",
+          "speaker": "narrator",
+          "choices": [
+            {
+              "text": "Đưa bánh cho nó. (1 bánh mì)",
+              "next": "c2f",
+              "hideIfBlocked": true,
+              "requires": {
+                "flag": "veyra_end",
+                "is": "bond"
+              },
+              "cost": {
+                "items": {
+                  "food:bread": 1
+                }
+              }
+            },
+            {
+              "text": "Đưa bánh cho nó. (1 bánh mì)",
+              "next": "c2n",
+              "hideIfBlocked": true,
+              "requires": {
+                "flag": "veyra_end",
+                "is": "spare"
+              },
+              "cost": {
+                "items": {
+                  "food:bread": 1
+                }
+              }
+            },
+            {
+              "text": "Đưa bánh cho nó. (1 bánh mì)",
+              "next": "c2n",
+              "hideIfBlocked": true,
+              "requires": {
+                "flag": "veyra_end",
+                "is": "kill"
+              },
+              "cost": {
+                "items": {
+                  "food:bread": 1
+                }
+              }
+            }
+          ]
+        },
+        "c2f": {
+          "text": "Con gà ăn bánh một cách trang trọng. Rồi nó nhảy lên vai bạn, tháo chiếc mão trên đầu xuống, đặt vào tay bạn, và ngồi đó như thể chuyện này là hiển nhiên.",
+          "speaker": "narrator",
+          "choices": [
+            {
+              "text": "Đội mão lên.",
+              "end": true,
+              "set": {
+                "hen_crown": "follow"
+              },
+              "reward": {
+                "items": {
+                  "gear:hen_crown": 1
+                },
+                "clues": [
+                  "hen_crown_note"
+                ]
+              },
+              "points": 3
+            }
+          ]
+        },
+        "c2n": {
+          "text": "Con gà mổ vài miếng bánh rồi quay đi, kiêu kỳ. Chiếc mão trên đầu nó lấp lánh và không hề rơi xuống. Có vẻ nó chỉ chịu đi theo người đã giữ lời với rắn.",
+          "speaker": "narrator",
+          "choices": [
+            {
+              "text": "Để nó yên.",
+              "end": true,
+              "set": {
+                "hen_crown": "keep"
+              },
+              "reward": {
+                "clues": [
+                  "hen_crown_note"
+                ]
+              },
+              "points": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "frog_coin",
+      "npc": "frog",
+      "when": {
+        "notFlag": "frog_fed"
+      },
+      "start": "f1",
+      "nodes": {
+        "f1": {
+          "text": "Con ếch ngồi trên một phiến đá ở cạnh lều, nhìn chằm chằm vào túi bạn. Bạn ngửi thấy mùi bánh mì. Nó cũng ngửi thấy.",
+          "speaker": "narrator",
+          "choices": [
+            {
+              "text": "Đưa bánh cho nó. (1 bánh mì)",
+              "next": "f2",
+              "cost": {
+                "items": {
+                  "food:bread": 1
+                }
+              }
+            },
+            {
+              "text": "Để nó yên.",
+              "leave": true
+            }
+          ]
+        },
+        "f2": {
+          "text": "Con ếch ăn hết bánh, ợ một tiếng, rồi nhả ra một vật lấp lánh vào tay bạn. Một đồng xu cổ, mặt khắc hình một con ếch đội mão. Nó chớp mắt chậm rãi, như thể đang nói: đừng hỏi.",
+          "speaker": "narrator",
+          "choices": [
+            {
+              "text": "Cất đồng xu.",
+              "end": true,
+              "set": {
+                "frog_fed": "yes"
+              },
+              "reward": {
+                "items": {
+                  "res:ancient_coin": 1
+                },
+                "clues": [
+                  "frog_note"
+                ]
+              },
+              "points": 2
             }
           ]
         }

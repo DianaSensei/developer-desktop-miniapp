@@ -8,7 +8,7 @@ import type { Mood } from '../game/portrait';
 import { Portrait } from './Portrait';
 import { TalkStyles, Typed, animationsOn, fadeIn, talking } from './talkAnim';
 import { CONTENT as C } from '../sim/content';
-import { choiceBlock, nodeText, speakerOf } from '../sim/dialogue';
+import { choiceBlock, nodeText, speakerOf, visibleChoices } from '../sim/dialogue';
 import { itemName, type VillageState } from '../sim/village';
 
 const BACKDROPS: Record<string, string> = {
@@ -50,8 +50,8 @@ export function StoryScene({ v, dialogue, onChoose, onClose }: { v: VillageState
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         if (!shown) setDone(true);
-        else if (n.choices.length === 1) choose(0);
-      } else if (shown && /^[1-9]$/.test(e.key)) choose(Number(e.key) - 1);
+        else if (visibleChoices(v, d, node, C).length === 1) choose(visibleChoices(v, d, node, C)[0].i);
+      } else if (shown && /^[1-9]$/.test(e.key)) choose(visibleChoices(v, d, node, C)[Number(e.key) - 1]?.i ?? -1);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -71,11 +71,11 @@ export function StoryScene({ v, dialogue, onChoose, onClose }: { v: VillageState
       </div>
       {shown && (
         <div style={{ width: 'min(760px, 100%)', display: 'grid', gap: 6 }}>
-          {n.choices.map((c, i) => {
+          {visibleChoices(v, d, node, C).map(({ c, i }, pos) => {
             const block = choiceBlock(v, d, c, C);
             return (
               <button key={`${node}:${i}`} type="button" className="vrpg-anim" disabled={!!block} title={block ?? undefined} onClick={() => choose(i)} style={{ ...(anim ? fadeIn(i) : null), background: 'rgba(42,36,24,.92)', color: block ? '#7a7264' : c.end ? '#ffd166' : '#e8e2d4', border: 'none', borderRadius: 10, padding: '10px 14px', fontFamily: 'inherit', fontSize: 14, textAlign: 'left', cursor: block ? 'default' : 'pointer' }}>
-                {c.end ? '▸ ' : `${i + 1}. `}
+                {c.end ? '▸ ' : `${pos + 1}. `}
                 {c.text}
                 {c.cost ? <span style={{ marginLeft: 8, fontSize: 12 }}>({[c.cost.gold ? `${c.cost.gold} ●` : '', ...Object.entries(c.cost.items ?? {}).map(([k, q]) => `${q} ${itemName(k, C)}`)].filter(Boolean).join(', ')})</span> : null}
                 {block ? <span style={{ marginLeft: 8, fontSize: 12 }}>({block})</span> : null}

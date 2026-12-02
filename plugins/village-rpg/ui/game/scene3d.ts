@@ -351,7 +351,7 @@ export class Scene3D {
     return () => {
       const look = spec.who ? KAY_LOOKS[spec.who] : undefined;
       if (look && kayReady()) {
-        const c = buildKayHuman(look, spec.weapon);
+        const c = buildKayHuman(look, spec.weapon, look.size ? { scale: 0.7 * look.size } : undefined);
         if (c) return c;
       }
       return buildHuman(spec);

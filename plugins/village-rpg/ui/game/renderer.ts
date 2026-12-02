@@ -181,6 +181,8 @@ const NPC_PALETTES: Record<string, Palette> = {
   veyra: { skin: '#9fcf9a', hair: '#2f5a3a', tunic: '#2f5a3a', pants: '#24472e', boots: '#1a2a1a', hat: 'hood', hatColor: '#24472e', staff: true, robe: true, trim: '#8fd08a' },
   neris: { skin: '#9fbfa0', hair: '#2a4a3a', tunic: '#4a6a5a', pants: '#2a3a3a', boots: '#1a2a2a', hat: 'hood', hatColor: '#3a5a4a', prop: 'basket', scarf: '#8fd0b0' },
   naiya: { skin: '#a8c8d8', hair: '#6a9a8a', tunic: '#3a5a7a', pants: '#2a4a6a', boots: '#1a2a3a', hat: 'hood', hatColor: '#2a4a6a', staff: true, robe: true, trim: '#8fc0e0' },
+  hen: { skin: '#f4e4c8', hair: '#d9a05a', tunic: '#f0e0b0', pants: '#d9c28a', boots: '#d9a05a', hat: 'hood', hatColor: '#d9a05a' },
+  frog: { skin: '#7fc07f', hair: '#2a5a2a', tunic: '#4a8a4a', pants: '#3a6a3a', boots: '#2a5a2a', hat: 'hood', hatColor: '#3a6a3a' },
   isolde: { skin: '#f4e4e0', hair: '#e8e4f0', tunic: '#d8d4e8', pants: '#b8b4c8', boots: '#8a8aa8', hat: 'hood', hatColor: '#c8c0e0', staff: true, robe: true, trim: '#b8a8e8' },
   nomad: { skin: '#c99a6a', hair: '#3b2a1e', tunic: '#c8a870', pants: '#7a5a3a', boots: '#3a2a1c', hat: 'hood', hatColor: '#c8a870', robe: true, prop: 'cane', scarf: '#a85a3a' },
 };

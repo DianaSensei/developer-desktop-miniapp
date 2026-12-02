@@ -4,7 +4,7 @@
 
 ## 1. Tổng quan
 
-- 11 chương, 37 bước, 3 trang nhật ký, 25 cuộc hội thoại.
+- 11 chương, 38 bước, 3 trang nhật ký, 29 cuộc hội thoại.
 - Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone; forest_stone → swamp_body; swamp_body → swamp_water; swamp_water → swamp_mother; swamp_mother → swamp_order.
 
 ## 2. Các chương và bước
@@ -112,7 +112,7 @@ Cần xong trước: `forest_veyra`
 
 Kết chương: Câu tiên tri đầu đã được đọc, và nó nói về cái cổng dưới chân làng bạn. Trong rừng, ai đó còn thì thầm một cái tên: Đầm. Nước nhớ.
 
-Thưởng chương: 300 vàng
+Thưởng chương: 300 vàng, 1 Giáp da Veyra
 
 ### Chương 8 · Xác không còn lửa  `swamp_body`
 Cần xong trước: `forest_stone`
@@ -142,6 +142,7 @@ Cần xong trước: `swamp_body`
 | 4 | 📍 Đến nơi | Tìm cửa hầm ở Cửa hầm dưới đầm | · | đến Cửa hầm dưới đầm | · |
 | 5 | 💬 Trò chuyện | Nghe Kael nói về đêm nay | Kael | chờ lựa chọn "raid_warned" trong hội thoại | · |
 | 6 | ⚔️ Chiến đấu | Đẩy lùi 6 Người lai mất kiểm soát tấn công làng, chúng chỉ ra vào ban đêm | · | hạ Người lai mất kiểm soát ×6 | · |
+| 7 | 💬 Trò chuyện | Xem làng sau đêm bầy lai tấn công | · | chờ lựa chọn "raid_done" trong hội thoại | · |
 
 Kết chương: Công trình dưới đầm có thật, và nó mang dấu của một người chưa ai gọi tên. Đêm tới, những thứ nó tạo ra đã tìm tới làng.
 
@@ -452,7 +453,10 @@ Mở khi truyện ở bước `forest_stone/prophecy`.
   1. "Ai khắc dòng này?" → [p3]
 
 [p3] Valdor: "Ta không biết. Nhưng ta biết ranh giới dịch vì sao rồi. Cái cổng dưới làng bạn nứt, và rừng, sương, con rắn, đều kéo theo nó. Nét chữ này nhìn quen, đúng không?"
-  1. "Nhìn quen. Tôi không nhớ vì sao." ⏹ kết thúc _(đặt `prophecy_1=yes`; +1 thân thiết; thưởng )_
+  1. "Nhìn quen. Tôi không nhớ vì sao." → [p4] _(+1 thân thiết; thưởng )_
+
+[p4] Valdor: "Giờ tới chiếc găng. Đưa đây. Ta chỉnh lại một vòng ký hiệu, để nó kéo được những thứ xa hơn tầm tay. Bạn sẽ cần nó khi gặp thứ gì đó chìm dưới nước."
+  1. "Đưa găng." ⏹ kết thúc _(đặt `prophecy_1=yes`, `glove_reach=yes`)_
 
 
 ### `lira_teach2` · Lira
@@ -528,7 +532,7 @@ Mở khi truyện ở bước `swamp_water/lab`.
 ### `kael_warn` · Kael
 Mở khi truyện ở bước `swamp_water/warn`.
 
-[k1] (bắt đầu) Kael: "Bầy lai từ xưởng sẽ ra ngoài khi trời tối. Ta thấy dấu chân gần bãi sông. Dựng rào được thì dựng, không dựng được thì đứng sau lưng ta."
+[k1] (bắt đầu) Kael: "Bầy lai từ xưởng sẽ ra ngoài khi trời tối. Ta thấy dấu chân gần bãi sông. Nhà Marta ở phía bắc làng, chỗ đó không có rào. Ít nhất sáu đoạn rào dựng ở đó trước khi trời tối, nếu không bà ấy chỉ còn mình ta lo."
   1. "Tôi sẽ lo phía bắc." → [k2]
   2. "Ông nghỉ đi, để tôi canh." → [k2]
 
@@ -618,6 +622,53 @@ Mở khi truyện ở bước `swamp_order/lira`.
 [l2c] _(sad)_ Lira: "Dạ. Em quên mất mình đang hỏi gì rồi."
   1. "Ừ." ⏹ kết thúc _(đặt `lira_teach3=pk`; +1 thân thiết)_
 
+
+### `raid_dawn` · Kael
+Mở khi truyện ở bước `swamp_water/dawn`.
+
+[d1] (bắt đầu) Kael: "Trời sáng. Bạn đi một vòng quanh làng. Còn nhà ai đứng, nhà ai trống thì chưa biết."
+  1. "Đi về phía bắc làng." → [d2l] _(cần {"builtBelow":{"fence":6}})_
+  2. "Đi về phía bắc làng." → [d2s] _(cần {"built":{"fence":6}})_
+
+[d2l] Kael: "Hàng rào phía bắc có một lỗ lớn. Cửa nhà Marta mở toang, bếp lạnh. Không ai thấy bà đâu nữa. Trên bàn còn một ổ bánh nướng dở, và ở góc nhà có một dấu bàn tay in bằng bột mì."
+  1. "Đứng một lúc lâu." ⏹ kết thúc _(đặt `raid_done=loss`, `gone_baker=yes`)_
+
+[d2s] Kael: "Hàng rào phía bắc còn đứng, chằng chịt vết cào. Marta ngồi ở bậc cửa, tay còn run nhưng đã cười được. Bà đưa cho bạn một ổ bánh còn nóng mà không hỏi gì."
+  1. "Nhận bánh." ⏹ kết thúc _(đặt `raid_done=safe`; thưởng 2 Bánh mì)_
+
+
+### `hen_first` · Gà
+Mở khi: {"notFlag":"hen_seen"} (không gắn với bước nào).
+
+[h1] (bắt đầu) Gà: "Con gà đứng ngay trên hàng rào, nhìn bạn như đã đợi từ lâu. Nó cục tác một tiếng rất có ý đồ rồi chỉ bằng mỏ về phía ngọn đèn."
+  1. "Chào." ⏹ kết thúc _(đặt `hen_seen=yes`; thưởng )_
+
+
+### `hen_crown` · Gà
+Mở khi: {"flag":"prophecy_1"} (không gắn với bước nào).
+
+[c1] (bắt đầu) Gà: "Con gà đã đội thêm một chiếc mão vàng lá nhỏ xíu. Nó ưỡn ngực và nhìn bạn, đầu nghiêng nghiêng như một vị vua đã quen được chào."
+  1. "Đưa bánh cho nó. (1 bánh mì)" → [c2f] _(trả 1 Bánh mì; cần {"flag":"veyra_end","is":"bond"})_
+  2. "Đưa bánh cho nó. (1 bánh mì)" → [c2n] _(trả 1 Bánh mì; cần {"flag":"veyra_end","is":"spare"})_
+  3. "Đưa bánh cho nó. (1 bánh mì)" → [c2n] _(trả 1 Bánh mì; cần {"flag":"veyra_end","is":"kill"})_
+
+[c2f] Gà: "Con gà ăn bánh một cách trang trọng. Rồi nó nhảy lên vai bạn, tháo chiếc mão trên đầu xuống, đặt vào tay bạn, và ngồi đó như thể chuyện này là hiển nhiên."
+  1. "Đội mão lên." ⏹ kết thúc _(đặt `hen_crown=follow`; +3 thân thiết; thưởng 1 Mão gà)_
+
+[c2n] Gà: "Con gà mổ vài miếng bánh rồi quay đi, kiêu kỳ. Chiếc mão trên đầu nó lấp lánh và không hề rơi xuống. Có vẻ nó chỉ chịu đi theo người đã giữ lời với rắn."
+  1. "Để nó yên." ⏹ kết thúc _(đặt `hen_crown=keep`; +1 thân thiết; thưởng )_
+
+
+### `frog_coin` · Ếch
+Mở khi: {"notFlag":"frog_fed"} (không gắn với bước nào).
+
+[f1] (bắt đầu) Ếch: "Con ếch ngồi trên một phiến đá ở cạnh lều, nhìn chằm chằm vào túi bạn. Bạn ngửi thấy mùi bánh mì. Nó cũng ngửi thấy."
+  1. "Đưa bánh cho nó. (1 bánh mì)" → [f2] _(trả 1 Bánh mì)_
+  2. "Để nó yên." ↩ đóng, mở lại được
+
+[f2] Ếch: "Con ếch ăn hết bánh, ợ một tiếng, rồi nhả ra một vật lấp lánh vào tay bạn. Một đồng xu cổ, mặt khắc hình một con ếch đội mão. Nó chớp mắt chậm rãi, như thể đang nói: đừng hỏi."
+  1. "Cất đồng xu." ⏹ kết thúc _(đặt `frog_fed=yes`; +2 thân thiết; thưởng 1 Đồng xu cổ)_
+
 ## 4. Các cờ (lựa chọn) và nơi chúng được dùng
 
 | Cờ | Được đặt bởi (hội thoại=giá trị) | Dùng ở |
@@ -634,9 +685,10 @@ Mở khi truyện ở bước `swamp_order/lira`.
 | `night_done` | night_scene=yes | bước lamp_night/night |
 | `mist_envoy` | mist_scene=yes | bước forest_mist/envoy |
 | `rook_met` | rook_chase=help, rook_chase=give | bước forest_mist/rook |
-| `veyra_end` | veyra_talk=spare, veyra_talk=kill, veyra_talk=bond | bước forest_veyra/parley; lời thoại stone_scene[s1] |
+| `veyra_end` | veyra_talk=spare, veyra_talk=kill, veyra_talk=bond | bước forest_veyra/parley; lời thoại stone_scene[s1]; câu trả lời trong hen_crown[c1]; câu trả lời trong hen_crown[c1]; câu trả lời trong hen_crown[c1] |
 | `stone_told` | stone_scene=yes | bước forest_stone/stone |
-| `prophecy_1` | prophecy_scene=yes | bước forest_stone/prophecy |
+| `prophecy_1` | prophecy_scene=yes | bước forest_stone/prophecy; mở hội thoại hen_crown |
+| `glove_reach` | prophecy_scene=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `lira_teach2` | lira_teach2=tb, lira_teach2=td, lira_teach2=pk | bước forest_stone/lira |
 | `body_found` | body_scene=yes | bước swamp_body/found |
 | `water_warn` | orrin_envoy=yes | bước swamp_body/envoy |
@@ -648,10 +700,15 @@ Mở khi truyện ở bước `swamp_order/lira`.
 | `second_body` | second_body=yes | bước swamp_order/second |
 | `kael_said` | kael_night=keep, kael_night=lira, kael_night=rook | bước swamp_order/kael |
 | `lira_teach3` | lira_teach3=tb, lira_teach3=td, lira_teach3=pk | bước swamp_order/lira |
+| `raid_done` | raid_dawn=loss, raid_dawn=safe | bước swamp_water/dawn |
+| `gone_baker` | raid_dawn=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `hen_seen` | hen_first=yes | mở hội thoại hen_first |
+| `hen_crown` | hen_crown=follow, hen_crown=keep | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `frog_fed` | frog_coin=yes | mở hội thoại frog_coin |
 
 ## 5. Hệ quả của các lựa chọn
 
-Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `lab_seen`. Đây là chỗ có thể mở rộng thêm nhánh.
+Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_baker`, `hen_crown`. Đây là chỗ có thể mở rộng thêm nhánh.
 
 ## 6. Trang nhật ký
 
@@ -666,4 +723,7 @@ Ilva
 
 Kael
 - từ chương `lamp_night`: "Họ sẽ quay lại. Tôi chưa biết khi nào."
+
+Orrin
+- từ chương `swamp_mother`: "Ngươi đã làm một việc mà ta đợi cả đời. Ta sẽ làm thuốc cho ngươi, miễn ngươi đừng hỏi ta vì sao ta biết đọc dòng chảy."
 
