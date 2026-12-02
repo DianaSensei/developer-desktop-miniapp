@@ -83,9 +83,30 @@ export function dialogueAct(s: VillageState, a: DialogueAction, content: Content
   const flags = { ...(s.story.flags ?? {}) };
   for (const [k, v] of Object.entries(c.set ?? {})) flags[k] = v;
   if (c.end) flags[doneKey(d.id)] = 'yes';
-  s.story = { ...s.story, flags };
+  const values = { tb: 0, td: 0, pk: 0, ...(s.story.values ?? {}) };
+  for (const [k, n] of Object.entries(c.values ?? {})) values[k as 'tb' | 'td' | 'pk'] += n ?? 0;
+  const trace = { g: 0, t: 0, k: 0, ...(s.story.trace ?? {}) };
+  if (c.trace) trace[c.trace.toLowerCase() as 'g' | 't' | 'k'] += 1;
+  const rep = { dl: 0, gh: 0, hk: 0, ...(s.story.rep ?? {}) };
+  for (const [k, n] of Object.entries(c.reputation ?? {})) rep[k as 'dl' | 'gh' | 'hk'] += n ?? 0;
+  s.story = { ...s.story, flags, values, trace, rep };
   if (c.points) addPoints(s, d.npc, c.points, content, events);
   grant(s, c.reward, events);
   events.push({ type: 'chose', dialogue: d.id, node: a.node, choice: a.choice });
   return null;
+}
+
+/** Who is speaking a node: a resident id, "narrator" or "you". */
+export const speakerOf = (d: DialogueDef, nodeId: string): string => d.nodes[nodeId]?.speaker ?? d.npc;
+
+/** The scene that starts by itself now, if one is open (full-screen story moments). */
+export function pendingScene(s: VillageState, content: Content): DialogueDef | null {
+  for (const d of content.dialogues) if (d.auto && d.scene && dialogueOpen(s, d, content)) return d;
+  return null;
+}
+
+/** The full-screen scene this resident has for you now, if their open conversation is one. */
+export function sceneFor(s: VillageState, npc: string, content: Content): DialogueDef | null {
+  const d = dialogueFor(s, npc, content);
+  return d?.scene ? d : null;
 }

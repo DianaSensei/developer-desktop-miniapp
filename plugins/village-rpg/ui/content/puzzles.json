@@ -1,0 +1,102 @@
+{
+  "_comment": "Full-screen puzzles. A puzzle opens from where it says (the lamp, a station...), only while the story is at its step (`at`). Solving it sets its flag (default solved:<id>), which a quest step can wait for, and pays its reward. Hints appear after 3 and 6 wrong tries.",
+  "puzzles": [
+    {
+      "id": "lamp_glyphs",
+      "title": "Ba ký hiệu quanh ngọn đèn",
+      "text": "Quanh ngọn đèn có ba ký hiệu xoay được. Lira hát một câu, và bạn thấy mỗi nốt ứng với một ký hiệu.",
+      "at": "lamp_lira/glyphs",
+      "where": "ngọn đèn giữa làng",
+      "dials": [
+        {
+          "label": "Ký hiệu thứ nhất",
+          "symbols": [
+            "Nước",
+            "Lửa",
+            "Đá",
+            "Gió"
+          ]
+        },
+        {
+          "label": "Ký hiệu thứ hai",
+          "symbols": [
+            "Nước",
+            "Lửa",
+            "Đá",
+            "Gió"
+          ]
+        },
+        {
+          "label": "Ký hiệu thứ ba",
+          "symbols": [
+            "Nước",
+            "Lửa",
+            "Đá",
+            "Gió"
+          ]
+        }
+      ],
+      "solution": [
+        2,
+        0,
+        1
+      ],
+      "hints": [
+        "Lira hát ba nốt: nặng, êm, sáng. Nốt nặng nghe như tiếng đá rơi.",
+        "Nặng là đá, êm là nước, sáng là lửa."
+      ],
+      "reward": {
+        "clues": [
+          "lamp_glyphs",
+          "lira_pin"
+        ],
+        "items": {
+          "gear:lira_pin": 1
+        }
+      }
+    },
+    {
+      "id": "glove_trial",
+      "title": "Thử Găng Ấn",
+      "text": "Găng Ấn kéo, đẩy và xoay được những thứ có khắc ký hiệu. Valdor chỉ cho bạn hai thứ để thử: một tảng đá chắn lối và một tấm gương.",
+      "at": "lamp_village/glove",
+      "where": "ngọn đèn giữa làng",
+      "requires": {
+        "items": {
+          "tool:seal_glove": 1
+        }
+      },
+      "dials": [
+        {
+          "label": "Tảng đá chắn lối",
+          "symbols": [
+            "Kéo",
+            "Đẩy",
+            "Xoay"
+          ]
+        },
+        {
+          "label": "Tấm gương",
+          "symbols": [
+            "Nghiêng trái",
+            "Giữ thẳng",
+            "Nghiêng phải"
+          ]
+        }
+      ],
+      "solution": [
+        0,
+        2
+      ],
+      "hints": [
+        "Tảng đá nằm giữa lối đi. Muốn nó rời khỏi lối thì kéo nó về phía mình.",
+        "Nắng chiếu từ bên trái. Muốn hắt vào hầm thì nghiêng gương sang phải."
+      ],
+      "reward": {
+        "clues": [
+          "ancient_script"
+        ]
+      }
+    }
+  ]
+}

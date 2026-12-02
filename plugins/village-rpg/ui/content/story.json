@@ -40,7 +40,11 @@
     "stage.union": 3,
     "stage.dawn": 4,
     "item.ore": "res:iron_ore",
-    "npc.hunter": "hunter"
+    "npc.hunter": "hunter",
+    "npc.lira": "lira",
+    "npc.zeph": "zeph",
+    "npc.valdor": "valdor",
+    "npc.isolde": "isolde"
   },
   "lore": {
     "predecessor": "Han",
@@ -62,66 +66,6 @@
       "id": "journal-3",
       "title": "Trang nhật ký của {lore.predecessor}, mực đã nhoè",
       "text": "Tấm gương bắt ánh trăng rồi hắt ra tận đồng cỏ. Dưới ánh đó vùng hoang trông không chết, nó đang ngủ. {npc.keeper} bảo ngọn đèn này là ngọn thứ bảy trong bảy ngọn từng giữ {lore.dark} ở ngoài thế giới. Sáu ngọn kia tắt rồi. Tôi sẽ đi tìm chúng."
-    },
-    {
-      "id": "journal-4",
-      "title": "Trang nhật ký của {lore.predecessor}, kẹp dưới hòn đá ở trại cũ",
-      "text": "Tôi dựng trại ở đây để canh rừng sâu. Trong bóng tối có thứ ăn ánh lửa, ăn như người đói ăn bánh. Hễ đèn làng yếu là nó tiến thêm một bước. Tôi để lại thanh kiếm gãy và ít than hồng. Muốn qua bụi gai đen thì ánh sáng phải đủ mạnh, nghĩa là phải có tấm gương trên ngọn đèn."
-    },
-    {
-      "id": "journal-5",
-      "title": "Trang nhật ký của {lore.predecessor}, viết vội bằng than",
-      "text": "Nếu bạn đọc được trang này thì {boss.forest} đã ngã, ít nhất là tới khi bóng tối tụ lại. Nó chỉ là con chó giữ cửa. Thứ nuôi nó là {lore.dark}: một cơn đói, không có hình dạng, chỉ có sức ăn. Tôi đi tìm sáu ngọn lửa kia đây. Cứ theo những ngọn đèn cũ mà đi."
-    },
-    {
-      "id": "journal-6",
-      "title": "Trang nhật ký của {lore.predecessor}, ướt ở mép",
-      "text": "{npc.hermit} sống giữa đầm, đứng yên như một cái cây. Ông nói đầm này ngày trước là con sông chảy từ núi xuống làng, và ngọn lửa thứ hai cháy bên bờ nó. Lửa tắt thì nước ngừng chảy, rồi quên mình từng là sông. Giờ nó chỉ còn là một con sông đang cố nhớ."
-    },
-    {
-      "id": "journal-7",
-      "title": "Trang nhật ký của {lore.predecessor}, rách ở mép",
-      "text": "{boss.swamp} chính là cái đầm nhớ ra mình từng là sông, và nhớ thì đau. Bà ngã xuống, nước chảy lại, tới tận chân núi. Tôi đi theo dòng nước. Bạn đọc được trang này thì lên núi, chỗ nước bắt đầu. Ở đó có người thợ mỏ giữ một viên than chưa nguội."
-    },
-    {
-      "id": "journal-8",
-      "title": "Trang nhật ký của {lore.predecessor}, khắc trên thanh gỗ ở tiền đồn",
-      "text": "{npc.miner} bảo lò của ông tắt vì thiếu củi. Tôi không tin, củi chỉ là cớ. Lửa cần người nhóm, mà người nhóm phải biết mình không nhóm một mình. Tôi thấy ông nhìn viên than rất lâu như nhìn một người bạn. {boss.crag} trên đỉnh núi không ăn lửa. Nó giữ cho lửa khỏi bị lấy cắp."
-    },
-    {
-      "id": "journal-9",
-      "title": "Trang nhật ký của {lore.predecessor}, khắc trên đá ở đền tro",
-      "text": "Ngọn lửa đầu tiên của thế giới cháy ở đây, trước khi có làng, trước khi có tên. Bảy người giữ lửa đã thắp bảy ngọn quanh vùng này, mỗi người một ngọn, và ai cũng tự đốt mình để giữ. Một người kiệt sức thì ngọn của họ tắt. {lore.dark} thắng như vậy đó, nó chờ cho người ta mệt."
-    },
-    {
-      "id": "journal-10",
-      "title": "Trang giấy gấp nhỏ của {npc.keeper}",
-      "text": "{lore.predecessor} hỏi vì sao đèn tắt hồi mùa đông năm ngoái. Tôi chưa trả lời ai bao giờ. Giờ tôi nói: đèn sống nhờ người giữ nó. Bốn mươi năm, mỗi đêm tôi cho nó một chút năm tháng của mình, vì sợ ngừng thì cả làng chìm trong tối. Mùa đông năm ngoái tôi hết sức, đèn tắt. Tôi tưởng thế là hết. Rồi bạn tới."
-    },
-    {
-      "id": "journal-11",
-      "title": "Trang nhật ký của {lore.predecessor}, ở chòi bên hồ",
-      "text": "Tôi nghĩ mình hiểu rồi. Sáu ngọn lửa tắt vì sáu người giữ lửa tự đốt mình. Tôi sẽ không làm vậy. Tôi sẽ thắp lại từng ngọn rồi tự đứng giữ, đủ mạnh cho tất cả. {npc.fisher} bảo tôi điên, rồi cho tôi một bữa cá nướng và một câu tôi đã không nghe: ai cũng cần một bàn tay đưa củi."
-    },
-    {
-      "id": "journal-12",
-      "title": "Trang nhật ký của {lore.predecessor}, trang cuối, ở trại rừng sồi",
-      "text": "Tôi sai rồi. Tôi thắp thêm được hai ngọn, nhưng chúng tắt dần vì không ai góp củi. Tôi đã làm đúng cái khiến sáu người trước gục xuống. Lửa không cháy nổi bằng sức một người. Bạn đọc trang này thì đừng đi một mình. Gọi cả làng đi. Để {npc.keeper} nghỉ. Xin lỗi, tôi không đủ can đảm để tin điều đó sớm hơn."
-    },
-    {
-      "id": "journal-13",
-      "title": "Trang nhật ký của {lore.predecessor}, dưới giếng cát",
-      "text": "Ở {place.desert} tôi mới hiểu ngọn lửa cần người góp, không cần người hùng. Ông lữ khách già cho tôi nước, kể chuyện bảy người giữ lửa, rồi hỏi: \"Anh muốn làm ngọn đèn hay người tra dầu?\" Tôi đã trả lời sai."
-    },
-    {
-      "id": "journal-14",
-      "title": "Trang giấy của {npc.keeper}, buổi sáng sau đêm dài",
-      "text": "Sáng nay tôi dậy mà không thấy mệt. Lần đầu sau bốn mươi năm. Cả làng góp vào ngọn đèn: ván, đá, bánh, vàng, toàn thứ nhỏ mà tôi từng nghĩ chẳng đáng gì. Hóa ra chính chúng nuôi lửa. {lore.predecessor} ơi, ông nói đúng được một nửa. Ngọn lửa cần cả làng, đâu cần một người giữ."
-    },
-    {
-      "id": "journal-15",
-      "title": "Trang trắng cuối cùng",
-      "text": "Trang này để lại cho người đến sau. Nếu bạn đọc được thì ngọn lửa vẫn cháy và làng vẫn có người góp. Đừng đi một mình, đừng tự đốt mình. Góp một tấm ván, một ổ bánh, một lời chào là được."
     }
   ],
   "tutorial": [

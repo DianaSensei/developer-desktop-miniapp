@@ -411,6 +411,24 @@
       "color": "#e8e0b0",
       "leaf": "#8fb04a",
       "shape": "wheat"
+    },
+    {
+      "id": "ash_sprout",
+      "name": "Cây tro",
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "growMinutes": 14,
+      "sellPrice": 48,
+      "seedPrice": 30,
+      "xp": 8,
+      "color": "#8a7f7a",
+      "leaf": "#5b6b52",
+      "shape": "root",
+      "rare": true
     }
   ]
 }

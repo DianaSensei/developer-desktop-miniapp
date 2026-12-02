@@ -17,12 +17,16 @@ import animalsJson from '../content/animals.json';
 import combatJson from '../content/combat.json';
 import questsJson from '../content/quests.json';
 import dialoguesJson from '../content/dialogues.json';
+import investigationJson from '../content/investigation.json';
+import puzzlesJson from '../content/puzzles.json';
 import buildingsJson from '../content/buildings.json';
 import worldJson from '../content/world.json';
 
 export interface CropDef {
   id: string;
   name: string;
+  /** A rare seed: not sold at the stall, only found or given (its seedPrice is what it is worth, not what it costs). */
+  rare?: boolean;
   seasons: number[];
   growMinutes: number;
   regrowMinutes?: number;
@@ -55,6 +59,8 @@ export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legend
 
 export interface GoodDef {
   key: string;
+  /** A line of the item's story, shown on its card (an item with a memory). */
+  memory?: string;
   rarity?: Rarity;
   name: string;
   sellPrice: number;
@@ -270,6 +276,8 @@ export interface QuestReward {
   gold?: number;
   items?: Record<string, number>;
   page?: string;
+  /** Clues for the investigation book (investigation.json). */
+  clues?: string[];
 }
 export interface QuestStep {
   id: string;
@@ -304,11 +312,21 @@ export interface DialogueChoice {
   reward?: QuestReward;
   /** Friendship points with the resident. */
   points?: number;
+  /** What this answer teaches Lira: compassion (tb), pragmatism (td), defiance (pk). */
+  values?: Partial<Record<'tb' | 'td' | 'pk', number>>;
+  /** Counts toward the player's record with guardians: kill, spare, befriend. */
+  trace?: 'G' | 'T' | 'K';
+  /** Standing with the village (dl), the Church (gh), the secret society (hk). */
+  reputation?: Partial<Record<'dl' | 'gh' | 'hk', number>>;
 }
 export interface DialogueNode {
   text: string;
   /** The resident's face while saying this (default: normal). */
   mood?: 'normal' | 'smile' | 'angry' | 'sad';
+  /** Who speaks: a resident (default: the conversation's resident), "narrator" (no face) or "you". */
+  speaker?: string;
+  /** Scene backdrop for full-screen scenes: day, night, road, lamp, cellar, dream. */
+  backdrop?: string;
   /** The first one whose condition holds replaces `text`. */
   variants?: { if: DialogueCond; text: string }[];
   choices: DialogueChoice[];
@@ -321,8 +339,52 @@ export interface DialogueDef {
   when?: DialogueCond;
   /** Of several open conversations the highest is offered (default 0). */
   priority?: number;
+  /** Plays as a full-screen scene (like a story cutscene) instead of a tab in the resident's window. */
+  scene?: boolean;
+  /** Starts by itself as soon as it is open (needs `scene`). */
+  auto?: boolean;
   start: string;
   nodes: Record<string, DialogueNode>;
+}
+
+/** One entry of the investigation book. */
+export interface ClueDef {
+  id: string;
+  text: string;
+  /** What to look for while it is still unfound. */
+  hint?: string;
+}
+export interface MysteryDef {
+  id: string;
+  title: string;
+  intro: string;
+  /** A counted collection (e.g. fragments 12/36): total slots, found ones show their clue. */
+  total?: number;
+  clues: ClueDef[];
+}
+export interface InvestigationRules {
+  mysteries: MysteryDef[];
+}
+/** A puzzle the player solves in a full-screen panel. */
+export interface PuzzleDef {
+  id: string;
+  title: string;
+  text: string;
+  /** "chapter/step": open only while the story is at that step. */
+  at?: string;
+  /** Dials to turn: each has the symbols it shows. */
+  dials: { label: string; symbols: string[] }[];
+  /** The right symbol index for each dial. */
+  solution: number[];
+  /** Hints shown after 3 and 6 wrong tries. */
+  hints?: string[];
+  reward?: QuestReward;
+  /** Goods the player must hold to try it (for example the Seal Glove). */
+  requires?: { items?: Record<string, number> };
+  /** Flag set when solved (default "solved:<id>"). */
+  flag?: string;
+  /** Where it opens from (the lamp, a station...): free text for the UI. */
+  where?: string;
 }
 
 export interface Chapter {
@@ -583,6 +645,10 @@ export interface Content {
   chapters: Chapter[];
   dialogues: DialogueDef[];
   dialogueById: Map<string, DialogueDef>;
+  investigation: InvestigationRules;
+  clueById: Map<string, ClueDef & { mystery: string }>;
+  puzzles: PuzzleDef[];
+  puzzleById: Map<string, PuzzleDef>;
   building: BuildingRules;
   world: WorldRules;
 }
@@ -621,6 +687,8 @@ export function buildContent(
   buildings: unknown = buildingsJson,
   worldRules: unknown = worldJson,
   dialogues: unknown = dialoguesJson,
+  investigationData: unknown = investigationJson,
+  puzzlesData: unknown = puzzlesJson,
 ): Content {
   const list = (crops as { crops?: unknown })?.crops;
   if (!Array.isArray(list) || list.length === 0) throw new ContentError('crops.json has no crops');
@@ -987,6 +1055,7 @@ export function buildContent(
       num(n, `${where}.items.${k}`, 1);
     }
     if (r.page && !pageMap.has(r.page)) throw new ContentError(`${where}: unknown page ${r.page}`);
+    for (const c of r.clues ?? []) if (!clueMap.has(c)) throw new ContentError(`${where}: unknown clue ${c}`);
   };
   // The story is written against names ({boss.forest}, @place.swamp...), not ids: this table is the one place that ties it to the game's content.
   const sjRefs = story as { refs?: Record<string, string | number>; lore?: Record<string, string> };
@@ -1028,6 +1097,20 @@ export function buildContent(
     steps: ch.steps.map((stp) => ({ ...stp, text: fill(stp.text), giver: typeof stp.giver === 'string' && stp.giver.startsWith('@') ? String(refTarget(stp.giver.slice(1))) : stp.giver, check: resolveCheck(stp.check ?? {}) })),
   }));
   for (const [id, p] of [...pageMap]) pageMap.set(id, { ...p, title: fill(p.title), text: fill(p.text) });
+  // The investigation book: clues grouped in mysteries.
+  const clueMap = new Map<string, ClueDef & { mystery: string }>();
+  const mysteries: MysteryDef[] = ((investigationData as InvestigationRules)?.mysteries ?? []).map((m) => {
+    if (!m.id || !m.title) throw new ContentError('investigation: every mystery needs id and title');
+    const clues = (m.clues ?? []).map((c) => {
+      if (!/^[a-z][a-z0-9_]*$/.test(c.id) || clueMap.has(c.id)) throw new ContentError(`investigation: bad or duplicate clue id ${c.id}`);
+      if (!c.text) throw new ContentError(`investigation: clue ${c.id} needs text`);
+      const out = { ...c, text: fill(c.text), hint: c.hint ? fill(c.hint) : undefined };
+      clueMap.set(c.id, { ...out, mystery: m.id });
+      return out;
+    });
+    if (m.total !== undefined && m.total < clues.length) throw new ContentError(`investigation: mystery ${m.id} has more clues than its total`);
+    return { ...m, title: fill(m.title), intro: fill(m.intro ?? ''), clues };
+  });
   const chapterIds = new Set<string>();
   for (const ch of qj.chapters) {
     if (chapterIds.has(ch.id)) throw new ContentError(`chapter ${ch.id}: duplicate id`);
@@ -1050,7 +1133,7 @@ export function buildContent(
     ...d,
     npc: typeof d.npc === 'string' && d.npc.startsWith('@') ? String(refTarget(d.npc.slice(1))) : d.npc,
     nodes: Object.fromEntries(
-      Object.entries(d.nodes ?? {}).map(([id, n]) => [id, { ...n, text: fill(n.text ?? ''), variants: n.variants?.map((v) => ({ ...v, text: fill(v.text) })), choices: (n.choices ?? []).map((c) => ({ ...c, text: fill(c.text ?? '') })) }]),
+      Object.entries(d.nodes ?? {}).map(([id, n]) => [id, { ...n, speaker: typeof n.speaker === 'string' && n.speaker.startsWith('@') ? String(refTarget(n.speaker.slice(1))) : n.speaker, text: fill(n.text ?? ''), variants: n.variants?.map((v) => ({ ...v, text: fill(v.text) })), choices: (n.choices ?? []).map((c) => ({ ...c, text: fill(c.text ?? '') })) }]),
     ),
   }));
   const flagSetters = new Set<string>();
@@ -1075,6 +1158,7 @@ export function buildContent(
     for (const [nid, n] of Object.entries(d.nodes)) {
       const nw = `${where} node ${nid}`;
       if (!n.text || !n.choices?.length) throw new ContentError(`${nw}: needs text and at least one choice`);
+      if (n.speaker !== undefined && n.speaker !== 'narrator' && n.speaker !== 'you' && !residentMap.has(n.speaker)) throw new ContentError(`${nw}: unknown speaker ${n.speaker}`);
       if (n.mood !== undefined && !['normal', 'smile', 'angry', 'sad'].includes(n.mood)) throw new ContentError(`${nw}: unknown mood ${n.mood}`);
       for (const v of n.variants ?? []) condOkDef(v.if, `${nw} variant`);
       n.choices.forEach((c, i) => {
@@ -1088,12 +1172,34 @@ export function buildContent(
           flagSetters.add(k);
         }
         condOkDef(c.requires, `${cw}.requires`);
+        for (const k of Object.keys(c.reputation ?? {})) if (!['dl', 'gh', 'hk'].includes(k)) throw new ContentError(`${cw}: unknown reputation ${k}`);
         rewardOk(c.reward, `${cw}.reward`);
         for (const k of Object.keys(c.cost?.items ?? {})) if (!knownItem(k)) throw new ContentError(`${cw}: unknown cost item ${k}`);
       });
     }
     if (!canEnd) throw new ContentError(`${where}: no answer ends it`);
+    if (d.auto && !d.scene) throw new ContentError(`${where}: "auto" needs "scene"`);
+    if (d.auto && d.at === undefined) throw new ContentError(`${where}: an "auto" scene needs "at" (the story step it plays at)`);
   }
+
+  // Puzzles, solved in a full-screen panel; each sets a flag a quest step can wait for.
+  const puzzleMap = new Map<string, PuzzleDef>();
+  const puzzleList: PuzzleDef[] = ((puzzlesData as { puzzles?: PuzzleDef[] })?.puzzles ?? []).map((p) => {
+    const where = `puzzle ${p.id}`;
+    if (!p.id || puzzleMap.has(p.id)) throw new ContentError(`${where}: bad or duplicate id`);
+    if (p.at !== undefined && !placesOfStory.has(p.at)) throw new ContentError(`${where}: "at" ${p.at} is not a chapter/step in quests.json`);
+    if (!p.dials?.length) throw new ContentError(`${where}: needs dials`);
+    p.dials.forEach((dl, i) => {
+      if (!dl.symbols || dl.symbols.length < 2) throw new ContentError(`${where}: dial ${i} needs at least two symbols`);
+    });
+    if (!Array.isArray(p.solution) || p.solution.length !== p.dials.length || p.solution.some((x, i) => !Number.isInteger(x) || x < 0 || x >= p.dials[i].symbols.length)) throw new ContentError(`${where}: solution must pick one symbol per dial`);
+    rewardOk(p.reward, `${where}.reward`);
+    for (const k of Object.keys(p.requires?.items ?? {})) if (!knownItem(k)) throw new ContentError(`${where}: unknown required item ${k}`);
+    const out = { ...p, title: fill(p.title), text: fill(p.text), hints: p.hints?.map(fill), flag: p.flag ?? `solved:${p.id}` };
+    puzzleMap.set(p.id, out);
+    flagSetters.add(out.flag);
+    return out;
+  });
 
   for (const ch of qj.chapters) {
     if (!ch.steps?.length) throw new ContentError(`chapter ${ch.id}: no steps`);
@@ -1167,6 +1273,10 @@ export function buildContent(
     chapters: qj.chapters,
     dialogues: dialogueList,
     dialogueById: dialogueMap,
+    investigation: { mysteries },
+    clueById: clueMap,
+    puzzles: puzzleList,
+    puzzleById: puzzleMap,
     animals: aj as AnimalRules,
     penById: penMap,
     fishing: fj as FishingRules,

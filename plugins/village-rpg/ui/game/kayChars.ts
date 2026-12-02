@@ -35,6 +35,10 @@ export const KAY_LOOKS: Record<string, KayLook> = {
   fisher: { char: 'Rogue_Hooded', tint: 0x9fc4ff, hand: 'basket', idle: 'Idle_B' },
   miner: { char: 'Barbarian', tint: 0xc4b4a0, hand: 'pickaxe' },
   baker: { char: 'Rogue_Hooded', tint: 0xf0e0c0, hand: 'basket' },
+  lira: { char: 'Rogue', tint: 0xe0c0a0, hand: 'basket' },
+  zeph: { char: 'Mage', tint: 0xa8a8d8, hand: 'cane', idle: 'Idle_B' },
+  valdor: { char: 'Knight', tint: 0xd09090, hand: 'sword_1handed', off: 'shield_badge_color' },
+  isolde: { char: 'Mage', tint: 0xf0ecff, hand: 'wand', idle: 'Idle_B' },
   nomad: { char: 'Mage', tint: 0xe0c090, hand: 'cane', idle: 'Idle_B' },
 };
 

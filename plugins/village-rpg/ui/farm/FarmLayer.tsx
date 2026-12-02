@@ -15,6 +15,9 @@ import { hasStatusAlerts } from './SocialHud';
 import { BeaconDialog, BoardDialog, BuyDialog, BuildDrawer, ChapterDialog, CharacterSheet, SkillBar, JournalDialog, NpcDialog, PenDialog, PlayerPanel, PondDialog, StatusPanel, TradeDialog } from './SocialHud';
 import type { Trading } from './useTrading';
 import { CodexDialog } from './Codex';
+import { StoryScene } from './StoryScene';
+import { InvestigationBook } from './InvestigationBook';
+import { PuzzleDialog } from './PuzzleDialog';
 import { MiniMap } from './MiniMap';
 import type { AutoFarmAction } from '../sim/autofarm';
 import { FullMap } from './FullMap';
@@ -59,6 +62,16 @@ export interface SocialProps {
   onCloseBeacon(): void;
   journalOpen: boolean;
   onCloseJournal(): void;
+  onToggleBook(): void;
+  /** Full-screen story scene (a dialogue id) and the investigation book / puzzle panels. */
+  scene: string | null;
+  onCloseScene(): void;
+  bookOpen: boolean;
+  onCloseBook(): void;
+  puzzle: string | null;
+  onOpenPuzzle(id: string): void;
+  onTryPuzzle(id: string, answer: number[]): boolean;
+  onClosePuzzle(): void;
 }
 
 interface Props {
@@ -245,6 +258,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
         <ToolButton icon="🔨" k="K" on={buildOpen || !!placing} onClick={onToggleBuild} title={buildOpen ? 'Đóng Xây dựng (K)' : 'Xây dựng (K)'} />
         <ToolButton icon="📖" k="N" on={codexOpen} onClick={onToggleCodex} title={codexOpen ? 'Đóng Sổ tay (N)' : 'Sổ tay vật phẩm, quái vật (N)'} />
         <ToolButton icon="📊" k="I" dot={!showStatus && hasStatusAlerts(v)} on={showStatus} onClick={onToggleStatus} title={showStatus ? 'Ẩn bảng Tình hình (I)' : 'Hiện bảng Tình hình (I)'} />
+        <ToolButton icon="🔍" k="O" on={social.bookOpen} onClick={social.onToggleBook} title="Sổ điều tra (O)" />
         <ToolButton icon="🎯" k="G" on={showGoals} onClick={onToggleGoals} title={showGoals ? 'Ẩn mục tiêu (G)' : 'Hiện mục tiêu (G)'} />
       </div>
       {buildOpen && <BuildDrawer v={v} starting={world.props.filter((p) => CONTENT.building.defaults?.[p.kind] && !(v.removedProps ?? []).includes(`${p.kind}@${p.x},${p.y}`)).map((p) => ({ id: `prop:${p.kind}@${p.x},${p.y}`, what: p.kind, label: CONTENT.building.defaults![p.kind].name, extra: `(${p.x}, ${p.y})` }))} placing={placing} onSelect={onStartPlacing} onDemolish={onDemolish} />}
@@ -257,7 +271,10 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
       {social.pen && <PenDialog v={v} pen={social.pen} onAction={social.onPenAction} onClose={social.onClosePen} />}
       {social.pond && <PondDialog v={v} pond={social.pond} onManual={social.onPondManual} onAuto={social.onPondAuto} onFill={social.onFillPond} onClose={social.onClosePond} />}
       {social.tradeOpen && <TradeDialog v={v} trading={social.trading} onClose={social.onCloseTrade} />}
-      {social.beaconOpen && <BeaconDialog v={v} onContribute={social.onContribute} onClose={social.onCloseBeacon} />}
+      {social.beaconOpen && <BeaconDialog v={v} onContribute={social.onContribute} onPuzzle={social.onOpenPuzzle} onClose={social.onCloseBeacon} />}
+      {social.bookOpen && <InvestigationBook v={v} onClose={social.onCloseBook} />}
+      {social.puzzle && <PuzzleDialog v={v} puzzle={social.puzzle} onTry={(a) => social.onTryPuzzle(social.puzzle!, a)} onClose={social.onClosePuzzle} />}
+      {social.scene && <StoryScene key={social.scene} v={v} dialogue={social.scene} onChoose={social.onChoose} onClose={social.onCloseScene} />}
       {social.journalOpen && <JournalDialog v={v} onClose={social.onCloseJournal} />}
     </>
   );

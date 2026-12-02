@@ -27,6 +27,7 @@ import { areaAt } from './sim/weather';
 import { hazardById } from './sim/hazards';
 import { canPlantNow, FERTILIZE, itemName, nodeAt, plotAt, rentOf, skillLevel, suggestAction, tileAt, type Action, type VillageEvent } from './sim/village';
 import { biteTable } from './sim/fishing';
+import { pendingScene, sceneFor } from './sim/dialogue';
 
 const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 
@@ -120,12 +121,15 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
   const [boardOpen, setBoardOpen] = useState(false);
   const [beaconOpen, setBeaconOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
+  const [scene, setScene] = useState<string | null>(null);
+  const [bookOpen, setBookOpen] = useState(false);
+  const [puzzle, setPuzzle] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [buyShop, setBuyShop] = useState<string | null>(null);
   const [tradeOpen, setTradeOpen] = useState(false);
   useInputModeTracking();
-  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || !!machine || !!confirmDemolish || sheetOpen || codexOpen || mapOpen || !!penDialog;
+  const anyDialog = shopOpen || !!workshop || marketOpen || !!landPlot || !!npcTalk || boardOpen || beaconOpen || journalOpen || menuOpen || helpOpen || !!buyShop || tradeOpen || testOpen || updateOpen || !!pondDialog || !!machine || !!confirmDemolish || sheetOpen || codexOpen || mapOpen || !!penDialog || !!scene || bookOpen || !!puzzle;
   // When the last dialog closes (Esc, a button that closes it), hand the
   // keyboard back to the game instead of leaving focus on the page.
   useEffect(() => {
@@ -143,6 +147,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     setBoardOpen(false);
     setBeaconOpen(false);
     setJournalOpen(false);
+    setBookOpen(false);
+    setPuzzle(null);
     setMenuOpen(false);
     setHelpOpen(false);
     setMapOpen(false);
@@ -338,6 +344,20 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     return r;
   };
 
+  // A scene that starts by itself (waking up, the first night) takes the screen as soon as nothing else is open.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (scene || anyDialog) return;
+      const v = village.get();
+      const p = v && pendingScene(v, CONTENT);
+      if (p) {
+        keysRef.current.clear();
+        setScene(p.id);
+      }
+    }, 400);
+    return () => clearInterval(id);
+  });
+
   // ── Fishing: cast, wait for the bite, reel in within the window ─────────
   const fishing = useRef<{ pond: string; tile: Vec2; phase: 'wait' | 'bite'; biteAt: number; timer: number } | null>(null);
   const [fishPhase, setFishPhase] = useState<'wait' | 'bite' | null>(null);
@@ -502,6 +522,9 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       if (!r.ok) return flash(r.reason);
       const said = r.events.find((e) => e.type === 'talked');
       closeDialogs();
+      const v = village.get();
+      const sc = v && sceneFor(v, npc.id, CONTENT);
+      if (sc) return setScene(sc.id);
       setNpcTalk({ id: npc.id, line: said && said.type === 'talked' ? said.line : '' });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -577,6 +600,10 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
     } else if (k === 'l') {
       closeDialogs();
       setLandPlot('home');
+    } else if (k === 'o') {
+      const open = bookOpen;
+      closeDialogs();
+      setBookOpen(!open);
     } else if (k === 'j') {
       const open = journalOpen;
       closeDialogs();
@@ -902,6 +929,25 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           onCloseBeacon: () => setBeaconOpen(false),
           journalOpen,
           onCloseJournal: () => setJournalOpen(false),
+          scene,
+          onCloseScene: () => setScene(null),
+          bookOpen,
+          onCloseBook: () => setBookOpen(false),
+          onToggleBook: () => {
+            const open = bookOpen;
+            closeDialogs();
+            setBookOpen(!open);
+          },
+          puzzle,
+          onOpenPuzzle: (id: string) => {
+            closeDialogs();
+            setPuzzle(id);
+          },
+          onTryPuzzle: (id: string, answer: number[]) => {
+            const r = perform({ kind: 'solve', puzzle: id, answer });
+            return r.ok && r.events.some((e) => e.type === 'solved');
+          },
+          onClosePuzzle: () => setPuzzle(null),
         }}
       />
 

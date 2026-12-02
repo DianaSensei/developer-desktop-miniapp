@@ -20,6 +20,7 @@ import { buildAct, fillPondAct, type BuildAction, type Structure } from './build
 import { combatAct, emptyCombat, maxHp, regenHp, type CombatAction, type CombatState } from './combat';
 import { STORY_REV, emptyStory, progressStory, turnIn, type StoryAction, type StoryState } from './story';
 import { dialogueAct, type DialogueAction } from './dialogue';
+import { solvePuzzle } from './puzzle';
 import { markAchieved } from './achievements';
 import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
 
@@ -206,6 +207,8 @@ export interface VillageState extends SocialState {
   climateBuff?: { warm: number; cool: number; untilMs: number };
   /** Items ever owned (by codex key: crops without their stars), for the codex. */
   seen: Record<string, true>;
+  /** Clues found for the investigation book, by id: the game time they were found. */
+  clues?: Record<string, number>;
   /** Achievements earned (they stay earned), by id. */
   achieved?: Record<string, true>;
 }
@@ -248,6 +251,9 @@ export type VillageEvent =
   | { type: 'chapterDone'; chapter: string }
   | { type: 'chose'; dialogue: string; node: string; choice: number }
   | { type: 'gave'; npc: string; key: string; qty: number }
+  | { type: 'clue'; id: string }
+  | { type: 'solved'; puzzle: string }
+  | { type: 'wrong'; puzzle: string }
   | { type: 'skillLearned'; skill: string; slot: number }
   | { type: 'skillLevel'; skill: string; level: number }
   | { type: 'autoFarmStopped'; id: string }
@@ -291,7 +297,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = { kind: 'turnin'; npc: string } | DialogueAction | AutoFarmAction | { kind: 'fillPond'; pond: string } | TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
+export type Action = { kind: 'solve'; puzzle: string; answer: number[] } | { kind: 'turnin'; npc: string } | DialogueAction | AutoFarmAction | { kind: 'fillPond'; pond: string } | TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -992,6 +998,12 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
     const s = cloneState(state);
     return { ok: true, state: s, events: [{ type: 'visited', place: action.place }] };
   }
+  if (action.kind === 'solve') {
+    const s = cloneState(state);
+    const events: VillageEvent[] = [];
+    const reason = solvePuzzle(s, action, content, events);
+    return reason ? { ok: false, reason } : { ok: true, state: s, events };
+  }
   if (action.kind === 'turnin') {
     const s = cloneState(state);
     const events: VillageEvent[] = [];
@@ -1141,6 +1153,7 @@ function trade(state: VillageState, action: ShopAction, content: Content): ActRe
   if (action.kind === 'buy') {
     const def = content.cropById.get(action.crop);
     if (!def) return { ok: false, reason: 'Không có loại hạt này.' };
+    if (def.rare) return { ok: false, reason: 'Hạt này không bán ở quầy. Chỉ tìm thấy hoặc được tặng.' };
     const price = def.seedPrice * action.qty;
     if (s.gold < price) return { ok: false, reason: `Không đủ vàng (cần ${price}).` };
     s.gold -= price;

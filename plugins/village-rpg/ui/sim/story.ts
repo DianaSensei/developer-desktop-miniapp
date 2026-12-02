@@ -23,6 +23,12 @@ export interface StoryState {
   unseen: string | null;
   /** Choices made in conversations (and the conversations finished, as "done:<id>"): flag -> value. A quest step can wait for one. */
   flags?: Record<string, string>;
+  /** What the player has taught Lira: compassion (tb), pragmatism (td), defiance (pk). */
+  values?: { tb: number; td: number; pk: number };
+  /** Meetings with guardians: killed (g), spared (t), befriended (k). */
+  trace?: { g: number; t: number; k: number };
+  /** Standing with the village (dl), the Church (gh), the secret society (hk). */
+  rep?: { dl: number; gh: number; hk: number };
   /** Which version of the story this save follows (see STORY_REV). */
   rev?: number;
 }
@@ -30,7 +36,7 @@ export interface StoryState {
 export type StoryAction = { kind: 'visit'; place: string } | { kind: 'storySeen' };
 
 /** Bumped when the chapters are rewritten: an older save starts the new story from its first chapter. */
-export const STORY_REV = 2;
+export const STORY_REV = 3;
 export const emptyStory = (): StoryState => ({ chapter: 0, step: 0, count: 0, unseen: null, rev: STORY_REV, done: [], cur: null });
 
 export function currentStep(s: VillageState, content: Content): QuestStep | null {
@@ -115,6 +121,11 @@ export function grant(s: VillageState, r: QuestReward | undefined, events: Villa
   if (r.page && !s.pages.includes(r.page)) {
     s.pages = [...s.pages, r.page];
     events.push({ type: 'page', id: r.page });
+  }
+  for (const id of r.clues ?? []) {
+    if (s.clues?.[id] !== undefined) continue;
+    s.clues = { ...(s.clues ?? {}), [id]: s.gameMs };
+    events.push({ type: 'clue', id });
   }
 }
 

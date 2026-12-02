@@ -27,6 +27,7 @@ import { KeyCap, sellable, SmallButton, STAR_COLOR } from './FarmHud';
 import { itemGlyph } from './icons';
 import { Chip, ItemIcon, ItemSlot, Section, SLOT_GRID, PagedList } from './ui';
 import { DialogShell } from './DialogShell';
+import { openPuzzles } from '../sim/puzzle';
 
 const C = CONTENT;
 const mono = GAME_MONO;
@@ -520,13 +521,21 @@ export function BoardDialog({ v, onDeliver, onClaim, onTrade, onClose }: { v: Vi
 }
 
 /** The beacon: what the open stage still needs, who has given, a button per need. */
-export function BeaconDialog({ v, onContribute, onClose }: { v: VillageState; onContribute(key: string, qty: number): void; onClose(): void }) {
+export function BeaconDialog({ v, onContribute, onPuzzle, onClose }: { v: VillageState; onContribute(key: string, qty: number): void; onPuzzle?(id: string): void; onClose(): void }) {
   const stages = C.beacon.stages;
   const stage = stages[v.beacon.stage];
+  const puzzles = onPuzzle ? openPuzzles(v, C, 'ngọn đèn') : [];
+  const puzzleRows = puzzles.map((p) => (
+    <div key={p.id} style={{ ...row, justifyContent: 'space-between' }}>
+      <span>🗝️ {p.title}</span>
+      <SmallButton onClick={() => onPuzzle!(p.id)}>Giải</SmallButton>
+    </div>
+  ));
   if (!stage) {
     return (
       <Dialog title="Ngọn đèn canh" onClose={onClose}>
         <div style={{ fontSize: 13 }}>Ngọn đèn đã sáng trọn vẹn. Cả làng cảm ơn bạn.</div>
+        {puzzleRows}
       </Dialog>
     );
   }
@@ -542,6 +551,7 @@ export function BeaconDialog({ v, onContribute, onClose }: { v: VillageState; on
       width={460}
       onClose={onClose}
     >
+      {puzzleRows}
       <div style={{ ...muted, marginBottom: 6 }}>
         Cả làng cùng góp. Thắp xong sẽ mở {stage.unlocks.parcels.length ? 'đất mới phía đông và ' : ''}một trang nhật ký.
       </div>

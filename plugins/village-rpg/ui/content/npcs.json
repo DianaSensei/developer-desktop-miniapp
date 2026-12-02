@@ -94,17 +94,8 @@
         "6": [
           "Hồi xưa ánh đèn chạm tới tận cây cầu đá. Biết đâu mình làm lại được."
         ],
-        "from:swamp": [
-          "Rừng sâu thở lại được là nhờ con. {lore.predecessor} cũng từng đi đường đó. Đừng đi quá xa một mình nhé."
-        ],
-        "from:union": [
-          "Ba tàn lửa trong túi con đang sáng. Bà thấy chúng từ tận đây."
-        ],
-        "from:long_night": [
-          "Bốn chục năm bà giữ lửa một mình. Bà sai rồi. Lẽ ra phải để cả làng cùng giữ."
-        ],
-        "from:finale": [
-          "Cảm ơn con. Cái đèn nhỏ này, bà để dành cho con."
+        "from:lamp_night": [
+          "Bà không ngủ nổi từ đêm đó. Con cũng nên nghỉ."
         ]
       },
       "topics": [
@@ -213,18 +204,6 @@
         ],
         "6": [
           "Hồi nhỏ tôi thấy một lần ánh đèn xanh. Lạnh mà ấm, tả không ra."
-        ],
-        "from:swamp": [
-          "Từ hồi mở cầu ruộng yên hơn. Năm nay chắc được mùa."
-        ],
-        "from:union": [
-          "Nghe nói bạn ra tận {region.ash}. Tôi sống tới chừng này mà chưa dám qua cầu đá."
-        ],
-        "from:long_night": [
-          "Đêm nay chó sủa suốt. Bà con nhớ khóa cửa."
-        ],
-        "from:finale": [
-          "{lore.dark} tan rồi. Sáng nay lúa trổ đòng sớm hơn mọi năm."
         ]
       },
       "topics": [
@@ -324,18 +303,6 @@
         ],
         "6": [
           "Cái búa của tôi nhớ từng nhát gõ. Còn bạn nhớ được gì từ chỗ bạn đến?"
-        ],
-        "from:swamp": [
-          "Lò nóng lại rồi. {boss.forest} ngã rồi thì tôi rèn được loại thép tốt hơn."
-        ],
-        "from:union": [
-          "{npc.miner} trên núi nhờ tôi rèn lại cái búa. Hai ông thợ già gặp nhau đúng lúc."
-        ],
-        "from:long_night": [
-          "{boss.final} mà tan thì sắt hết đòi lửa của tôi. Cầm chắc kiếm vào."
-        ],
-        "from:finale": [
-          "Bạn rèn được kiếm tốt, còn tôi rèn được kiếm cho cả làng. Cảm ơn."
         ]
       },
       "topics": [
@@ -429,18 +396,6 @@
         ],
         "6": [
           "Tôi buôn qua nhiều làng rồi, chưa làng nào giữ lửa giỏi như ở đây."
-        ],
-        "from:swamp": [
-          "Cầu mở thì hàng tới. Mà hàng nào có người mua mới là hàng tốt."
-        ],
-        "from:union": [
-          "Nghe nói ở {region.ash} có tro nóng không bao giờ nguội. Mang về đây, tôi mua giá cao."
-        ],
-        "from:long_night": [
-          "Mấy tuyến buôn phía nam im ắng quá. Bạn đi qua đó thì nhớ báo tôi."
-        ],
-        "from:finale": [
-          "Làng đông khách hơn bao giờ hết. Ánh đèn bán chạy hơn mọi thứ tôi từng bán."
         ]
       },
       "topics": [
@@ -540,17 +495,8 @@
         "6": [
           "Bạn đánh ra dáng lính gác rồi đó. Biết đâu có ngày mình dời hàng rào ra tận rìa rừng sâu."
         ],
-        "from:swamp": [
-          "Gác bốn chục năm mới thấy cầu mở. Tôi cứ tưởng sẽ không có ngày này."
-        ],
-        "from:union": [
-          "Từ cầu tôi thấy ánh lửa xa ở phía đông nam. Bạn thắp cái nào vậy?"
-        ],
-        "from:long_night": [
-          "Đêm nay bóng ma đông hơn. Giữ chắc giáo, đừng để chúng lại gần đèn."
-        ],
-        "from:finale": [
-          "Tôi chưa thấy bình minh nào đẹp thế này. Được đứng cạnh bạn lúc này, tôi mừng."
+        "from:lamp_night": [
+          "Họ sẽ quay lại. Tôi chưa biết khi nào."
         ]
       },
       "topics": [
@@ -649,18 +595,6 @@
         ],
         "6": [
           "Bạn như người trong làng rồi. Tôi để dành cho bạn mấy nhánh thảo dược tốt nhất."
-        ],
-        "from:swamp": [
-          "Rừng sâu có nhiều thảo dược hiếm. Nhớ mang lửa theo."
-        ],
-        "from:union": [
-          "Trong đầm có loại nấm phát sáng. {lore.predecessor} hay hái về pha thuốc ngủ."
-        ],
-        "from:long_night": [
-          "Thuốc của tôi không chữa nổi cơn đói của {lore.dark}. Vết thương của bạn thì chữa được."
-        ],
-        "from:finale": [
-          "Hoa nở trước hiên nhà tôi giữa mùa đông. Chắc tại ánh đèn."
         ]
       },
       "topics": [
@@ -759,18 +693,6 @@
         ],
         "6": [
           "Ngươi mà hạ được bà ta thì đầm sẽ ngủ lại. Mang theo thuốc, đừng đánh lúc sương dày."
-        ],
-        "from:swamp": [
-          "Rừng sâu thở lại thì sương đầm cũng ấm lên. Ngươi sắp tới tìm ta, phải không?"
-        ],
-        "from:union": [
-          "Đầm nhớ ra mình là sông rồi. Ta nợ ngươi chuyện đó."
-        ],
-        "from:long_night": [
-          "Bảy ngọn lửa, ngươi đếm được mấy? Sáu. Còn một, ở ngay trong làng ngươi."
-        ],
-        "from:finale": [
-          "Nước chảy rồi, ta cũng nên đi theo nó. Ngọn đèn đó tốt."
         ]
       },
       "topics": [
@@ -871,18 +793,6 @@
         ],
         "6": [
           "Bạn mặc giáp sắt vào thì sói tuyết chỉ biết đứng nhìn. Tôi bán giá tốt."
-        ],
-        "from:swamp": [
-          "Núi tối quá. Bạn mang đèn lên đây, tôi chỉ cho xem mạch quặng."
-        ],
-        "from:union": [
-          "Viên than của tôi sáng lại rồi. Tôi cứ nghĩ mình già quá để còn tin vào lửa."
-        ],
-        "from:long_night": [
-          "Quặng ở {region.ash} cháy cả khi nguội. Đừng ham, nhớ mang đủ nước."
-        ],
-        "from:finale": [
-          "Đêm qua tôi xuống làng, lần đầu sau mười năm. Bánh của {npc.baker} ngon thật."
         ]
       },
       "topics": [
@@ -983,18 +893,6 @@
         ],
         "6": [
           "Hồi trước tôi xây ở thành phố lớn. Ở đây viên gạch nào cũng có tên người đặt."
-        ],
-        "from:swamp": [
-          "Mở cầu thì có thêm gỗ, tôi dựng thêm được nhà."
-        ],
-        "from:union": [
-          "Bạn xây thêm đi. Đèn càng sáng thì làng càng rộng."
-        ],
-        "from:long_night": [
-          "Ngọn đèn cần thêm ván với đá. Mỗi người góp một ít là đủ."
-        ],
-        "from:finale": [
-          "Mai mốt làng này sẽ có quảng trường. Bản vẽ tôi vẽ xong rồi."
         ]
       },
       "topics": [
@@ -1094,18 +992,6 @@
         ],
         "6": [
           "Có con quái trên núi tôi theo cả năm nay. Hẹn bạn một ngày đi cùng."
-        ],
-        "from:swamp": [
-          "Sói bóng khôn lắm. Đừng đi quá xa khỏi bìa rừng một mình."
-        ],
-        "from:union": [
-          "Tôi từng thấy dấu chân {lore.predecessor} trong rừng sâu. Tôi vẫn nhớ ông ấy đi hướng nào."
-        ],
-        "from:long_night": [
-          "Con sói đầu đàn canh con đường này lâu lắm rồi. Đừng ghét nó. Nó chỉ trung thành."
-        ],
-        "from:finale": [
-          "Đêm nay không có tiếng tru. Bao nhiêu năm rồi mới vậy."
         ]
       },
       "topics": [
@@ -1205,18 +1091,6 @@
         ],
         "6": [
           "Nghe nói có con cá vàng ở núi đá, lạnh tới mức nước đóng váng."
-        ],
-        "from:swamp": [
-          "Cá ở hồ cắn câu lạ lắm khi trời tối. Bạn tới thử đi."
-        ],
-        "from:union": [
-          "Người đến trước bạn cũng ngồi bên hồ này, nhìn mặt nước hoài."
-        ],
-        "from:long_night": [
-          "{lore.predecessor} nói với tôi: ai cũng cần một bàn tay đưa củi. Tôi nhớ hoài câu đó."
-        ],
-        "from:finale": [
-          "Sáng nay mặt hồ phẳng như gương, cá bơi sát bờ. Làng sống lại rồi."
         ]
       },
       "topics": [
@@ -1313,18 +1187,6 @@
         ],
         "6": [
           "Công thức bánh của mẹ bà cần cả sữa lẫn trứng. Một ngày nào đó bà dạy con."
-        ],
-        "from:swamp": [
-          "Lò bà cần củi khô. Con mang về giúp bà ít gỗ nhé."
-        ],
-        "from:union": [
-          "Bột mì mới về rồi, bà làm cho con ổ bánh còn ấm."
-        ],
-        "from:long_night": [
-          "Bà con góp bánh vào đèn nhiều lắm. Bà vui vì bánh của mình thành ánh sáng."
-        ],
-        "from:finale": [
-          "Hôm nay bà nướng bánh cho cả làng ăn. Miễn phí, mừng bình minh."
         ]
       },
       "topics": [
@@ -1421,18 +1283,6 @@
         ],
         "6": [
           "Có tin đồn về con rồng ngủ dưới đồng tro. Chưa chuẩn bị thì đừng đánh thức nó."
-        ],
-        "from:swamp": [
-          "Ngươi vừa nhóm lại một ngọn lửa. Gió sa mạc kể ta nghe rồi."
-        ],
-        "from:union": [
-          "Ta từng nghe tên {lore.predecessor}. Ông ấy uống nước giếng cát của ta, rồi đi một mình."
-        ],
-        "from:long_night": [
-          "Ta đã nói với ông ấy về bảy ngọn lửa. Ông ấy nghe, nhưng không tin."
-        ],
-        "from:finale": [
-          "Gió đổi hướng rồi. {lore.dark} đã lùi. Ta nghỉ chân được rồi."
         ]
       },
       "topics": [
@@ -1445,6 +1295,288 @@
           "ask": "Ông biết gì về bảy ngọn lửa?",
           "say": "Ta biết chỗ nào còn tàn than. Ngươi biết rồi, tự đi mà tìm.",
           "minHearts": 3
+        }
+      ]
+    },
+    {
+      "id": "lira",
+      "name": "Lira",
+      "job": "Em gái",
+      "places": {
+        "home": [
+          15,
+          11
+        ],
+        "work": [
+          14,
+          12
+        ],
+        "market": [
+          16,
+          12
+        ]
+      },
+      "schedule": [
+        [
+          6,
+          12,
+          "work"
+        ],
+        [
+          12,
+          14,
+          "market"
+        ],
+        [
+          14,
+          19,
+          "work"
+        ],
+        [
+          19,
+          6,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:milk_pudding"
+      ],
+      "likes": [
+        "crop:turnip",
+        "food:bread"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "crop:turnip",
+          "qty": 1,
+          "gold": 12
+        }
+      ],
+      "dailySales": {},
+      "contribution": {},
+      "lines": {
+        "0": [
+          "Về rồi hả! Em đợi mãi.",
+          "Hôm nay em ra ngọn đèn nghe hát. Không biết ai hát, nghe buồn lắm."
+        ],
+        "3": [
+          "Mình ngồi ở góc cây đi. Em thích chỗ đó, mà không nhớ vì sao.",
+          "Em hay quên mấy chuyện nhỏ. Mà chuyện lớn thì em nhớ rõ."
+        ],
+        "6": [
+          "Có hôm em thấy mình nhẹ hẳn, như gió thổi là bay. Mình đừng nói với ai nhé."
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Em ở làng này lâu chưa?",
+          "say": "Em quên rồi. Hình như lâu lắm, mà cũng như mới hôm qua.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Em nhớ gì về nhà mình?",
+          "say": "Có cái bàn. Bàn đá. Em không thích nghĩ tới nó.",
+          "minHearts": 3
+        }
+      ]
+    },
+    {
+      "id": "zeph",
+      "name": "Zeph",
+      "job": "Hạt giống biết nói",
+      "places": {
+        "home": [
+          11,
+          17
+        ],
+        "work": [
+          11,
+          17
+        ],
+        "market": [
+          11,
+          17
+        ]
+      },
+      "schedule": [
+        [
+          0,
+          24,
+          "work"
+        ]
+      ],
+      "loves": [
+        "food:bread"
+      ],
+      "likes": [
+        "crop:turnip"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "crop:turnip",
+          "qty": 1,
+          "gold": 12
+        }
+      ],
+      "dailySales": {},
+      "contribution": {},
+      "lines": {
+        "0": [
+          "Ê, nhìn đất kìa. Đất khô là hạt buồn.",
+          "Tôi biết mọi thứ về làm vườn. Hỏi gì cũng được, trừ chuyện tôi từ đâu tới."
+        ],
+        "3": [
+          "Bạn tưới đúng giờ rồi đó. Tôi tự hào, dù tôi chỉ là hạt.",
+          "Đừng nghe ai nói gì về cái đèn. Tự nhìn đi."
+        ],
+        "6": [
+          "Có lúc tôi nhớ mình từng có tay chân. Rồi tôi quên. Hay nhớ nhầm, chưa biết."
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Zeph, sao ông biết nhiều thế?",
+          "say": "Hạt giống thì phải biết. Còn nếu bạn hỏi vì sao tôi biết cả những thứ không liên quan tới hạt... thì đừng hỏi hôm nay.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Ông là hạt gì vậy?",
+          "say": "Hạt không có tên trong sách. Gọi tôi là Zeph là đủ.",
+          "minHearts": 2
+        }
+      ]
+    },
+    {
+      "id": "valdor",
+      "name": "Valdor",
+      "job": "Người dẫn đường",
+      "places": {
+        "home": [
+          29,
+          6
+        ],
+        "work": [
+          29,
+          9
+        ],
+        "market": [
+          25,
+          9
+        ]
+      },
+      "schedule": [
+        [
+          6,
+          20,
+          "work"
+        ],
+        [
+          20,
+          6,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:bread"
+      ],
+      "likes": [
+        "food:tomato_soup"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "crop:turnip",
+          "qty": 1,
+          "gold": 12
+        }
+      ],
+      "dailySales": {},
+      "contribution": {},
+      "lines": {
+        "0": [
+          "Tay con biết làm gì thì cứ để nó làm. Đầu con quên, tay không quên đâu.",
+          "Ta ở bìa rừng, chỗ ít người hỏi. Con cần gì cứ tới."
+        ],
+        "3": [
+          "Ba tháng nay trời ít sương, không biết có phải điềm gì.",
+          "Con học nhanh. Nhanh hơn mức một người xa lạ nên học."
+        ],
+        "6": [
+          "Ta già rồi. Có những chuyện ta muốn kể mà chưa dám."
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Ông ở đây lâu chưa?",
+          "say": "Đủ lâu để thấy nhiều người tới rồi đi. Con thì khác. Con tới rồi không đi được.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Ông biết gì về quá khứ của tôi?",
+          "say": "Ta biết con từng ngồi trước một cái bàn đá. Ta chỉ biết bấy nhiêu thôi.",
+          "minHearts": 4
+        }
+      ]
+    },
+    {
+      "id": "isolde",
+      "name": "Isolde",
+      "job": "Pháp quan",
+      "places": {
+        "home": [
+          40,
+          10
+        ],
+        "work": [
+          40,
+          10
+        ],
+        "market": [
+          40,
+          10
+        ]
+      },
+      "schedule": [
+        [
+          0,
+          24,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:bread"
+      ],
+      "likes": [
+        "food:tomato_soup"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "crop:turnip",
+          "qty": 1,
+          "gold": 12
+        }
+      ],
+      "dailySales": {},
+      "contribution": {},
+      "lines": {
+        "0": [
+          "Tôi đang làm nhiệm vụ. Xin đừng cản trở."
+        ],
+        "3": [
+          "Tôi không ghét bạn. Tôi chỉ chưa biết nên tin bạn tới đâu."
+        ],
+        "6": [
+          "Có những điều tôi chưa nói với ai, kể cả với Hội đồng."
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Cô tới đây làm gì?",
+          "say": "Kiểm tra. Chỉ vậy thôi.",
+          "minHearts": 0
         }
       ]
     }

@@ -426,7 +426,7 @@ export function ShopDialog({ v, onBuy, onClose }: { v: VillageState; onBuy(crop:
         <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
       </div>
       {C.crops
-        .filter((c) => canPlantNow(v, c, C))
+        .filter((c) => !c.rare && canPlantNow(v, c, C))
         .map((c) => (
           <div key={c.id} style={row}>
             <ItemIcon k={`seed:${c.id}`} size={18} tip />

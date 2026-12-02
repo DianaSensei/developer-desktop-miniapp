@@ -65,7 +65,7 @@ function bestSeed(s: VillageState, content: Content, fixed?: string, pending: Re
   let best: CropDef | null = null;
   let bestRate = -Infinity;
   for (const c of content.crops) {
-    if (!canPlantNow(s, c, content)) continue;
+    if (c.rare || !canPlantNow(s, c, content)) continue;
     const have = s.items[seedKey(c.id)] ?? 0;
     if (have === 0 && s.gold < c.seedPrice) continue;
     // Expected price once this pass's plantings of the same crop are sold too.

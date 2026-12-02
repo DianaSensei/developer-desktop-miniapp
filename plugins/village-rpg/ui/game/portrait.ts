@@ -41,6 +41,10 @@ export const LOOKS: Record<string, Look> = {
   fisher: { skin: '#d9a77c', hair: '#c9a64a', eye: '#3f6fa8', style: 'short', outfit: '#3d6fb5', hat: 'straw', scarf: '#e0b04a' },
   miner: { skin: '#d6a47c', hair: '#8a3a1a', eye: '#6a4630', style: 'short', outfit: '#7a5a3c', beard: 'short', hat: 'mining', broad: true },
   baker: { skin: '#f0cba8', hair: '#8a5a3a', eye: '#4a6a8a', style: 'bun', outfit: '#e8d8b8', trim: '#d9a05a', apron: true },
+  lira: { skin: '#e8b994', hair: '#5a3a22', eye: '#6a4630', style: 'long', outfit: '#9a6a3a', trim: '#e9c46a', scarf: '#c9a227' },
+  zeph: { skin: '#cfa883', hair: '#cfd2c4', eye: '#8a8ac8', style: 'none', outfit: '#4a4a6a', beard: 'long', hat: 'hood', hatColor: '#3a3a5a', wrinkles: true },
+  valdor: { skin: '#e2b08a', hair: '#2b1d14', eye: '#8a3a3a', style: 'short', outfit: '#6a2a2a', trim: '#c9a227', hat: 'iron', scar: true },
+  isolde: { skin: '#f4e4e0', hair: '#e8e4f0', eye: '#8a9ad8', style: 'long', outfit: '#d8d4e8', trim: '#b8a8e8', hat: 'hood', hatColor: '#c8c0e0' },
   nomad: { skin: '#c99a6a', hair: '#3b2a1e', eye: '#3a2a22', style: 'none', outfit: '#c8a870', hat: 'hood', hatColor: '#c8a870', beard: 'short', wrinkles: true, scarf: '#a85a3a' },
 };
 

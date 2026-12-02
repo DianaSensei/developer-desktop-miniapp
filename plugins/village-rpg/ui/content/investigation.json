@@ -1,0 +1,70 @@
+{
+  "_comment": "The investigation book: mysteries with the clues that belong to them. A clue is found when a quest, a conversation answer or a puzzle rewards it (reward.clues). A mystery with `total` is a counted collection: the book always shows n/total, and unfound slots stay blank. Texts may use the same {names} as quests.json.",
+  "mysteries": [
+    {
+      "id": "chronicle",
+      "title": "Biên Niên Sử Gãy",
+      "intro": "Có ai đó đã khắc lại một câu chuyện từ trước cả khế ước. Hãy gom các mảnh.",
+      "total": 36,
+      "clues": [
+        { "id": "f01", "text": "Bích họa dưới ngọn đèn: một đám đông đứng quanh một ngọn lửa, và một người đứng riêng ra ngoài.", "hint": "Có điều gì đó dưới nền đá quanh ngọn đèn." }
+      ]
+    },
+    {
+      "id": "letter",
+      "title": "Lá thư trong túi",
+      "intro": "Bạn tỉnh dậy với một lá thư mang nét chữ của em gái. Ai đã viết nó, và viết khi nào?",
+      "clues": [
+        { "id": "letter_text", "text": "\"Em ở làng có ngọn đèn. Về với em đi.\" Nét chữ trẻ con, bạn thấy quen." }
+      ]
+    },
+    {
+      "id": "lira",
+      "title": "Lira",
+      "intro": "Em gái bạn sống ở làng và không nhớ gì. Có những điều ở em không khớp.",
+      "clues": [
+        { "id": "lira_shadow", "text": "Dưới ánh trăng, Lira không có bóng.", "hint": "Nhìn Lira vào ban đêm." },
+        { "id": "lira_food", "text": "Lira không ăn gì, bảo là no rồi.", "hint": "Nấu cho Lira một bữa." },
+        { "id": "lira_pin", "text": "Chiếc kẹp tóc của Lira có một vết cháy cũ, mà Lira không nhớ vì sao.", "hint": "Có thứ gì đó cất dưới ngọn đèn." }
+      ]
+    },
+    {
+      "id": "past",
+      "title": "Quá khứ của bạn",
+      "intro": "Bạn không nhớ mình là ai. Nhưng có những điều tay và mắt bạn vẫn nhớ.",
+      "clues": [
+        { "id": "ancient_script", "text": "Bạn đọc được chữ cổ trên bảng làng, không cần nghĩ.", "hint": "Đọc các biển và bảng quanh làng." },
+        { "id": "scar_mismatch", "text": "Vết sẹo trên tay bạn không khớp với quá khứ lính mà người ta gán cho bạn.", "hint": "Hỏi người khác về quá khứ của bạn." },
+        { "id": "the_mark", "text": "Trên mu bàn tay bạn hiện ra một dấu sáng như móc câu. Người ta gọi nó là dấu Kẻ Chăn Giả.", "hint": "Sau đêm Thanh Vệ tới." }
+      ]
+    },
+    {
+      "id": "lamp",
+      "title": "Ngọn đèn giữa làng",
+      "intro": "Ngọn đèn không chỉ là một cái đèn. Nó niêm phong thứ gì đó bên dưới.",
+      "clues": [
+        { "id": "lamp_glyphs", "text": "Ba ký hiệu quanh ngọn đèn xoay được. Khi xoay đúng nhịp, một ngăn dưới nền đá mở ra.", "hint": "Nghe Lira hát." },
+        { "id": "lamp_signature", "text": "Ba ký hiệu ấy giống chữ ký của một người, không phải hoa văn.", "hint": "So lại với các văn bản cổ." }
+      ]
+    },
+    {
+      "id": "keeper_story",
+      "title": "Những người ở làng",
+      "intro": "Mỗi người ở đây đều giấu một điều nhỏ.",
+      "clues": [
+        { "id": "kael_sleepless", "text": "Kael không bao giờ ngủ, và tay anh hay run.", "hint": "Hỏi Kael về đêm." },
+        { "id": "ilva_sleeping_draught", "text": "Ilva phát cho Kael một thứ thuốc ngủ gọi là Thánh Dược.", "hint": "Nhìn vào túi thuốc của Ilva." },
+        { "id": "zeph_knows", "text": "Zeph hiểu rõ mọi thứ về cách làm vườn và về bạn, nhiều hơn một hạt giống bình thường nên biết.", "hint": "Trò chuyện thêm với Zeph." }
+      ]
+    },
+    {
+      "id": "prophecy",
+      "title": "Bài ca mười hai câu",
+      "intro": "Có một bài ca cổ gồm mười hai câu. Mỗi câu ứng với một cánh cổng.",
+      "total": 12,
+      "clues": [
+        { "id": "p00", "text": "Ilva nhắc: có một bài ca cổ gồm mười hai câu, nhưng chưa ai nghe trọn." }
+      ]
+    }
+  ]
+}

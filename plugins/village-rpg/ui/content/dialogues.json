@@ -1,654 +1,682 @@
 {
-  "_comment": "Conversations with residents. Each is a graph of nodes: what the resident says (with `variants` that change it by earlier choices) and the answers, which can go to another node (`next`), finish the conversation (`end`), close it to come back to (`leave`), set story flags (`set`), take a price (`cost`), pay a reward, raise friendship (`points`). `at` ties a conversation to a story step (\"chapter/step\"); without it, `when` (flags, hearts, goods) decides. A quest step with check `flag` waits for an answer that sets it, so a choice here moves the story on. `npc` and the texts use the same names as quests.json (@npc.guard, {boss.forest}...). Where a flag is set by two answers with different values, later conversations and variants can branch on the value (`flag` + `is`). See docs/STORY.md.",
+  "_comment": "Hội thoại và cảnh của mùa 0. `scene` phát toàn màn hình; `auto` tự phát khi tới bước; mỗi node có `speaker` (cư dân, narrator, you) và `backdrop`. Xem docs/STORY.md và NPC_INTERACTION.md.",
   "dialogues": [
     {
-      "id": "bridge_briefing",
-      "npc": "@npc.guard",
-      "at": "bridge/kael",
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "Bạn là người được gọi tới, đúng không? Tôi gác cầu này bốn chục năm. Ai qua lúc tối thì ít khi về đủ người. Bên kia có gì, bạn muốn nghe trước không?",
-          "choices": [
-            {
-              "text": "Bên kia có gì?",
-              "next": "beyond"
-            },
-            {
-              "text": "Còn {lore.predecessor}, người đến trước tôi?",
-              "next": "han"
-            },
-            {
-              "text": "Tôi sẵn sàng. Mở đường đi.",
-              "set": {
-                "bridge_ready": "yes"
-              },
-              "points": 2,
-              "end": true
-            },
-            {
-              "text": "Để tôi nghĩ đã.",
-              "leave": true
-            }
-          ]
-        },
-        "beyond": {
-          "text": "Rừng hoang, rồi rừng sâu. Trong đó có thứ ăn ánh lửa, tên là {boss.forest}. Đèn sáng thì nó yếu, đèn tối thì nó mạnh. Nên cái đèn kia không chỉ để thắp cho vui.",
-          "mood": "angry",
-          "choices": [
-            {
-              "text": "Hiểu rồi. Mở đường đi.",
-              "set": {
-                "bridge_ready": "yes"
-              },
-              "points": 2,
-              "end": true
-            },
-            {
-              "text": "Cho tôi hỏi thêm.",
-              "next": "hello"
-            }
-          ]
-        },
-        "han": {
-          "text": "{lore.predecessor} hả. Ít nói. Ổng qua cầu một đêm không trăng, bảo sẽ về trước sáng. Tôi vẫn đứng đây.",
-          "mood": "sad",
-          "choices": [
-            {
-              "text": "Tôi sẽ đi tìm ông ấy.",
-              "next": "hello"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "hermit_river",
-      "npc": "@npc.hermit",
-      "at": "swamp/hermit",
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "Ngươi tới rồi. Đầm này đợi người biết nhìn lâu lắm. Ngươi có muốn biết nó từng là gì không?",
-          "choices": [
-            {
-              "text": "Nó từng là gì?",
-              "next": "river"
-            },
-            {
-              "text": "Làm sao giúp nó?",
-              "next": "help"
-            },
-            {
-              "text": "Tôi chỉ ghé qua thôi. Đầm này nguy hiểm.",
-              "set": {
-                "swamp_hermit": "yes",
-                "swamp_heart": "brisk"
-              },
-              "end": true
-            },
-            {
-              "text": "Để lúc khác.",
-              "leave": true
-            }
-          ]
-        },
-        "river": {
-          "text": "Một con sông. Nước chảy từ núi qua làng, hồi đó lũ nhỏ ra đây tắm. Lửa tắt thì nước quên mình là sông. Giờ nó chỉ còn nhớ cái đau.",
-          "mood": "sad",
-          "choices": [
-            {
-              "text": "Tôi sẽ giúp nó nhớ lại.",
-              "set": {
-                "swamp_hermit": "yes",
-                "swamp_heart": "kind"
-              },
-              "points": 3,
-              "end": true
-            },
-            {
-              "text": "Chỉ tôi cách đi.",
-              "next": "help"
-            }
-          ]
-        },
-        "help": {
-          "text": "Hạ {boss.swamp}, thứ đang giữ nỗi đau của đầm. Nó ngã xuống thì nước chảy lại. Đừng ghét nó. Nó là cái đầm đang nhớ thôi.",
-          "mood": "normal",
-          "choices": [
-            {
-              "text": "Được, tôi làm.",
-              "set": {
-                "swamp_hermit": "yes",
-                "swamp_heart": "kind"
-              },
-              "points": 2,
-              "end": true
-            },
-            {
-              "text": "Nếu nó cản đường, tôi sẽ không nương tay.",
-              "set": {
-                "swamp_hermit": "yes",
-                "swamp_heart": "brisk"
-              },
-              "end": true
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "miner_forge",
-      "npc": "@npc.miner",
-      "at": "crag/miner",
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "Tiền đồn này từng có mười người. Giờ còn tôi với cái lò, mà lò tắt mười năm rồi. Bạn lên đây làm gì?",
-          "mood": "sad",
-          "choices": [
-            {
-              "text": "Tôi lên giúp ông nhóm lại lò.",
-              "set": {
-                "crag_miner": "yes",
-                "crag_pledge": "help"
-              },
-              "points": 3,
-              "end": true
-            },
-            {
-              "text": "Nghe nói ông giữ một viên than.",
-              "next": "coal"
-            },
-            {
-              "text": "Tôi chỉ đi ngang.",
-              "leave": true
-            }
-          ]
-        },
-        "coal": {
-          "text": "Ai nói với bạn? Ừ, nó nằm trong lò, vẫn còn ấm. Tôi không dám nhóm. Lỡ tay làm nó tắt hẳn thì sao.",
-          "mood": "sad",
-          "choices": [
-            {
-              "text": "Hai người nhóm thì khỏi sợ. Tôi ở đây.",
-              "set": {
-                "crag_miner": "yes",
-                "crag_pledge": "help"
-              },
-              "points": 3,
-              "end": true
-            },
-            {
-              "text": "Tôi lấy nó. Làng cần hơn ông.",
-              "set": {
-                "crag_miner": "yes",
-                "crag_pledge": "take"
-              },
-              "end": true
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "keeper_secret",
+      "id": "wake_scene",
       "npc": "@npc.keeper",
-      "at": "union/ilva",
-      "start": "hello",
+      "at": "lamp_wake/wake",
+      "scene": true,
+      "auto": true,
+      "start": "n1",
       "nodes": {
-        "hello": {
-          "text": "Con mang ba ngọn lửa về, bà thấy chúng sáng trong túi con. Bà có chuyện chưa kể với ai... Con nghe được không?",
-          "mood": "normal",
+        "n1": {
+          "text": "Bạn tỉnh dậy trên một con đường đá. Người ê ẩm, đầu trống rỗng. Bạn thử nhớ tên mình và không có gì hiện lên.",
+          "speaker": "narrator",
+          "backdrop": "road",
           "choices": [
             {
-              "text": "Bà nói đi.",
-              "next": "confess"
-            },
-            {
-              "text": "Để lúc khác.",
-              "leave": true
+              "text": "Ngồi dậy.",
+              "next": "n2"
             }
           ]
         },
-        "confess": {
-          "text": "Đèn không sống bằng dầu. Nó sống bằng người giữ. Bốn chục năm, mỗi đêm bà cho nó một chút tuổi của mình. Mùa đông năm ngoái bà hết sức, đèn tắt. Cả làng không biết.",
-          "mood": "sad",
+        "n2": {
+          "text": "Trong túi áo có một lá thư gấp tư. Nét chữ nghiêng nghiêng, trẻ con: \"Em ở làng có ngọn đèn. Về với em đi.\" Bạn nhìn nét chữ lâu hơn cần thiết. Nó quen, dù bạn không biết vì sao.",
+          "speaker": "narrator",
+          "backdrop": "road",
           "choices": [
             {
-              "text": "Từ giờ bà đừng giữ một mình. Cả làng sẽ cùng giữ.",
+              "text": "Gấp thư lại, đi theo con đường.",
+              "next": "n3",
+              "reward": {
+                "clues": [
+                  "letter_text"
+                ],
+                "page": "journal-1"
+              }
+            }
+          ]
+        },
+        "n3": {
+          "text": "Cuối đường có một ngôi làng, và giữa làng có một ngọn đèn nhỏ vẫn cháy. Bạn bước tới.",
+          "speaker": "narrator",
+          "backdrop": "road",
+          "choices": [
+            {
+              "text": "Đi tiếp.",
+              "end": true,
               "set": {
-                "ilva_truth": "shared"
-              },
-              "points": 4,
-              "end": true
+                "wake_done": "yes"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "gate_scene",
+      "npc": "@npc.guard",
+      "at": "lamp_wake/gate",
+      "scene": true,
+      "start": "g1",
+      "nodes": {
+        "g1": {
+          "text": "Đứng lại. Giấy tờ đâu?",
+          "mood": "angry",
+          "backdrop": "road",
+          "choices": [
+            {
+              "text": "Tôi không có.",
+              "next": "g2"
             },
             {
-              "text": "Tôi sẽ giữ kín cho bà.",
+              "text": "Tôi nhận được một lá thư. Em gái tôi ở làng này.",
+              "next": "g2b"
+            }
+          ]
+        },
+        "g2": {
+          "text": "Không có. Tay áo bạn có dấu đóng của tù đày. Đáng lẽ tôi phải đuổi bạn đi.",
+          "mood": "angry",
+          "backdrop": "road",
+          "choices": [
+            {
+              "text": "Tôi chỉ muốn tìm người nhà.",
+              "next": "g3"
+            }
+          ]
+        },
+        "g2b": {
+          "text": "Em gái. Làng này không có đứa trẻ nào mới tới. Nhưng nhìn bạn thì... thôi.",
+          "backdrop": "road",
+          "choices": [
+            {
+              "text": "Cho tôi vào xem.",
+              "next": "g3"
+            }
+          ]
+        },
+        "g3": {
+          "text": "Người này tôi nhận, Kael.",
+          "speaker": "@npc.keeper",
+          "backdrop": "road",
+          "choices": [
+            {
+              "text": "...",
+              "next": "g4"
+            }
+          ]
+        },
+        "g4": {
+          "text": "Bà chắc không? Bà không biết người ta từ đâu tới.",
+          "backdrop": "road",
+          "choices": [
+            {
+              "text": "...",
+              "next": "g5"
+            }
+          ]
+        },
+        "g5": {
+          "text": "Chắc. Mở rào đi.",
+          "speaker": "@npc.keeper",
+          "backdrop": "road",
+          "choices": [
+            {
+              "text": "...",
+              "next": "g6"
+            }
+          ]
+        },
+        "g6": {
+          "text": "Được. Nhưng tôi sẽ để mắt tới bạn.",
+          "mood": "sad",
+          "backdrop": "road",
+          "choices": [
+            {
+              "text": "Cảm ơn.",
+              "end": true,
               "set": {
-                "ilva_truth": "secret"
+                "gate_passed": "yes"
+              },
+              "points": 1,
+              "reward": {
+                "clues": [
+                  "kael_sleepless"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zeph_intro",
+      "npc": "@npc.zeph",
+      "at": "lamp_wake/zeph",
+      "scene": true,
+      "start": "z1",
+      "nodes": {
+        "z1": {
+          "text": "Chào buổi sáng! Tôi là Zeph. Đừng nhìn xuống nữa, tôi ở đây này, cạnh cái cuốc.",
+          "mood": "smile",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Một hạt giống biết nói?",
+              "next": "z2"
+            }
+          ]
+        },
+        "z2": {
+          "text": "Chuẩn. Chuyện lạ nhất làng này, và chưa phải chuyện lạ nhất. Để tôi chỉ bạn làm vườn. Cái này là cuốc. Cuốc đất xong thì gieo hạt, gieo xong thì tưới, rồi chờ.",
+          "mood": "smile",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Rồi sao nữa?",
+              "next": "z3"
+            }
+          ]
+        },
+        "z3": {
+          "text": "Rồi gặt, rồi nấu, rồi ăn, rồi có sức làm tiếp. Cả đời chỉ vậy thôi. À mà kia có con gà. Giết thử cho vui không?",
+          "mood": "angry",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Thả nó đi.",
+              "next": "z4t",
+              "trace": "T"
+            },
+            {
+              "text": "Cho nó ăn ít hạt.",
+              "next": "z4k",
+              "trace": "K"
+            },
+            {
+              "text": "Bắt nó làm thịt.",
+              "next": "z4g",
+              "trace": "G"
+            }
+          ]
+        },
+        "z4t": {
+          "text": "Thả à. Cũng được. Nó sẽ nhớ bạn một lúc.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "zeph_met": "yes",
+                "chicken": "spared"
+              },
+              "reward": {
+                "clues": [
+                  "zeph_knows"
+                ]
+              }
+            }
+          ]
+        },
+        "z4k": {
+          "text": "Cho ăn luôn hả. Nó sẽ theo bạn cả ngày, chờ mà xem.",
+          "mood": "smile",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "zeph_met": "yes",
+                "chicken": "fed"
+              },
+              "reward": {
+                "clues": [
+                  "zeph_knows"
+                ]
+              }
+            }
+          ]
+        },
+        "z4g": {
+          "text": "Ha. Bạn làm được việc đấy. Tôi nói thật.",
+          "mood": "angry",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "zeph_met": "yes",
+                "chicken": "killed"
+              },
+              "reward": {
+                "clues": [
+                  "zeph_knows"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "lira_meet",
+      "npc": "@npc.lira",
+      "at": "lamp_lira/meet",
+      "scene": true,
+      "start": "l1",
+      "nodes": {
+        "l1": {
+          "text": "Về rồi hả! Em đợi mãi. Em cứ sợ không ai tới.",
+          "mood": "smile",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Em là Lira?",
+              "next": "l2"
+            },
+            {
+              "text": "Em đợi từ bao giờ?",
+              "next": "l2"
+            }
+          ]
+        },
+        "l2": {
+          "text": "Sao hỏi lạ vậy. Em là em chứ ai.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Xin lỗi. Tôi quên nhiều thứ.",
+              "next": "l3"
+            }
+          ]
+        },
+        "l3": {
+          "text": "Không sao. Em nhớ giùm cho. Mình nấu gì ăn đi... à, thôi, em no rồi.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Em ăn chút gì đi.",
+              "next": "l4"
+            },
+            {
+              "text": "Vậy ra ruộng với tôi.",
+              "next": "l4"
+            }
+          ]
+        },
+        "l4": {
+          "text": "Ngoài ruộng có góc cây mình hay ngồi, ngày xưa. Mình ra đó đi.",
+          "mood": "smile",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "lira_met": "yes"
               },
               "points": 2,
-              "end": true
-            },
+              "reward": {
+                "clues": [
+                  "lira_food"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "lira_lamp",
+      "npc": "@npc.lira",
+      "at": "lamp_lira/glyphs",
+      "scene": true,
+      "auto": true,
+      "start": "a1",
+      "nodes": {
+        "a1": {
+          "text": "Lira kéo tay bạn tới ngọn đèn giữa làng, rồi ngồi xuống chỉ vào nền đá.",
+          "speaker": "narrator",
+          "backdrop": "lamp",
+          "choices": [
             {
-              "text": "Sao bà không nhờ ai?",
-              "next": "why"
+              "text": "Ngồi xuống cạnh em.",
+              "next": "a2"
             }
           ]
         },
-        "why": {
-          "text": "Bà sợ. Họ mà biết đèn đòi người đốt mình thì còn ai dám giữ nữa? Bà chỉ muốn họ ngủ yên. {lore.predecessor} cũng nghĩ thế, và con biết ông ấy ra sao rồi.",
+        "a2": {
+          "text": "Nghe kỹ đi. Dưới này có người khóc.",
           "mood": "sad",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Bạn áp tai xuống đá.",
+              "next": "a3"
+            }
+          ]
+        },
+        "a3": {
+          "text": "Bạn không nghe thấy gì. Nhưng nền đá khẽ sáng lên, và một hình khắc hiện ra: một đám đông đứng quanh một ngọn lửa, và một người đứng riêng ở ngoài.",
+          "speaker": "narrator",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Lần theo nét khắc.",
+              "next": "a4",
+              "reward": {
+                "clues": [
+                  "f01"
+                ]
+              }
+            }
+          ]
+        },
+        "a4": {
+          "text": "Cuốn Sổ điều tra trong túi tự mở ra một trang mới: Biên Niên Sử Gãy, 1/36. Dòng đầu viết: có ai đó đã khắc lại một câu chuyện từ trước cả khế ước. Hãy gom các mảnh.",
+          "speaker": "narrator",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Tiếp tục.",
+              "next": "a5"
+            }
+          ]
+        },
+        "a5": {
+          "text": "Ba cái ký hiệu quanh đèn xoay được đó. Em hát cho nghe nhịp, nặng, êm, rồi sáng.",
+          "mood": "smile",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Ghi nhớ.",
+              "end": true,
+              "set": {
+                "lira_lamp_intro": "yes"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "lira_teach1",
+      "npc": "@npc.lira",
+      "at": "lamp_lira/teach",
+      "scene": true,
+      "start": "t1",
+      "nodes": {
+        "t1": {
+          "text": "Hồi nãy có người lạ đứng ở cầu, không có giấy. Em thấy họ run. Em dắt họ vào được không?",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Được. Ai cũng cần chỗ ấm.",
+              "next": "t2a",
+              "values": {
+                "tb": 1
+              }
+            },
+            {
+              "text": "Không. Ở đây phải có giấy.",
+              "next": "t2b",
+              "values": {
+                "td": 1
+              }
+            },
+            {
+              "text": "Em đừng nói với ai, cứ dắt họ đi vòng.",
+              "next": "t2c",
+              "values": {
+                "pk": 1
+              }
+            }
+          ]
+        },
+        "t2a": {
+          "text": "Em biết mà. Em sẽ dắt họ vào ngồi cạnh đèn.",
+          "mood": "smile",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "lira_teach1": "tb"
+              },
+              "points": 2
+            }
+          ]
+        },
+        "t2b": {
+          "text": "Vậy hả. Thôi, em sẽ đứng nói chuyện với họ ở cầu.",
+          "mood": "sad",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "lira_teach1": "td"
+              },
+              "points": 1
+            }
+          ]
+        },
+        "t2c": {
+          "text": "Hì. Em thích cách này hơn. Em sẽ không nói với ai hết.",
+          "mood": "smile",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "lira_teach1": "pk"
+              },
+              "points": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "valdor_glove",
+      "npc": "@npc.valdor",
+      "at": "lamp_village/valdor",
+      "scene": true,
+      "start": "v1",
+      "nodes": {
+        "v1": {
+          "text": "Cuối cùng bạn cũng tới. Ta thấy bạn đi ngang bìa rừng ba lần mà không dám bước vào. Ngồi đi, ta pha trà.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ông biết tôi?",
+              "next": "v2"
+            },
+            {
+              "text": "Tôi tới vì nghe nói ông biết đường.",
+              "next": "v2"
+            }
+          ]
+        },
+        "v2": {
+          "text": "Ta biết một ít. Bạn không nhớ nhiều, đúng không? Đừng cố. Tay bạn biết làm gì thì cứ để nó làm. Đây, cầm lấy.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Nhận chiếc găng.",
+              "next": "v3",
+              "reward": {
+                "items": {
+                  "tool:seal_glove": 1
+                }
+              }
+            }
+          ]
+        },
+        "v3": {
+          "text": "Chiếc găng da khắc một vòng ký hiệu. Bạn xỏ tay vào mà không cần ai chỉ. Nó vừa như được may cho bạn.",
+          "speaker": "narrator",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "glove_given": "yes"
+              },
+              "points": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "guard_warning",
+      "npc": "@npc.guard",
+      "at": "lamp_night/warning",
+      "scene": true,
+      "start": "w1",
+      "nodes": {
+        "w1": {
+          "text": "Thanh Vệ tới làng. Họ tìm một đứa trẻ.",
+          "mood": "sad",
+          "backdrop": "road",
+          "choices": [
+            {
+              "text": "Họ tìm ai?",
+              "next": "w2"
+            },
+            {
+              "text": "Làng này có đứa trẻ nào đâu.",
+              "next": "w2"
+            }
+          ]
+        },
+        "w2": {
+          "text": "Tôi cũng không biết. Họ không nói. Nhưng họ hỏi tên mọi người ở làng, và họ nhìn bạn lâu hơn mọi người.",
+          "backdrop": "road",
           "choices": [
             {
               "text": "Tôi hiểu.",
-              "next": "confess"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "baker_gift",
-      "npc": "@npc.baker",
-      "when": {
-        "flag": "ilva_truth",
-        "is": "shared"
-      },
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "Nghe nói con kể hết với cả làng chuyện cái đèn rồi. Bà con bàn tán suốt buổi. Bà nướng ít bánh cho con đây, coi như phần của bà góp vào lửa.",
-          "mood": "smile",
-          "choices": [
-            {
-              "text": "Cảm ơn bà. Tôi sẽ mang góp vào đèn.",
-              "reward": {
-                "items": {
-                  "food:bread": 5
-                }
-              },
-              "points": 2,
-              "end": true
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "fisher_lantern",
-      "npc": "@npc.fisher",
-      "at": "trail/pip",
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "{lore.predecessor} ngồi đúng chỗ bạn ngồi đó, nhìn hồ cả buổi chiều. Bạn tới hỏi chuyện ổng hả?",
-          "choices": [
-            {
-              "text": "Ông ấy có để lại gì không?",
-              "next": "lantern"
-            },
-            {
-              "text": "Ông ấy nói gì với ông?",
-              "next": "said"
-            },
-            {
-              "text": "Tôi chỉ muốn nghe chuyện thôi.",
+              "end": true,
               "set": {
-                "trail_pip": "yes",
-                "han_lantern": "none"
-              },
-              "end": true
+                "warned": "yes"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "night_scene",
+      "npc": "@npc.isolde",
+      "at": "lamp_night/night",
+      "scene": true,
+      "auto": true,
+      "start": "n1",
+      "nodes": {
+        "n1": {
+          "text": "Tiếng ủng gõ đều trên đá. Một hàng Thanh Vệ đi vào làng, đuốc cầm trên tay, áo choàng xám. Dân làng đóng cửa từng nhà.",
+          "speaker": "narrator",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Đứng chờ ở cổng làng.",
+              "next": "n2"
             }
           ]
         },
-        "lantern": {
-          "text": "Một cái đèn nhỏ. Tôi giữ mười năm, chờ ổng quay lại. Bạn là người đầu tiên hỏi tới nó.",
+        "n2": {
+          "text": "Tôi là Isolde, Pháp quan của Hội đồng. Có một đứa trẻ không nên xuất hiện ở làng này. Tôi muốn xem mọi nhà.",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Tôi dẫn các vị đi.",
+              "next": "n3",
+              "reputation": {
+                "gh": 1
+              }
+            },
+            {
+              "text": "Làng này không có đứa trẻ nào.",
+              "next": "n3",
+              "reputation": {
+                "dl": 1
+              }
+            }
+          ]
+        },
+        "n3": {
+          "text": "Tay áo bạn có dấu tù đày. Cho tôi một giọt máu của bạn, để xác minh thôi.",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Được.",
+              "next": "n4",
+              "reputation": {
+                "gh": 1
+              }
+            },
+            {
+              "text": "Không.",
+              "next": "n4",
+              "reputation": {
+                "dl": 1
+              }
+            }
+          ]
+        },
+        "n4": {
+          "text": "Isolde lấy máu bằng một mũi kim bạc, nhìn nó rất lâu rồi cất vào ống thủy tinh. Cô nói khẽ: \"Tôi sẽ quay lại.\" Rồi Thanh Vệ rút đi.",
+          "speaker": "narrator",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Nhìn họ đi.",
+              "next": "n5"
+            }
+          ]
+        },
+        "n5": {
+          "text": "Ngọn đèn rung lên. Trên mu bàn tay bạn hiện ra một vết sáng như móc câu. Ilva tái mặt: \"Người ta nói người mang dấu này sẽ phá khế ước.\"",
+          "speaker": "narrator",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Nhìn bàn tay.",
+              "next": "n6",
+              "reward": {
+                "clues": [
+                  "the_mark"
+                ]
+              }
+            }
+          ]
+        },
+        "n6": {
+          "text": "Có một bài ca cổ gồm mười hai câu. Bà chưa nghe trọn câu nào. Nhưng bà biết nó nhắc tới người như con.",
+          "speaker": "@npc.keeper",
           "mood": "sad",
+          "backdrop": "night",
           "choices": [
             {
-              "text": "Cho tôi giữ nó.",
+              "text": "Tôi sẽ tìm hiểu.",
+              "end": true,
               "set": {
-                "trail_pip": "yes",
-                "han_lantern": "taken"
+                "night_done": "yes"
               },
-              "end": true
-            },
-            {
-              "text": "Ông cứ giữ. Chỗ nó ở là đây.",
-              "set": {
-                "trail_pip": "yes",
-                "han_lantern": "left"
-              },
-              "points": 3,
-              "end": true
-            }
-          ]
-        },
-        "said": {
-          "text": "Ổng nói ai cũng cần một bàn tay đưa củi. Tôi cứ tưởng ổng đùa.",
-          "mood": "smile",
-          "choices": [
-            {
-              "text": "Còn gì nữa không?",
-              "next": "hello"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "nomad_riddle",
-      "npc": "@npc.nomad",
-      "at": "lost_lands/nomad",
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "Ngươi đi theo dấu {lore.predecessor}. Ta từng hỏi ông ấy một câu, và ông ấy trả lời sai. Ngươi muốn nghe câu hỏi không?",
-          "choices": [
-            {
-              "text": "Hỏi đi.",
-              "next": "riddle"
-            },
-            {
-              "text": "{lore.predecessor} đã trả lời sao?",
-              "next": "wrong"
-            },
-            {
-              "text": "Để sau.",
-              "leave": true
-            }
-          ]
-        },
-        "wrong": {
-          "text": "Ông ấy nói: tôi sẽ làm ngọn đèn cho tất cả. Rồi ông ấy đi một mình, và ta không gặp lại.",
-          "mood": "sad",
-          "choices": [
-            {
-              "text": "Cho tôi nghe câu hỏi.",
-              "next": "riddle"
-            }
-          ]
-        },
-        "riddle": {
-          "text": "Ngươi muốn làm ngọn đèn, hay làm người tra dầu?",
-          "choices": [
-            {
-              "text": "Người tra dầu. Lửa cần nhiều tay.",
-              "set": {
-                "nomad_answer": "fuel"
-              },
-              "points": 3,
-              "end": true
-            },
-            {
-              "text": "Ngọn đèn. Phải có ai đó sáng.",
-              "set": {
-                "nomad_answer": "lamp"
-              },
-              "end": true
-            },
-            {
-              "text": "Ông muốn nghe câu trả lời nào?",
-              "next": "meaning"
-            }
-          ]
-        },
-        "meaning": {
-          "text": "Câu nào cũng được. Ta chỉ muốn xem ngươi chọn gì khi không ai chờ ngươi chọn cho đúng.",
-          "choices": [
-            {
-              "text": "Vậy tôi chọn.",
-              "next": "riddle"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "keeper_farewell",
-      "npc": "@npc.keeper",
-      "at": "finale/farewell",
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "Đêm Dài lùi rồi, mà bà vẫn đứng đây, không thấy mệt. Con làm được điều {lore.predecessor} không làm được. Giờ con tính sao?",
-          "mood": "smile",
-          "variants": [
-            {
-              "if": {
-                "flag": "ilva_truth",
-                "is": "shared"
-              },
-              "text": "Sáng nay cả làng đứng sau lưng con, con thấy không? Bà không còn phải giữ một mình nữa, vì con đã nói thật. Giờ con tính sao?"
-            },
-            {
-              "if": {
-                "flag": "nomad_answer",
-                "is": "lamp"
-              },
-              "text": "Con chọn làm ngọn đèn, bà nghe ông lữ khách kể. Bà hiểu, hồi trước bà cũng chọn vậy. Nhưng con thấy rồi đó, con không cần phải sáng một mình. Giờ con tính sao?"
-            },
-            {
-              "if": {
-                "flag": "han_lantern",
-                "is": "left"
-              },
-              "text": "Pip giữ lại cái đèn của {lore.predecessor} là đúng. Có thứ nên để yên chỗ cũ. Còn con, giờ con tính sao?"
-            },
-            {
-              "if": {
-                "flag": "han_lantern",
-                "is": "taken"
-              },
-              "text": "Cái đèn của {lore.predecessor} đang sáng trong túi con, bà thấy rồi. Ông ấy sẽ mừng. Còn con, giờ con tính sao?"
-            }
-          ],
-          "choices": [
-            {
-              "text": "Tôi ở lại làng. Đây là nhà tôi.",
-              "set": {
-                "ending": "stay"
-              },
-              "points": 5,
               "reward": {
-                "gold": 500,
-                "page": "journal-15"
-              },
-              "end": true
-            },
-            {
-              "text": "Tôi sẽ đi tìm những ngọn lửa còn lại ngoài kia.",
-              "set": {
-                "ending": "wander"
-              },
-              "points": 3,
-              "reward": {
-                "gold": 500,
-                "items": {
-                  "food:heal_potion": 5
-                },
-                "page": "journal-15"
-              },
-              "end": true
-            },
-            {
-              "text": "Cho tôi thêm ít thời gian.",
-              "leave": true
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "hermit_thanks",
-      "npc": "@npc.hermit",
-      "when": {
-        "flag": "swamp_heart",
-        "is": "kind"
-      },
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "Ngươi nhớ tới đầm như nhớ một người quen. Ta chẳng có gì quý, chỉ có thảo dược mọc quanh lều. Cầm lấy đi.",
-          "mood": "smile",
-          "choices": [
-            {
-              "text": "Cảm ơn ông. Tôi sẽ quay lại thăm.",
-              "reward": {
-                "items": {
-                  "res:herb": 6
-                }
-              },
-              "points": 3,
-              "end": true
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "hermit_scold",
-      "npc": "@npc.hermit",
-      "when": {
-        "flag": "swamp_heart",
-        "is": "brisk"
-      },
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "Ngươi đi vội quá. Đầm không giận ngươi đâu, nhưng ta thấy tiếc. Nó chỉ cần một lời nói nhẹ.",
-          "mood": "sad",
-          "choices": [
-            {
-              "text": "Ông nói đúng. Tôi xin lỗi, tôi đã vội.",
-              "set": {
-                "swamp_heart": "kind"
-              },
-              "points": 2,
-              "next": "hello_kind"
-            },
-            {
-              "text": "Tôi còn việc phải làm.",
-              "leave": true
-            }
-          ]
-        },
-        "hello_kind": {
-          "text": "Vậy là tốt. Ngươi biết nhận lỗi. Nhiều người đến sau {lore.predecessor} không biết.",
-          "mood": "smile",
-          "choices": [
-            {
-              "text": "Cảm ơn ông.",
-              "end": true
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "miner_thanks",
-      "npc": "@npc.miner",
-      "when": {
-        "flag": "crag_pledge",
-        "is": "help"
-      },
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "Lò sáng rồi, nhờ bạn ở lại nhóm với tôi. Tôi rèn được mấy thỏi sắt, bạn cầm đi, đừng từ chối.",
-          "mood": "smile",
-          "choices": [
-            {
-              "text": "Cảm ơn ông. Tôi sẽ dùng cho làng.",
-              "reward": {
-                "items": {
-                  "mat:iron_bar": 2
-                }
-              },
-              "points": 2,
-              "end": true
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "miner_grudge",
-      "npc": "@npc.miner",
-      "when": {
-        "flag": "crag_pledge",
-        "is": "take"
-      },
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "Viên than đó nằm trong lò mười năm. Bạn lấy vì làng, tôi hiểu. Chỉ là cái lò giờ lạnh đi một chút.",
-          "mood": "sad",
-          "choices": [
-            {
-              "text": "Tôi sẽ quay lại giúp ông nhóm lò.",
-              "set": {
-                "crag_pledge": "help"
-              },
-              "points": 2,
-              "end": true
-            },
-            {
-              "text": "Xin lỗi, tôi cần nó hơn.",
-              "leave": true
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "epilogue_stay",
-      "npc": "@npc.guard",
-      "when": {
-        "flag": "ending",
-        "is": "stay"
-      },
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "Bạn ở lại làng à. Vậy tôi có thêm một người gác chung. Bốn chục năm tôi đứng một mình, giờ có người đứng cùng.",
-          "mood": "smile",
-          "choices": [
-            {
-              "text": "Tôi sẽ luôn có mặt ở cầu.",
-              "reward": {
-                "gold": 200
-              },
-              "points": 3,
-              "end": true
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "epilogue_wander",
-      "npc": "@npc.nomad",
-      "when": {
-        "flag": "ending",
-        "is": "wander"
-      },
-      "start": "hello",
-      "nodes": {
-        "hello": {
-          "text": "Gió đã dẫn ngươi đi tiếp rồi. Ta thấy ánh sáng ở cực nam. Mang theo thuốc này, và nhớ đừng đi một mình.",
-          "choices": [
-            {
-              "text": "Tôi nhớ.",
-              "reward": {
-                "items": {
-                  "food:heal_potion": 3
-                }
-              },
-              "points": 3,
-              "end": true
+                "clues": [
+                  "p00"
+                ]
+              }
             }
           ]
         }

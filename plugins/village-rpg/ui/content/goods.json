@@ -983,6 +983,28 @@
       "name": "Cá koi ốc đảo",
       "sellPrice": 240,
       "rarity": "epic"
+    },
+    {
+      "key": "tool:seal_glove",
+      "name": "Găng Ấn",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "memory": "Chiếc găng da khắc một vòng ký hiệu. Tay bạn biết nó dùng để làm gì, dù đầu bạn không nhớ."
+    },
+    {
+      "key": "gear:lira_pin",
+      "name": "Kẹp tóc của Lira",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "gear": {
+        "slot": "charm",
+        "atk": 0,
+        "hp": 25,
+        "effects": {
+          "regen": 10
+        }
+      },
+      "memory": "Kẹp tóc nhỏ, có một vết cháy cũ ở mép. Lira không nhớ vì sao."
     }
   ]
 }

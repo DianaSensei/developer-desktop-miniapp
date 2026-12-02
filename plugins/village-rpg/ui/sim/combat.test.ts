@@ -380,36 +380,14 @@ describe('combat skills', () => {
 });
 
 describe('story', () => {
-  it('chapter 2 runs from the talk with Kael to defeating slimes, with step rewards', () => {
-    let s = fresh();
-    s.tutorial = C.tutorial.length;
-    s.beacon = { ...s.beacon, stage: 1 };
-    s = must(s, { kind: 'visit', place: 'nowhere' }); // any action re-checks the story
-    expect(s.story.chapter).toBe(1);
-    expect(s.story.unseen).toBe('arrival');
-    s = must(s, { kind: 'storySeen' });
-    s = must(s, { kind: 'talk', npc: 'guard' });
-    expect(s.items['gear:wood_sword']).toBeUndefined(); // talking alone is not enough: the step waits for the answer
-    s = must(s, { kind: 'choose', dialogue: 'bridge_briefing', node: 'hello', choice: 2 });
-    expect(s.story.flags?.bridge_ready).toBe('yes');
-    expect(s.items['gear:wood_sword']).toBe(1);
-    s = must(s, { kind: 'equip', item: 'gear:wood_sword' });
-    expect(s.story.step).toBe(2);
-    for (let i = 0; i < 3; i++) s = must(s, { kind: 'defeat', monster: 'slime' });
-    expect(s.story.step).toBe(3);
-    s = must(s, { kind: 'visit', place: 'camp' });
-    expect(s.pages).toContain('journal-4');
-  });
-
-  it('an old save with the beacon fully lit finishes chapter 1 on load', () => {
+  it('an old save that predates combat still loads, with combat starting at zero', () => {
     const s = fresh() as unknown as Record<string, unknown>;
-    const old = { ...s, v: 7, tutorial: C.tutorial.length, beacon: { ...(s.beacon as object), stage: 2 } } as Record<string, unknown>;
+    const old = { ...s, v: 7, tutorial: C.tutorial.length } as Record<string, unknown>;
     delete old.combat;
     delete old.story;
     const v = parseVillage(JSON.parse(JSON.stringify(old)), C);
-    expect(v.story.chapter).toBe(1);
-    expect(v.story.unseen).toBe('arrival');
     expect(v.skills.combat).toBe(0);
+    expect(v.story.rev).toBeGreaterThan(0);
   });
 
   it('skills level up by use (1 to 10) and get stronger and quicker at each level', () => {
