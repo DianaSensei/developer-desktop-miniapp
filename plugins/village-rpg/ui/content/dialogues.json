@@ -713,6 +713,32 @@
               "text": "Đi thôi.",
               "next": "m3"
             }
+          ],
+          "variants": [
+            {
+              "if": {
+                "faction": "gh"
+              },
+              "text": "Hừ. Ranh giới lại dịch. Áo bạn có dấu của Hội đồng, nên chắc bạn đã biết. Dựng vài đoạn rào quanh ruộng trước, sương ghét thứ nằm ngang. Xong rồi vào rừng với ta, và đừng khoe cái dấu ấy ở đó."
+            },
+            {
+              "if": {
+                "faction": "hk"
+              },
+              "text": "Hừ. Ranh giới lại dịch. Bạn đi cùng người của Hội kín nhiều, ta thấy. Dựng vài đoạn rào quanh ruộng trước, sương ghét thứ nằm ngang. Xong rồi vào rừng với ta."
+            },
+            {
+              "if": {
+                "faction": "dl"
+              },
+              "text": "Hừ. Ranh giới lại dịch. Cả Hội Làng đang lo, ta thấy. Dựng vài đoạn rào quanh ruộng trước, sương ghét thứ nằm ngang, rồi vào rừng với ta."
+            },
+            {
+              "if": {
+                "faction": "ht"
+              },
+              "text": "Hừ. Ranh giới lại dịch. Hội Thợ chắc đã bán được nhiều ván tuần này. Dựng vài đoạn rào quanh ruộng trước, sương ghét thứ nằm ngang, rồi vào rừng với ta."
+            }
           ]
         },
         "m3": {
@@ -789,6 +815,38 @@
                 "clues": [
                   "veyra_sweet"
                 ]
+              }
+            },
+            {
+              "text": "Hội Làng cần rừng đứng yên.",
+              "next": "v3d",
+              "hideIfBlocked": true,
+              "requires": {
+                "faction": "dl"
+              }
+            },
+            {
+              "text": "Hội đồng cử tôi tới đo ranh giới.",
+              "next": "v3g",
+              "hideIfBlocked": true,
+              "requires": {
+                "faction": "gh"
+              }
+            },
+            {
+              "text": "Tôi mang lời hỏi thăm của một kẻ trộm hạt giống.",
+              "next": "v3h",
+              "hideIfBlocked": true,
+              "requires": {
+                "faction": "hk"
+              }
+            },
+            {
+              "text": "Tôi tới hỏi giá chiếc nanh của cô.",
+              "next": "v3t",
+              "hideIfBlocked": true,
+              "requires": {
+                "faction": "ht"
               }
             }
           ]
@@ -946,6 +1004,52 @@
               }
             }
           ]
+        },
+        "v3d": {
+          "text": "Làng ngươi nghe được tiếng ta qua đất. Chuyện đó ta biết. Làng nào chịu hứa với rừng thì rừng nhớ.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Cô nói tiếp đi.",
+              "next": "v4",
+              "points": 1
+            }
+          ]
+        },
+        "v3g": {
+          "text": "Hội đồng đã cử nhiều người. Ai cũng mang cái thước và không ai mang lời hứa. Ngươi có mang không?",
+          "mood": "sad",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Để tôi nghĩ.",
+              "next": "v4"
+            }
+          ]
+        },
+        "v3h": {
+          "text": "Kẻ trộm hạt của ta, hả. Cậu ta bảo nó cần để cứu người. Ta biết. Ta đã để cậu ta lấy, và ta không bắt lỗi.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Cậu ta nợ cô một lời cảm ơn.",
+              "next": "v4",
+              "points": 1
+            }
+          ]
+        },
+        "v3t": {
+          "text": "Giá của ta không đo bằng vàng. Ta nhìn ngươi lâu rồi, ngươi có nhiều thứ để bán, nhưng chưa có thứ nào để cho.",
+          "mood": "angry",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tôi hiểu.",
+              "next": "v4"
+            }
+          ]
         }
       }
     },
@@ -992,6 +1096,32 @@
                   "moon_hint"
                 ]
               }
+            }
+          ],
+          "variants": [
+            {
+              "if": {
+                "faction": "gh"
+              },
+              "text": "Trăng đứng là lúc trăng lên tới đỉnh, giữa đêm, trời không gió. Bạn ra đó đúng lúc ấy. Nếu Thanh Vệ hỏi, đừng nói ta chỉ."
+            },
+            {
+              "if": {
+                "faction": "hk"
+              },
+              "text": "Trăng đứng là lúc trăng lên tới đỉnh, giữa đêm, trời không gió. Bạn ra đó đúng lúc ấy. Nếu có người của Rook đi cùng thì càng tốt."
+            },
+            {
+              "if": {
+                "faction": "dl"
+              },
+              "text": "Trăng đứng là lúc trăng lên tới đỉnh, giữa đêm, trời không gió. Bạn ra đó đúng lúc ấy. Mang theo một bình trà, đêm rừng lạnh."
+            },
+            {
+              "if": {
+                "faction": "ht"
+              },
+              "text": "Trăng đứng là lúc trăng lên tới đỉnh, giữa đêm, trời không gió. Bạn ra đó đúng lúc ấy. Mang theo búa, cột đá kia thích người biết dùng tay."
             }
           ]
         }
@@ -1433,6 +1563,38 @@
             {
               "text": "Tôi muốn làm sạch nước.",
               "next": "a4b"
+            },
+            {
+              "text": "Hội Làng sẽ mang thuốc tới.",
+              "next": "a3d",
+              "hideIfBlocked": true,
+              "requires": {
+                "faction": "dl"
+              }
+            },
+            {
+              "text": "Giáo hội sẽ lo chuyện nước đầm.",
+              "next": "a3g",
+              "hideIfBlocked": true,
+              "requires": {
+                "faction": "gh"
+              }
+            },
+            {
+              "text": "Người của Hội kín đang đưa dân lai đi.",
+              "next": "a3h",
+              "hideIfBlocked": true,
+              "requires": {
+                "faction": "hk"
+              }
+            },
+            {
+              "text": "Hội Thợ bán thuốc lọc, nếu bà cần.",
+              "next": "a3t",
+              "hideIfBlocked": true,
+              "requires": {
+                "faction": "ht"
+              }
             }
           ]
         },
@@ -1530,6 +1692,52 @@
             {
               "text": "Tôi chưa đủ. Để tôi quay lại.",
               "leave": true
+            }
+          ]
+        },
+        "a3d": {
+          "text": "Mang thuốc. Ngươi có biết thuốc nào sẽ làm sạch nước chưa? Ta nhìn thấy đôi tay biết nấu của ngươi rồi.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tôi sẽ thử.",
+              "next": "a3",
+              "points": 1
+            }
+          ]
+        },
+        "a3g": {
+          "text": "Giáo hội. Phải, ta nhớ vị đắng của các ngươi. Nó đến từ phía đông, nơi các ngươi đặt xưởng.",
+          "mood": "angry",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tôi nghe.",
+              "next": "a3"
+            }
+          ]
+        },
+        "a3h": {
+          "text": "Những đứa trẻ của ta. Ta cảm ơn ngươi. Cứ đưa chúng đi, ta chưa đủ sức giữ chúng.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tôi nhớ.",
+              "next": "a3",
+              "points": 1
+            }
+          ]
+        },
+        "a3t": {
+          "text": "Bán. Ngươi nhìn nước ta rồi tính bao nhiêu vàng một chén. Ta không trách. Ta hỏi: ngươi muốn bán, hay muốn chữa?",
+          "mood": "sad",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Để tôi nghĩ.",
+              "next": "a3"
             }
           ]
         }
@@ -1696,6 +1904,32 @@
                 "hk": 1
               }
             }
+          ],
+          "variants": [
+            {
+              "if": {
+                "faction": "gh"
+              },
+              "text": "Ilva giấu nhiều hơn bà nói. Ta không biết bà giấu gì, chỉ biết ta chưa bao giờ hỏi. Bạn là người của Hội đồng, nên ta sợ nói ra. Nhưng ta nói."
+            },
+            {
+              "if": {
+                "faction": "hk"
+              },
+              "text": "Ilva giấu nhiều hơn bà nói. Ta không biết bà giấu gì, chỉ biết ta chưa bao giờ hỏi. Ta biết bạn qua lại với Rook. Ta không tố. Ta chỉ nói."
+            },
+            {
+              "if": {
+                "faction": "dl"
+              },
+              "text": "Ilva giấu nhiều hơn bà nói. Ta không biết bà giấu gì. Bạn là người của Hội Làng, vậy bạn gần bà hơn ta. Nếu ai hỏi được bà, bạn hỏi được."
+            },
+            {
+              "if": {
+                "faction": "ht"
+              },
+              "text": "Ilva giấu nhiều hơn bà nói. Ta không biết bà giấu gì, chỉ biết ta chưa bao giờ hỏi. Hội Thợ biết hết giá của thuốc trong làng này, đúng không?"
+            }
           ]
         }
       }
@@ -1828,6 +2062,32 @@
                   "fence": 6
                 }
               }
+            }
+          ],
+          "variants": [
+            {
+              "if": {
+                "faction": "dl"
+              },
+              "text": "Trời sáng. Bạn đi một vòng quanh làng. Từ xa đã thấy mấy nồi súp của Hội Làng còn khói trên bãi, người đứng quanh đó không ai ngủ. Còn nhà ai đứng, nhà ai trống thì chưa biết."
+            },
+            {
+              "if": {
+                "faction": "gh"
+              },
+              "text": "Trời sáng. Bạn đi một vòng quanh làng, áo Thanh Vệ còn bám bùn. Hội đồng sẽ hỏi bạn về mọi mái nhà đêm qua. Còn nhà ai đứng, nhà ai trống thì chưa biết."
+            },
+            {
+              "if": {
+                "faction": "hk"
+              },
+              "text": "Trời sáng. Bạn đi một vòng quanh làng, theo lối hầm Rook chỉ. Mấy người lai đã đi khuất trước khi trời tối, và bạn mong không ai trong số họ nằm lại. Còn nhà ai đứng, nhà ai trống thì chưa biết."
+            },
+            {
+              "if": {
+                "faction": "ht"
+              },
+              "text": "Trời sáng. Bạn đi một vòng quanh làng. Ván của Hội Thợ chất thành đống bên hàng rào, nhiều tấm đã nứt. Còn nhà ai đứng, nhà ai trống thì chưa biết."
             }
           ]
         },

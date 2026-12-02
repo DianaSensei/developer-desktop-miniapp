@@ -40,9 +40,9 @@ Kỹ năng phe học ở tab "Kỹ năng" của bảng Phe (Y), không nằm tro
 
 ## Còn thiếu (rà soát gần nhất)
 
-- Phe phái chưa tác động lên cảnh chính: Kael, Ilva, Valdor và Thanh Vệ trong đêm tấn công nói y như nhau dù bạn ở phe nào.
-- Rook là thưởng thụ động (+15% vàng), chưa phải nhân vật đi theo đánh cùng.
-- Gà và ếch dùng mô hình người thu nhỏ vì chưa có mô hình thú.
+Đã làm xong từ lần rà trước: phe phái nhận ra bạn trong cảnh chính (Valdor, Kael, buổi sáng sau đêm tấn công, và lời mở đầu với Veyra, Naiya có thêm một câu riêng cho từng phe); Rook ném dao vào quái gần bạn mỗi 5 giây (bằng nửa nhát của bạn) và thêm 15% vàng.
+
+- Gà và ếch vẫn dùng mô hình người thu nhỏ: cần mô hình thú riêng (farm3d đã có hàm vẽ gà, chưa nối vào NPC).
 - Sổ công trình ngầm mới 1/6, Biên Niên Sử 6/36, Bài ca 3/12: đúng tiến độ tới hết Mùa 2.
 - Mùa 3 trở đi chưa viết. Sau Mùa 2 trò chơi không còn chương nào để chơi tiếp.
-- Cân bằng số liệu (giá đồ phe, ngưỡng danh tiếng, chỉ số trang bị phe) mới là ước lượng, chưa chơi thử.
+- Cân bằng số liệu phe (giá, ngưỡng danh tiếng, chỉ số) mới so sánh với đồ thường trên giấy, chưa chơi thử.

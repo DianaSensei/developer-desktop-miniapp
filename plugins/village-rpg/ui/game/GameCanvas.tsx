@@ -14,7 +14,7 @@ import { footprint as footprintOf } from '../sim/building';
 import { pickNodeSpot } from './nodeSpots';
 import { ChestField, type Chest } from './chests';
 import { CONTENT } from '../sim/content';
-import { bossAvailable, damageDealt, damageTaken, effectSum, scaleSkill, skillLevelOf } from '../sim/combat';
+import { ROOK_EVERY, ROOK_RANGE, ROOK_SHARE, bossAvailable, damageDealt, damageTaken, effectSum, scaleSkill, skillLevelOf } from '../sim/combat';
 import { PIXEL_SCALE, initialQuality, nativeScale, qualityScales, stepQuality, type RenderQuality } from './quality';
 import { convexHull, Renderer, type FrameState, type PlayerView } from './renderer';
 import { plotAt } from '../sim/village';
@@ -171,6 +171,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       live.current.onChest?.(c.tier);
     };
     let attackCd = 0;
+    let rookCd = 4;
     let attackTarget: Monster | null = null;
     const visited = new Set<string>();
     /** Close enough to hit a monster. */
@@ -1321,6 +1322,25 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       if (farm) {
         chests.update(dt, player);
         field.update(dt, player, monsterEnv);
+        // Rook, if you hid him in the forest, throws a knife at what comes near you every few seconds.
+        rookCd -= dt;
+        if (rookCd <= 0 && fv?.story.flags?.rook_met === 'help') {
+          let target: Monster | null = null;
+          let best = ROOK_RANGE;
+          for (const m of field.list) {
+            if (m.owner || m.state === 'dead') continue;
+            const dd = Math.hypot(m.x - player.x, m.y - player.y);
+            if (dd < best) (target = m), (best = dd);
+          }
+          if (target) {
+            rookCd = ROOK_EVERY;
+            const dmg = Math.max(1, Math.round(damageDealt(fv, target.kind, CONTENT) * ROOK_SHARE));
+            const killed = field.hit(target, dmg, player, 0, { env: monsterEnv });
+            renderer.floatText(`Rook ${dmg}`, '#b8d8a0', target);
+            renderer.cfx.pop(target, '#b8d8a0', 0.8);
+            if (killed) defeated(target);
+          } else rookCd = 0.5;
+        }
         for (const pl of world.places) {
           const near = Math.hypot(pl.x - player.x, pl.y - player.y) <= pl.r;
           if (near && !visited.has(pl.id)) {

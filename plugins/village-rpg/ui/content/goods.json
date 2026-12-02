@@ -1289,7 +1289,7 @@
       "memory": "Kiếm thẳng, sạch, không một vết xước. Số hiệu ở chuôi đã bị ai đó mài đi.",
       "gear": {
         "slot": "weapon",
-        "atk": 15,
+        "atk": 13,
         "effects": {
           "accuracy": 0.1,
           "crit": 0.05

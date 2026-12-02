@@ -357,6 +357,10 @@ Mở khi truyện ở bước `forest_mist/envoy`.
   1. "Ông ngồi nghỉ đi." → [m2]
 
 [m2] Valdor: "Hừ. Ranh giới lại dịch. Ta đoán trước rồi. Sương đã lấn vào ruộng làng bạn, nên dựng vài đoạn rào quanh ruộng trước đã, sương ghét thứ nằm ngang. Xong rồi thì đi với ta vào rừng, bạn sẽ hiểu nó nhanh hơn nghe kể."
+  - nếu `{"faction":"gh"}`: "Hừ. Ranh giới lại dịch. Áo bạn có dấu của Hội đồng, nên chắc bạn đã biết. Dựng vài đoạn rào quanh ruộng trước, sương ghét thứ nằm ngang. Xong rồi vào rừng với ta, và đừng khoe cái dấu ấy ở đó."
+  - nếu `{"faction":"hk"}`: "Hừ. Ranh giới lại dịch. Bạn đi cùng người của Hội kín nhiều, ta thấy. Dựng vài đoạn rào quanh ruộng trước, sương ghét thứ nằm ngang. Xong rồi vào rừng với ta."
+  - nếu `{"faction":"dl"}`: "Hừ. Ranh giới lại dịch. Cả Hội Làng đang lo, ta thấy. Dựng vài đoạn rào quanh ruộng trước, sương ghét thứ nằm ngang, rồi vào rừng với ta."
+  - nếu `{"faction":"ht"}`: "Hừ. Ranh giới lại dịch. Hội Thợ chắc đã bán được nhiều ván tuần này. Dựng vài đoạn rào quanh ruộng trước, sương ghét thứ nằm ngang, rồi vào rừng với ta."
   1. "Ranh giới nào?" → [m3]
   2. "Đi thôi." → [m3]
 
@@ -377,6 +381,10 @@ Mở khi truyện ở bước `forest_veyra/parley`.
 [v3] Veyra: "Ngươi chưa nhớ. Cũng được. Ranh giới của ta giữ bằng cống phẩm: mỗi mùa, làng nào giữ lời thì để lại một thứ cho rừng. Gần đây cống phẩm ngọt hơn trước. Ngọt tới mức ta no mà không khỏe. Ta không biết vì sao."
   1. "Ai mang cống phẩm tới?" → [v4] _(thưởng )_
   2. "Cô định làm gì?" → [v4] _(thưởng )_
+  3. "Hội Làng cần rừng đứng yên." → [v3d] _(cần {"faction":"dl"})_
+  4. "Hội đồng cử tôi tới đo ranh giới." → [v3g] _(cần {"faction":"gh"})_
+  5. "Tôi mang lời hỏi thăm của một kẻ trộm hạt giống." → [v3h] _(cần {"faction":"hk"})_
+  6. "Tôi tới hỏi giá chiếc nanh của cô." → [v3t] _(cần {"faction":"ht"})_
 
 [v4] _(sad)_ Veyra: "Ta nằm đây đếm các cột, thế thôi. Còn ngươi tới để làm gì? Nói thật. Ta nghe được."
   1. "Tôi tới để lấy nanh của cô." → [v5k]
@@ -408,6 +416,18 @@ Mở khi truyện ở bước `forest_veyra/parley`.
 [v6b] _(smile)_ Veyra: "Một lời hứa có thật nặng hơn một nghìn lời tốt. Từ giờ ta đứng ở đây. Đường sẽ mở lại, từ từ. Còn cái vảy này, giữ lấy. Nó đã rụng từ lâu, chỉ chờ người cầm."
   1. "Cảm ơn cô." ⏹ kết thúc _(đặt `veyra_end=bond`; +3 thân thiết; thưởng 1 Vảy Veyra)_
 
+[v3d] _(smile)_ Veyra: "Làng ngươi nghe được tiếng ta qua đất. Chuyện đó ta biết. Làng nào chịu hứa với rừng thì rừng nhớ."
+  1. "Cô nói tiếp đi." → [v4] _(+1 thân thiết)_
+
+[v3g] _(sad)_ Veyra: "Hội đồng đã cử nhiều người. Ai cũng mang cái thước và không ai mang lời hứa. Ngươi có mang không?"
+  1. "Để tôi nghĩ." → [v4]
+
+[v3h] _(smile)_ Veyra: "Kẻ trộm hạt của ta, hả. Cậu ta bảo nó cần để cứu người. Ta biết. Ta đã để cậu ta lấy, và ta không bắt lỗi."
+  1. "Cậu ta nợ cô một lời cảm ơn." → [v4] _(+1 thân thiết)_
+
+[v3t] _(angry)_ Veyra: "Giá của ta không đo bằng vàng. Ta nhìn ngươi lâu rồi, ngươi có nhiều thứ để bán, nhưng chưa có thứ nào để cho."
+  1. "Tôi hiểu." → [v4]
+
 
 ### `stone_scene` · Valdor
 Mở khi truyện ở bước `forest_stone/stone`.
@@ -417,6 +437,10 @@ Mở khi truyện ở bước `forest_stone/stone`.
   1. "Trăng đứng là lúc nào?" → [s2]
 
 [s2] Valdor: "Trăng đứng là lúc trăng lên tới đỉnh, giữa đêm, trời không gió. Bạn ra đó đúng lúc ấy. Ban ngày chỉ có đất trống thôi. Ta ở lại coi đường."
+  - nếu `{"faction":"gh"}`: "Trăng đứng là lúc trăng lên tới đỉnh, giữa đêm, trời không gió. Bạn ra đó đúng lúc ấy. Nếu Thanh Vệ hỏi, đừng nói ta chỉ."
+  - nếu `{"faction":"hk"}`: "Trăng đứng là lúc trăng lên tới đỉnh, giữa đêm, trời không gió. Bạn ra đó đúng lúc ấy. Nếu có người của Rook đi cùng thì càng tốt."
+  - nếu `{"faction":"dl"}`: "Trăng đứng là lúc trăng lên tới đỉnh, giữa đêm, trời không gió. Bạn ra đó đúng lúc ấy. Mang theo một bình trà, đêm rừng lạnh."
+  - nếu `{"faction":"ht"}`: "Trăng đứng là lúc trăng lên tới đỉnh, giữa đêm, trời không gió. Bạn ra đó đúng lúc ấy. Mang theo búa, cột đá kia thích người biết dùng tay."
   1. "Tôi sẽ ra đó vào giữa đêm." ⏹ kết thúc _(đặt `stone_told=yes`; thưởng )_
 
 
@@ -530,6 +554,10 @@ Mở khi truyện ở bước `swamp_mother/naiya`.
   1. "Tôi tới để lấy áo của bà." → [a4k]
   2. "Tôi chỉ muốn xem bà ra sao." → [a4s]
   3. "Tôi muốn làm sạch nước." → [a4b]
+  4. "Hội Làng sẽ mang thuốc tới." → [a3d] _(cần {"faction":"dl"})_
+  5. "Giáo hội sẽ lo chuyện nước đầm." → [a3g] _(cần {"faction":"gh"})_
+  6. "Người của Hội kín đang đưa dân lai đi." → [a3h] _(cần {"faction":"hk"})_
+  7. "Hội Thợ bán thuốc lọc, nếu bà cần." → [a3t] _(cần {"faction":"ht"})_
 
 [a4k] Naiya: "Bà không trả lời, chỉ nhắm mắt. Bạn không nhớ mình đã rút dao từ lúc nào."
   1. "Làm đi." → [a5k]
@@ -544,6 +572,18 @@ Mở khi truyện ở bước `swamp_mother/naiya`.
 [a4b] _(smile)_ Naiya: "Làm sạch. Nghe thì đơn giản. Cần tám nắm thảo dược và hai chén trà thảo mộc, đúng thứ ngươi vẫn mang trong túi. Nước nhớ, và nước tha thứ cho kẻ làm việc cực nhọc."
   1. "Tôi làm. (8 thảo dược, 2 trà)" ⏹ kết thúc _(đặt `naiya_end=bond`; +3 thân thiết; trả 8 Thảo dược, 2 Trà thảo dược; thưởng 1 seed:night_lotus)_
   2. "Tôi chưa đủ. Để tôi quay lại." ↩ đóng, mở lại được
+
+[a3d] _(smile)_ Naiya: "Mang thuốc. Ngươi có biết thuốc nào sẽ làm sạch nước chưa? Ta nhìn thấy đôi tay biết nấu của ngươi rồi."
+  1. "Tôi sẽ thử." → [a3] _(+1 thân thiết)_
+
+[a3g] _(angry)_ Naiya: "Giáo hội. Phải, ta nhớ vị đắng của các ngươi. Nó đến từ phía đông, nơi các ngươi đặt xưởng."
+  1. "Tôi nghe." → [a3]
+
+[a3h] _(smile)_ Naiya: "Những đứa trẻ của ta. Ta cảm ơn ngươi. Cứ đưa chúng đi, ta chưa đủ sức giữ chúng."
+  1. "Tôi nhớ." → [a3] _(+1 thân thiết)_
+
+[a3t] _(sad)_ Naiya: "Bán. Ngươi nhìn nước ta rồi tính bao nhiêu vàng một chén. Ta không trách. Ta hỏi: ngươi muốn bán, hay muốn chữa?"
+  1. "Để tôi nghĩ." → [a3]
 
 
 ### `vein_scene` · Orrin
@@ -577,6 +617,10 @@ Mở khi truyện ở bước `swamp_order/kael`.
   2. "Ông đã ở đâu đêm qua?" → [k2]
 
 [k2] Kael: "Ilva giấu nhiều hơn bà nói. Ta không biết bà giấu gì, chỉ biết ta chưa bao giờ hỏi. Ta chưa nói điều này với ai, ngoại trừ bạn."
+  - nếu `{"faction":"gh"}`: "Ilva giấu nhiều hơn bà nói. Ta không biết bà giấu gì, chỉ biết ta chưa bao giờ hỏi. Bạn là người của Hội đồng, nên ta sợ nói ra. Nhưng ta nói."
+  - nếu `{"faction":"hk"}`: "Ilva giấu nhiều hơn bà nói. Ta không biết bà giấu gì, chỉ biết ta chưa bao giờ hỏi. Ta biết bạn qua lại với Rook. Ta không tố. Ta chỉ nói."
+  - nếu `{"faction":"dl"}`: "Ilva giấu nhiều hơn bà nói. Ta không biết bà giấu gì. Bạn là người của Hội Làng, vậy bạn gần bà hơn ta. Nếu ai hỏi được bà, bạn hỏi được."
+  - nếu `{"faction":"ht"}`: "Ilva giấu nhiều hơn bà nói. Ta không biết bà giấu gì, chỉ biết ta chưa bao giờ hỏi. Hội Thợ biết hết giá của thuốc trong làng này, đúng không?"
   1. "Tôi sẽ giữ điều đó cho riêng mình." ⏹ kết thúc _(đặt `kael_said=keep`; thưởng )_
   2. "Tôi sẽ kể với Lira." ⏹ kết thúc _(đặt `kael_said=lira`; thưởng )_
   3. "Tôi sẽ kể với Rook." ⏹ kết thúc _(đặt `kael_said=rook`; thưởng )_
@@ -604,6 +648,10 @@ Mở khi truyện ở bước `swamp_order/lira`.
 Mở khi truyện ở bước `swamp_water/dawn`.
 
 [d1] (bắt đầu) Kael: "Trời sáng. Bạn đi một vòng quanh làng. Còn nhà ai đứng, nhà ai trống thì chưa biết."
+  - nếu `{"faction":"dl"}`: "Trời sáng. Bạn đi một vòng quanh làng. Từ xa đã thấy mấy nồi súp của Hội Làng còn khói trên bãi, người đứng quanh đó không ai ngủ. Còn nhà ai đứng, nhà ai trống thì chưa biết."
+  - nếu `{"faction":"gh"}`: "Trời sáng. Bạn đi một vòng quanh làng, áo Thanh Vệ còn bám bùn. Hội đồng sẽ hỏi bạn về mọi mái nhà đêm qua. Còn nhà ai đứng, nhà ai trống thì chưa biết."
+  - nếu `{"faction":"hk"}`: "Trời sáng. Bạn đi một vòng quanh làng, theo lối hầm Rook chỉ. Mấy người lai đã đi khuất trước khi trời tối, và bạn mong không ai trong số họ nằm lại. Còn nhà ai đứng, nhà ai trống thì chưa biết."
+  - nếu `{"faction":"ht"}`: "Trời sáng. Bạn đi một vòng quanh làng. Ván của Hội Thợ chất thành đống bên hàng rào, nhiều tấm đã nứt. Còn nhà ai đứng, nhà ai trống thì chưa biết."
   1. "Đi về phía bắc làng." → [d2l] _(cần {"builtBelow":{"fence":6}})_
   2. "Đi về phía bắc làng." → [d2s] _(cần {"built":{"fence":6}})_
 

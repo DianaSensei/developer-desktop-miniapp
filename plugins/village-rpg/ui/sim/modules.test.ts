@@ -15,6 +15,7 @@ import { KIND_ICON, kindOf, questsFor, stepTarget } from './quests';
 import dialoguesJson from '../content/dialogues.json';
 import { residentGone, residentLine } from './social';
 import { barterUnlocked } from './shops';
+import { ROOK_EVERY, ROOK_SHARE } from './combat';
 import { dayMs } from './clock';
 
 const W = buildVillage();
@@ -733,5 +734,31 @@ describe('nothing is left dangling', () => {
   it('villagers have something to say about the later chapters', () => {
     const talkers = C.residents.filter((r) => Object.keys(r.lines).some((k) => /^from:(forest|swamp)/.test(k))).map((r) => r.id);
     expect(talkers.length).toBeGreaterThanOrEqual(14);
+  });
+});
+
+describe('the rest of the plan, part two', () => {
+  it('the main scenes notice which faction you are in', () => {
+    const base = atStep('swamp_water', 'dawn');
+    const d = C.dialogueById.get('raid_dawn')!;
+    const texts = ['dl', 'gh', 'hk', 'ht'].map((f) => nodeText({ ...base, story: { ...base.story, flags: { faction: f } } }, d, 'd1', C));
+    expect(new Set(texts).size).toBe(4);
+    expect(nodeText(base, d, 'd1', C)).not.toBe(texts[0]);
+  });
+
+  it('a member gets an extra thing to say to Veyra and Naiya, and a stranger does not see it', () => {
+    const base = atStep('forest_veyra', 'parley');
+    const d = C.dialogueById.get('veyra_talk')!;
+    const member = { ...base, story: { ...base.story, flags: { faction: 'hk' } } };
+    expect(visibleChoices(member, d, 'v3', C)).toHaveLength(3);
+    expect(visibleChoices(base, d, 'v3', C)).toHaveLength(2);
+    const n = C.dialogueById.get('naiya_talk')!;
+    expect(visibleChoices(member, n, 'a3', C).length).toBe(visibleChoices(base, n, 'a3', C).length + 1);
+  });
+
+  it('Rook\'s knife is a fraction of your own blow, now and then', () => {
+    expect(ROOK_SHARE).toBeGreaterThan(0);
+    expect(ROOK_SHARE).toBeLessThan(1);
+    expect(ROOK_EVERY).toBeGreaterThanOrEqual(3);
   });
 });
