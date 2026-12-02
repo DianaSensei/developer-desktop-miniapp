@@ -273,6 +273,8 @@ export interface QuestStep {
 }
 export interface Chapter {
   id: string;
+  /** Chapters that must be finished first (none: available from the start). */
+  requires?: string[];
   title: string;
   intro: string;
   outro: string;
@@ -712,6 +714,7 @@ export function buildContent(
     }
     if (!rd.requests.length) throw new ContentError(`${where}: needs at least one request`);
     if (!rd.lines?.['0']?.length) throw new ContentError(`${where}: needs lines for 0 hearts`);
+    for (const [k, v] of Object.entries(rd.lines)) if (!/^(\d+|from:[a-z0-9_]+)$/.test(k) || !Array.isArray(v) || !v.length) throw new ContentError(`${where}: lines.${k} must be a tier ("3") or chapter ("from:swamp") with at least one line`);
     residentMap.set(rd.id, rd);
   }
   // Beacon and story
@@ -915,7 +918,7 @@ export function buildContent(
   if (!Array.isArray(en.bars) || !Array.isArray(en.gold) || en.bars.length < en.max || en.gold.length < en.max) throw new ContentError('combat.enhance: bars and gold need one entry per level');
 
   // Story chapters
-  const qj = quests as { chapters?: Chapter[] };
+  const qj = { ...(quests as { chapters?: Chapter[] }) }; // a copy: the names below are filled into it, never into the loaded file
   if (!Array.isArray(qj?.chapters) || !qj.chapters.length) throw new ContentError('quests.json has no chapters');
   const rewardOk = (r: QuestReward | undefined, where: string) => {
     if (!r) return;
@@ -926,6 +929,62 @@ export function buildContent(
     }
     if (r.page && !pageMap.has(r.page)) throw new ContentError(`${where}: unknown page ${r.page}`);
   };
+  // The story is written against names ({boss.forest}, @place.swamp...), not ids: this table is the one place that ties it to the game's content.
+  const sjRefs = story as { refs?: Record<string, string | number>; lore?: Record<string, string> };
+  const refTable = sjRefs?.refs ?? {};
+  const lore = sjRefs?.lore ?? {};
+  const landmarkList = (worldRules as { landmarks?: { id: string; name: string }[] })?.landmarks ?? [];
+  const regionList = (worldRules as { regions?: { id: string; name: string }[] })?.regions ?? [];
+  const refTarget = (key: string): string | number => {
+    const v = refTable[key];
+    if (v === undefined) throw new ContentError(`story: unknown reference ${key} (add it to story.json "refs")`);
+    return v;
+  };
+  const nameOf = (key: string): string => {
+    const kind = key.slice(0, key.indexOf('.'));
+    if (kind === 'lore') {
+      const v = lore[key.slice(5)];
+      if (v === undefined) throw new ContentError(`story: unknown lore name {${key}} (add it to story.json "lore")`);
+      return v;
+    }
+    const id = String(refTarget(key));
+    const name =
+      kind === 'npc' ? residentMap.get(id)?.name
+      : kind === 'boss' || kind === 'mob' ? cj.monsters?.[id]?.name
+      : kind === 'place' ? (id === 'camp' ? 'Trại cũ' : landmarkList.find((l) => l.id === id)?.name)
+      : kind === 'region' ? regionList.find((r) => r.id === id)?.name
+      : kind === 'item' ? goodMap.get(id)?.name
+      : undefined;
+    if (!name) throw new ContentError(`story: reference ${key} -> "${id}" names nothing in the game`);
+    return name;
+  };
+  const fill = (s: string): string => s.replace(/\{([a-z]+\.[a-z0-9_]+)\}/g, (_, k: string) => nameOf(k));
+  const resolveCheck = (c: QuestCheck): QuestCheck =>
+    Object.fromEntries(Object.entries(c).map(([k, v]) => [k, typeof v === 'string' && v.startsWith('@') ? refTarget(v.slice(1)) : v])) as QuestCheck;
+  qj.chapters = qj.chapters.map((ch) => ({
+    ...ch,
+    title: fill(ch.title),
+    intro: fill(ch.intro),
+    outro: fill(ch.outro),
+    steps: ch.steps.map((stp) => ({ ...stp, text: fill(stp.text), check: resolveCheck(stp.check ?? {}) })),
+  }));
+  for (const [id, p] of [...pageMap]) pageMap.set(id, { ...p, title: fill(p.title), text: fill(p.text) });
+  const chapterIds = new Set<string>();
+  for (const ch of qj.chapters) {
+    if (chapterIds.has(ch.id)) throw new ContentError(`chapter ${ch.id}: duplicate id`);
+    chapterIds.add(ch.id);
+  }
+  for (const ch of qj.chapters) for (const r of ch.requires ?? []) if (!chapterIds.has(r) || r === ch.id) throw new ContentError(`chapter ${ch.id}: requires unknown chapter ${r}`);
+  nj.residents = nj.residents.map((rd) => {
+    const lines: Record<string, string[]> = {};
+    for (const [k, v] of Object.entries(rd.lines)) {
+      if (k.startsWith('from:') && !chapterIds.has(k.slice(5))) throw new ContentError(`resident ${rd.id}: lines.${k} names an unknown chapter`);
+      lines[k] = v.map(fill);
+    }
+    const out = { ...rd, lines };
+    residentMap.set(rd.id, out);
+    return out;
+  });
   for (const ch of qj.chapters) {
     if (!ch.steps?.length) throw new ContentError(`chapter ${ch.id}: no steps`);
     rewardOk(ch.reward, `chapter ${ch.id} reward`);
@@ -934,6 +993,7 @@ export function buildContent(
       const c = stp.check ?? {};
       if (Object.keys(c).filter((k) => k !== 'n').length !== 1) throw new ContentError(`${where}: needs exactly one check`);
       if (c.talk && !residentMap.has(c.talk)) throw new ContentError(`${where}: unknown resident ${c.talk}`);
+      if (c.visit && c.visit !== 'camp' && !(worldRules as { landmarks?: { id: string }[] }).landmarks?.some((l) => l.id === c.visit)) throw new ContentError(`${where}: unknown place ${c.visit}`);
       if (c.defeat && !cj.monsters[c.defeat]) throw new ContentError(`${where}: unknown monster ${c.defeat}`);
       if (c.equip && !GEAR_SLOTS.includes(c.equip)) throw new ContentError(`${where}: unknown slot ${c.equip}`);
       if (c.have && !knownItem(c.have)) throw new ContentError(`${where}: unknown item ${c.have}`);

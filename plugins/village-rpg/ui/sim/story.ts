@@ -8,22 +8,58 @@ import type { Content, QuestReward, QuestStep } from './content';
 import type { VillageEvent, VillageState } from './village';
 
 export interface StoryState {
-  /** Index of the current chapter (= chapters.length when all are done). */
+  /** Index of the current chapter in quests.json (= chapters.length when none is left); derived from `cur`, kept for the UI. */
   chapter: number;
+  /** Id of the chapter being played, so inserting or moving chapters never loses a save's place. */
+  cur?: string | null;
+  /** Ids of the chapters finished. */
+  done?: string[];
   /** Index of the current step in that chapter. */
   step: number;
   /** Matching events counted for the current step. */
   count: number;
   /** A chapter just finished whose ending has not been shown yet. */
   unseen: string | null;
+  /** Which version of the story this save follows (see STORY_REV). */
+  rev?: number;
 }
 
 export type StoryAction = { kind: 'visit'; place: string } | { kind: 'storySeen' };
 
-export const emptyStory = (): StoryState => ({ chapter: 0, step: 0, count: 0, unseen: null });
+/** Bumped when the chapters are rewritten: an older save starts the new story from its first chapter. */
+export const STORY_REV = 2;
+export const emptyStory = (): StoryState => ({ chapter: 0, step: 0, count: 0, unseen: null, rev: STORY_REV, done: [], cur: null });
 
 export function currentStep(s: VillageState, content: Content): QuestStep | null {
   return content.chapters[s.story.chapter]?.steps[s.story.step] ?? null;
+}
+
+/**
+ * Points `s.story` at the chapter being played: the one it names (`cur`), or else the first chapter in the
+ * list that is not finished and whose `requires` are all finished. A save with no `cur` (older) is read from
+ * its chapter index: the chapters before it count as finished.
+ */
+export function syncStory(s: VillageState, content: Content): void {
+  const ch = content.chapters;
+  const st = s.story;
+  let done = st.done;
+  let cur = st.cur;
+  if (!done) {
+    done = ch.slice(0, Math.min(st.chapter, ch.length)).map((c) => c.id);
+    cur = ch[st.chapter]?.id ?? null;
+  }
+  const open = (c: { id: string; requires?: string[] }) => !done!.includes(c.id) && (c.requires ?? []).every((r) => done!.includes(r));
+  let idx = cur ? ch.findIndex((c) => c.id === cur) : -1;
+  let step = st.step;
+  let count = st.count;
+  if (idx < 0 || done.includes(ch[idx].id)) {
+    idx = ch.findIndex(open);
+    step = 0;
+    count = 0;
+  }
+  const next = idx < 0 ? null : ch[idx].id;
+  const chapter = idx < 0 ? ch.length : idx;
+  if (st.chapter !== chapter || st.cur !== next || st.done !== done || st.step !== step || st.count !== count) s.story = { ...st, chapter, cur: next, done, step, count };
 }
 
 function stateDone(s: VillageState, step: QuestStep, content: Content): boolean {
@@ -55,6 +91,7 @@ function grant(s: VillageState, r: QuestReward | undefined, events: VillageEvent
 
 /** Advances the story after `events` (already applied to `s`). Mutates a cloned state. */
 export function progressStory(s: VillageState, events: VillageEvent[], content: Content): void {
+  syncStory(s, content);
   const seen = [...events];
   for (let guard = 0; guard < 50; guard++) {
     const ch = content.chapters[s.story.chapter];
@@ -75,7 +112,8 @@ export function progressStory(s: VillageState, events: VillageEvent[], content: 
     } else {
       grant(s, ch.reward, events);
       events.push({ type: 'chapterDone', chapter: ch.id });
-      s.story = { chapter: s.story.chapter + 1, step: 0, count: 0, unseen: ch.id };
+      s.story = { ...s.story, step: 0, count: 0, unseen: ch.id, done: [...(s.story.done ?? []), ch.id] };
+      syncStory(s, content);
     }
   }
 }

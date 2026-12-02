@@ -728,6 +728,36 @@
       ],
       "r": 3,
       "clear": 5
+    },
+    {
+      "id": "desert-well",
+      "name": "Giếng cát",
+      "kind": "camp",
+      "x": 69,
+      "y": 157,
+      "w": 2,
+      "h": 1,
+      "center": [
+        70,
+        158
+      ],
+      "r": 3,
+      "clear": 5
+    },
+    {
+      "id": "valley-ruin",
+      "name": "Phế tích thung lũng",
+      "kind": "lair",
+      "x": 58,
+      "y": 192,
+      "w": 1,
+      "h": 1,
+      "center": [
+        58.5,
+        193
+      ],
+      "r": 3,
+      "clear": 5
     }
   ],
   "cliffs": [

@@ -583,6 +583,9 @@ export function BeaconDialog({ v, onContribute, onClose }: { v: VillageState; on
 }
 
 /** Top-left: who you are, plus the first-day checklist until it is done. */
+/** "Chương 3 · Tiêu đề": the number comes from the chapter's place in the list, so reordering chapters renumbers them. */
+export const chapterLabel = (idx: number): string => (C.chapters[idx] ? `Chương ${idx + 1} · ${C.chapters[idx].title}` : '');
+
 export function PlayerPanel({ v }: { v: VillageState; name?: string; compact?: boolean }) {
   const steps = C.tutorial;
   let text = '';
@@ -596,7 +599,7 @@ export function PlayerPanel({ v }: { v: VillageState; name?: string; compact?: b
     } else text = ch ? 'Đã xong mọi chương hiện có' : '';
   }
   if (!text) return null;
-  const chapter = v.tutorial >= steps.length ? C.chapters[v.story.chapter]?.title : 'Ngày đầu tiên';
+  const chapter = v.tutorial >= steps.length ? chapterLabel(v.story.chapter) : 'Ngày đầu tiên';
   return (
     <div style={{ ...chip, position: 'absolute', left: 12, top: 80, width: 164, padding: '2px 6px', display: 'flex', gap: 4, alignItems: 'center', fontSize: 10, color: '#fff3c4', whiteSpace: 'nowrap', pointerEvents: 'auto' }} data-hud="goals">
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }} title={`${chapter ? `${chapter}: ` : ''}${text}`}>▸ {text}</span>
@@ -610,10 +613,10 @@ export function ChapterDialog({ v, onClose }: { v: VillageState; onClose(): void
   const idx = C.chapters.findIndex((c) => c.id === v.story.unseen);
   const ch = C.chapters[idx];
   if (!ch) return null;
-  const next = C.chapters[idx + 1];
+  const next = C.chapters[v.story.chapter];
   const r = ch.reward;
   return (
-    <Dialog title={`✦ Hoàn thành · ${ch.title}`} width={480} onClose={onClose}>
+    <Dialog title={`✦ Hoàn thành · ${chapterLabel(idx)}`} width={480} onClose={onClose}>
       <div style={{ fontSize: 13, lineHeight: 1.65, color: '#e8e2d4', fontStyle: 'italic' }}>{ch.outro}</div>
       {r && (
         <Section icon="🎁" title="Phần thưởng">
@@ -628,7 +631,7 @@ export function ChapterDialog({ v, onClose }: { v: VillageState; onClose(): void
         </Section>
       )}
       {next && (
-        <Section icon="📜" title={next.title}>
+        <Section icon="📜" title={chapterLabel(v.story.chapter)}>
           <div style={{ fontSize: 12, lineHeight: 1.55 }}>{next.intro}</div>
           <div style={{ fontSize: 12, marginTop: 4, color: '#fff3c4' }}>▸ {next.steps[0].text}</div>
         </Section>

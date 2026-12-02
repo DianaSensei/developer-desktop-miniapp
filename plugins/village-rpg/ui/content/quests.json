@@ -1,11 +1,11 @@
 {
-  "_comment": "Story chapters. Each step is done when its check holds: tutorialDone, beacon (stage reached), talk (resident id), equip (a slot worn), defeat (monster id, n times during the step), visit (a place id in world.ts), have (item, n). reward: gold, items, page (journal). A finished chapter shows its outro once.",
+  "_comment": "Story chapters, written against names, not ids: a step's check says '@boss.forest' or '@place.swamp' and its text says {boss.forest}; story.json \"refs\" says which monster / resident / place / beacon stage that is, so the story follows the game when content changes (see docs/STORY.md). A chapter lists `requires` (chapter ids that must be finished first); the first open chapter in this list is played next. Checks: tutorialDone, beacon (stage reached), talk (resident), equip (a slot worn), defeat (monster, n times during the step), visit (a place), have (item, n). reward: gold, items, page (journal). A finished chapter shows its outro once.",
   "chapters": [
     {
-      "id": "ch1",
-      "title": "Chương 1 · Ngọn lửa của làng",
-      "intro": "Bạn được gọi tới một ngôi làng có ngọn đèn canh sắp tắt. Dân làng sống nhờ ánh sáng ấy.",
-      "outro": "Ngọn lửa đã cháy lại. Ánh sáng chạm tới cây cầu đá phía đông, và lần đầu sau nhiều tháng, lính gác Kael mở rào chắn. Bên kia sông là rừng hoang: đất đang ngủ, và những thứ sống trong bóng tối.",
+      "id": "arrival",
+      "title": "Ngọn lửa của làng",
+      "intro": "Một lá thư không đề tên đưa bạn tới {lore.village}. Giữa làng là ngọn đèn canh đã tắt từ mùa đông, và bà giữ đèn {npc.keeper} nhìn bạn như nhìn người bà đã đợi từ rất lâu.",
+      "outro": "Ngọn lửa cháy lại, yếu ớt nhưng bền. Dân làng đứng quanh đèn tới khuya, và lần đầu sau nhiều tháng, {npc.guard} mở rào chắn cây cầu đá. {npc.keeper} chỉ nói khẽ: \"Lửa này sống nhờ những gì người ta góp vào. Đừng bao giờ quên điều đó.\"",
       "reward": {
         "gold": 150,
         "items": {
@@ -24,16 +24,19 @@
           "id": "light",
           "text": "Thắp lửa ngọn đèn canh (góp ván, đá, vàng ở ngọn đèn)",
           "check": {
-            "beacon": 1
+            "beacon": "@stage.light"
           }
         }
       ]
     },
     {
-      "id": "ch2",
-      "title": "Chương 2 · Bên kia cây cầu đá",
-      "intro": "Cây cầu đá đã mở. Kael đang chờ ở đầu cầu.",
-      "outro": "Kẻ Nuốt Lửa đã ngã xuống và rừng sâu thở ra một làn sương ấm. Trang nhật ký cuối cùng nhắc tới ba ngọn lửa xa: đầm, núi và tro, mỗi nơi có một người giữ lửa. Phía nam và phía đông, những vùng đất mới đang chờ.",
+      "id": "bridge",
+      "requires": [
+        "arrival"
+      ],
+      "title": "Bên kia cây cầu đá",
+      "intro": "Cây cầu đá đã mở. {npc.guard} đang chờ ở đầu cầu, tay siết cán giáo: bên kia sông, bóng tối không lùi đi, nó chỉ đứng chờ.",
+      "outro": "{boss.forest} ngã xuống và rừng sâu thở ra một làn sương ấm. Trong trại cũ, bạn tìm thấy những trang nhật ký: người đến trước bạn đã đi tìm sáu ngọn lửa khác, và không ai về. Ngọn đèn của làng là ngọn thứ bảy.",
       "reward": {
         "gold": 300,
         "items": {
@@ -43,9 +46,9 @@
       "steps": [
         {
           "id": "kael",
-          "text": "Nói chuyện với Kael ở đầu cầu đá (phía đông làng)",
+          "text": "Nói chuyện với {npc.guard} ở đầu cầu đá (phía đông làng)",
           "check": {
-            "talk": "guard"
+            "talk": "@npc.guard"
           },
           "reward": {
             "items": {
@@ -63,9 +66,9 @@
         },
         {
           "id": "slimes",
-          "text": "Đánh bại 3 Chất nhờn bóng bên kia cầu",
+          "text": "Đánh bại 3 {mob.starter} bên kia cầu",
           "check": {
-            "defeat": "slime",
+            "defeat": "@mob.starter",
             "n": 3
           },
           "reward": {
@@ -76,7 +79,7 @@
           "id": "camp",
           "text": "Tìm trại cũ của người đến trước trong rừng hoang",
           "check": {
-            "visit": "camp"
+            "visit": "@place.camp"
           },
           "reward": {
             "page": "journal-4",
@@ -89,14 +92,14 @@
           "id": "mirror",
           "text": "Thắp Gương phản chiếu trên ngọn đèn để soi sáng rừng sâu",
           "check": {
-            "beacon": 2
+            "beacon": "@stage.mirror"
           }
         },
         {
           "id": "boss",
-          "text": "Hạ Kẻ Nuốt Lửa trong rừng sâu",
+          "text": "Hạ {boss.forest} trong rừng sâu",
           "check": {
-            "defeat": "ember_eater",
+            "defeat": "@boss.forest",
             "n": 1
           },
           "reward": {
@@ -106,23 +109,26 @@
       ]
     },
     {
-      "id": "ch3",
-      "title": "Chương 3 · Ba ngọn lửa xa",
-      "intro": "Phía nam là đầm lầy sương, phía đông là núi đá và đồng tro. Ở mỗi nơi có người đã sống sót từ lâu.",
-      "outro": "Mẹ Đầm ngã xuống, nước đầm chảy về phía đông. Ngọn lửa trên đền tro cháy lên khi bạn rời đi, và đâu đó xa hơn, ở chân những ngọn đồi phủ sương, có thứ gì đó đang nghe. Chương 4 sẽ mở trong bản cập nhật sau.",
+      "id": "swamp",
+      "requires": [
+        "bridge"
+      ],
+      "title": "Tiếng gọi trong sương",
+      "intro": "Trang nhật ký cuối chỉ có một dòng: \"Ngọn lửa thứ hai tắt ở nơi có nước.\" Phía nam, đầm lầy phủ sương, và ở đó có một ẩn sĩ không ai dám làm phiền.",
+      "outro": "{boss.swamp} ngã xuống, và mặt nước lặng đi như vừa thở ra. {npc.hermit} nói đầm này từng là một con sông chảy qua làng, trước khi {lore.dark} nuốt mất nó. Ngọn lửa thứ hai đã cháy lại, nhỏ như đốm đóm trên bàn tay bạn.",
       "reward": {
-        "gold": 500,
+        "gold": 400,
         "items": {
-          "gear:thorn_mail": 1,
-          "food:heal_potion": 4
+          "gear:herb_amulet": 1,
+          "res:ember_core": 1
         }
       },
       "steps": [
         {
           "id": "hermit",
-          "text": "Tìm Lão Rêu, ẩn sĩ ở sâu trong Đầm lầy Sương (phía nam, theo đường mòn)",
+          "text": "Tìm {npc.hermit}, ẩn sĩ ở sâu trong {region.swamp} (phía nam, theo đường mòn)",
           "check": {
-            "talk": "hermit"
+            "talk": "@npc.hermit"
           },
           "reward": {
             "items": {
@@ -131,38 +137,401 @@
           }
         },
         {
-          "id": "miner",
-          "text": "Lên Núi Đá Xám tìm Tor, thợ mỏ ở tiền đồn (phía đông, sau bụi gai)",
+          "id": "hut",
+          "text": "Đến {place.swamp} giữa đầm để đọc những gì ông giữ",
           "check": {
-            "talk": "miner"
+            "visit": "@place.swamp"
+          },
+          "reward": {
+            "page": "journal-6"
+          }
+        },
+        {
+          "id": "bogs",
+          "text": "Đánh bại 5 {mob.swamp}",
+          "check": {
+            "defeat": "@mob.swamp",
+            "n": 5
+          },
+          "reward": {
+            "gold": 100
+          }
+        },
+        {
+          "id": "matron",
+          "text": "Hạ {boss.swamp} ở giữa đầm lầy",
+          "check": {
+            "defeat": "@boss.swamp",
+            "n": 1
+          },
+          "reward": {
+            "page": "journal-7",
+            "gold": 200
+          }
+        }
+      ]
+    },
+    {
+      "id": "crag",
+      "requires": [
+        "bridge"
+      ],
+      "title": "Lò than trên núi",
+      "intro": "Con sông cũ chảy từ núi xuống. Trên {region.crag}, một thợ mỏ tên {npc.miner} vẫn giữ tiền đồn, và ông biết vì sao ngọn lửa thứ ba tắt.",
+      "outro": "{boss.crag} vỡ thành đá vụn, và trong lòng nó là một viên than đã nguội. {npc.miner} áp viên than vào lò rèn: nó bén lửa ngay. \"Lửa không chết,\" ông nói. \"Nó chỉ chờ người chịu góp củi.\" Ngọn lửa thứ ba cháy lên.",
+      "reward": {
+        "gold": 500,
+        "items": {
+          "gear:iron_armor": 1,
+          "res:ember_core": 1
+        }
+      },
+      "steps": [
+        {
+          "id": "miner",
+          "text": "Lên {region.crag} tìm {npc.miner}, thợ mỏ ở tiền đồn (phía đông, sau bụi gai)",
+          "check": {
+            "talk": "@npc.miner"
           },
           "reward": {
             "gold": 120
           }
         },
         {
-          "id": "shrine",
-          "text": "Đến Đền tro ở Đồng Tro, xa nhất về phía đông nam",
+          "id": "outpost",
+          "text": "Đến {place.crag} và xem điều {npc.miner} để lại",
           "check": {
-            "visit": "ash-shrine"
+            "visit": "@place.crag"
           },
           "reward": {
-            "page": "journal-6",
+            "page": "journal-8"
+          }
+        },
+        {
+          "id": "golems",
+          "text": "Đánh bại 2 {mob.crag} chặn đường mỏ",
+          "check": {
+            "defeat": "@mob.crag",
+            "n": 2
+          },
+          "reward": {
+            "gold": 120
+          }
+        },
+        {
+          "id": "titan",
+          "text": "Hạ {boss.crag} trên đỉnh núi",
+          "check": {
+            "defeat": "@boss.crag",
+            "n": 1
+          },
+          "reward": {
+            "gold": 200
+          }
+        }
+      ]
+    },
+    {
+      "id": "ash",
+      "requires": [
+        "bridge"
+      ],
+      "title": "{place.ash}",
+      "intro": "{region.ash} nằm xa nhất về phía đông nam. Theo nhật ký, ngọn lửa đầu tiên của thế giới cháy ở đó, trước khi có làng, trước khi có tên gọi.",
+      "outro": "{boss.ash} tan thành tro ấm, và trên đền, ngọn lửa đầu tiên cháy lại: không rực rỡ, nhưng thật. Từ đây bạn nghe rõ hơn tiếng gọi đã đưa bạn tới làng: không phải giọng ai, mà là hơi thở của ba ngọn lửa đang tìm nhau.",
+      "reward": {
+        "gold": 600,
+        "items": {
+          "gear:ember_charm": 1,
+          "res:ember_core": 1,
+          "food:heal_potion": 4
+        }
+      },
+      "steps": [
+        {
+          "id": "shrine",
+          "text": "Đến {place.ash} ở {region.ash}, xa nhất về phía đông nam",
+          "check": {
+            "visit": "@place.ash"
+          },
+          "reward": {
+            "page": "journal-9",
             "items": {
               "res:ember_core": 1
             }
           }
         },
         {
-          "id": "matron",
-          "text": "Hạ Mẹ Đầm ở giữa đầm lầy",
+          "id": "embers",
+          "text": "Đánh bại 4 {mob.ash} quanh đền",
           "check": {
-            "defeat": "bog_matron",
+            "defeat": "@mob.ash",
+            "n": 4
+          },
+          "reward": {
+            "gold": 150
+          }
+        },
+        {
+          "id": "cinder",
+          "text": "Hạ {boss.ash} trấn giữ đền",
+          "check": {
+            "defeat": "@boss.ash",
             "n": 1
           },
           "reward": {
-            "page": "journal-7",
-            "gold": 200
+            "gold": 250
+          }
+        }
+      ]
+    },
+    {
+      "id": "union",
+      "requires": [
+        "swamp",
+        "crag",
+        "ash"
+      ],
+      "title": "Ba ngọn lửa hợp nhất",
+      "intro": "Bạn trở về làng với ba tàn lửa trong túi. {npc.keeper} đứng bên ngọn đèn từ sáng sớm, như thể đã biết bạn sẽ về.",
+      "outro": "Ba ngọn lửa xa hợp vào ngọn đèn của làng và ánh sáng chạm tới tận bìa đồng. {npc.keeper} lặng đi rất lâu rồi cười: lần đầu bạn thấy bà không còn mệt. \"Bốn mươi năm,\" bà nói, \"tôi giữ lửa một mình. Hoá ra không ai phải làm vậy.\"",
+      "reward": {
+        "gold": 700,
+        "items": {
+          "food:heal_potion": 4
+        }
+      },
+      "steps": [
+        {
+          "id": "ilva",
+          "text": "Nói chuyện với {npc.keeper} bên ngọn đèn",
+          "check": {
+            "talk": "@npc.keeper"
+          },
+          "reward": {
+            "page": "journal-10"
+          }
+        },
+        {
+          "id": "union",
+          "text": "Thắp Ngọn lửa hợp nhất: góp đủ cho ngọn đèn giai đoạn 3",
+          "check": {
+            "beacon": "@stage.union"
+          }
+        }
+      ]
+    },
+    {
+      "id": "trail",
+      "requires": [
+        "union"
+      ],
+      "title": "Dấu chân người đến trước",
+      "intro": "{npc.keeper} kể: người đến trước bạn tên {lore.predecessor}. Ông đi tìm hai ngọn lửa còn lại, ở phía nam. Một người đánh cá, một cái trại trong rừng sồi, và một con sói canh đường vẫn nhớ ông.",
+      "outro": "{boss.pack} nằm xuống, không còn gầm gừ: nó chỉ canh đường cho một người đã không bao giờ về. Bạn hiểu vì sao {lore.predecessor} thất bại: ông đi một mình, và ngọn lửa không cháy bằng sức một người.",
+      "reward": {
+        "gold": 800,
+        "items": {
+          "gear:hunter_ring": 1,
+          "res:ember_core": 1
+        }
+      },
+      "steps": [
+        {
+          "id": "cabin",
+          "text": "Đến {place.lake}, nơi {lore.predecessor} từng nghỉ chân",
+          "check": {
+            "visit": "@place.lake"
+          },
+          "reward": {
+            "page": "journal-11"
+          }
+        },
+        {
+          "id": "pip",
+          "text": "Hỏi {npc.fisher}, người đánh cá, về người lạ năm xưa",
+          "check": {
+            "talk": "@npc.fisher"
+          },
+          "reward": {
+            "gold": 120
+          }
+        },
+        {
+          "id": "alpha",
+          "text": "Hạ {boss.pack} canh con đường rừng sâu",
+          "check": {
+            "defeat": "@boss.pack",
+            "n": 1
+          },
+          "reward": {
+            "gold": 250
+          }
+        },
+        {
+          "id": "grove",
+          "text": "Đến {place.grove} ở cực nam, nơi dấu vết {lore.predecessor} dừng lại",
+          "check": {
+            "visit": "@place.grove"
+          },
+          "reward": {
+            "page": "journal-12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lost_lands",
+      "requires": [
+        "trail"
+      ],
+      "title": "Những vùng đất quên lãng",
+      "intro": "{lore.predecessor} đã thắp được thêm hai ngọn lửa trước khi mất: ở sa mạc và thung lũng. Nhưng chúng tắt dần vì không ai góp củi. Muốn {lore.dark} lùi hẳn, phải thắp lại cả hai.",
+      "outro": "{boss.south} và {boss.cold} đã ngã xuống, và sáu ngọn lửa xa cháy trở lại, nhỏ nhưng đủ để thấy nhau từ đỉnh núi. Chỉ còn ngọn đèn của làng: ngọn thứ bảy, và là ngọn cuối cùng cần được thắp trọn vẹn.",
+      "reward": {
+        "gold": 1000,
+        "items": {
+          "gear:frost_charm": 1,
+          "res:ember_core": 2
+        }
+      },
+      "steps": [
+        {
+          "id": "nomad",
+          "text": "Hỏi {npc.nomad}, lữ khách sa mạc, về con đường {lore.predecessor} đã đi",
+          "check": {
+            "talk": "@npc.nomad"
+          },
+          "reward": {
+            "gold": 150
+          }
+        },
+        {
+          "id": "well",
+          "text": "Đến {place.desert} giữa {region.desert}",
+          "check": {
+            "visit": "@place.desert"
+          },
+          "reward": {
+            "page": "journal-13"
+          }
+        },
+        {
+          "id": "ruin",
+          "text": "Đến {place.valley} ở {region.valley}",
+          "check": {
+            "visit": "@place.valley"
+          }
+        },
+        {
+          "id": "bone",
+          "text": "Hạ {boss.south} ở rừng sồi cực nam",
+          "check": {
+            "defeat": "@boss.south",
+            "n": 1
+          },
+          "reward": {
+            "gold": 300
+          }
+        },
+        {
+          "id": "frost",
+          "text": "Hạ {boss.cold} trên đỉnh {region.crag}",
+          "check": {
+            "defeat": "@boss.cold",
+            "n": 1
+          },
+          "reward": {
+            "gold": 300
+          }
+        }
+      ]
+    },
+    {
+      "id": "long_night",
+      "requires": [
+        "lost_lands"
+      ],
+      "title": "{lore.dark}",
+      "intro": "Đêm nay trăng không mọc. Từ chân trời, bóng tối dồn về làng, nhiều hơn mọi đêm trước. {lore.dark} biết ngọn lửa cuối cùng sắp cháy trọn.",
+      "outro": "Trời hửng dần, và dân làng đứng giữa quảng trường, lặng nhìn ánh sáng đầu tiên của buổi sáng thật sự. Nhưng từ {region.ash} vọng lại một tiếng gầm: thứ đã ăn sáu ngọn lửa đang thức dậy.",
+      "reward": {
+        "gold": 1200,
+        "items": {
+          "gear:slime_charm": 1,
+          "food:heal_potion": 5
+        }
+      },
+      "steps": [
+        {
+          "id": "dawn",
+          "text": "Thắp ngọn đèn trọn vẹn: góp đủ cho giai đoạn 4",
+          "check": {
+            "beacon": "@stage.dawn"
+          },
+          "reward": {
+            "page": "journal-14"
+          }
+        },
+        {
+          "id": "night",
+          "text": "Giữ làng qua đêm: đánh bại 12 {mob.night}",
+          "check": {
+            "defeat": "@mob.night",
+            "n": 12
+          },
+          "reward": {
+            "gold": 300
+          }
+        },
+        {
+          "id": "king",
+          "text": "Hạ {boss.horde} ở rìa đầm lầy phía đông",
+          "check": {
+            "defeat": "@boss.horde",
+            "n": 1
+          },
+          "reward": {
+            "gold": 400
+          }
+        }
+      ]
+    },
+    {
+      "id": "finale",
+      "requires": [
+        "long_night"
+      ],
+      "title": "Ngọn lửa của tất cả",
+      "intro": "{boss.final} là cơn đói đầu tiên của {lore.dark}, thứ đã nuốt sáu ngọn lửa trước bạn. Lần này, nó đối mặt với bảy ngọn, và với cả một ngôi làng đứng sau lưng bạn.",
+      "outro": "{boss.final} tan vào tro, và buổi sáng lên thật. Dân làng gọi bạn là người giữ lửa, nhưng bạn biết mình chỉ là người đầu tiên chịu góp củi. {npc.keeper} trao bạn chiếc đèn nhỏ của bà. Ngọn lửa bây giờ là của tất cả, và sẽ không bao giờ tắt chừng nào còn người góp vào. Cảm ơn bạn đã ở lại.",
+      "reward": {
+        "gold": 3000,
+        "items": {
+          "gear:dragonfire_charm": 1,
+          "food:heal_potion": 10
+        }
+      },
+      "steps": [
+        {
+          "id": "drake",
+          "text": "Hạ {boss.final} ở {region.ash}",
+          "check": {
+            "defeat": "@boss.final",
+            "n": 1
+          },
+          "reward": {
+            "gold": 800
+          }
+        },
+        {
+          "id": "farewell",
+          "text": "Trở về làng, nói chuyện với {npc.keeper}",
+          "check": {
+            "talk": "@npc.keeper"
+          },
+          "reward": {
+            "page": "journal-15"
           }
         }
       ]

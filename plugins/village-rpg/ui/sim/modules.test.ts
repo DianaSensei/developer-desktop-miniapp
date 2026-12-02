@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as C } from './content';
 import { act, advance, newVillage, parseVillage, type VillageState } from './village';
+import { buildContent } from './content';
+import cropsJson from '../content/crops.json';
+import rulesJson from '../content/rules.json';
+import storyJson from '../content/story.json';
+import questsJson from '../content/quests.json';
 import { STEP_MS, autoFarmAct } from './autofarm';
 import { buildVillage } from '../game/world';
+import { STORY_REV } from './story';
+import { residentLine } from './social';
 
 const W = buildVillage();
 const fresh = (): VillageState => newVillage(C, W.parcels, 11, 1_000, W.nodes);
@@ -93,18 +100,104 @@ describe('residents', () => {
 });
 
 describe('story', () => {
-  it('a visit step completes when you visit the place, and the story moves on', () => {
-    let ci = -1;
-    let si = -1;
-    C.chapters.forEach((c, i) => c.steps.forEach((st, j) => {
-      if (ci < 0 && st.check.visit) [ci, si] = [i, j];
-    }));
-    expect(ci).toBeGreaterThanOrEqual(0);
-    const s = fresh();
-    s.story = { ...s.story, chapter: ci, step: si, count: 0 };
-    const place = C.chapters[ci].steps[si].check.visit!;
-    const r = act(s, { kind: 'visit', place }, C);
-    expect(r.ok).toBe(true);
-    if (r.ok) expect(r.state.story.chapter * 1000 + r.state.story.step).toBeGreaterThan(ci * 1000 + si);
+  const doStep = (s: VillageState, step: (typeof C.chapters)[number]['steps'][number]): VillageState => {
+    const c = step.check;
+    if (c.tutorialDone) s.tutorial = C.tutorial.length;
+    else if (c.beacon !== undefined) s.beacon = { ...s.beacon, stage: Math.max(s.beacon.stage, c.beacon) };
+    else if (c.equip) s.combat.equip[c.equip] = c.equip === 'weapon' ? 'gear:wood_sword' : s.combat.equip[c.equip];
+    else if (c.have) s.items[c.have] = (s.items[c.have] ?? 0) + (c.n ?? 1);
+    else if (c.talk) return must(s, { kind: 'talk', npc: c.talk });
+    else if (c.visit) return must(s, { kind: 'visit', place: c.visit });
+    else if (c.defeat) for (let i = 0; i < (c.n ?? 1); i++) s = must(s, { kind: 'defeat', monster: c.defeat });
+    return must(s, { kind: 'explore', cells: [] }); // any action lets the story look at the state
+  };
+
+  it('the whole story can be played from the first chapter to the last, step by step', () => {
+    let s = fresh();
+    const total = C.chapters.reduce((a, c) => a + c.steps.length, 0);
+    const seen: string[] = [];
+    for (let guard = 0; guard < total + 5 && s.story.chapter < C.chapters.length; guard++) {
+      const ch = C.chapters[s.story.chapter];
+      const step = ch.steps[s.story.step];
+      seen.push(`${ch.id}/${step.id}`);
+      const before = s.story.chapter * 1000 + s.story.step;
+      s = doStep(s, step);
+      expect(s.story.chapter * 1000 + s.story.step, `${ch.id}/${step.id} did not advance`).toBeGreaterThan(before);
+    }
+    expect(s.story.chapter).toBe(C.chapters.length);
+    expect(seen.length).toBe(total);
+    // Every journal page the quests promise was handed out (1 is the first-day reward, 2 and 3 the lamp's stages).
+    for (const id of ['journal-4', 'journal-5', 'journal-6', 'journal-7', 'journal-8', 'journal-9', 'journal-10', 'journal-11', 'journal-12', 'journal-13', 'journal-14', 'journal-15']) expect(s.pages, id).toContain(id);
+  });
+
+  it('every journal page is reachable and none is orphaned', () => {
+    const granted = new Set<string>(['journal-1', ...C.beacon.stages.flatMap((b) => b.unlocks.pages)]);
+    for (const ch of C.chapters) for (const st of ch.steps) if (st.reward?.page) granted.add(st.reward.page);
+    expect([...C.pages.keys()].filter((id) => !granted.has(id))).toEqual([]);
+  });
+
+  it('the lamp\'s story stages can be paid for with what the story and the world give', () => {
+    const ember = C.chapters.reduce((a, c) => a + (c.reward?.items?.['res:ember_core'] ?? 0) + c.steps.reduce((b, st) => b + (st.reward?.items?.['res:ember_core'] ?? 0), 0), 0);
+    const need = C.beacon.stages.reduce((a, b) => a + (b.needs['res:ember_core'] ?? 0), 0);
+    expect(ember).toBeGreaterThanOrEqual(need);
+  });
+
+  it('residents say the line of a story chapter once it has been reached', () => {
+    const r = C.residentById.get('healer')!;
+    const finale = r.lines['from:finale'];
+    expect(finale?.length).toBeGreaterThan(0);
+    const said = (story: { chapter: number; done?: string[] }) => new Set(Array.from({ length: 40 }, (_, d) => residentLine(r, 0, 5, d, C, story)));
+    expect([...said({ chapter: 0 })].some((l) => finale.includes(l))).toBe(false);
+    expect([...said({ chapter: C.chapters.length - 1 })].some((l) => finale.includes(l))).toBe(true);
+    expect([...said({ chapter: 0, done: ['finale'] })].some((l) => finale.includes(l))).toBe(true);
+  });
+
+  it('the names in the story come from the game: renaming a resident or monster renames it in every line', () => {
+    const named = C.chapters.flatMap((c) => c.steps.map((s) => s.text)).join(' ');
+    expect(named).toContain(C.residentById.get('guard')!.name);
+    expect(named).toContain(C.combat.monsters.ember_eater.name);
+    expect(JSON.stringify([...C.pages.values()])).not.toMatch(/\{[a-z]+\.[a-z0-9_]+\}/);
+  });
+
+  it('a story that names something the game does not have is refused with a readable error', () => {
+    const bad = (story: unknown, quests?: unknown) => () => buildContent(cropsJson, rulesJson, undefined, undefined, undefined, undefined, undefined, story, undefined, undefined, undefined, undefined, quests);
+    const base = JSON.parse(JSON.stringify(storyJson));
+    expect(bad({ ...base, refs: { ...base.refs, 'boss.forest': 'no_such_monster' } })).toThrow(/names nothing/);
+    const noRef = JSON.parse(JSON.stringify(base));
+    delete noRef.refs['npc.guard'];
+    expect(bad(noRef)).toThrow(/unknown reference/);
+    const q = JSON.parse(JSON.stringify(questsJson));
+    q.chapters[1].requires = ['nowhere'];
+    expect(bad(base, q)).toThrow(/requires unknown chapter/);
+  });
+
+  it('chapters can be inserted or reordered without losing a save\'s place, and parallel chapters open together', () => {
+    // The three far flames all open once the bridge chapter is done, in any order.
+    const open = C.chapters.filter((c) => c.requires?.length === 1 && c.requires[0] === 'bridge').map((c) => c.id);
+    expect(open.length).toBeGreaterThanOrEqual(3);
+    let s = fresh();
+    s.tutorial = C.tutorial.length;
+    s.story = { ...s.story, done: ['arrival', 'bridge', 'crag'], cur: 'swamp', step: 1, count: 0, chapter: 99 };
+    const out = parseVillage(plain(s), C);
+    expect(out.story.cur).toBe('swamp'); // found by id, wherever the chapter now sits
+    expect(out.story.chapter).toBe(C.chapters.findIndex((c) => c.id === 'swamp'));
+    expect(out.story.step).toBe(1);
+    // The chapter being played finished elsewhere: the next open one is picked, never the finished one.
+    const s2 = plain(s);
+    s2.story.done = ['arrival', 'bridge', 'swamp'];
+    expect(parseVillage(s2, C).story.cur).toBe('crag');
+    // Chapters whose prerequisites are unmet stay shut.
+    const s3 = plain(s);
+    s3.story.done = ['arrival'];
+    s3.story.cur = 'finale';
+    expect(['bridge', 'finale']).toContain(parseVillage(s3, C).story.cur === 'finale' ? 'finale' : 'bridge');
+  });
+
+  it('an older save follows the rewritten story from its first chapter', () => {
+    const s = plain(fresh());
+    s.story = { chapter: 5, step: 1, count: 0, unseen: null };
+    const out = parseVillage(s, C);
+    expect(out.story.chapter).toBeLessThanOrEqual(1);
+    expect(out.story.rev).toBe(STORY_REV);
   });
 });

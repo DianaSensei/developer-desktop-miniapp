@@ -138,25 +138,6 @@ describe('drops, zones and chests', () => {
 });
 
 describe('chapter 3', () => {
-  it('runs through the hermit, the miner, the ash shrine and the swamp boss, with rewards and pages', () => {
-    let s = fresh();
-    s.tutorial = C.tutorial.length;
-    s.beacon = { ...s.beacon, stage: 2 };
-    s.story = { chapter: 2, step: 0, count: 0, unseen: null };
-    s = must(s, { kind: 'talk', npc: 'hermit' });
-    expect(s.items['food:heal_potion']).toBe(2);
-    s = must(s, { kind: 'talk', npc: 'miner' });
-    const gold = s.gold;
-    s = must(s, { kind: 'visit', place: 'ash-shrine' });
-    expect(s.pages).toContain('journal-6');
-    expect(s.story.step).toBe(3);
-    s = must(s, { kind: 'defeat', monster: 'bog_matron' });
-    expect(s.pages).toContain('journal-7');
-    expect(s.story.chapter).toBe(3);
-    expect(s.story.unseen).toBe('ch3');
-    expect(s.gold).toBeGreaterThan(gold + 500);
-    expect(s.items['gear:thorn_mail']).toBeGreaterThanOrEqual(1);
-  });
   it('the landmarks the story visits exist on the map', () => {
     const w = buildVillage();
     for (const ch of C.chapters) for (const st of ch.steps) if (st.check.visit) expect(w.places.some((p) => p.id === st.check.visit), st.check.visit).toBe(true);
@@ -405,7 +386,7 @@ describe('story', () => {
     s.beacon = { ...s.beacon, stage: 1 };
     s = must(s, { kind: 'visit', place: 'nowhere' }); // any action re-checks the story
     expect(s.story.chapter).toBe(1);
-    expect(s.story.unseen).toBe('ch1');
+    expect(s.story.unseen).toBe('arrival');
     s = must(s, { kind: 'storySeen' });
     s = must(s, { kind: 'talk', npc: 'guard' });
     expect(s.items['gear:wood_sword']).toBe(1);
@@ -424,7 +405,7 @@ describe('story', () => {
     delete old.story;
     const v = parseVillage(JSON.parse(JSON.stringify(old)), C);
     expect(v.story.chapter).toBe(1);
-    expect(v.story.unseen).toBe('ch1');
+    expect(v.story.unseen).toBe('arrival');
     expect(v.skills.combat).toBe(0);
   });
 

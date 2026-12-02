@@ -60,14 +60,21 @@ const keyHash = (k: string) => {
   return h;
 };
 
-/** The resident's line for today, from the highest heart tier reached. */
-export function residentLine(r: ResidentDef, points: number, seed: number, day: number, content: Content): string {
+/**
+ * The resident's line for today: the lines of the highest heart tier reached ("0", "3", "6"...), plus the lines
+ * of every story chapter reached ("from:swamp" = once the chapter with that id has begun), so they keep up with the story
+ * whatever order the chapters are in.
+ */
+export function residentLine(r: ResidentDef, points: number, seed: number, day: number, content: Content, story?: { chapter: number; done?: string[] }): string {
   const h = hearts(points, content);
-  const tier = Object.keys(r.lines)
-    .map(Number)
-    .filter((t) => t <= h)
-    .sort((a, b) => b - a)[0];
-  const lines = r.lines[String(tier)];
+  const top = (keys: number[]) => keys.sort((a, b) => b - a)[0];
+  const keys = Object.keys(r.lines);
+  const tier = top(keys.filter((k) => /^\d+$/.test(k)).map(Number).filter((t) => t <= h));
+  const reached = (id: string) => !!story && (story.done?.includes(id) || content.chapters.findIndex((c) => c.id === id) <= story.chapter);
+  const chapterKeys = keys.filter((k) => k.startsWith('from:') && reached(k.slice(5)));
+  // Of the chapters reached, the latest in the story speaks.
+  const latest = chapterKeys.sort((a, b) => content.chapters.findIndex((c) => c.id === b.slice(5)) - content.chapters.findIndex((c) => c.id === a.slice(5)))[0];
+  const lines = [...(r.lines[String(tier)] ?? []), ...(latest ? r.lines[latest] : [])];
   return lines[Math.floor(hash01(seed, day, keyHash(r.id), 5) * lines.length)];
 }
 
@@ -191,7 +198,7 @@ export function socialAct(s: VillageState, action: SocialAction, day: number, co
           s.stamina += stamina;
         }
       }
-      events.push({ type: 'talked', npc: action.npc, line: residentLine(r, s.npcs[action.npc].points, s.seed, day, content), stamina });
+      events.push({ type: 'talked', npc: action.npc, line: residentLine(r, s.npcs[action.npc].points, s.seed, day, content, s.story), stamina });
       return null;
     }
     case 'gift': {

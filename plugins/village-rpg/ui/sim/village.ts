@@ -18,7 +18,7 @@ import { advanceAutoFish, basketCount, rollFish, type AutoFishState, type FishAc
 import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolBonus, toolStamina, type BarterState, type ShopAction as BuyAction, type ShopState } from './shops';
 import { buildAct, fillPondAct, type BuildAction, type Structure } from './building';
 import { combatAct, emptyCombat, maxHp, regenHp, type CombatAction, type CombatState } from './combat';
-import { emptyStory, progressStory, type StoryAction, type StoryState } from './story';
+import { STORY_REV, emptyStory, progressStory, type StoryAction, type StoryState } from './story';
 import { markAchieved } from './achievements';
 import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
 
@@ -480,6 +480,8 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   for (const [slot, k] of Object.entries(cb.equip)) if (k !== null && !content.goods.get(k as string)?.gear) (cb.equip as Record<string, unknown>)[slot] = null;
   const sto = raw.story;
   if (!isObj(sto) || !isNum(sto.chapter) || !isNum(sto.step) || !isNum(sto.count) || (sto.unseen !== null && typeof sto.unseen !== 'string')) throw new InvalidVillageError('bad story');
+  // The story was rewritten: an older save follows the new one from the start (journal pages and rewards already earned stay).
+  if (sto.rev !== STORY_REV) raw = { ...raw, story: emptyStory() };
   const af = raw.autoFish;
   if (af !== null && (!isObj(af) || typeof af.pond !== 'string' || !isObj(af.basket) || !isNum(af.progressMs) || !isNum(af.catches))) throw new InvalidVillageError('bad autoFish');
   const bt = raw.barter;
