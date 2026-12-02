@@ -34,6 +34,10 @@
 | Nhạn (Q3) | **Bị ép phản bội**, có thể cứu bằng các lựa chọn và việc giúp Nhạn trước đó (tìm người thân) |
 | Giết/Tha/Kết giao (Q9) | Áp dụng cho **Thủ Hộ và quái quan trọng**; quái thường đánh như bình thường |
 | Chọn vai (Q10) | **Tuyến phụ** và cách giải câu đố khác; **truyện chính chung** cho mọi vai |
+| Hạt Thì Thầm (Q11) | **Cả hai**: vừa xúi hại vừa chỉ đường; người chơi tự phân biệt (bi kịch như Flowey) |
+| Kỳ thị (Q7) | **Vừa**: bị né tránh, bị gọi tên xấu, một số cảnh bị truy hỏi; không tả bạo lực chi tiết |
+| Đổi góc nhìn (Q8) | **Chơi được**: một khu riêng, câu đố riêng, ngắn 1–2 giờ (Yakuza 0) |
+| Origin đồng hành (Q13) | **3 người đầu** (Nhạn, Tư Lệ, Lão Thạch Ngôn) có truyện riêng; thêm 3 người ở mùa sau (lai rắn-người, thần bị xóa, quỷ nhỏ) |
 | Mức kinh dị (Q14) | **Vừa**: bầu không khí nặng, gợi hơn tả; không tả máu chi tiết; ám ảnh qua âm thanh, ánh sáng, lời người sống sót |
 | Tham khảo | Final Fantasy VII (tập đoàn hút cạn nguồn sống dưới vỏ bọc hoàn hảo, nhóm chống đối cực đoan, ký ức bị chồng); God of War 2018 (thần lợi dụng con người, hành trình với người thân, tâm nguyện lên đỉnh núi) |
 
@@ -336,9 +340,5 @@ Mỗi Origin có thể **chia tay, chết, phản bội hoặc ở lại** tùy 
 - **Q4.** Số phận của Mi ở cuối: sống tiếp, tan biến, hay hóa thành Thủ Hộ?
 - **Q5.** Tên thế giới, tên lục địa, tên của người chơi mặc định.
 - **Q6.** Twist T11 (người viết lời tiên tri): bạn ở thời điểm khác, Giáo Chủ lúc trẻ, hay Tư Lệ?
-- **Q7.** Mức độ gắt của "người chết sống" và kỳ thị: nhẹ (bị né tránh) hay nặng (bị săn, bị thiêu)?
-- **Q8.** Chương đổi góc nhìn: chơi được (Tư Lệ) hay chỉ xem (cảnh cắt)?
-- **Q11.** Hạt Thì Thầm: là kẻ xúi hại hay người chỉ đường trá hình? Hay cả hai?
 - **Q12.** Sự thật về cái chết của Mi (kiểu Silent Hill 2): Mi chết vì bệnh/tai nạn, vì chiến tranh, hay **chết trong nghi lễ do chính bạn thực hiện** theo lệnh Giáo hội?
-- **Q13.** Origin của đồng hành: mấy người (3, 6)? Chơi được từng chương riêng hay chỉ là nhiệm vụ?
 - **Q14.** Mức độ kinh dị: nhẹ (bầu không khí, không máu), vừa, hay nặng (có cảnh gây ám ảnh)?
