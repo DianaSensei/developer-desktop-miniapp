@@ -38,6 +38,9 @@
 | Kỳ thị (Q7) | **Vừa**: bị né tránh, bị gọi tên xấu, một số cảnh bị truy hỏi; không tả bạo lực chi tiết |
 | Đổi góc nhìn (Q8) | **Chơi được**: một khu riêng, câu đố riêng, ngắn 1–2 giờ (Yakuza 0) |
 | Origin đồng hành (Q13) | **3 người đầu** (Nhạn, Tư Lệ, Lão Thạch Ngôn) có truyện riêng; thêm 3 người ở mùa sau (lai rắn-người, thần bị xóa, quỷ nhỏ) |
+| Tác giả lời tiên tri (Q6) | **Chính bạn ở một thời điểm khác** (vòng lặp): "hai người là một". Bạn đã lặp lại nhiều vòng và để lại lời cho chính mình |
+| Tên (Q5) | Lục địa **Vân Khế**; tên nhân vật pha Đông Á và cổ Âu/Á tự dựng (người: Mi, Nhạn, Tư Lệ; thần/thủ hộ: Veyra, Kalrath, Seramis...) |
+| Thứ tự làm | Viết **dàn ý chi tiết 12 mùa** trước (`STORY_SEASONS.md`), review, rồi mới đưa vào game |
 | Mức kinh dị (Q14) | **Vừa**: bầu không khí nặng, gợi hơn tả; không tả máu chi tiết; ám ảnh qua âm thanh, ánh sáng, lời người sống sót |
 | Tham khảo | Final Fantasy VII (tập đoàn hút cạn nguồn sống dưới vỏ bọc hoàn hảo, nhóm chống đối cực đoan, ký ức bị chồng); God of War 2018 (thần lợi dụng con người, hành trình với người thân, tâm nguyện lên đỉnh núi) |
 
@@ -336,9 +339,4 @@ Mỗi Origin có thể **chia tay, chết, phản bội hoặc ở lại** tùy 
 
 ## C. Các ngã rẽ cần bạn quyết
 
-- ~~**Q1, Q4, Q12, Q14**~~ đã chốt (xem mục A).
-- **Q4.** Số phận của Mi ở cuối: sống tiếp, tan biến, hay hóa thành Thủ Hộ?
-- **Q5.** Tên thế giới, tên lục địa, tên của người chơi mặc định.
-- **Q6.** Twist T11 (người viết lời tiên tri): bạn ở thời điểm khác, Giáo Chủ lúc trẻ, hay Tư Lệ?
-- **Q12.** Sự thật về cái chết của Mi (kiểu Silent Hill 2): Mi chết vì bệnh/tai nạn, vì chiến tranh, hay **chết trong nghi lễ do chính bạn thực hiện** theo lệnh Giáo hội?
-- **Q14.** Mức độ kinh dị: nhẹ (bầu không khí, không máu), vừa, hay nặng (có cảnh gây ám ảnh)?
+Đã chốt hết các ngã rẽ lớn. Các chi tiết nhỏ sẽ được hỏi khi duyệt từng mùa (xem `STORY_SEASONS.md`).
