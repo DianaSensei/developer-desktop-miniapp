@@ -131,7 +131,7 @@ interface Props {
  * the village store itself, so the per-second tick re-renders only this layer,
  * not the whole game screen.
  */
-export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onUpgradeStation, onUpgradeTool, onCancelJob, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onEnhance, onDismantle, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, showMap, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, onRotate, codexOpen, onToggleCodex, mapOpen, onToggleFullMap, buildOpen, placing, onToggleBuild, onStartPlacing, onDemolish, fishPhase, statusTop, tuned, topRight, machine, onMachine, onCloseMachine }: Props) {
+export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onBuy, onCloseShop, marketOpen, onSell, onCloseMarket, landPlot, onLand, onCloseLand, world, workshop, onQueue, onCollect, onUpgradeStation, onUpgradeTool, onCancelJob, onCloseWorkshop, onEat, social, onEquip, onUnequip, onStorySeen, onEnhance, onDismantle, onLearnSkill, onSetHotbar, skillsRef, showStatus, onToggleStatus, showGoals, showMap, onToggleGoals, bagOpen, onToggleBag, sheetOpen, onToggleSheet, codexOpen, onToggleCodex, mapOpen, onToggleFullMap, buildOpen, placing, onToggleBuild, onStartPlacing, onDemolish, fishPhase, tuned, topRight, machine, onMachine, onCloseMachine }: Props) {
   const v = useVillageState(api);
   const compact = useViewportWidth() < 1240;
   if (!v) return null;

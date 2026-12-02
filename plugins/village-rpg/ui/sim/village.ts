@@ -471,11 +471,13 @@ export function parseVillage(input: unknown, content: Content): VillageState {
     if (isObj(raw.items)) for (const [k, n] of Object.entries(raw.items)) if (isNum(n) && n > 0) seen[seenKey(k)] = true;
     raw = { ...raw, seen };
   }
+  raw = { ...raw, structures: (raw.structures as unknown[]).filter((x) => !isObj(x) || typeof x.kind !== 'string' || content.building.buildables[x.kind]) };
   if (!(raw.structures as unknown[]).every((x) => isObj(x) && typeof x.id === 'string' && typeof x.kind === 'string' && isNum(x.x) && isNum(x.y) && content.building.buildables[x.kind as string])) throw new InvalidVillageError('bad structures');
   const cb = raw.combat;
   if (!isObj(cb) || !isNum(cb.hp) || !isObj(cb.equip) || !isObj(cb.kills) || !isObj(cb.bossDay) || !Array.isArray(cb.learned) || !Array.isArray(cb.hotbar) || !isObj(cb.upgrades) || !isObj(cb.chests)) throw new InvalidVillageError('bad combat');
   if (cb.hotbar.length !== content.combat.hotbarSize) raw = { ...raw, combat: { ...cb, hotbar: Array.from({ length: content.combat.hotbarSize }, (_, i) => (cb.hotbar as unknown[])[i] ?? null) } };
-  for (const k of Object.values(cb.equip)) if (k !== null && !content.goods.get(k as string)?.gear) throw new InvalidVillageError('bad gear');
+  // Content that no longer exists is dropped instead of refusing the whole save.
+  for (const [slot, k] of Object.entries(cb.equip)) if (k !== null && !content.goods.get(k as string)?.gear) (cb.equip as Record<string, unknown>)[slot] = null;
   const sto = raw.story;
   if (!isObj(sto) || !isNum(sto.chapter) || !isNum(sto.step) || !isNum(sto.count) || (sto.unseen !== null && typeof sto.unseen !== 'string')) throw new InvalidVillageError('bad story');
   const af = raw.autoFish;
@@ -485,6 +487,14 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   if (!isObj(raw.skills) || !SKILLS.every((k) => isNum((raw.skills as Record<string, unknown>)[k]))) throw new InvalidVillageError('bad skills');
   if (!isObj(raw.nodes) || !Object.values(raw.nodes).every((n) => isObj(n) && typeof n.type === 'string' && isNum(n.stock) && isNum(n.regenMs) && typeof n.exhausted === 'boolean')) {
     throw new InvalidVillageError('bad nodes');
+  }
+  if (isObj(raw.stations)) {
+    raw = {
+      ...raw,
+      stations: Object.fromEntries(
+        Object.entries(raw.stations).map(([id, st]) => [id, isObj(st) && Array.isArray(st.queue) ? { ...st, queue: st.queue.filter((j) => !isObj(j) || typeof j.recipe !== 'string' || content.recipeById.has(j.recipe)) } : st]),
+      ),
+    };
   }
   if (
     !isObj(raw.stations) ||
@@ -511,6 +521,10 @@ export function parseVillage(input: unknown, content: Content): VillageState {
     if (!isObj(t) || (t.soil !== 'wild' && t.soil !== 'tilled') || typeof t.watered !== 'boolean') throw new InvalidVillageError('bad tile');
     if (t.crop !== null) {
       const c = t.crop;
+      if (isObj(c) && typeof c.id === 'string' && !content.cropById.has(c.id)) {
+        t.crop = null; // a crop that is gone from the game
+        continue;
+      }
       if (!isObj(c) || typeof c.id !== 'string' || !content.cropById.has(c.id) || !isNum(c.growth) || typeof c.regrowing !== 'boolean') {
         throw new InvalidVillageError('bad crop');
       }
@@ -800,7 +814,7 @@ export function advance(state: VillageState, realMs: number, content: Content): 
     const toMidnight = Math.max(1, Math.ceil((1440 - minutesIntoDay) / perMs));
     const step = Math.min(remaining, toMidnight);
 
-    forEachTile(s, (t, x, y, plot) => {
+    forEachTile(s, (t, x, y) => {
       if (!t.crop || t.crop.growth >= 1) return;
       const def = content.cropById.get(t.crop.id)!;
       const minutes = t.crop.regrowing && def.regrowMinutes ? def.regrowMinutes : def.growMinutes;
@@ -896,7 +910,7 @@ export function staminaCost(kind: ActionKind, content: Content, s?: VillageState
 export const FERTILIZE = 'fertilizer';
 
 /** What a click on this tile would do, for the hover hint and the smart action. */
-export function suggestAction(s: VillageState, x: number, y: number, selectedSeed: string | null, content: Content): TileAction | null {
+export function suggestAction(s: VillageState, x: number, y: number, selectedSeed: string | null, _content?: Content): TileAction | null {
   const t = tileAt(s, x, y);
   if (!t) return null;
   if (t.soil === 'wild') return { kind: 'till', x, y };

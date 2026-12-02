@@ -72,7 +72,6 @@ export class Scene3D {
   private structRoot = new Container3D();
   private glows: { g: Glow; e: Entry }[] = [];
   private sun: DirectionalLight;
-  private bloom: BloomEffect;
   private structSig = '';
   private groundTex: Texture | null = null;
   private groundRev = 0;
@@ -103,7 +102,6 @@ export class Scene3D {
       view.root.addChild(l);
       this.lights.push(l);
     }
-    this.bloom = (view.passes?.[0] as BloomEffect) ?? null!;
   }
 
   static async create(host: HTMLElement, world: World): Promise<Scene3D> {
@@ -476,7 +474,7 @@ export class Scene3D {
     this.skyState = { cover, storm };
   }
 
-  render(tx: number, ty: number, cssW: number, cssH: number, night: number, rain: number, time: number, turn = 0): void {
+  render(tx: number, ty: number, cssW: number, _cssH: number, night: number, rain: number, time: number, turn = 0): void {
     // A pond was filled in: paint the ground over again (into the same texture).
     if (this.groundTex && (this.world.groundRev ?? 0) !== this.groundRev) {
       this.groundRev = this.world.groundRev ?? 0;

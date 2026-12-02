@@ -5,7 +5,7 @@
 import { buildKayMonster, hasKayMonster } from './kayChars';
 import { kayReady } from './kay';
 import { Container3D, Material3D } from '@pixi/3d';
-import { Character3D, cap, ico, sph, type Anim } from './chars3d';
+import { Character3D, cap, ico, sph } from './chars3d';
 import { M, box, cone, cyl, flat, glow, put } from './props3d';
 
 const hex = (s: number) => s;

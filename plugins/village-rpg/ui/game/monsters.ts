@@ -308,7 +308,7 @@ export class MonsterField {
   }
 
   /** The windup ends: the attack happens. */
-  private release(m: Monster, a: MonsterAttackDef, player: Vec2, d: number, env: MonsterEnv): void {
+  private release(m: Monster, a: MonsterAttackDef, _player: Vec2, d: number, env: MonsterEnv): void {
     const def = this.defs[m.kind];
     const mult = a.mult ?? 1;
     const aim = () => {

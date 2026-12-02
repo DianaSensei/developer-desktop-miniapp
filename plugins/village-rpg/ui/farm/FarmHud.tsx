@@ -7,7 +7,7 @@ import { hazardToday, hazardTomorrow } from '../sim/hazards';
 import { chip, panel } from '../ItemTooltip';
 import { DialogShell } from './DialogShell';
 import { pad2, timeOf } from '../sim/clock';
-import { CONTENT, SKILLS, type CropDef } from '../sim/content';
+import { CONTENT, type CropDef } from '../sim/content';
 import type { NodeSpot } from '../sim/village';
 import type { StationSpot } from '../game/world';
 import {
@@ -27,7 +27,6 @@ import {
   itemValue,
   nodeRegenLeftMs,
   skillLevel,
-  levelStartXp,
   minutesLeft,
   seedKey,
   staminaCost,
@@ -40,7 +39,7 @@ import {
 } from '../sim/village';
 import { toolStamina } from '../sim/shops';
 import { emptyAutoFarm, machinePlot, plotCounts, STEP_MS, type AutoFarmAction } from '../sim/autofarm';
-import { ItemIcon, ItemSlot, PagedList, Section, SLOT_GRID } from './ui';
+import { ItemIcon, ItemSlot, PagedList, SLOT_GRID } from './ui';
 
 const C = CONTENT;
 const mono = GAME_MONO;

@@ -3,7 +3,7 @@
  * before: build, robe, hat, helmet, props. Facing right; the renderer mirrors
  * it. 1 art pixel = 1 CSS pixel at the default zoom, so a person is ~58 px tall.
  */
-import { GOLD, INK, Px, STEEL, WOOD, hexRgb, rampOf, ramp3, type Ramp, type RGB } from './pixel';
+import { GOLD, INK, Px, STEEL, WOOD, rampOf, ramp3, type Ramp, type RGB } from './pixel';
 import { WALK_FRAMES, type CharPose, type Palette, type Sprite } from './sprites';
 
 const W = 56;

@@ -364,7 +364,6 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       const mult = cfg.mult[combo.n - 1];
       const lx = m.x - player.x;
       const ly = m.y - player.y;
-      const ld = Math.hypot(lx, ly);
       face(lx, ly);
       const ang = screenAngle(lx, ly);
       // Each swing of the chain comes from the other side.
@@ -1318,7 +1317,6 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       }
       if (farm) stepNpcs(world, farm.content, farm.village.gameMs, player, dt);
       if (farm) {
-        const v = farm.village;
         chests.update(dt, player);
         field.update(dt, player, monsterEnv);
         for (const pl of world.places) {

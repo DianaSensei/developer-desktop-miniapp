@@ -9,7 +9,7 @@ import { placement } from './game/building';
 import { FILL_COST } from './sim/building';
 import { chip, panel } from './ItemTooltip';
 import { useEnter, type EnterKind } from './useEnter';
-import { KeyCap, STAR_COLOR } from './farm/FarmHud';
+import { STAR_COLOR } from './farm/FarmHud';
 import { FarmLayer } from './farm/FarmLayer';
 import { DialogShell, focusFirst, isFormField, useInputModeTracking } from './farm/DialogShell';
 import { useTrading } from './farm/useTrading';

@@ -1394,7 +1394,7 @@ export class Renderer {
           const breathe = !stepping && a.breathe ? Math.round(Math.sin(st.time * 2.2) * 0.8 * S) : 0;
           const inv = st.buffs?.invuln ?? 0;
           if (inv > 0) ctx.globalAlpha = 0.65;
-          this.drawBody(ctx, facings[side], bx, by + breathe, st, stepping, breathe);
+          this.drawBody(ctx, facings[side], bx, by + breathe, st, stepping);
           ctx.globalAlpha = 1;
           const guard = st.buffs?.guard ?? 0;
           const rally = st.buffs?.rally ?? 0;
@@ -1645,7 +1645,7 @@ export class Renderer {
    * wind-up and follow-through for each swing, a somersault for the roll, a
    * flinch when hit — and the weapon drawn along the swing.
    */
-  private drawBody(ctx: CanvasRenderingContext2D, sprite: Sprite, bx: number, by: number, st: FrameState, stepping: boolean, breathe = 0): void {
+  private drawBody(ctx: CanvasRenderingContext2D, sprite: Sprite, bx: number, by: number, st: FrameState, stepping: boolean): void {
     const S = this.scale;
     const pl = st.player;
     const p = st.pose;

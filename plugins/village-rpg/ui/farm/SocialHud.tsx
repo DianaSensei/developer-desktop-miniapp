@@ -1072,7 +1072,6 @@ export function CharacterSheet({
   onEquip,
   onUnequip,
   onSetHotbar,
-  onEnhance,
   onDismantle,
   onSell,
 }: {
