@@ -170,6 +170,11 @@
           "id": "p02b",
           "text": "Ordun nói nửa sau: \"Núi nhớ lửa, lửa nhớ tay người.\"",
           "hint": "Nghe Ordun nói hết."
+        },
+        {
+          "id": "p03a",
+          "text": "Skadira nghe được một nửa câu 3: \"Lửa giữ tên người đã khuất...\" Bà chưa nghe tiếp.",
+          "hint": "Hỏi Skadira về những câu chưa trọn."
         }
       ]
     },
@@ -363,6 +368,16 @@
           "id": "butcher_note1",
           "text": "Trang 1: \"Hôm nay tôi chọn người đầu tiên. Tôi không thích nhìn mặt, nên tôi đếm tay.\"",
           "hint": "Skadira giữ một cuốn sổ."
+        },
+        {
+          "id": "butcher_note2",
+          "text": "Trang 2: \"Mười ba ngón. Tôi không biết ai bày ra dấu đó, nhưng tôi vẽ nó lên người đầu tiên để họ nhớ tôi.\"",
+          "hint": "Skadira bảo trang kế ở nơi người đó từng đứng."
+        },
+        {
+          "id": "butcher_note3",
+          "text": "Trang 3: \"Cô bé cứ hỏi tôi tại sao. Tôi bảo vì đó là việc phải làm. Cô bé không khóc. Đó là lý do tôi không dừng được.\"",
+          "hint": "Cùng hốc đá với trang hai."
         }
       ]
     }

@@ -761,6 +761,38 @@
         "flag": "naiya_end",
         "is": "bond"
       }
+    },
+    {
+      "id": "tor-bond-ore",
+      "npc": "miner",
+      "give": {
+        "food:bread": 2
+      },
+      "get": {
+        "res:iron_ore": 4
+      },
+      "minHearts": 0,
+      "daily": 3,
+      "when": {
+        "flag": "ordun_end",
+        "is": "bond"
+      }
+    },
+    {
+      "id": "tor-spare-stone",
+      "npc": "miner",
+      "give": {
+        "food:bread": 1
+      },
+      "get": {
+        "res:stone": 6
+      },
+      "minHearts": 0,
+      "daily": 3,
+      "when": {
+        "flag": "ordun_end",
+        "is": "spare"
+      }
     }
   ]
 }

@@ -206,7 +206,8 @@ describe('story', () => {
     expect(night?.length).toBeGreaterThan(0);
     const said = (story: { chapter: number; done?: string[] }) => new Set(Array.from({ length: 40 }, (_, d) => residentLine(r, 0, 5, d, C, story)));
     expect([...said({ chapter: 0 })].some((l) => night.includes(l))).toBe(false);
-    expect([...said({ chapter: C.chapters.length - 1 })].some((l) => night.includes(l))).toBe(true);
+    const last = r.lines['from:crag_peak'];
+    expect([...said({ chapter: C.chapters.length - 1 })].some((l) => last.includes(l))).toBe(true); // the latest chapter's line takes over
     expect([...said({ chapter: 0, done: ['lamp_night'] })].some((l) => night.includes(l))).toBe(true);
   });
 
@@ -845,5 +846,64 @@ describe('season 3: the crag', () => {
   it('the guardians of the peak and the heart wait for their chapters', () => {
     expect(C.residentById.get('skadira')!.appears).toBe('crag_peak/climb');
     expect(C.residentById.get('ordun')!.appears).toBe('crag_trapped/ordun_hall');
+  });
+});
+
+describe('season 3 finished: what you chose changes the crag', () => {
+  const withFlags = (s: VillageState, flags: Record<string, string>): VillageState => ({ ...s, story: { ...s.story, flags: { ...(s.story.flags ?? {}), ...flags } } });
+
+  it('leaving the machine on brings grey guards; killing Ordun brings golems down the slopes', () => {
+    expect(C.combat.zones.find((z) => z.id === 'crag-grey')!.when).toEqual({ flag: 'machine_choice', is: 'on' });
+    expect(C.combat.zones.find((z) => z.id === 'crag-quake')!.when).toEqual({ flag: 'ordun_end', is: 'kill' });
+    expect(C.combat.monsters.grey_guard.name).toBe('Lính áo xám');
+  });
+
+  it('Tor trades ore for bread after a bond, and stone after a spare, and nothing after a kill', () => {
+    const base = fresh();
+    expect(barterUnlocked(withFlags(base, { ordun_end: 'bond' }), 'tor-bond-ore', C)).toBe(true);
+    expect(barterUnlocked(withFlags(base, { ordun_end: 'spare' }), 'tor-bond-ore', C)).toBe(false);
+    expect(barterUnlocked(withFlags(base, { ordun_end: 'spare' }), 'tor-spare-stone', C)).toBe(true);
+    expect(barterUnlocked(withFlags(base, { ordun_end: 'kill' }), 'tor-spare-stone', C)).toBe(false);
+  });
+
+  it('the vision also teaches the glove to hold, and that opens the cache behind the ice, which needs the number from the first page', () => {
+    const glove = playFlag(atStep('crag_peak', 'vision'), 'vision_seen');
+    expect(glove.story.flags?.glove_hold).toBe('yes');
+    const p = C.puzzleById.get('cache_door')!;
+    expect(puzzleOpen(fresh(), p, C)).toBe(false);
+    glove.items['tool:seal_glove'] = 1;
+    expect(puzzleOpen(glove, p, C)).toBe(true);
+    const done = must(glove, { kind: 'solve', puzzle: p.id, answer: p.solution });
+    expect(done.clues?.butcher_note2).toBeDefined();
+    expect(done.clues?.butcher_note3).toBeDefined();
+    expect(stepTarget(C.chapters.find((c) => c.id === 'crag_dig')!.steps[0], [], C)).toBeNull();
+  });
+
+  it('Zeph tempts you at Ordun and talks about it afterwards; Valdor and Skadira have their say', () => {
+    expect(pendingScene(atStep('crag_trapped', 'ordun_hall'), C)?.id).toBe('zeph_heart');
+    const flags = (e: string, m = 'off') => withFlags(fresh(), { ordun_end: e, machine_choice: m });
+    expect(nodeText(flags('kill'), C.dialogueById.get('zeph_after_ordun')!, 'a1', C)).toMatch(/đập vỡ/);
+    expect(nodeText(flags('bond'), C.dialogueById.get('zeph_after_ordun')!, 'a1', C)).toMatch(/tên người tạc/);
+    expect(nodeText(flags('kill'), C.dialogueById.get('valdor_crag')!, 'a1', C)).toMatch(/núi lở/);
+    expect(nodeText(flags('spare', 'on'), C.dialogueById.get('valdor_crag')!, 'a2', C)).toMatch(/còn đập nhè nhẹ/);
+    const v = withFlags(fresh(), { vision_seen: 'yes' });
+    v.clues = { ink_dry: 1 };
+    expect(dialogueFor(v, 'skadira', C)?.id).toBe('skadira_verse');
+    expect(playFlag(v, 'skadira_verse').clues?.p03a).toBeDefined();
+  });
+
+  it('a member has something to say to Ordun, and the main scenes of the crag notice the faction', () => {
+    const base = atStep('crag_trapped', 'ordun');
+    const d = C.dialogueById.get('ordun_talk')!;
+    const member = withFlags(base, { faction: 'ht' });
+    expect(visibleChoices(member, d, 'u2', C).length).toBe(visibleChoices(base, d, 'u2', C).length + 1);
+    const o = C.dialogueById.get('order_scene')!;
+    const texts = ['gh', 'dl', 'ht'].map((f) => nodeText(withFlags(atStep('crag_dig', 'order'), { faction: f }), o, 'o2', C));
+    expect(new Set(texts).size).toBe(3);
+  });
+
+  it('villagers speak about the crag too', () => {
+    const talkers = C.residents.filter((r) => Object.keys(r.lines).some((k) => /^from:crag/.test(k))).map((r) => r.id);
+    expect(talkers.length).toBeGreaterThanOrEqual(12);
   });
 });

@@ -3527,6 +3527,26 @@
               "text": "Nó đang làm đau một người.",
               "next": "o3"
             }
+          ],
+          "variants": [
+            {
+              "if": {
+                "faction": "gh"
+              },
+              "text": "Chúng tôi không phải kẻ thù. Chúng tôi cứu các người. Tôi biết Giáo hội dạy bạn rằng thứ tự là tất cả. Cỗ máy này giữ thứ tự theo cách khác. Nếu không có nó, ba làng gần đây đã biến mất cùng sương."
+            },
+            {
+              "if": {
+                "faction": "dl"
+              },
+              "text": "Chúng tôi không phải kẻ thù. Chúng tôi cứu các người. Cả Hội Làng của bạn cũng sẽ ngồi ăn tối an toàn nhờ cỗ máy này. Nếu không có nó, ba làng gần đây đã biến mất cùng sương."
+            },
+            {
+              "if": {
+                "faction": "ht"
+              },
+              "text": "Chúng tôi không phải kẻ thù. Chúng tôi cứu các người. Hội Thợ của bạn cũng mua bán nhờ đường yên nhờ cỗ máy này. Nếu không có nó, ba làng gần đây đã biến mất cùng sương."
+            }
           ]
         },
         "o3": {
@@ -3600,6 +3620,20 @@
                 "flag": "machine_choice",
                 "is": "on"
               }
+            }
+          ],
+          "variants": [
+            {
+              "if": {
+                "faction": "hk"
+              },
+              "text": "Đáy hầm sập từng mảng. Tor ngồi ép lưng vào vách đá, cạnh ba người khác. Ở cánh cửa bí mật gần đó, bạn nhận ra lối đường hầm của Hội kín, đã bị đá lấp. Trên tảng đá có dòng khắc: \"Marik tạc ta khi tuyết chưa tan.\""
+            },
+            {
+              "if": {
+                "faction": "ht"
+              },
+              "text": "Đáy hầm sập từng mảng. Tor ngồi ép lưng vào vách đá, cạnh ba người khác. Bạn nhìn cách đá xếp và biết ngay chỗ nào chịu lực, chỗ nào sắp sập. Trên tảng đá có dòng khắc: \"Marik tạc ta khi tuyết chưa tan.\""
             }
           ]
         },
@@ -3721,6 +3755,38 @@
             {
               "text": "Tôi muốn giúp ông nhớ.",
               "next": "u3b"
+            },
+            {
+              "text": "Hội Làng nhớ cả những người đã khuất, ông ạ.",
+              "next": "u2d",
+              "hideIfBlocked": true,
+              "requires": {
+                "faction": "dl"
+              }
+            },
+            {
+              "text": "Hội đồng muốn cỗ máy này chạy.",
+              "next": "u2g",
+              "hideIfBlocked": true,
+              "requires": {
+                "faction": "gh"
+              }
+            },
+            {
+              "text": "Có người của Hội kín đang đợi ngoài hang.",
+              "next": "u2h",
+              "hideIfBlocked": true,
+              "requires": {
+                "faction": "hk"
+              }
+            },
+            {
+              "text": "Hội Thợ biết cách gỡ xích mà không làm sập núi.",
+              "next": "u2t",
+              "hideIfBlocked": true,
+              "requires": {
+                "faction": "ht"
+              }
             }
           ]
         },
@@ -3827,6 +3893,52 @@
               }
             }
           ]
+        },
+        "u2d": {
+          "text": "Nhớ cả người đã khuất. Núi cũng vậy. Nhưng núi nhớ mà không nói được. Ngươi nói hộ ta, nếu ngươi chịu.",
+          "mood": "smile",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Để tôi nghe ông nói.",
+              "next": "u2",
+              "points": 1
+            }
+          ]
+        },
+        "u2g": {
+          "text": "Hội đồng. Phải, ta nghe tiếng giáp sắt ở trên kia mỗi sáng. Bọn họ không bao giờ xuống nhìn ta.",
+          "mood": "angry",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Tôi xuống nhìn ông đây.",
+              "next": "u2"
+            }
+          ]
+        },
+        "u2h": {
+          "text": "Người của Hội kín. Họ từng mang cho ta một nắm đất của quê cũ. Ngươi mang tin của họ tới ta, ta nghe.",
+          "mood": "smile",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Họ gửi lời chúc.",
+              "next": "u2",
+              "points": 1
+            }
+          ]
+        },
+        "u2t": {
+          "text": "Gỡ xích mà không sập núi. Ngươi biết đá, ta thấy tay ngươi. Nhưng gỡ xích không cứu được thứ đã mất.",
+          "mood": "sad",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Tôi nghe.",
+              "next": "u2"
+            }
+          ]
         }
       }
     },
@@ -3857,6 +3969,20 @@
               "text": "Nhìn.",
               "next": "s3"
             }
+          ],
+          "variants": [
+            {
+              "if": {
+                "faction": "gh"
+              },
+              "text": "Ngươi đã im lặng đúng cách. Người của Hội đồng thường không im được. Nhìn đây."
+            },
+            {
+              "if": {
+                "faction": "hk"
+              },
+              "text": "Ngươi đã im lặng đúng cách. Người của Hội kín thường quen im. Nhìn đây."
+            }
           ]
         },
         "s3": {
@@ -3871,7 +3997,7 @@
           ]
         },
         "s4": {
-          "text": "Ta nhìn lá thư trong túi áo ngươi. Mực này khô trước khi em ấy chết. Ngươi đã thấy phần của ngươi chưa? Nếu chưa, đây, ta đưa ngươi một cuốn sổ rách. Chỉ trang đầu còn đọc được.",
+          "text": "Ta nhìn lá thư trong túi áo ngươi. Mực này khô trước khi em ấy chết. Ngươi đã thấy phần của ngươi chưa? Nếu chưa, đây, ta đưa ngươi một cuốn sổ rách. Chỉ trang đầu còn đọc được. Và đưa tay đây, ta chỉnh nốt chiếc găng của ngươi: nó sẽ giữ được lâu hơn một cánh cửa nặng.",
           "mood": "sad",
           "backdrop": "dream",
           "choices": [
@@ -3879,7 +4005,8 @@
               "text": "Nhận cuốn sổ.",
               "end": true,
               "set": {
-                "vision_seen": "yes"
+                "vision_seen": "yes",
+                "glove_hold": "yes"
               },
               "reward": {
                 "clues": [
@@ -3969,6 +4096,225 @@
                 "lira_teach4": "pk"
               },
               "points": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zeph_heart",
+      "npc": "zeph",
+      "at": "crag_trapped/ordun_hall",
+      "scene": true,
+      "auto": true,
+      "start": "z1",
+      "nodes": {
+        "z1": {
+          "text": "Ngươi tới núi rồi à. Nghe tôi: gã đá to đùng này nằm đó hết chịu đựng. Giúp hắn đi cho xong, một nhát búa. Nếu tha, hắn lại tiếp tục đau.",
+          "mood": "smile",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ngươi nói như đã từng thấy.",
+              "next": "z2"
+            },
+            {
+              "text": "Tôi sẽ nhìn ông ấy trước.",
+              "next": "z2"
+            }
+          ]
+        },
+        "z2": {
+          "text": "Tôi từng thấy một người đau mà không ai giúp. Chuyện cũ rồi. Đừng hỏi.",
+          "mood": "sad",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "zeph_heart": "yes"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zeph_after_ordun",
+      "npc": "zeph",
+      "when": {
+        "flag": "ordun_end"
+      },
+      "priority": 1,
+      "start": "a1",
+      "nodes": {
+        "a1": {
+          "text": "Ordun xong rồi hả.",
+          "variants": [
+            {
+              "if": {
+                "flag": "ordun_end",
+                "is": "kill"
+              },
+              "text": "Bạn đập vỡ ông ta rồi. Tôi bảo thế mà. Sao tôi cứ thấy lạnh cả hạt?"
+            },
+            {
+              "if": {
+                "flag": "ordun_end",
+                "is": "spare"
+              },
+              "text": "Bạn tha ông ta. Ba lần liên tiếp bạn không nghe tôi. Tôi nên tức, sao lại thấy vui?"
+            },
+            {
+              "if": {
+                "flag": "ordun_end",
+                "is": "bond"
+              },
+              "text": "Bạn nhớ tên người tạc ra ông ta. Tôi, tôi quên tên người đã gieo tôi từ lâu rồi."
+            }
+          ],
+          "mood": "sad",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Xong rồi.",
+              "next": "a2"
+            }
+          ]
+        },
+        "a2": {
+          "text": "Thôi, tôi nói thế thôi. Bạn cần gì cứ hỏi. Tôi vẫn chỉ biết làm ruộng.",
+          "mood": "smile",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Cảm ơn.",
+              "end": true,
+              "set": {
+                "zeph_after_ordun": "yes"
+              },
+              "points": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "valdor_crag",
+      "npc": "valdor",
+      "when": {
+        "flag": "ordun_end"
+      },
+      "priority": 1,
+      "start": "a1",
+      "nodes": {
+        "a1": {
+          "text": "Núi đã yên hay chưa, bạn kể ta nghe.",
+          "variants": [
+            {
+              "if": {
+                "flag": "ordun_end",
+                "is": "kill"
+              },
+              "text": "Ta nghe tiếng núi lở từ làng. Bạn đã đập vỡ ông ta. Ta không trách. Nhưng ta lo cho những ai ở dưới chân núi."
+            },
+            {
+              "if": {
+                "flag": "ordun_end",
+                "is": "spare"
+              },
+              "text": "Bạn đã tha cho ông ta. Nhịp đập dưới núi chậm lại, ta nghe được từ đây. Ta thấy nhẹ."
+            },
+            {
+              "if": {
+                "flag": "ordun_end",
+                "is": "bond"
+              },
+              "text": "Bạn đã giúp ông ta nhớ tên. Núi lặng đi một lúc rồi hát. Ta không nghe núi hát từ ngày còn trẻ."
+            }
+          ],
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ordun đã quyết định.",
+              "next": "a2"
+            }
+          ]
+        },
+        "a2": {
+          "text": "Còn cỗ máy, và những người áo xám? Ta nghe nói bạn có chọn.",
+          "variants": [
+            {
+              "if": {
+                "flag": "machine_choice",
+                "is": "on"
+              },
+              "text": "Cỗ máy vẫn còn đập nhè nhẹ, ta nghe được. Nhớ cho ta: có người không ngủ vì tiếng đó, và có người ngủ yên chính vì nó."
+            },
+            {
+              "if": {
+                "flag": "machine_choice",
+                "is": "off"
+              },
+              "text": "Cỗ máy đã tắt, ta nghe được sự yên lặng. Có người thở nhẹ hơn, có người sẽ phải trả giá cho sự yên đó."
+            }
+          ],
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Tôi đã chọn rồi.",
+              "end": true,
+              "set": {
+                "valdor_crag": "yes"
+              },
+              "points": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "skadira_verse",
+      "npc": "skadira",
+      "when": {
+        "flag": "vision_seen"
+      },
+      "priority": 1,
+      "start": "v1",
+      "nodes": {
+        "v1": {
+          "text": "Ta nghe được câu thứ ba của bài ca, nhưng chỉ một nửa. Ngươi muốn nghe không?",
+          "mood": "sad",
+          "backdrop": "dream",
+          "choices": [
+            {
+              "text": "Muốn.",
+              "next": "v2"
+            },
+            {
+              "text": "Chưa.",
+              "leave": true
+            }
+          ]
+        },
+        "v2": {
+          "text": "\"Lửa giữ tên người đã khuất...\" Hết. Nửa sau ở nơi nào đó có lửa thật. Ta chỉ nghe được tới đây.",
+          "mood": "sad",
+          "backdrop": "dream",
+          "choices": [
+            {
+              "text": "Cảm ơn bà.",
+              "end": true,
+              "set": {
+                "skadira_verse": "yes"
+              },
+              "reward": {
+                "clues": [
+                  "p03a"
+                ]
+              },
+              "points": 1
             }
           ]
         }

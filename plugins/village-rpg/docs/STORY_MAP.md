@@ -4,7 +4,7 @@
 
 ## 1. Tổng quan
 
-- 14 chương, 54 bước, 6 trang nhật ký, 54 cuộc hội thoại.
+- 14 chương, 54 bước, 6 trang nhật ký, 58 cuộc hội thoại.
 - Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone; forest_stone → swamp_body; swamp_body → swamp_water; swamp_water → swamp_mother; swamp_mother → swamp_order; swamp_order → crag_dig; crag_dig → crag_trapped; crag_trapped → crag_peak.
 
 ## 2. Các chương và bước
@@ -1007,6 +1007,9 @@ Mở khi truyện ở bước `crag_dig/order`.
   1. "Các người là ai?" → [o2]
 
 [o2] Valdor: "Chúng tôi không phải kẻ thù. Chúng tôi cứu các người. Cỗ máy này hút sức của Ordun để giữ cổng yên. Tôi biết các người nghĩ gì. Nhưng nếu không có nó, ba làng gần đây đã biến mất cùng sương."
+  - nếu `{"faction":"gh"}`: "Chúng tôi không phải kẻ thù. Chúng tôi cứu các người. Tôi biết Giáo hội dạy bạn rằng thứ tự là tất cả. Cỗ máy này giữ thứ tự theo cách khác. Nếu không có nó, ba làng gần đây đã biến mất cùng sương."
+  - nếu `{"faction":"dl"}`: "Chúng tôi không phải kẻ thù. Chúng tôi cứu các người. Cả Hội Làng của bạn cũng sẽ ngồi ăn tối an toàn nhờ cỗ máy này. Nếu không có nó, ba làng gần đây đã biến mất cùng sương."
+  - nếu `{"faction":"ht"}`: "Chúng tôi không phải kẻ thù. Chúng tôi cứu các người. Hội Thợ của bạn cũng mua bán nhờ đường yên nhờ cỗ máy này. Nếu không có nó, ba làng gần đây đã biến mất cùng sương."
   1. "Nghe có lý." → [o3]
   2. "Nó đang làm đau một người." → [o3]
 
@@ -1019,6 +1022,8 @@ Mở khi truyện ở bước `crag_dig/order`.
 Mở khi truyện ở bước `crag_trapped/rescue`.
 
 [r1] (bắt đầu) Tor: "Đáy hầm sập từng mảng. Tor ngồi ép lưng vào vách đá, bên cạnh có ba người khác, mặt bê bết bụi. Trên tảng đá phía sau họ có một dòng khắc: "Marik tạc ta khi tuyết chưa tan.""
+  - nếu `{"faction":"hk"}`: "Đáy hầm sập từng mảng. Tor ngồi ép lưng vào vách đá, cạnh ba người khác. Ở cánh cửa bí mật gần đó, bạn nhận ra lối đường hầm của Hội kín, đã bị đá lấp. Trên tảng đá có dòng khắc: "Marik tạc ta khi tuyết chưa tan.""
+  - nếu `{"faction":"ht"}`: "Đáy hầm sập từng mảng. Tor ngồi ép lưng vào vách đá, cạnh ba người khác. Bạn nhìn cách đá xếp và biết ngay chỗ nào chịu lực, chỗ nào sắp sập. Trên tảng đá có dòng khắc: "Marik tạc ta khi tuyết chưa tan.""
   1. "Kéo Tor ra trước." → [r2t]
   2. "Mở cơ quan cứu cả bốn người." → [r2a] _(cần {"flag":"machine_choice","is":"off"})_
   3. "Tắt cỗ máy ngay bây giờ để cứu cả bốn người." → [r2a] _(cần {"flag":"machine_choice","is":"on"})_
@@ -1045,6 +1050,10 @@ Mở khi truyện ở bước `crag_trapped/ordun`.
   1. "Tôi tới lấy chiếc búa của ông." → [u3k]
   2. "Tôi tới xem ông ra sao." → [u3s]
   3. "Tôi muốn giúp ông nhớ." → [u3b]
+  4. "Hội Làng nhớ cả những người đã khuất, ông ạ." → [u2d] _(cần {"faction":"dl"})_
+  5. "Hội đồng muốn cỗ máy này chạy." → [u2g] _(cần {"faction":"gh"})_
+  6. "Có người của Hội kín đang đợi ngoài hang." → [u2h] _(cần {"faction":"hk"})_
+  7. "Hội Thợ biết cách gỡ xích mà không làm sập núi." → [u2t] _(cần {"faction":"ht"})_
 
 [u3s] _(smile)_ Ordun: "Xem ta ra sao. Có người hỏi lại rồi. Cầm lấy, ta nhớ mình còn một chỗ cất."
   1. "Nhận hạt giống." ⏹ kết thúc _(đặt `ordun_end=spare`; +2 thân thiết; thưởng 2 seed:stone_bloom)_
@@ -1064,6 +1073,18 @@ Mở khi truyện ở bước `crag_trapped/ordun`.
 [u3y] _(smile)_ Ordun: "Marik. Marik! Tay ông ấy ấm, và ông ấy hát khi đục. Ta nhớ rồi. Cảm ơn ngươi. Núi sẽ yên cho ngươi, ở những chỗ ta có tiếng nói."
   1. "Tôi chỉ đọc nó dưới đáy hầm." ⏹ kết thúc _(đặt `ordun_end=bond`; +3 thân thiết; thưởng 1 seed:stone_bloom)_
 
+[u2d] _(smile)_ Ordun: "Nhớ cả người đã khuất. Núi cũng vậy. Nhưng núi nhớ mà không nói được. Ngươi nói hộ ta, nếu ngươi chịu."
+  1. "Để tôi nghe ông nói." → [u2] _(+1 thân thiết)_
+
+[u2g] _(angry)_ Ordun: "Hội đồng. Phải, ta nghe tiếng giáp sắt ở trên kia mỗi sáng. Bọn họ không bao giờ xuống nhìn ta."
+  1. "Tôi xuống nhìn ông đây." → [u2]
+
+[u2h] _(smile)_ Ordun: "Người của Hội kín. Họ từng mang cho ta một nắm đất của quê cũ. Ngươi mang tin của họ tới ta, ta nghe."
+  1. "Họ gửi lời chúc." → [u2] _(+1 thân thiết)_
+
+[u2t] _(sad)_ Ordun: "Gỡ xích mà không sập núi. Ngươi biết đá, ta thấy tay ngươi. Nhưng gỡ xích không cứu được thứ đã mất."
+  1. "Tôi nghe." → [u2]
+
 
 ### `skadira_vision` · Skadira
 Mở khi truyện ở bước `crag_peak/vision`.
@@ -1072,13 +1093,15 @@ Mở khi truyện ở bước `crag_peak/vision`.
   1. "Đứng yên." → [s2]
 
 [s2] Skadira: "Ngươi đã im lặng đúng cách. Lạ, ít ai im được. Nhìn đây."
+  - nếu `{"faction":"gh"}`: "Ngươi đã im lặng đúng cách. Người của Hội đồng thường không im được. Nhìn đây."
+  - nếu `{"faction":"hk"}`: "Ngươi đã im lặng đúng cách. Người của Hội kín thường quen im. Nhìn đây."
   1. "Nhìn." → [s3]
 
 [s3] Skadira: "Một bé gái đứng trên nền đá, và bạn đứng cạnh, tay cầm một con dao nhỏ. Bé gái nhìn bạn, không sợ. Rồi sương tan, và không còn gì cả."
   1. "Tôi không nhớ cảnh này." → [s4]
 
-[s4] _(sad)_ Skadira: "Ta nhìn lá thư trong túi áo ngươi. Mực này khô trước khi em ấy chết. Ngươi đã thấy phần của ngươi chưa? Nếu chưa, đây, ta đưa ngươi một cuốn sổ rách. Chỉ trang đầu còn đọc được."
-  1. "Nhận cuốn sổ." ⏹ kết thúc _(đặt `vision_seen=yes`; thưởng )_
+[s4] _(sad)_ Skadira: "Ta nhìn lá thư trong túi áo ngươi. Mực này khô trước khi em ấy chết. Ngươi đã thấy phần của ngươi chưa? Nếu chưa, đây, ta đưa ngươi một cuốn sổ rách. Chỉ trang đầu còn đọc được. Và đưa tay đây, ta chỉnh nốt chiếc găng của ngươi: nó sẽ giữ được lâu hơn một cánh cửa nặng."
+  1. "Nhận cuốn sổ." ⏹ kết thúc _(đặt `vision_seen=yes`, `glove_hold=yes`; thưởng )_
 
 
 ### `lira_teach4` · Lira
@@ -1097,6 +1120,56 @@ Mở khi truyện ở bước `crag_peak/lira`.
 
 [l2c] _(smile)_ Lira: "Ơ. Anh làm sao vậy. Em không sao mà. Tay em lạnh thôi, tại trời."
   1. "Ừ." ⏹ kết thúc _(đặt `lira_teach4=pk`; +2 thân thiết)_
+
+
+### `zeph_heart` · Zeph
+Mở khi truyện ở bước `crag_trapped/ordun_hall`.
+
+[z1] (bắt đầu) _(smile)_ Zeph: "Ngươi tới núi rồi à. Nghe tôi: gã đá to đùng này nằm đó hết chịu đựng. Giúp hắn đi cho xong, một nhát búa. Nếu tha, hắn lại tiếp tục đau."
+  1. "Ngươi nói như đã từng thấy." → [z2]
+  2. "Tôi sẽ nhìn ông ấy trước." → [z2]
+
+[z2] _(sad)_ Zeph: "Tôi từng thấy một người đau mà không ai giúp. Chuyện cũ rồi. Đừng hỏi."
+  1. "Ừ." ⏹ kết thúc _(đặt `zeph_heart=yes`)_
+
+
+### `zeph_after_ordun` · Zeph
+Mở khi: {"flag":"ordun_end"} (không gắn với bước nào).
+
+[a1] (bắt đầu) _(sad)_ Zeph: "Ordun xong rồi hả."
+  - nếu `{"flag":"ordun_end","is":"kill"}`: "Bạn đập vỡ ông ta rồi. Tôi bảo thế mà. Sao tôi cứ thấy lạnh cả hạt?"
+  - nếu `{"flag":"ordun_end","is":"spare"}`: "Bạn tha ông ta. Ba lần liên tiếp bạn không nghe tôi. Tôi nên tức, sao lại thấy vui?"
+  - nếu `{"flag":"ordun_end","is":"bond"}`: "Bạn nhớ tên người tạc ra ông ta. Tôi, tôi quên tên người đã gieo tôi từ lâu rồi."
+  1. "Xong rồi." → [a2]
+
+[a2] _(smile)_ Zeph: "Thôi, tôi nói thế thôi. Bạn cần gì cứ hỏi. Tôi vẫn chỉ biết làm ruộng."
+  1. "Cảm ơn." ⏹ kết thúc _(đặt `zeph_after_ordun=yes`; +1 thân thiết)_
+
+
+### `valdor_crag` · Valdor
+Mở khi: {"flag":"ordun_end"} (không gắn với bước nào).
+
+[a1] (bắt đầu) Valdor: "Núi đã yên hay chưa, bạn kể ta nghe."
+  - nếu `{"flag":"ordun_end","is":"kill"}`: "Ta nghe tiếng núi lở từ làng. Bạn đã đập vỡ ông ta. Ta không trách. Nhưng ta lo cho những ai ở dưới chân núi."
+  - nếu `{"flag":"ordun_end","is":"spare"}`: "Bạn đã tha cho ông ta. Nhịp đập dưới núi chậm lại, ta nghe được từ đây. Ta thấy nhẹ."
+  - nếu `{"flag":"ordun_end","is":"bond"}`: "Bạn đã giúp ông ta nhớ tên. Núi lặng đi một lúc rồi hát. Ta không nghe núi hát từ ngày còn trẻ."
+  1. "Ordun đã quyết định." → [a2]
+
+[a2] Valdor: "Còn cỗ máy, và những người áo xám? Ta nghe nói bạn có chọn."
+  - nếu `{"flag":"machine_choice","is":"on"}`: "Cỗ máy vẫn còn đập nhè nhẹ, ta nghe được. Nhớ cho ta: có người không ngủ vì tiếng đó, và có người ngủ yên chính vì nó."
+  - nếu `{"flag":"machine_choice","is":"off"}`: "Cỗ máy đã tắt, ta nghe được sự yên lặng. Có người thở nhẹ hơn, có người sẽ phải trả giá cho sự yên đó."
+  1. "Tôi đã chọn rồi." ⏹ kết thúc _(đặt `valdor_crag=yes`; +1 thân thiết)_
+
+
+### `skadira_verse` · Skadira
+Mở khi: {"flag":"vision_seen"} (không gắn với bước nào).
+
+[v1] (bắt đầu) _(sad)_ Skadira: "Ta nghe được câu thứ ba của bài ca, nhưng chỉ một nửa. Ngươi muốn nghe không?"
+  1. "Muốn." → [v2]
+  2. "Chưa." ↩ đóng, mở lại được
+
+[v2] _(sad)_ Skadira: ""Lửa giữ tên người đã khuất..." Hết. Nửa sau ở nơi nào đó có lửa thật. Ta chỉ nghe được tới đây."
+  1. "Cảm ơn bà." ⏹ kết thúc _(đặt `skadira_verse=yes`; +1 thân thiết; thưởng )_
 
 ## 4. Các cờ (lựa chọn) và nơi chúng được dùng
 
@@ -1157,15 +1230,20 @@ Mở khi truyện ở bước `crag_peak/lira`.
 | `zeph_after_naiya` | zeph_after_naiya=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `tor_missing` | tor_missing=yes | bước crag_dig/call |
 | `gone_miner` | tor_missing=yes, rescue_scene=no | chưa dùng ở đâu (chỉ để ghi nhận) |
-| `machine_choice` | order_scene=off, order_scene=on, rescue_scene=off | bước crag_dig/order; câu trả lời trong rescue_scene[r1]; câu trả lời trong rescue_scene[r1]; lời thoại ordun_talk[u1]; lời thoại ordun_talk[u2] |
+| `machine_choice` | order_scene=off, order_scene=on, rescue_scene=off | bước crag_dig/order; câu trả lời trong rescue_scene[r1]; câu trả lời trong rescue_scene[r1]; lời thoại ordun_talk[u1]; lời thoại ordun_talk[u2]; lời thoại valdor_crag[a2]; lời thoại valdor_crag[a2] |
 | `rescue` | rescue_scene=tor, rescue_scene=all | bước crag_trapped/rescue |
-| `ordun_end` | ordun_talk=spare, ordun_talk=kill, ordun_talk=bond | bước crag_trapped/ordun |
-| `vision_seen` | skadira_vision=yes | bước crag_peak/vision |
+| `ordun_end` | ordun_talk=spare, ordun_talk=kill, ordun_talk=bond | bước crag_trapped/ordun; mở hội thoại zeph_after_ordun; lời thoại zeph_after_ordun[a1]; lời thoại zeph_after_ordun[a1]; lời thoại zeph_after_ordun[a1]; mở hội thoại valdor_crag; lời thoại valdor_crag[a1]; lời thoại valdor_crag[a1]; lời thoại valdor_crag[a1] |
+| `vision_seen` | skadira_vision=yes | bước crag_peak/vision; mở hội thoại skadira_verse |
+| `glove_hold` | skadira_vision=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `lira_teach4` | lira_teach4=tb, lira_teach4=td, lira_teach4=pk | bước crag_peak/lira |
+| `zeph_heart` | zeph_heart=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `zeph_after_ordun` | zeph_after_ordun=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `valdor_crag` | valdor_crag=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `skadira_verse` | skadira_verse=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 
 ## 5. Hệ quả của các lựa chọn
 
-Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`, `chase_active`, `dl_s1`, `dl_s2`, `dl_s3`, `gh_s1`, `gh_s2`, `gh_s3`, `hk_s1`, `hk_s2`, `hk_s3`, `ht_s1`, `ht_s2`, `ht_s3`, `zeph_hollow`, `zeph_pool`, `zeph_after_veyra`, `zeph_after_naiya`, `gone_miner`. Đây là chỗ có thể mở rộng thêm nhánh.
+Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`, `chase_active`, `dl_s1`, `dl_s2`, `dl_s3`, `gh_s1`, `gh_s2`, `gh_s3`, `hk_s1`, `hk_s2`, `hk_s3`, `ht_s1`, `ht_s2`, `ht_s3`, `zeph_hollow`, `zeph_pool`, `zeph_after_veyra`, `zeph_after_naiya`, `gone_miner`, `glove_hold`, `zeph_heart`, `zeph_after_ordun`, `valdor_crag`, `skadira_verse`. Đây là chỗ có thể mở rộng thêm nhánh.
 
 ## 6. Trang nhật ký
 
@@ -1180,21 +1258,27 @@ Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira
 
 Ilva
 - từ chương `lamp_night`: "Bà không ngủ nổi từ đêm đó. Con cũng nên nghỉ."
+- từ chương `crag_peak`: "Lira lạnh quá. Bà đắp cho em ba lớp chăn mà tay em vẫn lạnh. Có gì đó không đúng."
 
 Pell
 - từ chương `forest_mist`: "Sương ngoài ruộng dày hơn mọi năm. Cây trồng không héo, nhưng cứ chậm lớn như đang chờ gì đó."
+- từ chương `crag_dig`: "Tiếng đập dưới núi làm gà mái không đẻ. Tôi nói thế để bạn biết đừng bỏ qua."
 
 Borra
 - từ chương `forest_mist`: "Người Sương Mai tới mua đinh mà không dám ở lại. Họ bảo đường về cứ dẫn họ quay vòng."
+- từ chương `crag_dig`: "Quặng từ núi về hôm nay có vị lạ, như đá đang nhớ gì đó."
 
 Mira
 - từ chương `forest_mist`: "Thương nhân qua đây ít hẳn. Ai cũng kể đường biến mất, mà chẳng ai dám nói ai làm."
+- từ chương `crag_peak`: "Có tin Lira ngất trên đường xuống núi. Bạn đừng quên mang cô ấy đi nghỉ."
 
 Kael
 - từ chương `lamp_night`: "Họ sẽ quay lại. Tôi chưa biết khi nào."
+- từ chương `crag_dig`: "Hội Gãy Xích. Tôi từng nghe tên đó trong báo cáo, và mỗi lần là một trang bị gạch đen."
 
 Thessa
 - từ chương `swamp_body`: "Torvin chết nhẹ lắm, không vết thương. Thuốc nào làm người ta chết nhẹ vậy, tôi không biết."
+- từ chương `crag_trapped`: "Người dưới hầm bị bụi đá vào phổi. Tôi pha thuốc cả đêm. Bạn mang cho họ thêm thảo dược nhé."
 
 Orrin
 - từ chương `swamp_mother`: "Ngươi đã làm một việc mà ta đợi cả đời. Ta sẽ làm thuốc cho ngươi, miễn ngươi đừng hỏi ta vì sao ta biết đọc dòng chảy."
@@ -1208,12 +1292,15 @@ Bram
 
 Sera
 - từ chương `forest_mist`: "Dấu thú trong rừng đổi hướng hết. Tôi đi cùng một lối cả chục năm mà nay lạc."
+- từ chương `crag_peak`: "Dấu chân trên đỉnh núi chỉ có một đôi. Người ở trên đó không đi lại nhiều."
 
 Pip
 - từ chương `swamp_body`: "Torvin ngồi bên tôi mười năm. Nay cái ghế đó trống. Tôi không muốn ra bãi sông nữa."
+- từ chương `crag_trapped`: "Cá ở sông đi sâu hơn từ khi núi rung. Tôi nghĩ nó cũng nghe thấy gì đó."
 
 Marta
 - từ chương `swamp_body`: "Bà nướng thêm một ổ bánh cho nhà Torvin, rồi mới nhớ nhà đó không còn ai."
+- từ chương `crag_trapped`: "Tor về rồi, bà làm cho anh ấy cái bánh to nhất. Anh ấy khóc khi cắn miếng đầu."
 
 Zahir
 - từ chương `swamp_mother`: "Ngươi nên đi khi nước còn trong. Ta thấy nhiều làng ở đây rồi biến mất cùng sương."
@@ -1221,6 +1308,7 @@ Zahir
 Lira
 - từ chương `swamp_order`: "Em mơ thấy bãi sông. Em không biết mình đứng đó làm gì."
 - từ chương `forest_stone`: "Anh Valdor kể về con rắn. Em muốn gặp nó, nhưng em chưa dám."
+- từ chương `crag_peak`: "Em mơ thấy đỉnh núi. Em không nhớ mình từng lên đó."
 
 Zeph
 - từ chương `swamp_body`: "Có chuyện không hay trong làng nhỉ. Tôi nghe rồi, tôi sợ thật."
@@ -1231,4 +1319,8 @@ Valdor
 
 Isolde
 - từ chương `swamp_body`: "Giáo hội có phần trong vụ này, tôi biết. Tôi chưa biết phần nào."
+
+Rook
+- từ chương `crag_dig`: "Dấu bàn tay mười ba ngón. Tôi chưa thấy nó trước đây, và tôi ghét điều tôi chưa thấy."
+- từ chương `crag_peak`: "Bạn gặp bà Skadira rồi. Ngón tay tôi lạnh khi nghe tên bà. Tôi không biết vì sao."
 

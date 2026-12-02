@@ -93,6 +93,9 @@
         ],
         "from:lamp_night": [
           "Bà không ngủ nổi từ đêm đó. Con cũng nên nghỉ."
+        ],
+        "from:crag_peak": [
+          "Lira lạnh quá. Bà đắp cho em ba lớp chăn mà tay em vẫn lạnh. Có gì đó không đúng."
         ]
       },
       "topics": [
@@ -201,6 +204,9 @@
         ],
         "from:forest_mist": [
           "Sương ngoài ruộng dày hơn mọi năm. Cây trồng không héo, nhưng cứ chậm lớn như đang chờ gì đó."
+        ],
+        "from:crag_dig": [
+          "Tiếng đập dưới núi làm gà mái không đẻ. Tôi nói thế để bạn biết đừng bỏ qua."
         ]
       },
       "topics": [
@@ -300,6 +306,9 @@
         ],
         "from:forest_mist": [
           "Người Sương Mai tới mua đinh mà không dám ở lại. Họ bảo đường về cứ dẫn họ quay vòng."
+        ],
+        "from:crag_dig": [
+          "Quặng từ núi về hôm nay có vị lạ, như đá đang nhớ gì đó."
         ]
       },
       "topics": [
@@ -393,6 +402,9 @@
         ],
         "from:forest_mist": [
           "Thương nhân qua đây ít hẳn. Ai cũng kể đường biến mất, mà chẳng ai dám nói ai làm."
+        ],
+        "from:crag_peak": [
+          "Có tin Lira ngất trên đường xuống núi. Bạn đừng quên mang cô ấy đi nghỉ."
         ]
       },
       "topics": [
@@ -491,6 +503,9 @@
         ],
         "from:lamp_night": [
           "Họ sẽ quay lại. Tôi chưa biết khi nào."
+        ],
+        "from:crag_dig": [
+          "Hội Gãy Xích. Tôi từng nghe tên đó trong báo cáo, và mỗi lần là một trang bị gạch đen."
         ]
       },
       "topics": [
@@ -589,6 +604,9 @@
         ],
         "from:swamp_body": [
           "Torvin chết nhẹ lắm, không vết thương. Thuốc nào làm người ta chết nhẹ vậy, tôi không biết."
+        ],
+        "from:crag_trapped": [
+          "Người dưới hầm bị bụi đá vào phổi. Tôi pha thuốc cả đêm. Bạn mang cho họ thêm thảo dược nhé."
         ]
       },
       "topics": [
@@ -999,6 +1017,9 @@
         ],
         "from:forest_mist": [
           "Dấu thú trong rừng đổi hướng hết. Tôi đi cùng một lối cả chục năm mà nay lạc."
+        ],
+        "from:crag_peak": [
+          "Dấu chân trên đỉnh núi chỉ có một đôi. Người ở trên đó không đi lại nhiều."
         ]
       },
       "topics": [
@@ -1098,6 +1119,9 @@
         ],
         "from:swamp_body": [
           "Torvin ngồi bên tôi mười năm. Nay cái ghế đó trống. Tôi không muốn ra bãi sông nữa."
+        ],
+        "from:crag_trapped": [
+          "Cá ở sông đi sâu hơn từ khi núi rung. Tôi nghĩ nó cũng nghe thấy gì đó."
         ]
       },
       "topics": [
@@ -1194,6 +1218,9 @@
         ],
         "from:swamp_body": [
           "Bà nướng thêm một ổ bánh cho nhà Torvin, rồi mới nhớ nhà đó không còn ai."
+        ],
+        "from:crag_trapped": [
+          "Tor về rồi, bà làm cho anh ấy cái bánh to nhất. Anh ấy khóc khi cắn miếng đầu."
         ]
       },
       "topics": [
@@ -1378,6 +1405,9 @@
         ],
         "from:forest_stone": [
           "Anh Valdor kể về con rắn. Em muốn gặp nó, nhưng em chưa dám."
+        ],
+        "from:crag_peak": [
+          "Em mơ thấy đỉnh núi. Em không nhớ mình từng lên đó."
         ]
       },
       "topics": [
@@ -1663,6 +1693,12 @@
         ],
         "6": [
           "Tôi có một lý do để giấu cổ tay. Chưa phải hôm nay."
+        ],
+        "from:crag_dig": [
+          "Dấu bàn tay mười ba ngón. Tôi chưa thấy nó trước đây, và tôi ghét điều tôi chưa thấy."
+        ],
+        "from:crag_peak": [
+          "Bạn gặp bà Skadira rồi. Ngón tay tôi lạnh khi nghe tên bà. Tôi không biết vì sao."
         ]
       },
       "topics": [

@@ -953,6 +953,21 @@
       ],
       "r": 3,
       "clear": 5
+    },
+    {
+      "id": "butcher-cache",
+      "name": "Hốc đá sau thác băng",
+      "kind": "rock",
+      "x": 68,
+      "y": 12,
+      "w": 2,
+      "h": 1,
+      "center": [
+        69,
+        13
+      ],
+      "r": 3,
+      "clear": 4
     }
   ],
   "cliffs": [

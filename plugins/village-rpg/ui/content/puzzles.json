@@ -506,6 +506,53 @@
           "f09"
         ]
       }
+    },
+    {
+      "id": "cache_door",
+      "title": "Hốc đá sau thác băng",
+      "text": "Sau thác băng có một cánh cửa đá nặng, trên đó khắc hình một bàn tay xòe. Skadira đã nói trang kế tiếp nằm ở nơi người đó từng đứng. Găng Ấn giữ lâu có thể giữ cánh cửa mở trong lúc bạn đặt tay vào hình. Trang đầu bạn đã đọc có nhắc một con số.",
+      "where": "butcher-cache",
+      "requires": {
+        "flag": "glove_hold",
+        "clues": [
+          "butcher_note1"
+        ],
+        "items": {
+          "tool:seal_glove": 1
+        }
+      },
+      "dials": [
+        {
+          "label": "Số ngón của bàn tay khắc",
+          "symbols": [
+            "Mười",
+            "Mười hai",
+            "Mười ba",
+            "Mười bốn"
+          ]
+        },
+        {
+          "label": "Bàn tay đặt vào",
+          "symbols": [
+            "Trái",
+            "Phải"
+          ]
+        }
+      ],
+      "solution": [
+        2,
+        1
+      ],
+      "hints": [
+        "Trang một nói: tôi đếm tay. Nghĩ tới dấu của người áo xám.",
+        "Người đó cầm dao bằng tay phải."
+      ],
+      "reward": {
+        "clues": [
+          "butcher_note2",
+          "butcher_note3"
+        ]
+      }
     }
   ]
 }
