@@ -30,6 +30,10 @@
 | Cái chết của Mi (Q12) | Mi chết **trong nghi lễ do chính bạn thực hiện** theo lệnh Giáo hội (bạn là Lục Sự bị ép dùng Mi làm cống phẩm); ngay sau đó bạn hối hận và mở Cổng Gốc để đảo ngược. Tội kép |
 | Kẻ Đồ Tể (Q1) | Một **người quen ở làng**, bị Giáo hội thao túng bằng thí nghiệm cấm thành "kẻ lấy lửa". Vừa là kẻ ác, vừa là nạn nhân; người chơi chọn cứu hay giết |
 | Số phận Mi (Q4) | Nhiều ngã rẽ, do **giá trị dạy Mi** và **dấu vết đạo đức** quyết định (sống tiếp / tan biến / hóa Thủ Hộ); kết mở |
+| Lão Thạch Ngôn (Q2) | Khi bị lộ, **người chơi quyết định**: tha thứ hoặc đối đầu; mỗi nhánh mở cảnh và hậu quả khác |
+| Nhạn (Q3) | **Bị ép phản bội**, có thể cứu bằng các lựa chọn và việc giúp Nhạn trước đó (tìm người thân) |
+| Giết/Tha/Kết giao (Q9) | Áp dụng cho **Thủ Hộ và quái quan trọng**; quái thường đánh như bình thường |
+| Chọn vai (Q10) | **Tuyến phụ** và cách giải câu đố khác; **truyện chính chung** cho mọi vai |
 | Mức kinh dị (Q14) | **Vừa**: bầu không khí nặng, gợi hơn tả; không tả máu chi tiết; ám ảnh qua âm thanh, ánh sáng, lời người sống sót |
 | Tham khảo | Final Fantasy VII (tập đoàn hút cạn nguồn sống dưới vỏ bọc hoàn hảo, nhóm chống đối cực đoan, ký ức bị chồng); God of War 2018 (thần lợi dụng con người, hành trình với người thân, tâm nguyện lên đỉnh núi) |
 
@@ -329,15 +333,11 @@ Mỗi Origin có thể **chia tay, chết, phản bội hoặc ở lại** tùy 
 ## C. Các ngã rẽ cần bạn quyết
 
 - ~~**Q1, Q4, Q12, Q14**~~ đã chốt (xem mục A).
-- **Q2.** Lão Thạch Ngôn khi bị lộ: chuộc lỗi hay tiếp tục thao túng?
-- **Q3.** Nhạn phản bội thật, hay bị ép rồi hồi cải?
 - **Q4.** Số phận của Mi ở cuối: sống tiếp, tan biến, hay hóa thành Thủ Hộ?
 - **Q5.** Tên thế giới, tên lục địa, tên của người chơi mặc định.
 - **Q6.** Twist T11 (người viết lời tiên tri): bạn ở thời điểm khác, Giáo Chủ lúc trẻ, hay Tư Lệ?
 - **Q7.** Mức độ gắt của "người chết sống" và kỳ thị: nhẹ (bị né tránh) hay nặng (bị săn, bị thiêu)?
 - **Q8.** Chương đổi góc nhìn: chơi được (Tư Lệ) hay chỉ xem (cảnh cắt)?
-- **Q9.** Hệ Giết/Tha/Kết giao: áp dụng cho mọi quái hay chỉ Thủ Hộ và quái quan trọng?
-- **Q10.** Chọn vai (Nông-thương / Thợ săn / Đạo sĩ): ràng buộc cứng hay chỉ tuyến phụ?
 - **Q11.** Hạt Thì Thầm: là kẻ xúi hại hay người chỉ đường trá hình? Hay cả hai?
 - **Q12.** Sự thật về cái chết của Mi (kiểu Silent Hill 2): Mi chết vì bệnh/tai nạn, vì chiến tranh, hay **chết trong nghi lễ do chính bạn thực hiện** theo lệnh Giáo hội?
 - **Q13.** Origin của đồng hành: mấy người (3, 6)? Chơi được từng chương riêng hay chỉ là nhiệm vụ?
