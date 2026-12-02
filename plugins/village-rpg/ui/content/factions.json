@@ -12,7 +12,8 @@
       "perks": [
         "Cuốc Làng: cuốc đất và thu hoạch không tốn thể lực",
         "Dây Tơ Làng: hồi máu chậm quanh người",
-        "Súp Làng: bữa ăn đầy thể lực"
+        "Súp Làng: bữa ăn đầy thể lực",
+        "Chiến đấu để giữ nhà: hồi máu, thủ chắc (Cuốc Chiến Làng, Áo Choàng Trưởng Xóm, kỹ năng Hơi ấm và Rào chắn)"
       ],
       "ranks": [
         {
@@ -43,6 +44,16 @@
           "item": "gear:thread_charm",
           "price": 600,
           "rank": 2
+        },
+        {
+          "item": "gear:village_hoe_war",
+          "price": 700,
+          "rank": 2
+        },
+        {
+          "item": "gear:elder_cloak",
+          "price": 1100,
+          "rank": 3
         }
       ],
       "quests": [
@@ -116,7 +127,8 @@
       "perks": [
         "Rìu Thanh Vệ: chặt cây gần như không tốn sức, có thêm gỗ",
         "Áo giáp Thanh Vệ: thủ cao, phản đòn",
-        "Thanh Vệ tuần tra rừng sâu không tấn công hội viên"
+        "Thanh Vệ tuần tra rừng sâu không tấn công hội viên",
+        "Chiến đấu có kỷ luật: kiếm chính xác, phản đòn, kỹ năng Phán quyết và Ấn Thanh Vệ"
       ],
       "ranks": [
         {
@@ -147,6 +159,16 @@
           "item": "food:blessed_bread",
           "price": 120,
           "rank": 2
+        },
+        {
+          "item": "gear:guard_sword",
+          "price": 800,
+          "rank": 2
+        },
+        {
+          "item": "gear:judge_seal",
+          "price": 1000,
+          "rank": 3
         }
       ],
       "quests": [
@@ -220,7 +242,8 @@
       "perks": [
         "Cần Câu Sương: câu cá không tốn sức",
         "Dao Găm Hội: sắc, hiểm, dễ né",
-        "Rượu Đêm: ấm bụng, uống lúc tối thì thấy đường"
+        "Rượu Đêm: ấm bụng, uống lúc tối thì thấy đường",
+        "Chiến đấu né và đâm: dao găm, áo choàng đêm, kỹ năng Bước đêm và Nhát giấu mặt"
       ],
       "ranks": [
         {
@@ -251,6 +274,16 @@
           "item": "gear:night_dagger",
           "price": 800,
           "rank": 2
+        },
+        {
+          "item": "gear:night_cloak",
+          "price": 750,
+          "rank": 2
+        },
+        {
+          "item": "gear:ring_key",
+          "price": 1000,
+          "rank": 3
         }
       ],
       "quests": [
@@ -321,7 +354,8 @@
       "perks": [
         "Búa Thợ: đập đá, đào quặng gần như không tốn sức, có thêm khoáng",
         "Nhẫn Thợ: thêm vàng khi hạ quái",
-        "Cơm Thợ: bữa nhanh đủ làm thêm một ca"
+        "Cơm Thợ: bữa nhanh đủ làm thêm một ca",
+        "Chiến đấu bằng đồ nghề: búa nặng, tạp dề dày, kỹ năng Búa nện và Nhịp búa"
       ],
       "ranks": [
         {
@@ -352,6 +386,21 @@
           "item": "food:guild_meal",
           "price": 100,
           "rank": 2
+        },
+        {
+          "item": "gear:guild_hammer",
+          "price": 800,
+          "rank": 2
+        },
+        {
+          "item": "gear:master_apron",
+          "price": 750,
+          "rank": 2
+        },
+        {
+          "item": "gear:owner_hammer",
+          "price": 1300,
+          "rank": 3
         }
       ],
       "quests": [

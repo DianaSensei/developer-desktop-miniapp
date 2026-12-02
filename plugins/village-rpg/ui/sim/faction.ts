@@ -90,7 +90,8 @@ function confiscate(s: VillageState, id: string, content: Content): string[] {
   for (const key of Object.keys(s.items)) if (content.goods.get(key)?.faction === id) (taken.push(key), delete s.items[key]);
   const equip = { ...s.combat.equip };
   for (const [slot, key] of Object.entries(equip)) if (key && content.goods.get(key)?.faction === id) (taken.push(key), delete equip[slot as keyof typeof equip]);
-  s.combat = { ...s.combat, equip };
+  const lost = Object.entries(content.combat.skills).filter(([, sk]) => sk.faction === id).map(([k]) => k);
+  s.combat = { ...s.combat, equip, learned: s.combat.learned.filter((k) => !lost.includes(k)), hotbar: s.combat.hotbar.map((k) => (k && lost.includes(k) ? null : k)) };
   return taken;
 }
 

@@ -1247,6 +1247,149 @@
       "memory": "Một bữa đầy bụng, nhanh, đủ để làm thêm một ca nữa.",
       "stamina": 70,
       "hp": 10
+    },
+    {
+      "key": "gear:village_hoe_war",
+      "name": "Cuốc Chiến Làng",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "faction": "dl",
+      "memory": "Cuốc làng, nhưng lưỡi mài mỏng và cán gia cố. Hội Làng bảo cuốc nào cũng là vũ khí nếu cần bảo vệ cái nồi.",
+      "gear": {
+        "slot": "weapon",
+        "atk": 11,
+        "effects": {
+          "killHeal": 4
+        },
+        "type": "hammer"
+      }
+    },
+    {
+      "key": "gear:elder_cloak",
+      "name": "Áo Choàng Trưởng Xóm",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "faction": "dl",
+      "memory": "Tấm choàng len dày, mỗi mũi khâu do một nhà trong làng khâu. Mặc nó thì thấy ấm, và không muốn lùi.",
+      "gear": {
+        "slot": "armor",
+        "def": 6,
+        "hp": 50,
+        "effects": {
+          "regen": 8
+        }
+      }
+    },
+    {
+      "key": "gear:guard_sword",
+      "name": "Kiếm Thanh Vệ",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "faction": "gh",
+      "memory": "Kiếm thẳng, sạch, không một vết xước. Số hiệu ở chuôi đã bị ai đó mài đi.",
+      "gear": {
+        "slot": "weapon",
+        "atk": 15,
+        "effects": {
+          "accuracy": 0.1,
+          "crit": 0.05
+        },
+        "type": "sword"
+      }
+    },
+    {
+      "key": "gear:judge_seal",
+      "name": "Dấu Ấn Pháp Quan",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "faction": "gh",
+      "memory": "Chiếc ấn đồng của Hội đồng. Mỗi lần ai đó đánh bạn, nó nóng lên một chút.",
+      "gear": {
+        "slot": "charm",
+        "atk": 0,
+        "hp": 30,
+        "effects": {
+          "thorns": 0.15
+        }
+      }
+    },
+    {
+      "key": "gear:night_cloak",
+      "name": "Áo Choàng Đêm",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "faction": "hk",
+      "memory": "Choàng xám, không bóng, nhẹ như thở. Người Hội kín nói áo này dạy người ta biết cách không có mặt.",
+      "gear": {
+        "slot": "armor",
+        "def": 3,
+        "hp": 15,
+        "effects": {
+          "dodge": 0.15
+        }
+      }
+    },
+    {
+      "key": "gear:ring_key",
+      "name": "Chìa Khóa Vòng",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "faction": "hk",
+      "memory": "Chiếc chìa khóa không mở cửa nào bạn biết. Nó đeo ở cổ tay, ngay chỗ người ta hay xăm một vòng tròn.",
+      "gear": {
+        "slot": "charm",
+        "atk": 0,
+        "effects": {
+          "crit": 0.15,
+          "dodge": 0.08
+        }
+      }
+    },
+    {
+      "key": "gear:guild_hammer",
+      "name": "Búa Chiến Thợ",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "faction": "ht",
+      "memory": "Búa rèn cân bằng đến mức ném cũng trúng. Hội Thợ bảo đồ nghề tốt thì đánh cũng tốt.",
+      "gear": {
+        "slot": "weapon",
+        "atk": 13,
+        "effects": {
+          "accuracy": 0.08
+        },
+        "type": "hammer"
+      }
+    },
+    {
+      "key": "gear:master_apron",
+      "name": "Tạp Dề Thợ Cả",
+      "sellPrice": 0,
+      "rarity": "rare",
+      "faction": "ht",
+      "memory": "Da dày, vết cháy ở mép, túi nào cũng có một chiếc đinh. Thợ cả không bao giờ ra khỏi xưởng mà thiếu nó.",
+      "gear": {
+        "slot": "armor",
+        "def": 7,
+        "hp": 25
+      }
+    },
+    {
+      "key": "gear:owner_hammer",
+      "name": "Búa Chủ Xưởng",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "faction": "ht",
+      "memory": "Chiếc búa đầu tiên của người lập xưởng. Trên cán có bốn mươi vết khắc, mỗi vết là một hợp đồng.",
+      "gear": {
+        "slot": "weapon",
+        "atk": 19,
+        "effects": {
+          "crit": 0.1,
+          "loot": 0.05
+        },
+        "type": "hammer"
+      }
     }
   ]
 }

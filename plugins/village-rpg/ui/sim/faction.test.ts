@@ -167,3 +167,38 @@ describe('factions: errands and stories', () => {
     }
   });
 });
+
+describe('factions: combat for every faction', () => {
+  it('each faction has a weapon, an armour and a charm, and two skills of its own', () => {
+    for (const f of C.factions) {
+      const slots = new Set(f.store.map((st) => C.goods.get(st.item)?.gear?.slot).filter(Boolean));
+      expect([...slots].sort(), f.id).toEqual(['armor', 'charm', 'weapon']);
+      expect(Object.values(C.combat.skills).filter((sk) => sk.faction === f.id), f.id).toHaveLength(2);
+    }
+  });
+
+  it('a faction skill is learned by members of enough rank, and lost with the faction', () => {
+    const skill = 'verdict'; // Church, rank 2
+    let s = join(fresh(), 'gh');
+    s.skills.combat = 10_000;
+    expect(act(s, { kind: 'learnSkill', skill }, C)).toMatchObject({ ok: false, reason: expect.stringContaining('Thanh Vệ') });
+    s = withRep(s, { gh: 4 });
+    s = must(s, { kind: 'learnSkill', skill });
+    expect(s.combat.learned).toContain(skill);
+    expect(s.combat.hotbar).toContain(skill);
+    const out = must(s, { kind: 'faction', op: 'leave' });
+    expect(out.combat.learned).not.toContain(skill);
+    expect(out.combat.hotbar).not.toContain(skill);
+    const outsider = fresh();
+    outsider.skills.combat = 10_000;
+    expect(act(outsider, { kind: 'learnSkill', skill }, C).ok).toBe(false);
+  });
+
+  it('a faction weapon hits harder than a plain iron sword, and the strongest need the top rank', () => {
+    const atk = (k: string) => C.goods.get(k)!.gear!.atk ?? 0;
+    expect(atk('gear:owner_hammer')).toBeGreaterThan(atk('gear:iron_sword'));
+    expect(atk('gear:guard_sword')).toBeGreaterThan(atk('gear:iron_sword'));
+    const ht = C.factionById.get('ht')!;
+    expect(ht.store.find((st) => st.item === 'gear:owner_hammer')!.rank).toBe(3);
+  });
+});

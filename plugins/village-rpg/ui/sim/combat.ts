@@ -4,6 +4,7 @@
  * that persists or can be cheated: health, damage taken (from the monster's
  * attack and the player's armour), rewards for a defeat, fainting.
  */
+import { rankIn } from './faction';
 import { GEAR_SLOTS, type CombatSkillDef, type Content, type GearEffect, type GearSlot } from './content';
 import { dayIndexOf } from './clock';
 import { hash01 } from './weather';
@@ -132,6 +133,11 @@ export function skillConditions(s: VillageState, id: string, content: Content): 
   if (!sk) return [];
   const n = sk.needs;
   const out: { text: string; ok: boolean }[] = [];
+  if (sk.faction) {
+    const f = content.factionById.get(sk.faction);
+    const rank = sk.rank ?? 1;
+    out.push({ text: `Hội viên ${f?.name} bậc ${f?.ranks[rank - 1]?.name}`, ok: s.story.flags?.faction === sk.faction && rankIn(s, sk.faction, content) >= rank });
+  }
   if (n.level) out.push({ text: `Chiến đấu cấp ${n.level}`, ok: levelOf(s.skills.combat, content) >= n.level });
   if (n.hearts) {
     const pts = s.npcs[content.combat.teacher]?.points ?? 0;

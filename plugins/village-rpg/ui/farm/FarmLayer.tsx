@@ -65,7 +65,7 @@ export interface SocialProps {
   onToggleBook(): void;
   factionOpen: boolean;
   onToggleFaction(): void;
-  onFaction: { join(id: string): void; leave(): void; buy(item: string): void; claim(quest: string): void };
+  onFaction: { join(id: string): void; leave(): void; buy(item: string): void; claim(quest: string): void; learn(skill: string): void };
   /** Full-screen story scene (a dialogue id) and the investigation book / puzzle panels. */
   scene: string | null;
   onCloseScene(): void;

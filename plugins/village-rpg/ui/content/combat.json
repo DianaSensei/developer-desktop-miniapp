@@ -2320,6 +2320,133 @@
           "alpha_wolf": 1
         }
       }
+    },
+    "village_warmth": {
+      "name": "Hơi ấm Nồi chung",
+      "icon": "🍲",
+      "text": "Hồi 55 máu ngay giữa trận, như một bát súp nóng.",
+      "effect": "heal",
+      "hp": 55,
+      "cooldown": 24,
+      "stamina": 10,
+      "needs": {
+        "level": 3,
+        "gold": 250
+      },
+      "faction": "dl",
+      "rank": 2
+    },
+    "village_shield": {
+      "name": "Rào chắn xóm",
+      "icon": "🏘️",
+      "text": "Giảm 70% sát thương nhận vào trong 5 giây.",
+      "effect": "guard",
+      "reduce": 0.7,
+      "seconds": 5,
+      "cooldown": 16,
+      "stamina": 8,
+      "needs": {
+        "level": 5,
+        "gold": 600
+      },
+      "faction": "dl",
+      "rank": 3
+    },
+    "verdict": {
+      "name": "Phán quyết",
+      "icon": "⚖️",
+      "text": "Nhát chí tử ×5 lên mục tiêu dưới 45% máu.",
+      "effect": "execute",
+      "mult": 5,
+      "below": 0.45,
+      "cooldown": 9,
+      "stamina": 9,
+      "needs": {
+        "level": 4,
+        "gold": 500
+      },
+      "faction": "gh",
+      "rank": 2
+    },
+    "seal_strike": {
+      "name": "Ấn Thanh Vệ",
+      "icon": "🔱",
+      "text": "Đóng ấn lên mục tiêu: choáng 2,5 giây, ×1.2 sát thương.",
+      "effect": "stun",
+      "seconds": 2.5,
+      "mult": 1.2,
+      "cooldown": 9,
+      "stamina": 7,
+      "needs": {
+        "level": 6,
+        "gold": 800
+      },
+      "faction": "gh",
+      "rank": 3
+    },
+    "night_step": {
+      "name": "Bước đêm",
+      "icon": "🌒",
+      "text": "Lướt 4 ô về phía trước, không bị trúng đòn trong lúc lướt.",
+      "effect": "dash",
+      "tiles": 4,
+      "cooldown": 4,
+      "stamina": 4,
+      "needs": {
+        "level": 2,
+        "gold": 150
+      },
+      "faction": "hk",
+      "rank": 1
+    },
+    "shadow_stab": {
+      "name": "Nhát giấu mặt",
+      "icon": "🗡️",
+      "text": "Lao 5 ô, đâm xuyên mọi quái trên đường (×2), không bị trúng đòn lúc lao.",
+      "effect": "lunge",
+      "mult": 2.0,
+      "tiles": 5,
+      "cooldown": 7,
+      "stamina": 8,
+      "needs": {
+        "level": 5,
+        "gold": 700
+      },
+      "faction": "hk",
+      "rank": 3
+    },
+    "forge_slam": {
+      "name": "Búa nện",
+      "icon": "🔨",
+      "text": "Đập đất: ×1.5 sát thương, hất tung và choáng 1,4 giây mọi quái trong 2,8 ô.",
+      "effect": "quake",
+      "mult": 1.5,
+      "radius": 2.8,
+      "seconds": 1.4,
+      "cooldown": 13,
+      "stamina": 11,
+      "needs": {
+        "level": 4,
+        "gold": 600
+      },
+      "faction": "ht",
+      "rank": 2
+    },
+    "hammer_beat": {
+      "name": "Nhịp búa",
+      "icon": "🥁",
+      "text": "Tăng 60% công trong 9 giây.",
+      "effect": "rally",
+      "mult": 1.6,
+      "seconds": 9,
+      "cooldown": 18,
+      "stamina": 8,
+      "needs": {
+        "level": 5,
+        "gold": 700
+      },
+      "faction": "ht",
+      "rank": 3
     }
   },
   "enhance": {

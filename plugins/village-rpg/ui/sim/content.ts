@@ -188,6 +188,9 @@ export interface CombatSkillDef {
   below?: number;
   cooldown: number;
   stamina: number;
+  /** A faction's skill: learned in the factions panel by its members of at least `rank`, and lost on leaving. */
+  faction?: string;
+  rank?: number;
   needs: { level?: number; gold?: number; items?: Record<string, number>; kills?: Record<string, number>; hearts?: number };
 }
 
@@ -1343,6 +1346,12 @@ export function buildContent(
     factionMap.set(f.id, f);
     return f;
   });
+  for (const [id, sk] of Object.entries(cj.skills ?? {})) {
+    if (!sk.faction) continue;
+    const f = factionMap.get(sk.faction);
+    if (!f) throw new ContentError(`skill ${id}: unknown faction ${sk.faction}`);
+    if (!Number.isInteger(sk.rank) || sk.rank! < 1 || sk.rank! > f.ranks.length) throw new ContentError(`skill ${id}: rank out of range`);
+  }
   for (const g of goodMap.values()) if (g.faction && !factionMap.has(g.faction)) throw new ContentError(`good ${g.key}: unknown faction ${g.faction}`);
 
   const regionIds = new Set<string>();

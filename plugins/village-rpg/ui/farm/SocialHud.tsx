@@ -357,7 +357,7 @@ export function NpcDialog({
 
 /** The combat teacher's list: every skill, its conditions (met or not), and learn. */
 function SkillTeacher({ v, onLearn }: { v: VillageState; onLearn(skill: string): void }) {
-  const ids = Object.keys(C.combat.skills);
+  const ids = Object.keys(C.combat.skills).filter((id) => !C.combat.skills[id].faction); // faction skills are learned in the factions panel
   return (
     <div>
       <div style={{ ...muted, marginBottom: 4 }}>

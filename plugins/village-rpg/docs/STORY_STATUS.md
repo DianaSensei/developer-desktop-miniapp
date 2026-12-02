@@ -26,3 +26,14 @@ Luật chung:
 - Rời phe: mất 3 điểm danh tiếng với phe đó, mất mọi đồ của phe (cả đồ đang mặc), công thức của phe khóa lại, và 48 giờ game sau mới vào phe nào được, kể cả phe cũ.
 - Đồ riêng mua ở "Kho phe" (theo bậc). Việc phe giao là nộp đồ hoặc vàng để lấy danh tiếng; một số việc làm hạ danh tiếng của phe đối nghịch.
 - Cảnh truyện của phe chơi bằng cách nói chuyện với người đứng đầu, theo thứ tự bậc.
+
+Chiến đấu của từng phe (phe nào cũng có đủ vũ khí, giáp, bùa và hai kỹ năng riêng):
+
+| Phe | Vũ khí | Giáp | Bùa | Kỹ năng (bậc) |
+| --- | --- | --- | --- | --- |
+| Hội Làng | Cuốc Chiến Làng (hồi máu khi hạ quái) | Áo Choàng Trưởng Xóm (bậc 3) | Dây Tơ Làng | Hơi ấm Nồi chung (2), Rào chắn xóm (3) |
+| Giáo hội | Kiếm Thanh Vệ (chính xác) | Áo giáp Thanh Vệ (phản đòn) | Dấu Ấn Pháp Quan (bậc 3) | Phán quyết (2), Ấn Thanh Vệ (3) |
+| Hội kín | Dao Găm Hội (chí mạng, né) | Áo Choàng Đêm (né) | Chìa Khóa Vòng (bậc 3) | Bước đêm (1), Nhát giấu mặt (3) |
+| Hội Thợ | Búa Chiến Thợ; Búa Chủ Xưởng (bậc 3) | Tạp Dề Thợ Cả | Nhẫn Thợ (thêm vàng) | Búa nện (2), Nhịp búa (3) |
+
+Kỹ năng phe học ở tab "Kỹ năng" của bảng Phe (H), không nằm trong danh sách của Kael, và mất khi rời phe.

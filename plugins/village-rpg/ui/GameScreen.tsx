@@ -965,6 +965,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
             leave: () => void perform({ kind: 'faction', op: 'leave' }),
             buy: (item: string) => void perform({ kind: 'factionBuy', item }),
             claim: (quest: string) => void perform({ kind: 'factionClaim', quest }),
+            learn: (skill: string) => void perform({ kind: 'learnSkill', skill }),
           },
           onToggleBook: () => {
             const open = bookOpen;

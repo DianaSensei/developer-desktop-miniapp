@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import { CONTENT as C, type FactionDef } from '../sim/content';
+import { skillConditions } from '../sim/combat';
 import { cooldownLeft, factionOf, gameSpan, joinBlock, LEAVE_PENALTY, questClaimed, rankIn, REJOIN_HOURS } from '../sim/faction';
 import { itemName, type VillageState } from '../sim/village';
 import { DialogShell } from './DialogShell';
@@ -18,6 +19,7 @@ export interface FactionActions {
   leave(): void;
   buy(item: string): void;
   claim(quest: string): void;
+  learn(skill: string): void;
 }
 
 function Overview({ v, actions }: { v: VillageState; actions: FactionActions }) {
@@ -51,7 +53,7 @@ function Overview({ v, actions }: { v: VillageState; actions: FactionActions }) 
 }
 
 function Member({ v, f, actions }: { v: VillageState; f: FactionDef; actions: FactionActions }) {
-  const [tab, setTab] = useState<'store' | 'quests' | 'leave'>('store');
+  const [tab, setTab] = useState<'store' | 'skills' | 'quests' | 'leave'>('store');
   const [sure, setSure] = useState(false);
   const rank = rankIn(v, f.id, C);
   const rep = v.story.rep?.[f.id] ?? 0;
@@ -69,7 +71,7 @@ function Member({ v, f, actions }: { v: VillageState; f: FactionDef; actions: Fa
         {next && <div style={{ height: 6, background: '#1a1714', borderRadius: 3, marginTop: 4 }}><div style={{ height: '100%', borderRadius: 3, width: `${Math.min(100, (rep / next.rep) * 100)}%`, background: f.color }} /></div>}
       </div>
       <div role="tablist" style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
-        {([['store', 'Kho phe'], ['quests', 'Việc phe giao'], ['leave', 'Rời phe']] as const).map(([id, label]) => (
+        {([['store', 'Kho phe'], ['skills', 'Kỹ năng'], ['quests', 'Việc phe giao'], ['leave', 'Rời phe']] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} type="button" onClick={() => (setTab(id), setSure(false))} style={{ background: tab === id ? '#4a3a1c' : '#2a2418', color: tab === id ? '#fff3c4' : '#c8bfa8', border: 'none', borderRadius: 8, padding: '5px 10px', fontFamily: 'inherit', fontSize: 12, cursor: 'pointer' }}>
             {label}
           </button>
@@ -90,6 +92,33 @@ function Member({ v, f, actions }: { v: VillageState; f: FactionDef; actions: Fa
                 <span style={{ fontSize: 12 }}>{st.price} ●</span>
                 <SmallButton onClick={() => actions.buy(st.item)} disabled={locked || owned || v.gold < st.price}>
                   {owned ? 'Đã có' : 'Mua'}
+                </SmallButton>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {tab === 'skills' && (
+        <div style={{ display: 'grid', gap: 4 }}>
+          <div style={muted}>Kỹ năng chiến đấu của phe. Học xong tự vào thanh phím tắt; rời phe là mất. Xếp phím ở bảng Nhân vật (C).</div>
+          {Object.entries(C.combat.skills).filter(([, sk]) => sk.faction === f.id).map(([id, sk]) => {
+            const known = v.combat.learned.includes(id);
+            const conds = skillConditions(v, id, C);
+            return (
+              <div key={id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 8, opacity: known ? 0.6 : 1 }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13 }}>{sk.icon} {sk.name}{known ? ' ✓' : ''}</div>
+                  <div style={{ fontSize: 12, color: '#e8e2d4' }}>{sk.text}</div>
+                  <div style={muted}>
+                    {conds.map((c, i) => (
+                      <span key={i} style={{ color: c.ok ? '#9fe39a' : '#ff8a7a', marginRight: 8 }}>
+                        {c.ok ? '✓' : '✗'} {c.text}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <SmallButton onClick={() => actions.learn(id)} disabled={known || !conds.every((c) => c.ok)}>
+                  Học
                 </SmallButton>
               </div>
             );

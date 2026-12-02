@@ -178,7 +178,7 @@ describe('conversation animation', () => {
 describe('the factions panel', () => {
   const actions = () => {
     const calls: string[] = [];
-    return { calls, a: { join: (id: string) => calls.push(`join:${id}`), leave: () => calls.push('leave'), buy: (i: string) => calls.push(`buy:${i}`), claim: (q: string) => calls.push(`claim:${q}`) } };
+    return { calls, a: { join: (id: string) => calls.push(`join:${id}`), leave: () => calls.push('leave'), buy: (i: string) => calls.push(`buy:${i}`), claim: (q: string) => calls.push(`claim:${q}`), learn: (k: string) => calls.push(`learn:${k}`) } };
   };
   const open = (done: string[]) => {
     const v = at('lamp_lira', 'meet');
