@@ -1939,6 +1939,68 @@
         }
       ],
       "evade": 0
+    },
+    "hybrid": {
+      "name": "Người lai mất kiểm soát",
+      "hp": 55,
+      "atk": 11,
+      "def": 1,
+      "speed": 3.33,
+      "aggro": 5,
+      "range": 1.1,
+      "xp": 22,
+      "gold": [
+        6,
+        14
+      ],
+      "drops": [
+        [
+          "res:wolf_pelt",
+          0.6,
+          1
+        ],
+        [
+          "res:wolf_fang",
+          0.45,
+          1
+        ],
+        [
+          "food:heal_potion",
+          0.06,
+          1
+        ],
+        [
+          "gear:bone_dagger",
+          0.03,
+          1
+        ]
+      ],
+      "attacks": [
+        {
+          "id": "bite",
+          "type": "swing",
+          "windup": 0.45,
+          "recover": 1.1,
+          "radius": 0.88,
+          "max": 1.12,
+          "weight": 3
+        },
+        {
+          "id": "leap",
+          "type": "pounce",
+          "windup": 0.55,
+          "recover": 1.4,
+          "dist": 2.08,
+          "mult": 1.15,
+          "min": 1.8,
+          "max": 3.68,
+          "cd": 3.5,
+          "weight": 3
+        }
+      ],
+      "weight": 1,
+      "evade": 0,
+      "night": true
     }
   },
   "teacher": "guard",
@@ -2676,6 +2738,19 @@
       "max": 3,
       "every": 18,
       "stage": 2
+    },
+    {
+      "id": "hybrid-raid",
+      "monster": "hybrid",
+      "area": [
+        29,
+        2,
+        38,
+        24
+      ],
+      "max": 4,
+      "every": 10,
+      "stage": 1
     }
   ],
   "chests": {

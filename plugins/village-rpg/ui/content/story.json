@@ -50,7 +50,14 @@
     "place.pillars": "border-pillars",
     "place.hollow": "veyra-hollow",
     "place.twelfth": "twelfth-pillar",
-    "mob.guardsman": "enforcer"
+    "mob.guardsman": "enforcer",
+    "npc.neris": "neris",
+    "npc.naiya": "naiya",
+    "place.scene": "riverbank-scene",
+    "place.drowned": "drowned-pillar",
+    "place.lab": "lab-hatch",
+    "place.pool": "naiya-pool",
+    "mob.hybrid": "hybrid"
   },
   "lore": {
     "predecessor": "Han",

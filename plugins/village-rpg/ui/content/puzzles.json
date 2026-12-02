@@ -187,6 +187,155 @@
           "f03"
         ]
       }
+    },
+    {
+      "id": "deduction",
+      "title": "Ba dấu vết trên bãi sông",
+      "text": "Torvin nằm cạnh mép nước. Ba thứ bạn thấy: bùn trên giày ông là bùn đen của đầm, trong miệng có mùi thuốc ngủ, và cổ tay trái bị cắt ba nhát như nghi lễ. Hãy nối chúng lại.",
+      "at": "swamp_body/scene",
+      "where": "riverbank-scene",
+      "dials": [
+        {
+          "label": "Bùn trên giày",
+          "symbols": [
+            "Từ đầm",
+            "Từ sông",
+            "Từ ruộng"
+          ]
+        },
+        {
+          "label": "Mùi trong miệng",
+          "symbols": [
+            "Rượu",
+            "Thuốc ngủ",
+            "Khói"
+          ]
+        },
+        {
+          "label": "Ký hiệu cổ tay",
+          "symbols": [
+            "Dao thợ rèn",
+            "Cắt nghi lễ",
+            "Dây thừng"
+          ]
+        }
+      ],
+      "solution": [
+        0,
+        1,
+        1
+      ],
+      "hints": [
+        "Bùn đen chỉ có ở một nơi gần đây, và nó không phải ruộng.",
+        "Người ta không rượu say rồi để người khác cắt đều như vậy. Hãy nghĩ tới thuốc."
+      ],
+      "reward": {
+        "clues": [
+          "deduction"
+        ]
+      }
+    },
+    {
+      "id": "filter_water",
+      "title": "Công thức lọc nước",
+      "text": "Orrin đưa tờ công thức bị rách: than hai phần, sen đêm một phần, muối đá ba phần. Bạn mang theo than, thảo dược và đá. Pha đúng thì nước trong lại.",
+      "at": "swamp_water/recipe",
+      "where": "lều ẩn sĩ",
+      "requires": {
+        "items": {
+          "res:charcoal": 2,
+          "res:herb": 1,
+          "res:stone": 3
+        }
+      },
+      "dials": [
+        {
+          "label": "Than",
+          "symbols": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        {
+          "label": "Sen đêm",
+          "symbols": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        {
+          "label": "Muối đá",
+          "symbols": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        }
+      ],
+      "solution": [
+        2,
+        1,
+        3
+      ],
+      "hints": [
+        "Đọc lại dòng đầu tờ công thức: phần nào nhiều nhất?",
+        "Thứ cuối cùng gấp ba thứ ở giữa."
+      ],
+      "reward": {
+        "clues": [
+          "recipe"
+        ]
+      }
+    },
+    {
+      "id": "drowned_pillar",
+      "title": "Cột đá dưới đáy đầm",
+      "text": "Cột đá nằm nửa chìm trong bùn, khắc một vòng ký hiệu cũ. Găng Ấn có thể kéo nó lên, nhưng phải đúng hướng và đúng lực.",
+      "where": "drowned-pillar",
+      "requires": {
+        "items": {
+          "tool:seal_glove": 1
+        }
+      },
+      "dials": [
+        {
+          "label": "Hướng kéo",
+          "symbols": [
+            "Lên",
+            "Xuống",
+            "Sang bên"
+          ]
+        },
+        {
+          "label": "Lực",
+          "symbols": [
+            "Nhẹ",
+            "Vừa",
+            "Mạnh"
+          ]
+        }
+      ],
+      "solution": [
+        0,
+        1
+      ],
+      "hints": [
+        "Cột bị bùn hút xuống. Muốn nó trồi lên thì kéo lên, không kéo ngang.",
+        "Bùn càng giật mạnh càng bám. Dùng lực vừa."
+      ],
+      "reward": {
+        "clues": [
+          "f04"
+        ]
+      }
     }
   ]
 }

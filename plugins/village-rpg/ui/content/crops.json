@@ -447,6 +447,24 @@
       "leaf": "#2f4a2a",
       "shape": "root",
       "rare": true
+    },
+    {
+      "id": "night_lotus",
+      "name": "Sen đêm",
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "growMinutes": 24,
+      "sellPrice": 85,
+      "seedPrice": 45,
+      "xp": 12,
+      "color": "#6a5a9a",
+      "leaf": "#3a4a6a",
+      "shape": "root",
+      "rare": true
     }
   ]
 }

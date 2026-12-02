@@ -1674,6 +1674,127 @@
         }
       ],
       "appears": "forest_veyra/hollow"
+    },
+    {
+      "id": "neris",
+      "name": "Neris",
+      "job": "Người lai",
+      "places": {
+        "home": [
+          50,
+          60
+        ],
+        "work": [
+          50,
+          60
+        ],
+        "market": [
+          50,
+          60
+        ]
+      },
+      "schedule": [
+        [
+          0,
+          24,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:herb_tea"
+      ],
+      "likes": [
+        "res:herb"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "res:herb",
+          "qty": 3,
+          "gold": 15
+        }
+      ],
+      "dailySales": {},
+      "lines": {
+        "0": [
+          "Đừng lại gần. Da tôi đang thay.",
+          "Tôi từng có một cái tên khác. Giờ nghe tên đó tôi không quay đầu."
+        ],
+        "3": [
+          "Bạn không nhìn tôi như người ta nhìn một thứ bị hỏng. Cảm ơn."
+        ],
+        "6": [
+          "Nếu tôi nhớ lại tên, bạn là người đầu tiên tôi nói."
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Bạn bị sao vậy?",
+          "say": "Nước. Cứ uống nước đầm đủ lâu là da thành vảy. Người đầm nào cũng vậy.",
+          "minHearts": 0
+        }
+      ],
+      "appears": "swamp_water/neris"
+    },
+    {
+      "id": "naiya",
+      "name": "Naiya",
+      "job": "Mẫu Thủy",
+      "places": {
+        "home": [
+          46,
+          48
+        ],
+        "work": [
+          46,
+          48
+        ],
+        "market": [
+          46,
+          48
+        ]
+      },
+      "schedule": [
+        [
+          0,
+          24,
+          "home"
+        ]
+      ],
+      "loves": [
+        "res:herb"
+      ],
+      "likes": [
+        "food:herb_tea"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "res:herb",
+          "qty": 4,
+          "gold": 12
+        }
+      ],
+      "dailySales": {},
+      "lines": {
+        "0": [
+          "Nước nhớ mọi thứ. Kể cả những thứ người ta muốn quên."
+        ],
+        "3": [
+          "Ngươi có mùi của bùn sạch. Lâu lắm rồi ta không ngửi thấy."
+        ],
+        "6": [
+          "Có vị đắng trong dòng nước. Ta nhớ nó từ lúc nó bắt đầu."
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Bà có đau không?",
+          "say": "Nửa ta đau, nửa ta quên đau. Nửa nào cũng mệt.",
+          "minHearts": 0
+        }
+      ],
+      "appears": "swamp_mother/pool"
     }
   ]
 }

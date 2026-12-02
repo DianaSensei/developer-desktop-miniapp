@@ -40,6 +40,8 @@ export const KAY_LOOKS: Record<string, KayLook> = {
   valdor: { char: 'Knight', tint: 0xd09090, hand: 'sword_1handed', off: 'shield_badge_color' },
   rook: { char: 'Rogue_Hooded', tint: 0xa8b8a0, hand: 'dagger' },
   veyra: { char: 'Mage', tint: 0x9fe0a0, hand: 'staff', idle: 'Idle_B' },
+  neris: { char: 'Rogue_Hooded', tint: 0x9fd0b8, hand: 'basket' },
+  naiya: { char: 'Mage', tint: 0x8fc0e0, hand: 'staff', idle: 'Idle_B' },
   isolde: { char: 'Mage', tint: 0xf0ecff, hand: 'wand', idle: 'Idle_B' },
   nomad: { char: 'Mage', tint: 0xe0c090, hand: 'cane', idle: 'Idle_B' },
 };

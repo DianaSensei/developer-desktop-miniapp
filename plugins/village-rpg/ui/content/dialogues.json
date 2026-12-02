@@ -1241,6 +1241,639 @@
           ]
         }
       }
+    },
+    {
+      "id": "body_scene",
+      "npc": "@npc.guard",
+      "at": "swamp_body/found",
+      "scene": true,
+      "auto": true,
+      "start": "b1",
+      "nodes": {
+        "b1": {
+          "text": "Torvin nằm ở bãi sông, mặt hướng lên trời như đang ngắm. Không vết thương lớn. Người đánh cá hiền nhất làng, cái người luôn để dành cho bạn con cá to nhất trong giỏ.",
+          "speaker": "narrator",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Lại gần.",
+              "next": "b2"
+            }
+          ]
+        },
+        "b2": {
+          "text": "Đừng giẫm vào. Ta đã canh từ sáng. Không có ai đi qua đây, ngoài chúng ta.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ông mệt lắm sao?",
+              "next": "b3"
+            },
+            {
+              "text": "Có gì lạ không?",
+              "next": "b3"
+            }
+          ]
+        },
+        "b3": {
+          "text": "Tay ông cầm kiếm khẽ run. Dưới giày có bùn đen, thứ bùn chỉ thấy ở đầm. Ông nhìn theo ánh mắt bạn rồi nhún vai. \"Ta đi tuần cả đêm. Bùn thì dính vào, có gì lạ.\"",
+          "speaker": "narrator",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ghi nhớ.",
+              "end": true,
+              "set": {
+                "body_found": "yes"
+              },
+              "reward": {
+                "clues": [
+                  "body_sign",
+                  "kael_hands"
+                ]
+              },
+              "points": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "orrin_envoy",
+      "npc": "@npc.hermit",
+      "at": "swamp_body/envoy",
+      "scene": true,
+      "auto": true,
+      "start": "e1",
+      "nodes": {
+        "e1": {
+          "text": "Một người ướt sũng chạy tới cầu đá, thở không ra hơi. \"Orrin nhờ báo. Nước đầm đổi màu rồi. Đừng ai uống.\" Nói xong, người ấy ngồi bệt xuống, và cánh tay lộ ra vài vảy mỏng.",
+          "speaker": "narrator",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Đưa nước cho người ấy.",
+              "end": true,
+              "set": {
+                "water_warn": "yes"
+              },
+              "points": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "neris_meet",
+      "npc": "@npc.neris",
+      "at": "swamp_water/neris",
+      "scene": true,
+      "start": "n1",
+      "nodes": {
+        "n1": {
+          "text": "Một bóng người co lại sau gốc cây, da nâu xanh, nhiều chỗ đã thành vảy. Người ấy giơ cả hai tay lên, như thể đã quen bị người lạ chĩa vũ khí vào mình.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Hạ tay xuống đi. Tôi không làm gì đâu.",
+              "next": "n2"
+            },
+            {
+              "text": "Giữ nguyên đó.",
+              "next": "n2g"
+            }
+          ]
+        },
+        "n2": {
+          "text": "Bạn không giống những người mặc giáp. Tôi tên là Neris. Tôi nghĩ vậy. Người ta kêu tôi cái tên đó từ khi tôi thay da, còn tên cũ tôi quên mất.",
+          "mood": "sad",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Thanh Vệ có tìm bạn không?",
+              "next": "n3"
+            }
+          ]
+        },
+        "n3": {
+          "text": "Có. Họ đi từng nhóm, có sổ ghi. Bạn muốn nghe tiếp thì ngồi xuống đã, đừng đứng cao như vậy.",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tôi sẽ không nói với họ.",
+              "end": true,
+              "set": {
+                "neris_met": "hide"
+              },
+              "points": 2,
+              "reputation": {
+                "hk": 1
+              }
+            },
+            {
+              "text": "Tôi sẽ phải báo cho họ biết.",
+              "end": true,
+              "set": {
+                "neris_met": "report"
+              },
+              "reputation": {
+                "gh": 1
+              }
+            }
+          ]
+        },
+        "n2g": {
+          "text": "Rồi. Tôi đứng yên. Tôi đứng yên giỏi lắm.",
+          "mood": "sad",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tôi chỉ muốn hỏi thôi.",
+              "next": "n2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "lab_scene",
+      "npc": "@npc.hermit",
+      "at": "swamp_water/lab",
+      "scene": true,
+      "auto": true,
+      "start": "x1",
+      "nodes": {
+        "x1": {
+          "text": "Dưới cửa hầm là một căn phòng đá, có mùi muối và thuốc. Dọc tường có những chiếc bàn trống, mỗi cái gắn bốn cái vòng da. Trên một bàn có cuốn sổ mở dở.",
+          "speaker": "narrator",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Đọc cuốn sổ.",
+              "next": "x2"
+            }
+          ]
+        },
+        "x2": {
+          "text": "Sổ ghi tên và số, không bao giờ ghi ai đã đồng ý. Cuối mỗi trang có một ký hiệu bạn chưa thấy bao giờ, như một chữ viết vội của ai đó muốn giấu nét bút của mình.",
+          "speaker": "narrator",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Cất sổ vào túi.",
+              "next": "x3",
+              "reward": {
+                "clues": [
+                  "lab_ledger"
+                ]
+              }
+            }
+          ]
+        },
+        "x3": {
+          "text": "Trên tường sau chiếc bàn cuối có một mảnh khắc cũ, nằm lẫn trong gạch mới. Có thứ gì đó cũ hơn cả xưởng này.",
+          "speaker": "narrator",
+          "backdrop": "cellar",
+          "choices": [
+            {
+              "text": "Chép lại mảnh khắc.",
+              "end": true,
+              "set": {
+                "lab_seen": "yes"
+              },
+              "reward": {
+                "clues": [
+                  "f05"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "kael_warn",
+      "npc": "@npc.guard",
+      "at": "swamp_water/warn",
+      "scene": true,
+      "start": "k1",
+      "nodes": {
+        "k1": {
+          "text": "Bầy lai từ xưởng sẽ ra ngoài khi trời tối. Ta thấy dấu chân gần bãi sông. Dựng rào được thì dựng, không dựng được thì đứng sau lưng ta.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Tôi sẽ lo phía bắc.",
+              "next": "k2"
+            },
+            {
+              "text": "Ông nghỉ đi, để tôi canh.",
+              "next": "k2"
+            }
+          ]
+        },
+        "k2": {
+          "text": "Nghỉ à. Ta nghe câu đó nhiều lần rồi. Đi đi, và đừng để ai thành xác sáng mai.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Được.",
+              "end": true,
+              "set": {
+                "raid_warned": "yes"
+              },
+              "points": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "naiya_talk",
+      "npc": "@npc.naiya",
+      "at": "swamp_mother/naiya",
+      "scene": true,
+      "start": "a1",
+      "nodes": {
+        "a1": {
+          "text": "Vũng nước sâu như một cái giếng không đáy. Giữa vũng, thân hình khổng lồ của một người đàn bà nằm nửa chìm, da chỗ xanh chỗ xám, tóc là rong rêu. Mắt bà mở, đục, nhưng nhìn thẳng vào bạn.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tiến lại gần.",
+              "next": "a2"
+            }
+          ]
+        },
+        "a2": {
+          "text": "Ngươi tới để làm gì. Hay ngươi cũng mang theo thứ ngọt ngọt nữa?",
+          "mood": "sad",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Thứ ngọt nào?",
+              "next": "a3"
+            }
+          ]
+        },
+        "a3": {
+          "text": "Mỗi tuần có người bỏ gì đó vào nước. Ta không thấy ai. Chỉ thấy vị đắng chạy từ phía đông. Nửa ta đau thật. Nửa ta nhớ rất rõ.",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tôi tới để lấy áo của bà.",
+              "next": "a4k"
+            },
+            {
+              "text": "Tôi chỉ muốn xem bà ra sao.",
+              "next": "a4s"
+            },
+            {
+              "text": "Tôi muốn làm sạch nước.",
+              "next": "a4b"
+            }
+          ]
+        },
+        "a4k": {
+          "text": "Bà không trả lời, chỉ nhắm mắt. Bạn không nhớ mình đã rút dao từ lúc nào.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Làm đi.",
+              "next": "a5k"
+            },
+            {
+              "text": "Khoan. Tôi nghĩ lại.",
+              "next": "a3"
+            }
+          ]
+        },
+        "a5k": {
+          "text": "Nước trong vũng ngừng chảy. Tấm áo ướt của bà nằm lại trên rong, và xa xa, khắp đầm, những người lai gục xuống cùng một lúc, nhẹ như thở ra.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Nhặt chiếc áo.",
+              "end": true,
+              "set": {
+                "naiya_end": "kill"
+              },
+              "trace": "G",
+              "reward": {
+                "items": {
+                  "gear:naiya_robe": 1
+                }
+              },
+              "reputation": {
+                "gh": 1
+              }
+            }
+          ]
+        },
+        "a4s": {
+          "text": "Xem ta ra sao. Thôi được, thứ này ta không cần. Cầm lấy.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Nhận hạt giống.",
+              "end": true,
+              "set": {
+                "naiya_end": "spare"
+              },
+              "trace": "T",
+              "reward": {
+                "items": {
+                  "seed:night_lotus": 2
+                }
+              },
+              "points": 2,
+              "reputation": {
+                "dl": 1
+              }
+            }
+          ]
+        },
+        "a4b": {
+          "text": "Làm sạch. Nghe thì đơn giản. Cần tám nắm thảo dược và hai chén trà thảo mộc, đúng thứ ngươi vẫn mang trong túi. Nước nhớ, và nước tha thứ cho kẻ làm việc cực nhọc.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tôi làm. (8 thảo dược, 2 trà)",
+              "end": true,
+              "set": {
+                "naiya_end": "bond"
+              },
+              "cost": {
+                "items": {
+                  "res:herb": 8,
+                  "food:herb_tea": 2
+                }
+              },
+              "trace": "K",
+              "reward": {
+                "items": {
+                  "seed:night_lotus": 1
+                }
+              },
+              "points": 3,
+              "reputation": {
+                "dl": 1
+              }
+            },
+            {
+              "text": "Tôi chưa đủ. Để tôi quay lại.",
+              "leave": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "vein_scene",
+      "npc": "@npc.hermit",
+      "at": "swamp_mother/reveal",
+      "scene": true,
+      "auto": true,
+      "start": "r1",
+      "nodes": {
+        "r1": {
+          "text": "Orrin ngồi xổm bên mép nước, ngón tay dài khô khốc nhúng xuống dòng, nhắm mắt. Một lúc lâu sau, ông ngẩng lên.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Ông thấy gì?",
+              "next": "r2"
+            }
+          ]
+        },
+        "r2": {
+          "text": "Dòng chảy ngược. Mạch của đầm bị rút ra khỏi đất, chạy sang phía xưởng, rồi bơm lại bằng thứ độc. Kẻ nào làm việc này hiểu sông còn rõ hơn ta.",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Giáo hội?",
+              "next": "r3"
+            }
+          ]
+        },
+        "r3": {
+          "text": "Giáo hội, hoặc kẻ đứng sau họ. Còn câu này khắc ở đáy vũng, ngươi nghe thử: \"Nước nhớ sông, núi nhớ lửa.\" Lạ nhỉ, ta tưởng nó chỉ là bài hát ru.",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Ghi lại.",
+              "end": true,
+              "set": {
+                "vein_known": "yes"
+              },
+              "reward": {
+                "clues": [
+                  "vein_reversed",
+                  "p02"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "second_body",
+      "npc": "@npc.guard",
+      "at": "swamp_order/second",
+      "scene": true,
+      "auto": true,
+      "start": "s1",
+      "nodes": {
+        "s1": {
+          "text": "Cờ đen buộc trước cửa một ngôi nhà gần cầu đá. Người nằm trong nhà không còn thở, cổ tay trái có ba nhát cắt giống hệt Torvin. Kẻ đã làm việc này không vội.",
+          "speaker": "narrator",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Tìm trong túi áo người chết.",
+              "next": "s2"
+            }
+          ]
+        },
+        "s2": {
+          "text": "Trong túi áo có một mảnh đá nhỏ khắc chữ cổ, nét chữ như mảnh bạn thấy dưới đầm. Ở góc có ký hiệu cắt ba nhát, nhỏ xíu.",
+          "speaker": "narrator",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Cất mảnh đá.",
+              "end": true,
+              "set": {
+                "second_body": "yes"
+              },
+              "reward": {
+                "clues": [
+                  "second_sign",
+                  "f06"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "kael_night",
+      "npc": "@npc.guard",
+      "at": "swamp_order/kael",
+      "scene": true,
+      "start": "k1",
+      "nodes": {
+        "k1": {
+          "text": "Ta không ngủ được. Từ lâu rồi. Cứ nhắm mắt là thấy hai người đó, và ta không nhớ đã nhìn thấy họ ở đâu.",
+          "mood": "sad",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Ilva có đưa thuốc cho ông không?",
+              "next": "k2"
+            },
+            {
+              "text": "Ông đã ở đâu đêm qua?",
+              "next": "k2"
+            }
+          ]
+        },
+        "k2": {
+          "text": "Ilva giấu nhiều hơn bà nói. Ta không biết bà giấu gì, chỉ biết ta chưa bao giờ hỏi. Ta chưa nói điều này với ai, ngoại trừ bạn.",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Tôi sẽ giữ điều đó cho riêng mình.",
+              "end": true,
+              "set": {
+                "kael_said": "keep"
+              },
+              "reward": {
+                "clues": [
+                  "kael_sleepless"
+                ]
+              }
+            },
+            {
+              "text": "Tôi sẽ kể với Lira.",
+              "end": true,
+              "set": {
+                "kael_said": "lira"
+              },
+              "reward": {
+                "clues": [
+                  "kael_sleepless"
+                ]
+              }
+            },
+            {
+              "text": "Tôi sẽ kể với Rook.",
+              "end": true,
+              "set": {
+                "kael_said": "rook"
+              },
+              "reward": {
+                "clues": [
+                  "kael_sleepless"
+                ]
+              },
+              "reputation": {
+                "hk": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "lira_teach3",
+      "npc": "@npc.lira",
+      "at": "swamp_order/lira",
+      "scene": true,
+      "auto": true,
+      "start": "l1",
+      "nodes": {
+        "l1": {
+          "text": "Em nghe nói có người chết. Người chết đi đâu hả?",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Không ai biết chắc. Nhưng người ta nhớ họ.",
+              "next": "l2a",
+              "values": {
+                "tb": 1
+              }
+            },
+            {
+              "text": "Họ ngủ thôi, em đừng lo.",
+              "next": "l2b",
+              "values": {
+                "td": 1
+              }
+            },
+            {
+              "text": "Đi ăn tối đi. Đến giờ rồi.",
+              "next": "l2c",
+              "values": {
+                "pk": 1
+              }
+            }
+          ]
+        },
+        "l2a": {
+          "text": "Vậy mình phải nhớ cho thật kỹ. Em nhớ được mà.",
+          "mood": "smile",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "lira_teach3": "tb"
+              },
+              "points": 2
+            }
+          ]
+        },
+        "l2b": {
+          "text": "Ừ. Nhưng sao tay em lại lạnh hơn lúc nãy nhỉ.",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Em đói đó.",
+              "end": true,
+              "set": {
+                "lira_teach3": "td"
+              },
+              "points": 1
+            }
+          ]
+        },
+        "l2c": {
+          "text": "Dạ. Em quên mất mình đang hỏi gì rồi.",
+          "mood": "sad",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Ừ.",
+              "end": true,
+              "set": {
+                "lira_teach3": "pk"
+              },
+              "points": 1
+            }
+          ]
+        }
+      }
     }
   ]
 }

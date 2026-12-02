@@ -1036,6 +1036,21 @@
         }
       },
       "memory": "Một chiếc vảy xanh sẫm, mép hơi cong. Cầm lâu thì nghe như có ai đang đếm rất khẽ."
+    },
+    {
+      "key": "gear:naiya_robe",
+      "name": "Áo Nước Mẹ",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "gear": {
+        "slot": "armor",
+        "def": 6,
+        "hp": 30,
+        "effects": {
+          "regen": 6
+        }
+      },
+      "memory": "Vải ướt mà không bao giờ khô. Mặc vào nghe tiếng nước chảy rất xa."
     }
   ]
 }

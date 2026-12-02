@@ -270,6 +270,173 @@
           "giver": "@npc.lira"
         }
       ]
+    },
+    {
+      "id": "swamp_body",
+      "requires": [
+        "forest_stone"
+      ],
+      "title": "Xác không còn lửa",
+      "intro": "Sáng nọ, người ta tìm thấy một người chết ở rìa làng. {npc.guard} đứng bên cái xác, mặt không còn chút mệt mỏi quen thuộc.",
+      "outro": "Nạn nhân bị đưa tới đầm, rồi bị đưa về lại làng. Ai đó muốn người ta thấy.",
+      "reward": {
+        "gold": 200
+      },
+      "steps": [
+        {
+          "id": "found",
+          "text": "Đến xem người được tìm thấy ở rìa làng",
+          "check": {
+            "flag": "body_found"
+          }
+        },
+        {
+          "id": "scene",
+          "text": "Xem xét hiện trường ở {place.scene}",
+          "check": {
+            "flag": "solved:deduction"
+          }
+        },
+        {
+          "id": "envoy",
+          "text": "Nghe người của {npc.hermit} báo về nước đầm",
+          "check": {
+            "flag": "water_warn"
+          }
+        }
+      ]
+    },
+    {
+      "id": "swamp_water",
+      "requires": [
+        "swamp_body"
+      ],
+      "title": "Nước nhớ sông",
+      "intro": "Nước đầm đổi màu, và dân ven đầm đổi theo. {npc.hermit} gửi lời nhắn: có thứ gì đó bên dưới.",
+      "outro": "Công trình dưới đầm có thật, và nó mang dấu của một người chưa ai gọi tên. Đêm tới, những thứ nó tạo ra đã tìm tới làng.",
+      "reward": {
+        "gold": 300
+      },
+      "steps": [
+        {
+          "id": "enter",
+          "text": "Tới {place.swamp}, nơi {npc.hermit} ở",
+          "check": {
+            "visit": "@place.swamp"
+          }
+        },
+        {
+          "id": "neris",
+          "text": "Gặp người lai đầu tiên ở đầm",
+          "check": {
+            "flag": "neris_met"
+          }
+        },
+        {
+          "id": "recipe",
+          "text": "Pha nước lọc theo công thức của {npc.hermit} (cần 2 than, 1 thảo dược, 3 đá)",
+          "check": {
+            "flag": "solved:filter_water"
+          }
+        },
+        {
+          "id": "lab",
+          "text": "Tìm cửa hầm ở {place.lab}",
+          "check": {
+            "visit": "@place.lab"
+          }
+        },
+        {
+          "id": "warn",
+          "text": "Nghe {npc.guard} nói về đêm nay",
+          "check": {
+            "flag": "raid_warned"
+          },
+          "giver": "@npc.guard"
+        },
+        {
+          "id": "defend",
+          "text": "Đẩy lùi 6 {mob.hybrid} tấn công làng, chúng chỉ ra vào ban đêm",
+          "check": {
+            "defeat": "@mob.hybrid",
+            "n": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": "swamp_mother",
+      "requires": [
+        "swamp_water"
+      ],
+      "title": "Mẹ Đầm",
+      "intro": "Nước đầm dẫn về một vũng sâu, nơi Mẫu Thủy nằm, đau và nửa tỉnh.",
+      "outro": "Dòng nước đã khác, theo cách mà bạn chọn. Orrin nhìn bạn thật lâu rồi hỏi bạn có nhớ mình từng đọc câu này chưa.",
+      "reward": {
+        "gold": 400
+      },
+      "steps": [
+        {
+          "id": "pool",
+          "text": "Tới {place.pool}, nơi {npc.naiya} nằm",
+          "check": {
+            "visit": "@place.pool"
+          }
+        },
+        {
+          "id": "naiya",
+          "text": "Nói chuyện với {npc.naiya}",
+          "check": {
+            "flag": "naiya_end"
+          },
+          "giver": "@npc.naiya"
+        },
+        {
+          "id": "reveal",
+          "text": "Nghe {npc.hermit} đọc dòng chảy",
+          "check": {
+            "flag": "vein_known"
+          },
+          "giver": "@npc.hermit"
+        }
+      ]
+    },
+    {
+      "id": "swamp_order",
+      "requires": [
+        "swamp_mother"
+      ],
+      "title": "Người ra lệnh",
+      "intro": "Bạn về làng và thấy cờ đen buộc trước một cửa nhà. Án mạng thứ hai.",
+      "outro": "Bạn giữ một điều cho riêng mình. Orrin nói khẽ trước khi bạn rời đầm: \"Núi nhớ lửa. Có kẻ đang đào dưới núi.\"",
+      "reward": {
+        "gold": 500
+      },
+      "steps": [
+        {
+          "id": "second",
+          "text": "Xem người chết thứ hai",
+          "check": {
+            "flag": "second_body"
+          }
+        },
+        {
+          "id": "kael",
+          "text": "Nói chuyện với {npc.guard}",
+          "check": {
+            "flag": "kael_said"
+          },
+          "giver": "@npc.guard"
+        },
+        {
+          "id": "lira",
+          "text": "Nói chuyện với {npc.lira}",
+          "check": {
+            "flag": "lira_teach3"
+          },
+          "giver": "@npc.lira"
+        }
+      ]
     }
   ]
 }

@@ -4,8 +4,8 @@
 
 ## 1. Tổng quan
 
-- 7 chương, 22 bước, 3 trang nhật ký, 15 cuộc hội thoại.
-- Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone.
+- 11 chương, 37 bước, 3 trang nhật ký, 25 cuộc hội thoại.
+- Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone; forest_stone → swamp_body; swamp_body → swamp_water; swamp_water → swamp_mother; swamp_mother → swamp_order.
 
 ## 2. Các chương và bước
 
@@ -113,6 +113,69 @@ Cần xong trước: `forest_veyra`
 Kết chương: Câu tiên tri đầu đã được đọc, và nó nói về cái cổng dưới chân làng bạn. Trong rừng, ai đó còn thì thầm một cái tên: Đầm. Nước nhớ.
 
 Thưởng chương: 300 vàng
+
+### Chương 8 · Xác không còn lửa  `swamp_body`
+Cần xong trước: `forest_stone`
+
+> Mở đầu: Sáng nọ, người ta tìm thấy một người chết ở rìa làng. Kael đứng bên cái xác, mặt không còn chút mệt mỏi quen thuộc.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 💬 Trò chuyện | Đến xem người được tìm thấy ở rìa làng | · | chờ lựa chọn "body_found" trong hội thoại | · |
+| 2 | 💬 Trò chuyện | Xem xét hiện trường ở Bãi sông nơi tìm thấy Torvin | · | chờ lựa chọn "solved:deduction" trong hội thoại | · |
+| 3 | 💬 Trò chuyện | Nghe người của Orrin báo về nước đầm | · | chờ lựa chọn "water_warn" trong hội thoại | · |
+
+Kết chương: Nạn nhân bị đưa tới đầm, rồi bị đưa về lại làng. Ai đó muốn người ta thấy.
+
+Thưởng chương: 200 vàng
+
+### Chương 9 · Nước nhớ sông  `swamp_water`
+Cần xong trước: `swamp_body`
+
+> Mở đầu: Nước đầm đổi màu, và dân ven đầm đổi theo. Orrin gửi lời nhắn: có thứ gì đó bên dưới.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 📍 Đến nơi | Tới Lều ẩn sĩ, nơi Orrin ở | · | đến Lều ẩn sĩ | · |
+| 2 | 💬 Trò chuyện | Gặp người lai đầu tiên ở đầm | · | chờ lựa chọn "neris_met" trong hội thoại | · |
+| 3 | 💬 Trò chuyện | Pha nước lọc theo công thức của Orrin (cần 2 than, 1 thảo dược, 3 đá) | · | chờ lựa chọn "solved:filter_water" trong hội thoại | · |
+| 4 | 📍 Đến nơi | Tìm cửa hầm ở Cửa hầm dưới đầm | · | đến Cửa hầm dưới đầm | · |
+| 5 | 💬 Trò chuyện | Nghe Kael nói về đêm nay | Kael | chờ lựa chọn "raid_warned" trong hội thoại | · |
+| 6 | ⚔️ Chiến đấu | Đẩy lùi 6 Người lai mất kiểm soát tấn công làng, chúng chỉ ra vào ban đêm | · | hạ Người lai mất kiểm soát ×6 | · |
+
+Kết chương: Công trình dưới đầm có thật, và nó mang dấu của một người chưa ai gọi tên. Đêm tới, những thứ nó tạo ra đã tìm tới làng.
+
+Thưởng chương: 300 vàng
+
+### Chương 10 · Mẹ Đầm  `swamp_mother`
+Cần xong trước: `swamp_water`
+
+> Mở đầu: Nước đầm dẫn về một vũng sâu, nơi Mẫu Thủy nằm, đau và nửa tỉnh.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 📍 Đến nơi | Tới Vũng nước của Mẹ Đầm, nơi Naiya nằm | · | đến Vũng nước của Mẹ Đầm | · |
+| 2 | 💬 Trò chuyện | Nói chuyện với Naiya | Naiya | chờ lựa chọn "naiya_end" trong hội thoại | · |
+| 3 | 💬 Trò chuyện | Nghe Orrin đọc dòng chảy | Orrin | chờ lựa chọn "vein_known" trong hội thoại | · |
+
+Kết chương: Dòng nước đã khác, theo cách mà bạn chọn. Orrin nhìn bạn thật lâu rồi hỏi bạn có nhớ mình từng đọc câu này chưa.
+
+Thưởng chương: 400 vàng
+
+### Chương 11 · Người ra lệnh  `swamp_order`
+Cần xong trước: `swamp_mother`
+
+> Mở đầu: Bạn về làng và thấy cờ đen buộc trước một cửa nhà. Án mạng thứ hai.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 💬 Trò chuyện | Xem người chết thứ hai | · | chờ lựa chọn "second_body" trong hội thoại | · |
+| 2 | 💬 Trò chuyện | Nói chuyện với Kael | Kael | chờ lựa chọn "kael_said" trong hội thoại | · |
+| 3 | 💬 Trò chuyện | Nói chuyện với Lira | Lira | chờ lựa chọn "lira_teach3" trong hội thoại | · |
+
+Kết chương: Bạn giữ một điều cho riêng mình. Orrin nói khẽ trước khi bạn rời đầm: "Núi nhớ lửa. Có kẻ đang đào dưới núi."
+
+Thưởng chương: 500 vàng
 
 ## 3. Hội thoại và rẽ nhánh
 
@@ -409,6 +472,152 @@ Mở khi truyện ở bước `forest_stone/lira`.
 [l2c] _(smile)_ Lira: "Thế thì phải có người dạy nó. Em dạy được không? Em biết đứng dậy rồi."
   1. "Để xem." ⏹ kết thúc _(đặt `lira_teach2=pk`; +2 thân thiết)_
 
+
+### `body_scene` · Kael
+Mở khi truyện ở bước `swamp_body/found`.
+
+[b1] (bắt đầu) Kael: "Torvin nằm ở bãi sông, mặt hướng lên trời như đang ngắm. Không vết thương lớn. Người đánh cá hiền nhất làng, cái người luôn để dành cho bạn con cá to nhất trong giỏ."
+  1. "Lại gần." → [b2]
+
+[b2] Kael: "Đừng giẫm vào. Ta đã canh từ sáng. Không có ai đi qua đây, ngoài chúng ta."
+  1. "Ông mệt lắm sao?" → [b3]
+  2. "Có gì lạ không?" → [b3]
+
+[b3] Kael: "Tay ông cầm kiếm khẽ run. Dưới giày có bùn đen, thứ bùn chỉ thấy ở đầm. Ông nhìn theo ánh mắt bạn rồi nhún vai. "Ta đi tuần cả đêm. Bùn thì dính vào, có gì lạ.""
+  1. "Ghi nhớ." ⏹ kết thúc _(đặt `body_found=yes`; thưởng )_
+
+
+### `orrin_envoy` · Orrin
+Mở khi truyện ở bước `swamp_body/envoy`.
+
+[e1] (bắt đầu) Orrin: "Một người ướt sũng chạy tới cầu đá, thở không ra hơi. "Orrin nhờ báo. Nước đầm đổi màu rồi. Đừng ai uống." Nói xong, người ấy ngồi bệt xuống, và cánh tay lộ ra vài vảy mỏng."
+  1. "Đưa nước cho người ấy." ⏹ kết thúc _(đặt `water_warn=yes`)_
+
+
+### `neris_meet` · Neris
+Mở khi truyện ở bước `swamp_water/neris`.
+
+[n1] (bắt đầu) Neris: "Một bóng người co lại sau gốc cây, da nâu xanh, nhiều chỗ đã thành vảy. Người ấy giơ cả hai tay lên, như thể đã quen bị người lạ chĩa vũ khí vào mình."
+  1. "Hạ tay xuống đi. Tôi không làm gì đâu." → [n2]
+  2. "Giữ nguyên đó." → [n2g]
+
+[n2] _(sad)_ Neris: "Bạn không giống những người mặc giáp. Tôi tên là Neris. Tôi nghĩ vậy. Người ta kêu tôi cái tên đó từ khi tôi thay da, còn tên cũ tôi quên mất."
+  1. "Thanh Vệ có tìm bạn không?" → [n3]
+
+[n3] Neris: "Có. Họ đi từng nhóm, có sổ ghi. Bạn muốn nghe tiếp thì ngồi xuống đã, đừng đứng cao như vậy."
+  1. "Tôi sẽ không nói với họ." ⏹ kết thúc _(đặt `neris_met=hide`; +2 thân thiết)_
+  2. "Tôi sẽ phải báo cho họ biết." ⏹ kết thúc _(đặt `neris_met=report`)_
+
+[n2g] _(sad)_ Neris: "Rồi. Tôi đứng yên. Tôi đứng yên giỏi lắm."
+  1. "Tôi chỉ muốn hỏi thôi." → [n2]
+
+
+### `lab_scene` · Orrin
+Mở khi truyện ở bước `swamp_water/lab`.
+
+[x1] (bắt đầu) Orrin: "Dưới cửa hầm là một căn phòng đá, có mùi muối và thuốc. Dọc tường có những chiếc bàn trống, mỗi cái gắn bốn cái vòng da. Trên một bàn có cuốn sổ mở dở."
+  1. "Đọc cuốn sổ." → [x2]
+
+[x2] Orrin: "Sổ ghi tên và số, không bao giờ ghi ai đã đồng ý. Cuối mỗi trang có một ký hiệu bạn chưa thấy bao giờ, như một chữ viết vội của ai đó muốn giấu nét bút của mình."
+  1. "Cất sổ vào túi." → [x3] _(thưởng )_
+
+[x3] Orrin: "Trên tường sau chiếc bàn cuối có một mảnh khắc cũ, nằm lẫn trong gạch mới. Có thứ gì đó cũ hơn cả xưởng này."
+  1. "Chép lại mảnh khắc." ⏹ kết thúc _(đặt `lab_seen=yes`; thưởng )_
+
+
+### `kael_warn` · Kael
+Mở khi truyện ở bước `swamp_water/warn`.
+
+[k1] (bắt đầu) Kael: "Bầy lai từ xưởng sẽ ra ngoài khi trời tối. Ta thấy dấu chân gần bãi sông. Dựng rào được thì dựng, không dựng được thì đứng sau lưng ta."
+  1. "Tôi sẽ lo phía bắc." → [k2]
+  2. "Ông nghỉ đi, để tôi canh." → [k2]
+
+[k2] Kael: "Nghỉ à. Ta nghe câu đó nhiều lần rồi. Đi đi, và đừng để ai thành xác sáng mai."
+  1. "Được." ⏹ kết thúc _(đặt `raid_warned=yes`; +1 thân thiết)_
+
+
+### `naiya_talk` · Naiya
+Mở khi truyện ở bước `swamp_mother/naiya`.
+
+[a1] (bắt đầu) Naiya: "Vũng nước sâu như một cái giếng không đáy. Giữa vũng, thân hình khổng lồ của một người đàn bà nằm nửa chìm, da chỗ xanh chỗ xám, tóc là rong rêu. Mắt bà mở, đục, nhưng nhìn thẳng vào bạn."
+  1. "Tiến lại gần." → [a2]
+
+[a2] _(sad)_ Naiya: "Ngươi tới để làm gì. Hay ngươi cũng mang theo thứ ngọt ngọt nữa?"
+  1. "Thứ ngọt nào?" → [a3]
+
+[a3] Naiya: "Mỗi tuần có người bỏ gì đó vào nước. Ta không thấy ai. Chỉ thấy vị đắng chạy từ phía đông. Nửa ta đau thật. Nửa ta nhớ rất rõ."
+  1. "Tôi tới để lấy áo của bà." → [a4k]
+  2. "Tôi chỉ muốn xem bà ra sao." → [a4s]
+  3. "Tôi muốn làm sạch nước." → [a4b]
+
+[a4k] Naiya: "Bà không trả lời, chỉ nhắm mắt. Bạn không nhớ mình đã rút dao từ lúc nào."
+  1. "Làm đi." → [a5k]
+  2. "Khoan. Tôi nghĩ lại." → [a3]
+
+[a5k] Naiya: "Nước trong vũng ngừng chảy. Tấm áo ướt của bà nằm lại trên rong, và xa xa, khắp đầm, những người lai gục xuống cùng một lúc, nhẹ như thở ra."
+  1. "Nhặt chiếc áo." ⏹ kết thúc _(đặt `naiya_end=kill`; thưởng 1 Áo Nước Mẹ)_
+
+[a4s] _(smile)_ Naiya: "Xem ta ra sao. Thôi được, thứ này ta không cần. Cầm lấy."
+  1. "Nhận hạt giống." ⏹ kết thúc _(đặt `naiya_end=spare`; +2 thân thiết; thưởng 2 seed:night_lotus)_
+
+[a4b] _(smile)_ Naiya: "Làm sạch. Nghe thì đơn giản. Cần tám nắm thảo dược và hai chén trà thảo mộc, đúng thứ ngươi vẫn mang trong túi. Nước nhớ, và nước tha thứ cho kẻ làm việc cực nhọc."
+  1. "Tôi làm. (8 thảo dược, 2 trà)" ⏹ kết thúc _(đặt `naiya_end=bond`; +3 thân thiết; trả 8 Thảo dược, 2 Trà thảo dược; thưởng 1 seed:night_lotus)_
+  2. "Tôi chưa đủ. Để tôi quay lại." ↩ đóng, mở lại được
+
+
+### `vein_scene` · Orrin
+Mở khi truyện ở bước `swamp_mother/reveal`.
+
+[r1] (bắt đầu) Orrin: "Orrin ngồi xổm bên mép nước, ngón tay dài khô khốc nhúng xuống dòng, nhắm mắt. Một lúc lâu sau, ông ngẩng lên."
+  1. "Ông thấy gì?" → [r2]
+
+[r2] Orrin: "Dòng chảy ngược. Mạch của đầm bị rút ra khỏi đất, chạy sang phía xưởng, rồi bơm lại bằng thứ độc. Kẻ nào làm việc này hiểu sông còn rõ hơn ta."
+  1. "Giáo hội?" → [r3]
+
+[r3] Orrin: "Giáo hội, hoặc kẻ đứng sau họ. Còn câu này khắc ở đáy vũng, ngươi nghe thử: "Nước nhớ sông, núi nhớ lửa." Lạ nhỉ, ta tưởng nó chỉ là bài hát ru."
+  1. "Ghi lại." ⏹ kết thúc _(đặt `vein_known=yes`; thưởng )_
+
+
+### `second_body` · Kael
+Mở khi truyện ở bước `swamp_order/second`.
+
+[s1] (bắt đầu) Kael: "Cờ đen buộc trước cửa một ngôi nhà gần cầu đá. Người nằm trong nhà không còn thở, cổ tay trái có ba nhát cắt giống hệt Torvin. Kẻ đã làm việc này không vội."
+  1. "Tìm trong túi áo người chết." → [s2]
+
+[s2] Kael: "Trong túi áo có một mảnh đá nhỏ khắc chữ cổ, nét chữ như mảnh bạn thấy dưới đầm. Ở góc có ký hiệu cắt ba nhát, nhỏ xíu."
+  1. "Cất mảnh đá." ⏹ kết thúc _(đặt `second_body=yes`; thưởng )_
+
+
+### `kael_night` · Kael
+Mở khi truyện ở bước `swamp_order/kael`.
+
+[k1] (bắt đầu) _(sad)_ Kael: "Ta không ngủ được. Từ lâu rồi. Cứ nhắm mắt là thấy hai người đó, và ta không nhớ đã nhìn thấy họ ở đâu."
+  1. "Ilva có đưa thuốc cho ông không?" → [k2]
+  2. "Ông đã ở đâu đêm qua?" → [k2]
+
+[k2] Kael: "Ilva giấu nhiều hơn bà nói. Ta không biết bà giấu gì, chỉ biết ta chưa bao giờ hỏi. Ta chưa nói điều này với ai, ngoại trừ bạn."
+  1. "Tôi sẽ giữ điều đó cho riêng mình." ⏹ kết thúc _(đặt `kael_said=keep`; thưởng )_
+  2. "Tôi sẽ kể với Lira." ⏹ kết thúc _(đặt `kael_said=lira`; thưởng )_
+  3. "Tôi sẽ kể với Rook." ⏹ kết thúc _(đặt `kael_said=rook`; thưởng )_
+
+
+### `lira_teach3` · Lira
+Mở khi truyện ở bước `swamp_order/lira`.
+
+[l1] (bắt đầu) Lira: "Em nghe nói có người chết. Người chết đi đâu hả?"
+  1. "Không ai biết chắc. Nhưng người ta nhớ họ." → [l2a]
+  2. "Họ ngủ thôi, em đừng lo." → [l2b]
+  3. "Đi ăn tối đi. Đến giờ rồi." → [l2c]
+
+[l2a] _(smile)_ Lira: "Vậy mình phải nhớ cho thật kỹ. Em nhớ được mà."
+  1. "Ừ." ⏹ kết thúc _(đặt `lira_teach3=tb`; +2 thân thiết)_
+
+[l2b] Lira: "Ừ. Nhưng sao tay em lại lạnh hơn lúc nãy nhỉ."
+  1. "Em đói đó." ⏹ kết thúc _(đặt `lira_teach3=td`; +1 thân thiết)_
+
+[l2c] _(sad)_ Lira: "Dạ. Em quên mất mình đang hỏi gì rồi."
+  1. "Ừ." ⏹ kết thúc _(đặt `lira_teach3=pk`; +1 thân thiết)_
+
 ## 4. Các cờ (lựa chọn) và nơi chúng được dùng
 
 | Cờ | Được đặt bởi (hội thoại=giá trị) | Dùng ở |
@@ -429,10 +638,20 @@ Mở khi truyện ở bước `forest_stone/lira`.
 | `stone_told` | stone_scene=yes | bước forest_stone/stone |
 | `prophecy_1` | prophecy_scene=yes | bước forest_stone/prophecy |
 | `lira_teach2` | lira_teach2=tb, lira_teach2=td, lira_teach2=pk | bước forest_stone/lira |
+| `body_found` | body_scene=yes | bước swamp_body/found |
+| `water_warn` | orrin_envoy=yes | bước swamp_body/envoy |
+| `neris_met` | neris_meet=hide, neris_meet=report | bước swamp_water/neris |
+| `lab_seen` | lab_scene=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `raid_warned` | kael_warn=yes | bước swamp_water/warn |
+| `naiya_end` | naiya_talk=kill, naiya_talk=spare, naiya_talk=bond | bước swamp_mother/naiya |
+| `vein_known` | vein_scene=yes | bước swamp_mother/reveal |
+| `second_body` | second_body=yes | bước swamp_order/second |
+| `kael_said` | kael_night=keep, kael_night=lira, kael_night=rook | bước swamp_order/kael |
+| `lira_teach3` | lira_teach3=tb, lira_teach3=td, lira_teach3=pk | bước swamp_order/lira |
 
 ## 5. Hệ quả của các lựa chọn
 
-Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`. Đây là chỗ có thể mở rộng thêm nhánh.
+Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `lab_seen`. Đây là chỗ có thể mở rộng thêm nhánh.
 
 ## 6. Trang nhật ký
 

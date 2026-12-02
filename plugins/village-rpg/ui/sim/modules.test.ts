@@ -496,3 +496,69 @@ describe('season 1: the forest', () => {
     expect(s.clues?.gate_cracked).toBeDefined();
   });
 });
+
+describe('season 2: the swamp', () => {
+  const choose = (s: VillageState, d: string, path: [string, number][]) => path.reduce((st, [node, choice]) => must(st, { kind: 'choose', dialogue: d, node, choice }), s);
+
+  it('the deduction needs all three dots joined the right way, and wrong tries unlock hints', () => {
+    const p = C.puzzleById.get('deduction')!;
+    let s = atStep('swamp_body', 'scene');
+    for (let i = 0; i < 3; i++) s = must(s, { kind: 'solve', puzzle: p.id, answer: [2, 0, 0] });
+    expect(hintsUnlocked(s, p)).toHaveLength(1);
+    s = must(s, { kind: 'solve', puzzle: p.id, answer: p.solution });
+    expect(s.clues?.deduction).toBeDefined();
+  });
+
+  it('the water filter asks for what you carry, in the ratio 2 : 1 : 3', () => {
+    const p = C.puzzleById.get('filter_water')!;
+    const empty = atStep('swamp_water', 'recipe');
+    expect(puzzleOpen(empty, p, C)).toBe(false);
+    const s = atStep('swamp_water', 'recipe');
+    Object.assign(s.items, { 'res:charcoal': 2, 'res:herb': 1, 'res:stone': 3 });
+    expect(puzzleOpen(s, p, C)).toBe(true);
+    expect(p.solution).toEqual([2, 1, 3]);
+  });
+
+  it('the raiders come only at night, and cleaning the water costs real herbs and tea', () => {
+    expect(C.combat.monsters.hybrid.night).toBe(true);
+    const base = atStep('swamp_mother', 'naiya');
+    const bondPath: [string, number][] = [['a1', 0], ['a2', 0], ['a3', 2]];
+    const ready = choose(base, 'naiya_talk', bondPath);
+    expect(act(ready, { kind: 'choose', dialogue: 'naiya_talk', node: 'a4b', choice: 0 }, C).ok).toBe(false);
+    Object.assign(ready.items, { 'res:herb': 8, 'food:herb_tea': 2 });
+    const done = choose(ready, 'naiya_talk', [['a4b', 0]]);
+    expect(done.story.flags?.naiya_end).toBe('bond');
+    expect(done.story.trace?.k).toBe(1);
+    expect(done.items['res:herb']).toBeUndefined();
+    const kill = choose(atStep('swamp_mother', 'naiya'), 'naiya_talk', [['a1', 0], ['a2', 0], ['a3', 0], ['a4k', 0], ['a5k', 0]]);
+    expect(kill.items['gear:naiya_robe']).toBe(1);
+    const spare = choose(atStep('swamp_mother', 'naiya'), 'naiya_talk', [['a1', 0], ['a2', 0], ['a3', 1], ['a4s', 0]]);
+    expect(spare.items['seed:night_lotus']).toBe(2);
+  });
+
+  it('Neris can be hidden or reported, and the second body brings the pocket fragment and the prophecy line', () => {
+    const hid = choose(atStep('swamp_water', 'neris'), 'neris_meet', [['n1', 0], ['n2', 0], ['n3', 0]]);
+    expect(hid.story.flags?.neris_met).toBe('hide');
+    expect(hid.story.rep?.hk).toBe(1);
+    const rep = choose(atStep('swamp_water', 'neris'), 'neris_meet', [['n1', 0], ['n2', 0], ['n3', 1]]);
+    expect(rep.story.rep?.gh).toBe(1);
+    const body = playFlag(atStep('swamp_order', 'second'), 'second_body');
+    expect(body.clues?.f06).toBeDefined();
+    const vein = playFlag(atStep('swamp_mother', 'reveal'), 'vein_known');
+    expect(vein.clues?.p02).toBeDefined();
+  });
+
+  it('what you tell Kael is remembered, and Lira learns from how you answer her question about the dead', () => {
+    for (const [i, who] of ['keep', 'lira', 'rook'].entries()) {
+      const s = choose(atStep('swamp_order', 'kael'), 'kael_night', [['k1', 0], ['k2', i]]);
+      expect(s.story.flags?.kael_said).toBe(who);
+    }
+    const s = choose(atStep('swamp_order', 'lira'), 'lira_teach3', [['l1', 0], ['l2a', 0]]);
+    expect(s.story.values?.tb).toBe(1);
+  });
+
+  it('Neris and Naiya wait for their chapter', () => {
+    expect(C.residentById.get('neris')!.appears).toBe('swamp_water/neris');
+    expect(C.residentById.get('naiya')!.appears).toBe('swamp_mother/pool');
+  });
+});

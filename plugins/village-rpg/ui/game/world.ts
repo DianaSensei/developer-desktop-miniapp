@@ -275,6 +275,8 @@ export function buildVillage(): World {
     { id: 'valdor', name: 'Valdor', x: 29, y: 6, body: '#6a2a2a', hair: '#2b1d14' },
     { id: 'rook', name: 'Rook', x: 30, y: 8, body: '#4a5a4a', hair: '#2b1d14' },
     { id: 'veyra', name: 'Veyra', x: 55, y: 27, body: '#2f5a3a', hair: '#9fe0a0' },
+    { id: 'neris', name: 'Neris', x: 50, y: 60, body: '#4a6a5a', hair: '#2a4a3a' },
+    { id: 'naiya', name: 'Naiya', x: 46, y: 48, body: '#3a5a7a', hair: '#6a9a8a' },
     { id: 'isolde', name: 'Isolde', x: 40, y: 10, body: '#d8d4e8', hair: '#e8e4f0' },
   ];
 

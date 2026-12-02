@@ -21,6 +21,21 @@
           "id": "f03",
           "text": "Cột thứ mười hai: một người đang khắc chữ, và dưới chân người ấy có bóng của hai người nữa.",
           "hint": "Cột thứ mười hai chỉ hiện giữa đêm."
+        },
+        {
+          "id": "f04",
+          "text": "Cột đá dưới đáy đầm: một người đàn bà bước vào nước, và nước đứng thẳng như một bức tường.",
+          "hint": "Dưới đáy đầm có một cột đá. Cần Găng Ấn để kéo nó."
+        },
+        {
+          "id": "f05",
+          "text": "Tường xưởng ngầm: một hàng người nằm trên bàn, và một người khác đứng ghi chép, mặt bị gạch đi.",
+          "hint": "Một mảnh khắc nằm trong xưởng dưới đầm."
+        },
+        {
+          "id": "f06",
+          "text": "Mảnh trong túi người đã chết: nét khắc quen, và một ký hiệu cắt ba nhát ở góc.",
+          "hint": "Mảnh trong túi người đã chết?"
         }
       ]
     },
@@ -131,6 +146,10 @@
         {
           "id": "p01",
           "text": "Câu 1: \"Rắn cắn đuôi, ranh giới đổi hướng.\""
+        },
+        {
+          "id": "p02",
+          "text": "Câu 2: \"Nước nhớ sông, núi nhớ lửa.\""
         }
       ]
     },
@@ -163,6 +182,63 @@
           "id": "gate_cracked",
           "text": "Cổng Gốc dưới ngọn đèn đã rạn từ lâu. Đó là lý do ranh giới dịch chuyển.",
           "hint": "Đọc kỹ những gì khắc thêm bên dưới câu tiên tri."
+        }
+      ]
+    },
+    {
+      "id": "murders",
+      "title": "Những người chết không còn lửa",
+      "intro": "Một người chết với ký hiệu cắt ba nhát trên cổ tay trái. Ai làm, và vì sao ở làng này?",
+      "clues": [
+        {
+          "id": "body_sign",
+          "text": "Torvin chết không vết thương lớn. Cổ tay trái có ký hiệu cắt ba nhát, gọn, như đã làm nhiều lần.",
+          "hint": "Xem xác ở bãi sông."
+        },
+        {
+          "id": "deduction",
+          "text": "Bùn từ đầm, mùi thuốc ngủ, ký hiệu nghi lễ: Torvin bị đưa tới đầm khi còn sống nhưng đã ngủ.",
+          "hint": "Suy luận từ ba dấu vết ở bãi sông."
+        },
+        {
+          "id": "kael_hands",
+          "text": "Kael có tay run, bùn đầm dưới giày, và thuốc ngủ mà Ilva phát cho ông. Có thể chỉ là trùng hợp.",
+          "hint": "Để ý Kael ở bãi sông."
+        },
+        {
+          "id": "second_sign",
+          "text": "Người thứ hai chết đêm qua, cùng ký hiệu. Kẻ làm chuyện này không vội.",
+          "hint": "Một người nữa."
+        }
+      ]
+    },
+    {
+      "id": "underground",
+      "title": "Những công trình dưới lòng đất",
+      "intro": "Giáo hội đã xây xưởng ở những nơi không ai nhìn. Mỗi xưởng để lại một dấu.",
+      "total": 6,
+      "clues": [
+        {
+          "id": "lab_ledger",
+          "text": "Xưởng dưới đầm: sổ ghi chép các \"đối tượng lai\", bản vẽ một Lò Lọc nhỏ, và ở cuối mỗi trang một ký hiệu quỷ lạ.",
+          "hint": "Có cửa hầm ở phía đông đầm."
+        }
+      ]
+    },
+    {
+      "id": "vein",
+      "title": "Mạch bị rút ngược",
+      "intro": "Nước đầm chết không phải tự nhiên. Có thứ gì đó đã hút Mạch của nó.",
+      "clues": [
+        {
+          "id": "vein_reversed",
+          "text": "Giáo hội đã rút Mạch của đầm để chạy xưởng. Nước nhiễm độc vì dòng bị đảo ngược.",
+          "hint": "Hỏi người biết đọc dòng nước."
+        },
+        {
+          "id": "recipe",
+          "text": "Công thức lọc nước: than hai phần, sen đêm một phần, muối đá ba phần.",
+          "hint": "Orrin nhớ công thức bị rách."
         }
       ]
     }

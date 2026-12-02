@@ -179,6 +179,8 @@ const NPC_PALETTES: Record<string, Palette> = {
   valdor: { skin: '#e2b08a', hair: '#2b1d14', tunic: '#6a2a2a', pants: '#3b2c22', boots: '#2a1a10', helmet: 'iron', prop: 'spear', shield: true, trim: '#c9a227' },
   rook: { skin: '#d9a77c', hair: '#2b1d14', tunic: '#4a5a4a', pants: '#3b2c22', boots: '#2a1a10', hat: 'hood', hatColor: '#3a4a3a', prop: 'basket', scarf: '#c9a64a' },
   veyra: { skin: '#9fcf9a', hair: '#2f5a3a', tunic: '#2f5a3a', pants: '#24472e', boots: '#1a2a1a', hat: 'hood', hatColor: '#24472e', staff: true, robe: true, trim: '#8fd08a' },
+  neris: { skin: '#9fbfa0', hair: '#2a4a3a', tunic: '#4a6a5a', pants: '#2a3a3a', boots: '#1a2a2a', hat: 'hood', hatColor: '#3a5a4a', prop: 'basket', scarf: '#8fd0b0' },
+  naiya: { skin: '#a8c8d8', hair: '#6a9a8a', tunic: '#3a5a7a', pants: '#2a4a6a', boots: '#1a2a3a', hat: 'hood', hatColor: '#2a4a6a', staff: true, robe: true, trim: '#8fc0e0' },
   isolde: { skin: '#f4e4e0', hair: '#e8e4f0', tunic: '#d8d4e8', pants: '#b8b4c8', boots: '#8a8aa8', hat: 'hood', hatColor: '#c8c0e0', staff: true, robe: true, trim: '#b8a8e8' },
   nomad: { skin: '#c99a6a', hair: '#3b2a1e', tunic: '#c8a870', pants: '#7a5a3a', boots: '#3a2a1c', hat: 'hood', hatColor: '#c8a870', robe: true, prop: 'cane', scarf: '#a85a3a' },
 };
