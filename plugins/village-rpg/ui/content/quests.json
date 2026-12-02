@@ -1,5 +1,5 @@
 {
-  "_comment": "Story chapters, written against names, not ids: a step's check says '@boss.forest' or '@place.swamp' and its text says {boss.forest}; story.json \"refs\" says which monster / resident / place / beacon stage that is, so the story follows the game when content changes (see docs/STORY.md). A chapter lists `requires` (chapter ids that must be finished first); the first open chapter in this list is played next. Checks: tutorialDone, beacon (stage reached), talk (resident), equip (a slot worn), defeat (monster, n times during the step), visit (a place), have (item, n). reward: gold, items, page (journal). A finished chapter shows its outro once.",
+  "_comment": "Story chapters, written against names, not ids: a step's check says '@boss.forest' or '@place.swamp' and its text says {boss.forest}; story.json \"refs\" says which monster / resident / place / beacon stage that is, so the story follows the game when content changes (see docs/STORY.md). A chapter lists `requires` (chapter ids that must be finished first); the first open chapter in this list is played next. Checks: tutorialDone, flag (a conversation answer set it: dialogues.json), beacon (stage reached), talk (resident), equip (a slot worn), defeat (monster, n times during the step), visit (a place), have (item, n). reward: gold, items, page (journal). A finished chapter shows its outro once.",
   "chapters": [
     {
       "id": "arrival",
@@ -48,7 +48,7 @@
           "id": "kael",
           "text": "Nói chuyện với {npc.guard} ở đầu cầu đá (phía đông làng)",
           "check": {
-            "talk": "@npc.guard"
+            "flag": "bridge_ready"
           },
           "reward": {
             "items": {
@@ -128,7 +128,7 @@
           "id": "hermit",
           "text": "Tìm {npc.hermit}, ẩn sĩ ở sâu trong {region.swamp} (phía nam, theo đường mòn)",
           "check": {
-            "talk": "@npc.hermit"
+            "flag": "swamp_hermit"
           },
           "reward": {
             "items": {
@@ -191,7 +191,7 @@
           "id": "miner",
           "text": "Lên {region.crag} tìm {npc.miner}, thợ mỏ ở tiền đồn (phía đông, sau bụi gai)",
           "check": {
-            "talk": "@npc.miner"
+            "flag": "crag_miner"
           },
           "reward": {
             "gold": 120
@@ -306,7 +306,7 @@
           "id": "ilva",
           "text": "Nói chuyện với {npc.keeper} bên ngọn đèn",
           "check": {
-            "talk": "@npc.keeper"
+            "flag": "ilva_truth"
           },
           "reward": {
             "page": "journal-10"
@@ -351,7 +351,7 @@
           "id": "pip",
           "text": "Hỏi {npc.fisher}, người đánh cá, về người lạ năm xưa",
           "check": {
-            "talk": "@npc.fisher"
+            "flag": "trail_pip"
           },
           "reward": {
             "gold": 120
@@ -400,7 +400,7 @@
           "id": "nomad",
           "text": "Hỏi {npc.nomad}, lữ khách sa mạc, về con đường {lore.predecessor} đã đi",
           "check": {
-            "talk": "@npc.nomad"
+            "flag": "nomad_answer"
           },
           "reward": {
             "gold": 150
@@ -528,7 +528,7 @@
           "id": "farewell",
           "text": "Trở về làng, nói chuyện với {npc.keeper}",
           "check": {
-            "talk": "@npc.keeper"
+            "flag": "ending"
           },
           "reward": {
             "page": "journal-15"

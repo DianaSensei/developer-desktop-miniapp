@@ -16,6 +16,7 @@ import fishingJson from '../content/fishing.json';
 import animalsJson from '../content/animals.json';
 import combatJson from '../content/combat.json';
 import questsJson from '../content/quests.json';
+import dialoguesJson from '../content/dialogues.json';
 import buildingsJson from '../content/buildings.json';
 import worldJson from '../content/world.json';
 
@@ -252,6 +253,8 @@ export interface CombatRules {
 
 export interface QuestCheck {
   tutorialDone?: boolean;
+  /** Done when a conversation answer has set this flag. */
+  flag?: string;
   beacon?: number;
   talk?: string;
   equip?: GearSlot;
@@ -271,6 +274,50 @@ export interface QuestStep {
   check: QuestCheck;
   reward?: QuestReward;
 }
+/** What a conversation node or answer asks for: flags set (and their value), friendship, goods. */
+export interface DialogueCond {
+  flag?: string;
+  /** With `flag`: it must have exactly this value. */
+  is?: string;
+  notFlag?: string;
+  minHearts?: number;
+  gold?: number;
+  items?: Record<string, number>;
+}
+export interface DialogueChoice {
+  text: string;
+  /** Node the conversation goes to. Without `next`, `end` or `leave` it stays on the same node. */
+  next?: string;
+  /** Finishes the conversation for good (it will not be offered again). */
+  end?: boolean;
+  /** Closes the conversation without finishing it: it can be started again. */
+  leave?: boolean;
+  /** Story flags this answer sets (name -> value). */
+  set?: Record<string, string>;
+  requires?: DialogueCond;
+  cost?: { gold?: number; items?: Record<string, number> };
+  reward?: QuestReward;
+  /** Friendship points with the resident. */
+  points?: number;
+}
+export interface DialogueNode {
+  text: string;
+  /** The first one whose condition holds replaces `text`. */
+  variants?: { if: DialogueCond; text: string }[];
+  choices: DialogueChoice[];
+}
+export interface DialogueDef {
+  id: string;
+  npc: string;
+  /** "chapter/step": offered only while the story is at that step. Without it, whenever `when` holds. */
+  at?: string;
+  when?: DialogueCond;
+  /** Of several open conversations the highest is offered (default 0). */
+  priority?: number;
+  start: string;
+  nodes: Record<string, DialogueNode>;
+}
+
 export interface Chapter {
   id: string;
   /** Chapters that must be finished first (none: available from the start). */
@@ -464,8 +511,10 @@ export interface ResidentDef {
   requests: { item: string; qty: number; gold: number }[];
   dailySales: Record<string, number>;
   contribution: Record<string, number>;
-  /** Lines by minimum hearts ("0", "3", "6"). */
+  /** Lines by minimum hearts ("0", "3", "6"), or by story chapter ("from:<chapter id>"). */
   lines: Record<string, string[]>;
+  /** Things to ask about when chatting; deeper ones need more hearts. */
+  topics?: { ask: string; say: string; minHearts?: number }[];
 }
 
 export interface SocialRules {
@@ -525,6 +574,8 @@ export interface Content {
   penById: Map<string, PenDef>;
   combat: CombatRules;
   chapters: Chapter[];
+  dialogues: DialogueDef[];
+  dialogueById: Map<string, DialogueDef>;
   building: BuildingRules;
   world: WorldRules;
 }
@@ -562,6 +613,7 @@ export function buildContent(
   quests: unknown = questsJson,
   buildings: unknown = buildingsJson,
   worldRules: unknown = worldJson,
+  dialogues: unknown = dialoguesJson,
 ): Content {
   const list = (crops as { crops?: unknown })?.crops;
   if (!Array.isArray(list) || list.length === 0) throw new ContentError('crops.json has no crops');
@@ -981,10 +1033,60 @@ export function buildContent(
       if (k.startsWith('from:') && !chapterIds.has(k.slice(5))) throw new ContentError(`resident ${rd.id}: lines.${k} names an unknown chapter`);
       lines[k] = v.map(fill);
     }
-    const out = { ...rd, lines };
+    const out = { ...rd, lines, topics: rd.topics?.map((t) => ({ ...t, ask: fill(t.ask), say: fill(t.say) })) };
     residentMap.set(rd.id, out);
     return out;
   });
+
+  // Conversations: written against the same names as the quests; checked so a typo cannot strand the story.
+  const dialogueList: DialogueDef[] = ((dialogues as { dialogues?: DialogueDef[] })?.dialogues ?? []).map((d) => ({
+    ...d,
+    npc: typeof d.npc === 'string' && d.npc.startsWith('@') ? String(refTarget(d.npc.slice(1))) : d.npc,
+    nodes: Object.fromEntries(
+      Object.entries(d.nodes ?? {}).map(([id, n]) => [id, { ...n, text: fill(n.text ?? ''), variants: n.variants?.map((v) => ({ ...v, text: fill(v.text) })), choices: (n.choices ?? []).map((c) => ({ ...c, text: fill(c.text ?? '') })) }]),
+    ),
+  }));
+  const flagSetters = new Set<string>();
+  const dialogueMap = new Map<string, DialogueDef>();
+  const placesOfStory = new Set(qj.chapters.flatMap((ch) => ch.steps.map((stp) => `${ch.id}/${stp.id}`)));
+  const flagName = /^[a-z][a-z0-9_]*$/;
+  const condOkDef = (c: DialogueCond | undefined, where: string) => {
+    if (!c) return;
+    for (const f of [c.flag, c.notFlag]) if (f !== undefined && !flagName.test(f)) throw new ContentError(`${where}: bad flag name ${f}`);
+    if (c.is !== undefined && c.flag === undefined) throw new ContentError(`${where}: "is" needs a flag`);
+    for (const k of Object.keys(c.items ?? {})) if (!knownItem(k)) throw new ContentError(`${where}: unknown item ${k}`);
+  };
+  for (const d of dialogueList) {
+    const where = `dialogue ${d.id}`;
+    if (typeof d.id !== 'string' || !d.id || dialogueMap.has(d.id)) throw new ContentError(`${where}: bad or duplicate id`);
+    dialogueMap.set(d.id, d);
+    if (!residentMap.has(d.npc)) throw new ContentError(`${where}: unknown resident ${d.npc}`);
+    if (d.at !== undefined && !placesOfStory.has(d.at)) throw new ContentError(`${where}: "at" ${d.at} is not a chapter/step in quests.json`);
+    condOkDef(d.when, `${where}.when`);
+    if (!d.nodes?.[d.start]) throw new ContentError(`${where}: start node ${d.start} is missing`);
+    let canEnd = false;
+    for (const [nid, n] of Object.entries(d.nodes)) {
+      const nw = `${where} node ${nid}`;
+      if (!n.text || !n.choices?.length) throw new ContentError(`${nw}: needs text and at least one choice`);
+      for (const v of n.variants ?? []) condOkDef(v.if, `${nw} variant`);
+      n.choices.forEach((c, i) => {
+        const cw = `${nw} choice ${i}`;
+        if (!c.text) throw new ContentError(`${cw}: needs text`);
+        if (c.next !== undefined && !d.nodes[c.next]) throw new ContentError(`${cw}: unknown node ${c.next}`);
+        if (c.end) canEnd = true;
+        if (!c.end && !c.leave && c.next === undefined) throw new ContentError(`${cw}: needs next, end or leave`);
+        for (const [k, v] of Object.entries(c.set ?? {})) {
+          if (!flagName.test(k) || typeof v !== 'string' || !v) throw new ContentError(`${cw}: bad flag ${k}`);
+          flagSetters.add(k);
+        }
+        condOkDef(c.requires, `${cw}.requires`);
+        rewardOk(c.reward, `${cw}.reward`);
+        for (const k of Object.keys(c.cost?.items ?? {})) if (!knownItem(k)) throw new ContentError(`${cw}: unknown cost item ${k}`);
+      });
+    }
+    if (!canEnd) throw new ContentError(`${where}: no answer ends it`);
+  }
+
   for (const ch of qj.chapters) {
     if (!ch.steps?.length) throw new ContentError(`chapter ${ch.id}: no steps`);
     rewardOk(ch.reward, `chapter ${ch.id} reward`);
@@ -996,6 +1098,7 @@ export function buildContent(
       if (c.visit && c.visit !== 'camp' && !(worldRules as { landmarks?: { id: string }[] }).landmarks?.some((l) => l.id === c.visit)) throw new ContentError(`${where}: unknown place ${c.visit}`);
       if (c.defeat && !cj.monsters[c.defeat]) throw new ContentError(`${where}: unknown monster ${c.defeat}`);
       if (c.equip && !GEAR_SLOTS.includes(c.equip)) throw new ContentError(`${where}: unknown slot ${c.equip}`);
+      if (c.flag && !flagSetters.has(c.flag)) throw new ContentError(`${where}: nothing sets flag ${c.flag} (a conversation answer must, see dialogues.json)`);
       if (c.have && !knownItem(c.have)) throw new ContentError(`${where}: unknown item ${c.have}`);
       if (c.beacon !== undefined && (c.beacon < 1 || c.beacon > bj.stages.length)) throw new ContentError(`${where}: beacon stage out of range`);
       rewardOk(stp.reward, `${where} reward`);
@@ -1050,6 +1153,8 @@ export function buildContent(
     building: bdj as BuildingRules,
     combat: cj as CombatRules,
     chapters: qj.chapters,
+    dialogues: dialogueList,
+    dialogueById: dialogueMap,
     animals: aj as AnimalRules,
     penById: penMap,
     fishing: fj as FishingRules,

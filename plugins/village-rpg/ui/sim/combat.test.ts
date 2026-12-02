@@ -380,7 +380,7 @@ describe('combat skills', () => {
 });
 
 describe('story', () => {
-  it('chapter 2 runs from talking to Kael to defeating slimes, with step rewards', () => {
+  it('chapter 2 runs from the talk with Kael to defeating slimes, with step rewards', () => {
     let s = fresh();
     s.tutorial = C.tutorial.length;
     s.beacon = { ...s.beacon, stage: 1 };
@@ -389,6 +389,9 @@ describe('story', () => {
     expect(s.story.unseen).toBe('arrival');
     s = must(s, { kind: 'storySeen' });
     s = must(s, { kind: 'talk', npc: 'guard' });
+    expect(s.items['gear:wood_sword']).toBeUndefined(); // talking alone is not enough: the step waits for the answer
+    s = must(s, { kind: 'choose', dialogue: 'bridge_briefing', node: 'hello', choice: 2 });
+    expect(s.story.flags?.bridge_ready).toBe('yes');
     expect(s.items['gear:wood_sword']).toBe(1);
     s = must(s, { kind: 'equip', item: 'gear:wood_sword' });
     expect(s.story.step).toBe(2);

@@ -1,0 +1,457 @@
+{
+  "_comment": "Conversations with residents. Each is a graph of nodes: what the resident says (with `variants` that change it by earlier choices) and the answers, which can go to another node (`next`), finish the conversation (`end`), close it to come back to (`leave`), set story flags (`set`), take a price (`cost`), pay a reward, raise friendship (`points`). `at` ties a conversation to a story step (\"chapter/step\"); without it, `when` (flags, hearts, goods) decides. A quest step with check `flag` waits for an answer that sets it, so a choice here moves the story on. `npc` and the texts use the same names as quests.json (@npc.guard, {boss.forest}...). Where a flag is set by two answers with different values, later conversations and variants can branch on the value (`flag` + `is`). See docs/STORY.md.",
+  "dialogues": [
+    {
+      "id": "bridge_briefing",
+      "npc": "@npc.guard",
+      "at": "bridge/kael",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Bạn là người được gọi tới, phải không? Bốn mươi năm tôi đứng gác cây cầu này, chưa ai đi qua lúc tối mà về nguyên vẹn. Bên kia sông có gì, bạn muốn biết trước chứ?",
+          "choices": [
+            {
+              "text": "Kể tôi nghe bên kia có gì.",
+              "next": "beyond"
+            },
+            {
+              "text": "Còn {lore.predecessor}? Người đến trước tôi.",
+              "next": "han"
+            },
+            {
+              "text": "Tôi sẵn sàng. Mở đường cho tôi.",
+              "set": {
+                "bridge_ready": "yes"
+              },
+              "points": 2,
+              "end": true
+            },
+            {
+              "text": "Để tôi nghĩ thêm.",
+              "leave": true
+            }
+          ]
+        },
+        "beyond": {
+          "text": "Rừng hoang, rồi rừng sâu. Ở đó có thứ ăn ánh lửa: {boss.forest}. Nó yếu đi khi ngọn đèn sáng, mạnh lên khi đèn tắt. Vì thế ngọn đèn không chỉ là cái đèn.",
+          "choices": [
+            {
+              "text": "Tôi hiểu rồi. Mở đường cho tôi.",
+              "set": {
+                "bridge_ready": "yes"
+              },
+              "points": 2,
+              "end": true
+            },
+            {
+              "text": "Tôi muốn hỏi thêm.",
+              "next": "hello"
+            }
+          ]
+        },
+        "han": {
+          "text": "{lore.predecessor}? Một người ít nói. Ông ấy đi qua cầu vào một đêm không trăng, nói sẽ về trước bình minh. Tôi vẫn đứng đây chờ.",
+          "choices": [
+            {
+              "text": "Tôi sẽ tìm ông ấy.",
+              "next": "hello"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hermit_river",
+      "npc": "@npc.hermit",
+      "at": "swamp/hermit",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Ngươi tới rồi. Đầm này đã đợi một người biết nhìn. Ngươi có muốn biết nó từng là gì không?",
+          "choices": [
+            {
+              "text": "Nó từng là gì?",
+              "next": "river"
+            },
+            {
+              "text": "Làm sao để giúp nó?",
+              "next": "help"
+            },
+            {
+              "text": "Tôi chỉ ghé qua. Đầm này nguy hiểm.",
+              "set": {
+                "swamp_hermit": "yes",
+                "swamp_heart": "brisk"
+              },
+              "end": true
+            },
+            {
+              "text": "Để lúc khác.",
+              "leave": true
+            }
+          ]
+        },
+        "river": {
+          "text": "Một con sông. Nước chảy từ núi qua làng, ngày trước trẻ con tắm ở đây. Khi lửa tắt, nước quên mất mình là sông. Giờ nó chỉ nhớ đau.",
+          "choices": [
+            {
+              "text": "Tôi sẽ giúp nó nhớ lại.",
+              "set": {
+                "swamp_hermit": "yes",
+                "swamp_heart": "kind"
+              },
+              "points": 3,
+              "end": true
+            },
+            {
+              "text": "Hãy chỉ tôi cách.",
+              "next": "help"
+            }
+          ]
+        },
+        "help": {
+          "text": "Hạ {boss.swamp}, thứ giữ nỗi đau của đầm. Khi nó ngã xuống, nước sẽ chảy lại. Đừng căm nó: nó chỉ là đầm đang nhớ.",
+          "choices": [
+            {
+              "text": "Tôi sẽ làm.",
+              "set": {
+                "swamp_hermit": "yes",
+                "swamp_heart": "kind"
+              },
+              "points": 2,
+              "end": true
+            },
+            {
+              "text": "Nếu nó cản đường tôi, tôi sẽ không nương tay.",
+              "set": {
+                "swamp_hermit": "yes",
+                "swamp_heart": "brisk"
+              },
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "miner_forge",
+      "npc": "@npc.miner",
+      "at": "crag/miner",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Tiền đồn này từng có mười người. Giờ chỉ còn tôi và cái lò. Lò tắt mười năm rồi. Bạn lên đây làm gì?",
+          "choices": [
+            {
+              "text": "Tôi tới giúp ông nhóm lại lò.",
+              "set": {
+                "crag_miner": "yes",
+                "crag_pledge": "help"
+              },
+              "points": 3,
+              "end": true
+            },
+            {
+              "text": "Ông giữ một viên than, phải không?",
+              "next": "coal"
+            },
+            {
+              "text": "Tôi chỉ đi ngang qua.",
+              "leave": true
+            }
+          ]
+        },
+        "coal": {
+          "text": "Chà, ai kể cho bạn thế? Phải, nó nằm trong lò, vẫn còn ấm sau bao năm. Tôi không dám nhóm nó, sợ mình là người làm nó tắt hẳn.",
+          "choices": [
+            {
+              "text": "Hai người cùng nhóm thì không sao. Tôi ở đây.",
+              "set": {
+                "crag_miner": "yes",
+                "crag_pledge": "help"
+              },
+              "points": 3,
+              "end": true
+            },
+            {
+              "text": "Tôi sẽ lấy nó. Nó cần cho cả làng.",
+              "set": {
+                "crag_miner": "yes",
+                "crag_pledge": "take"
+              },
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "keeper_secret",
+      "npc": "@npc.keeper",
+      "at": "union/ilva",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Bạn mang ba ngọn lửa về, tôi thấy chúng sáng trong túi bạn. Có điều tôi chưa nói với ai. Bạn có muốn nghe không?",
+          "choices": [
+            {
+              "text": "Tôi nghe.",
+              "next": "confess"
+            },
+            {
+              "text": "Chưa phải lúc.",
+              "leave": true
+            }
+          ]
+        },
+        "confess": {
+          "text": "Ngọn đèn không sống nhờ dầu. Nó sống nhờ người giữ nó. Bốn mươi năm, mỗi đêm một chút, tôi cho nó những năm tháng của mình. Mùa đông năm ngoái tôi hết sức, và đèn tắt. Dân làng không biết.",
+          "choices": [
+            {
+              "text": "Từ giờ bà không phải giữ một mình. Cả làng sẽ cùng giữ.",
+              "set": {
+                "ilva_truth": "shared"
+              },
+              "points": 4,
+              "end": true
+            },
+            {
+              "text": "Tôi sẽ giữ bí mật này cho bà.",
+              "set": {
+                "ilva_truth": "secret"
+              },
+              "points": 2,
+              "end": true
+            },
+            {
+              "text": "Sao bà không nhờ ai giúp?",
+              "next": "why"
+            }
+          ]
+        },
+        "why": {
+          "text": "Tôi sợ. Nếu họ biết đèn cần người đốt mình, ai sẽ dám làm người giữ lửa? Tôi muốn họ ngủ ngon. Han cũng nghĩ vậy, và bạn thấy ông ấy ra sao.",
+          "choices": [
+            {
+              "text": "Tôi hiểu.",
+              "next": "confess"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "baker_gift",
+      "npc": "@npc.baker",
+      "when": {
+        "flag": "ilva_truth",
+        "is": "shared"
+      },
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Tôi nghe nói bạn nói với cả làng về ngọn đèn rồi. Bà con xôn xao cả buổi. Tôi nướng cho bạn ít bánh: đây là phần của tôi cho ngọn lửa.",
+          "choices": [
+            {
+              "text": "Cảm ơn bà. Tôi sẽ góp vào ngọn đèn.",
+              "reward": {
+                "items": {
+                  "food:bread": 5
+                }
+              },
+              "points": 2,
+              "end": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fisher_lantern",
+      "npc": "@npc.fisher",
+      "at": "trail/pip",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "{lore.predecessor} ngồi đúng chỗ bạn đang ngồi, nhìn hồ cả buổi chiều. Bạn tới hỏi chuyện ông ấy à?",
+          "choices": [
+            {
+              "text": "Ông ấy có để lại gì không?",
+              "next": "lantern"
+            },
+            {
+              "text": "Ông ấy nói gì với ông?",
+              "next": "said"
+            },
+            {
+              "text": "Tôi chỉ muốn nghe chuyện.",
+              "set": {
+                "trail_pip": "yes",
+                "han_lantern": "none"
+              },
+              "end": true
+            }
+          ]
+        },
+        "lantern": {
+          "text": "Một chiếc đèn nhỏ. Tôi giữ nó mười năm, chờ ông ấy về. Giờ bạn là người đầu tiên hỏi.",
+          "choices": [
+            {
+              "text": "Cho tôi giữ nó.",
+              "set": {
+                "trail_pip": "yes",
+                "han_lantern": "taken"
+              },
+              "end": true
+            },
+            {
+              "text": "Ông cứ giữ. Nó thuộc về chỗ này.",
+              "set": {
+                "trail_pip": "yes",
+                "han_lantern": "left"
+              },
+              "points": 3,
+              "end": true
+            }
+          ]
+        },
+        "said": {
+          "text": "Ông ấy bảo: ai cũng cần một bàn tay đưa củi. Tôi tưởng ông nói đùa.",
+          "choices": [
+            {
+              "text": "Còn gì nữa không?",
+              "next": "hello"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "nomad_riddle",
+      "npc": "@npc.nomad",
+      "at": "lost_lands/nomad",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Ngươi theo dấu {lore.predecessor}. Ta đã hỏi ông ấy một câu mà ông ấy trả lời sai. Ngươi muốn nghe câu hỏi không?",
+          "choices": [
+            {
+              "text": "Hỏi đi.",
+              "next": "riddle"
+            },
+            {
+              "text": "{lore.predecessor} đã trả lời sao?",
+              "next": "wrong"
+            },
+            {
+              "text": "Để sau.",
+              "leave": true
+            }
+          ]
+        },
+        "wrong": {
+          "text": "Ông ấy bảo: tôi sẽ là ngọn đèn cho tất cả. Rồi ông ấy đi một mình, và ta không thấy ông ấy nữa.",
+          "choices": [
+            {
+              "text": "Tôi sẽ nghe câu hỏi.",
+              "next": "riddle"
+            }
+          ]
+        },
+        "riddle": {
+          "text": "Ngươi muốn là ngọn đèn, hay là người tra dầu?",
+          "choices": [
+            {
+              "text": "Người tra dầu. Lửa cần nhiều tay.",
+              "set": {
+                "nomad_answer": "fuel"
+              },
+              "points": 3,
+              "end": true
+            },
+            {
+              "text": "Ngọn đèn. Ai đó phải sáng.",
+              "set": {
+                "nomad_answer": "lamp"
+              },
+              "end": true
+            },
+            {
+              "text": "Ông muốn nghe câu trả lời nào?",
+              "next": "meaning"
+            }
+          ]
+        },
+        "meaning": {
+          "text": "Ta không muốn câu trả lời nào. Ta muốn xem ngươi chọn gì khi không ai chờ ngươi chọn đúng.",
+          "choices": [
+            {
+              "text": "Vậy thì tôi chọn.",
+              "next": "riddle"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "keeper_farewell",
+      "npc": "@npc.keeper",
+      "at": "finale/farewell",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Đêm Dài lùi rồi, và tôi vẫn đứng đây, không mệt. Bạn đã làm điều mà {lore.predecessor} không làm được. Giờ bạn muốn làm gì?",
+          "variants": [
+            {
+              "if": {
+                "flag": "ilva_truth",
+                "is": "shared"
+              },
+              "text": "Cả làng đứng sau lưng bạn sáng nay, bạn thấy không? Tôi không còn phải giữ một mình, và đó là nhờ bạn đã nói thật. Giờ bạn muốn làm gì?"
+            },
+            {
+              "if": {
+                "flag": "nomad_answer",
+                "is": "lamp"
+              },
+              "text": "Bạn đã chọn làm ngọn đèn, tôi nghe ông lữ khách kể. Tôi hiểu, tôi cũng từng chọn vậy. Nhưng bạn cũng thấy rồi: bạn không cần phải sáng một mình. Giờ bạn muốn làm gì?"
+            }
+          ],
+          "choices": [
+            {
+              "text": "Tôi ở lại làng. Đây là nhà tôi.",
+              "set": {
+                "ending": "stay"
+              },
+              "points": 5,
+              "reward": {
+                "gold": 500,
+                "page": "journal-15"
+              },
+              "end": true
+            },
+            {
+              "text": "Tôi sẽ đi tìm những ngọn lửa còn lại ngoài kia.",
+              "set": {
+                "ending": "wander"
+              },
+              "points": 3,
+              "reward": {
+                "gold": 500,
+                "items": {
+                  "food:heal_potion": 5
+                },
+                "page": "journal-15"
+              },
+              "end": true
+            },
+            {
+              "text": "Cho tôi thêm chút thời gian.",
+              "leave": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

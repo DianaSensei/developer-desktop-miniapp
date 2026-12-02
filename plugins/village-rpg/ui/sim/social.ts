@@ -120,7 +120,7 @@ export function take(s: VillageState, key: string, n: number): void {
   }
 }
 
-function addPoints(s: VillageState, npc: string, pts: number, content: Content, events: VillageEvent[]): void {
+export function addPoints(s: VillageState, npc: string, pts: number, content: Content, events: VillageEvent[]): void {
   const r = s.npcs[npc];
   const before = hearts(r.points, content);
   r.points = Math.min(content.social.maxHearts * content.social.pointsPerHeart, r.points + pts);

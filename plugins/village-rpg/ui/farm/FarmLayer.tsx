@@ -26,6 +26,7 @@ export interface SocialProps {
   npc: { id: string; line: string } | null;
   onGift(npc: string, key: string): void;
   onDeliver(npc: string): void;
+  onChoose(dialogue: string, node: string, choice: number): boolean;
   onClaimTask?(id: string): void;
   onCloseNpc(): void;
   onOpenShop(): void;
@@ -223,6 +224,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
           line={social.npc.line}
           onGift={(key) => social.onGift(social.npc!.id, key)}
           onDeliver={() => social.onDeliver(social.npc!.id)}
+          onChoose={social.onChoose}
           onShop={social.npc.id === 'farmer' ? social.onOpenShop : undefined}
           onMarket={social.npc.id === 'merchant' ? social.onOpenMarket : undefined}
           onBuy={social.onOpenBuy}

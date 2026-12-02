@@ -7,6 +7,8 @@ import type { SkillStatus } from '../game/GameCanvas';
 import { attackPower, defense, dismantleYield, effectTexts, enhanceCost, enhancedStat, maxHp, SKILL_MAX, skillConditions, skillLevelOf, skillProgress, skillRows } from '../sim/combat';
 import { currentStep } from '../sim/story';
 import { Portrait } from './Portrait';
+import { ConversationPane } from './Conversation';
+import { dialogueFor } from '../sim/dialogue';
 import { beaconRemaining, hearts, holdingFor } from '../sim/social';
 import { barterLeft, barterUnlocked, buyQuote, heartDiscount, stockLeft, tradable } from '../sim/shops';
 import type { Trading } from './useTrading';
@@ -72,6 +74,7 @@ export function NpcDialog({
   line,
   onGift,
   onDeliver,
+  onChoose,
   onShop,
   onMarket,
   onBuy,
@@ -86,6 +89,8 @@ export function NpcDialog({
   line: string;
   onGift(key: string): void;
   onDeliver(): void;
+  /** Gives an answer in a conversation (dialogues.json); false when the game refused it. */
+  onChoose(dialogue: string, node: string, choice: number): boolean;
   onShop?(): void;
   onMarket?(): void;
   /** Opens this resident's shop (if they have one). */
@@ -120,7 +125,9 @@ export function NpcDialog({
     </span>
   );
   const teaches = C.combat.teacher === npc;
+  const story = dialogueFor(v, npc, C);
   const tabs: { id: string; icon: string; label: string; badge?: string; show: boolean }[] = [
+    { id: 'talk', icon: '💬', label: 'Trò chuyện', badge: story ? '❗' : undefined, show: true },
     { id: 'request', icon: '📋', label: 'Việc nhờ', badge: req ? '!' : undefined, show: true },
     { id: 'shop', icon: '🛒', label: 'Mua bán', show: !!(onShop || onMarket || (shop && onBuy)) },
     { id: 'barter', icon: '🔁', label: 'Đổi đồ', badge: offers.some((b) => barterUnlocked(v, b.id, C) && barterLeft(v, b.id, C) > 0) ? '•' : undefined, show: offers.length > 0 },
@@ -128,7 +135,7 @@ export function NpcDialog({
     { id: 'upgrade', icon: '⚒', label: 'Nâng cấp', show: npc === 'smith' && !!onEnhance },
     { id: 'gift', icon: '🎁', label: 'Tặng quà', show: true },
   ].filter((t) => t.show);
-  const [tab, setTab] = useState(() => (req ? 'request' : tabs.find((t) => t.id === 'shop') ? 'shop' : teaches ? 'skills' : 'gift'));
+  const [tab, setTab] = useState(() => (story ? 'talk' : req ? 'request' : tabs.find((t) => t.id === 'shop') ? 'shop' : teaches ? 'skills' : 'gift'));
   const cur = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
   return (
     <Dialog
@@ -145,13 +152,14 @@ export function NpcDialog({
           </span>
         </span>
       }
-      width={460}
+      width={500}
       onClose={onClose}
     >
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
         <Portrait id={npc} scale={1} mood={giftedToday || h >= C.social.maxHearts - 1 ? 'smile' : 'normal'} />
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
-          <div style={{ fontSize: 13.5, lineHeight: 1.5, fontStyle: 'italic', color: '#f1e6c8', borderLeft: '3px solid #8a7f6a', padding: '2px 0 2px 10px' }}>“{line}”</div>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: '#bfb6a3', lineHeight: 1.6 }}>
+          <div>{giftedToday ? '🎁 Hôm nay bạn đã tặng quà' : '🎁 Hôm nay chưa tặng quà'}</div>
+          <div>{req ? '📋 Có việc nhờ chưa giao' : '✓ Không có việc nhờ'}</div>
         </div>
       </div>
 
@@ -182,6 +190,7 @@ export function NpcDialog({
       </div>
 
       <div style={{ minHeight: 180 }}>
+        {cur === 'talk' && <ConversationPane v={v} npc={npc} greeting={line} onChoose={onChoose} />}
         {cur === 'request' && (
           <div>
             {req ? (

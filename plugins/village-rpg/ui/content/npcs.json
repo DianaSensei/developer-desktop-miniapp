@@ -106,7 +106,24 @@
         "from:finale": [
           "Cảm ơn, người đến sau. Cái đèn nhỏ này, tôi để dành cho bạn."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Bà giữ đèn bao lâu rồi?",
+          "say": "Lâu lắm rồi. Tôi đếm mùa đông thôi chứ không đếm năm.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Ngọn đèn này là gì vậy?",
+          "say": "Nó là ngọn thứ bảy trong bảy ngọn lửa từng canh giữ {lore.dark}. Sáu ngọn kia đã tắt.",
+          "minHearts": 3
+        },
+        {
+          "ask": "Bà có hối tiếc điều gì không?",
+          "say": "Tôi tiếc đã không nhờ ai giúp sớm hơn. Nhưng rồi bạn tới.",
+          "minHearts": 6
+        }
+      ]
     },
     {
       "id": "farmer",
@@ -209,7 +226,19 @@
         "from:finale": [
           "{lore.dark} tan rồi. Sáng nay lúa trổ đòng sớm hơn mọi năm."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Năm nay mùa màng thế nào?",
+          "say": "Tạm được. Đất ở đây hiền, chỉ cần người chịu khó.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Ông sống ở đây từ bao giờ?",
+          "say": "Từ lúc tóc còn đen. Tôi thấy ngọn đèn cháy rồi tắt không chỉ một lần.",
+          "minHearts": 3
+        }
+      ]
     },
     {
       "id": "smith",
@@ -308,7 +337,19 @@
         "from:finale": [
           "Bạn rèn được thanh kiếm tốt, và tôi rèn được thanh kiếm cho cả làng. Cảm ơn."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Ông rèn được những gì?",
+          "say": "Dao, cuốc, kiếm, giáp. Miễn là có sắt và vàng thì tôi rèn.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Thép nào là tốt nhất?",
+          "say": "Thép tôi luyện qua lửa của {boss.ash}. Nghe nói chỉ người tới tận đó mới có.",
+          "minHearts": 4
+        }
+      ]
     },
     {
       "id": "merchant",
@@ -401,7 +442,19 @@
         "from:finale": [
           "Làng giờ đông khách hơn bao giờ hết. Ánh đèn quả là món hàng đáng giá nhất."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Bà buôn bán những gì?",
+          "say": "Đủ thứ, miễn có người mua. Chỗ nào có đường, chỗ đó có hàng.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Có nơi nào đáng đi buôn không?",
+          "say": "Phía nam, nơi {region.desert} chạm {region.valley}. Nhưng chưa ai dám đi xa thế.",
+          "minHearts": 4
+        }
+      ]
     },
     {
       "id": "guard",
@@ -499,7 +552,19 @@
         "from:finale": [
           "Tôi chưa từng thấy bình minh đẹp thế này. Bạn đứng cạnh tôi, đó là vinh dự."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Ông gác cầu này lâu chưa?",
+          "say": "Bốn mươi năm. Giáp tôi cũ hơn cả bạn.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Ông sợ điều gì nhất?",
+          "say": "Không phải quái vật. Tôi sợ ngày ngọn đèn tắt và không ai nhớ làng này từng sáng.",
+          "minHearts": 4
+        }
+      ]
     },
     {
       "id": "herbalist",
@@ -597,7 +662,19 @@
         "from:finale": [
           "Hoa nở trước hiên nhà tôi rồi, giữa mùa đông. Ánh đèn làm điều kỳ diệu."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Cây nào chữa được vết thương?",
+          "say": "Lá thuốc mọc ven rừng. Hái buổi sáng, tác dụng mạnh nhất.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Bà học nghề này từ ai?",
+          "say": "Từ một người đến trước bạn. Ông ấy dạy tôi cách nhìn cây trước khi hái.",
+          "minHearts": 3
+        }
+      ]
     },
     {
       "id": "hermit",
@@ -695,7 +772,19 @@
         "from:finale": [
           "Nước chảy rồi, ta cũng nên đi theo. Ngọn đèn tốt đấy."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Sao ông sống một mình trong đầm?",
+          "say": "Một mình là cách dễ nhất để nghe nước nói.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Nước nói gì?",
+          "say": "Nó nhớ. Nó chỉ nhớ, và đau vì nhớ.",
+          "minHearts": 3
+        }
+      ]
     },
     {
       "id": "miner",
@@ -795,7 +884,19 @@
         "from:finale": [
           "Đêm qua tôi xuống làng. Lần đầu sau mười năm. Bánh của {npc.baker} ngon ghê."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Quặng ở đây thế nào?",
+          "say": "Sắt thì nhiều, than thì ít. Mà than mới là thứ làng cần.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Ông ở đây một mình à?",
+          "say": "Từng có mười người. Giờ có cái lò, và có bạn đang đứng đó.",
+          "minHearts": 3
+        }
+      ]
     },
     {
       "id": "builder",
@@ -895,7 +996,19 @@
         "from:finale": [
           "Làng này mai mốt sẽ có cả quảng trường. Tôi vẽ xong bản thiết kế rồi."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Ông xây được gì?",
+          "say": "Rào, đèn, giếng, chuồng, nhà. Miễn có ván, đá và chỗ đất.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Làng này sẽ lớn thế nào?",
+          "say": "Nếu đèn sáng, người sẽ về. Người về, làng sẽ rộng ra.",
+          "minHearts": 3
+        }
+      ]
     },
     {
       "id": "hunter",
@@ -994,7 +1107,19 @@
         "from:finale": [
           "Đêm nay không còn tiếng tru. Lần đầu sau bao nhiêu năm."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Con mồi nào khó săn nhất?",
+          "say": "Sói. Chúng không chỉ đói, chúng còn nhớ mặt thợ săn.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Cô săn một mình à?",
+          "say": "Ít khi. Nhưng đi cùng bạn thì chắc chắn hơn.",
+          "minHearts": 4
+        }
+      ]
     },
     {
       "id": "fisher",
@@ -1093,7 +1218,19 @@
         "from:finale": [
           "Sáng nay mặt hồ phẳng như gương, cá bơi lên tận bờ. Làng sống lại rồi."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Cá cắn câu lúc nào?",
+          "say": "Lúc chạng vạng. Cá cũng thích ánh sáng cuối ngày.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Ông ngồi bên hồ làm gì cả ngày?",
+          "say": "Chờ. Chờ cá, chờ một người đã không về. Hai thứ ấy giống nhau hơn bạn nghĩ.",
+          "minHearts": 4
+        }
+      ]
     },
     {
       "id": "baker",
@@ -1189,7 +1326,19 @@
         "from:finale": [
           "Hôm nay tôi nướng bánh cho cả làng ăn. Miễn phí, mừng bình minh."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Bánh nào bán chạy nhất?",
+          "say": "Bánh mì còn ấm, sáng sớm. Ai cũng thích thứ gì còn hơi ấm.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Bà có công thức bí mật không?",
+          "say": "Có. Bí mật là thêm một chút thời gian chờ, và một chút thương.",
+          "minHearts": 3
+        }
+      ]
     },
     {
       "id": "nomad",
@@ -1285,7 +1434,19 @@
         "from:finale": [
           "Gió đổi hướng rồi. {lore.dark} đã lùi. Ta có thể nghỉ chân."
         ]
-      }
+      },
+      "topics": [
+        {
+          "ask": "Ông từ đâu tới?",
+          "say": "Từ nơi cát chạy và gió kể chuyện. Ta đã đi qua cả bảy vùng đất.",
+          "minHearts": 0
+        },
+        {
+          "ask": "Ông biết gì về bảy ngọn lửa?",
+          "say": "Ta biết nơi nào còn tàn than. Ngươi biết rồi, đi mà tìm.",
+          "minHearts": 3
+        }
+      ]
     }
   ]
 }

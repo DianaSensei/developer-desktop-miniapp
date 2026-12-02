@@ -20,6 +20,8 @@ export interface StoryState {
   count: number;
   /** A chapter just finished whose ending has not been shown yet. */
   unseen: string | null;
+  /** Choices made in conversations (and the conversations finished, as "done:<id>"): flag -> value. A quest step can wait for one. */
+  flags?: Record<string, string>;
   /** Which version of the story this save follows (see STORY_REV). */
   rev?: number;
 }
@@ -68,6 +70,7 @@ function stateDone(s: VillageState, step: QuestStep, content: Content): boolean 
   if (c.beacon !== undefined) return s.beacon.stage >= c.beacon;
   if (c.equip) return !!s.combat.equip[c.equip];
   if (c.have) return (s.items[c.have] ?? 0) >= (c.n ?? 1);
+  if (c.flag) return s.story.flags?.[c.flag] !== undefined;
   return false;
 }
 
@@ -79,7 +82,7 @@ function eventMatches(step: QuestStep, e: VillageEvent): boolean {
   return false;
 }
 
-function grant(s: VillageState, r: QuestReward | undefined, events: VillageEvent[]): void {
+export function grant(s: VillageState, r: QuestReward | undefined, events: VillageEvent[]): void {
   if (!r) return;
   if (r.gold) s.gold += r.gold;
   for (const [k, n] of Object.entries(r.items ?? {})) s.items[k] = (s.items[k] ?? 0) + n;

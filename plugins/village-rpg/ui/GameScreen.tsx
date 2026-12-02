@@ -847,6 +847,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
           playerName: save.player.name,
           npc: npcTalk,
           onGift: (npc, key) => perform({ kind: 'gift', npc, key }),
+          onChoose: (dialogue, node, choice) => perform({ kind: 'choose', dialogue, node, choice }).ok,
           onDeliver: (npc) => perform({ kind: 'deliver', npc }),
           onClaimTask: (id) => perform({ kind: 'claimTask', id }),
           onCloseNpc: () => setNpcTalk(null),

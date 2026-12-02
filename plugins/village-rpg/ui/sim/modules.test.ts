@@ -9,6 +9,8 @@ import questsJson from '../content/quests.json';
 import { STEP_MS, autoFarmAct } from './autofarm';
 import { buildVillage } from '../game/world';
 import { STORY_REV } from './story';
+import { dialogueDone, dialogueFor, nodeText } from './dialogue';
+import dialoguesJson from '../content/dialogues.json';
 import { residentLine } from './social';
 
 const W = buildVillage();
@@ -99,6 +101,29 @@ describe('residents', () => {
   });
 });
 
+
+/** Plays the conversation that sets `flag`: the shortest run of answers from its first node to an answer that sets it. */
+function playFlag(s: VillageState, flag: string): VillageState {
+  for (const d of C.dialogues) {
+    const queue: { node: string; path: { node: string; choice: number }[] }[] = [{ node: d.start, path: [] }];
+    const seenNodes = new Set<string>([d.start]);
+    while (queue.length) {
+      const { node, path } = queue.shift()!;
+      for (const [i, c] of d.nodes[node].choices.entries()) {
+        if (c.end && c.set?.[flag] !== undefined) {
+          for (const p of [...path, { node, choice: i }]) s = must(s, { kind: 'choose', dialogue: d.id, node: p.node, choice: p.choice });
+          return s;
+        }
+        if (c.next && !seenNodes.has(c.next)) {
+          seenNodes.add(c.next);
+          queue.push({ node: c.next, path: [...path, { node, choice: i }] });
+        }
+      }
+    }
+  }
+  throw new Error(`no conversation sets ${flag}`);
+}
+
 describe('story', () => {
   const doStep = (s: VillageState, step: (typeof C.chapters)[number]['steps'][number]): VillageState => {
     const c = step.check;
@@ -106,6 +131,7 @@ describe('story', () => {
     else if (c.beacon !== undefined) s.beacon = { ...s.beacon, stage: Math.max(s.beacon.stage, c.beacon) };
     else if (c.equip) s.combat.equip[c.equip] = c.equip === 'weapon' ? 'gear:wood_sword' : s.combat.equip[c.equip];
     else if (c.have) s.items[c.have] = (s.items[c.have] ?? 0) + (c.n ?? 1);
+    else if (c.flag) return playFlag(s, c.flag);
     else if (c.talk) return must(s, { kind: 'talk', npc: c.talk });
     else if (c.visit) return must(s, { kind: 'visit', place: c.visit });
     else if (c.defeat) for (let i = 0; i < (c.n ?? 1); i++) s = must(s, { kind: 'defeat', monster: c.defeat });
@@ -199,5 +225,86 @@ describe('story', () => {
     const out = parseVillage(s, C);
     expect(out.story.chapter).toBeLessThanOrEqual(1);
     expect(out.story.rev).toBe(STORY_REV);
+  });
+});
+
+describe('conversations', () => {
+  const atStep = (chapterId: string, stepId: string): VillageState => {
+    const s = fresh();
+    s.tutorial = C.tutorial.length;
+    const done = C.chapters.slice(0, C.chapters.findIndex((c) => c.id === chapterId)).map((c) => c.id);
+    s.story = { ...s.story, done, cur: chapterId, step: C.chapters.find((c) => c.id === chapterId)!.steps.findIndex((st) => st.id === stepId), count: 0, chapter: 0 };
+    return parseVillage(plain(s), C);
+  };
+
+  it('a resident offers the conversation tied to the story step, and only then', () => {
+    expect(dialogueFor(fresh(), 'guard', C)).toBeNull();
+    expect(dialogueFor(atStep('bridge', 'kael'), 'guard', C)?.id).toBe('bridge_briefing');
+    expect(dialogueFor(atStep('bridge', 'kael'), 'miner', C)).toBeNull();
+  });
+
+  it('answers walk the conversation, set flags, and the answer that ends it moves the story on', () => {
+    let s = atStep('swamp', 'hermit');
+    const d = dialogueFor(s, 'hermit', C)!;
+    s = must(s, { kind: 'choose', dialogue: d.id, node: 'hello', choice: 0 }); // "what was it?" -> node river
+    expect(s.story.flags?.swamp_hermit).toBeUndefined();
+    s = must(s, { kind: 'choose', dialogue: d.id, node: 'river', choice: 0 });
+    expect(s.story.flags).toMatchObject({ swamp_hermit: 'yes', swamp_heart: 'kind' });
+    expect(dialogueDone(s, d.id)).toBe(true);
+    expect(dialogueFor(s, 'hermit', C)).toBeNull();
+    expect(s.story.step).toBeGreaterThan(0); // the step that waited for the flag is done
+    expect(act(s, { kind: 'choose', dialogue: d.id, node: 'hello', choice: 0 }, C).ok).toBe(false);
+  });
+
+  it('leaving closes it without finishing, so it can be started again', () => {
+    let s = atStep('bridge', 'kael');
+    s = must(s, { kind: 'choose', dialogue: 'bridge_briefing', node: 'hello', choice: 3 });
+    expect(dialogueDone(s, 'bridge_briefing')).toBe(false);
+    expect(dialogueFor(s, 'guard', C)?.id).toBe('bridge_briefing');
+  });
+
+  it('what the resident says and who offers what follows earlier choices', () => {
+    let s = atStep('finale', 'farewell');
+    const d = C.dialogueById.get('keeper_farewell')!;
+    const plainText = nodeText(s, d, 'hello', C);
+    s.story = { ...s.story, flags: { ilva_truth: 'shared' } };
+    expect(nodeText(s, d, 'hello', C)).not.toBe(plainText);
+    // The baker gives bread only to a village that was told the truth.
+    expect(dialogueFor(atStep('bridge', 'kael'), 'baker', C)).toBeNull();
+    const told = atStep('bridge', 'kael');
+    told.story = { ...told.story, flags: { ilva_truth: 'shared' } };
+    expect(dialogueFor(told, 'baker', C)?.id).toBe('baker_gift');
+  });
+
+  it('refuses answers that are not allowed: unknown, out of range, or skipping the story step', () => {
+    const s = fresh();
+    expect(act(s, { kind: 'choose', dialogue: 'nope', node: 'hello', choice: 0 }, C).ok).toBe(false);
+    expect(act(s, { kind: 'choose', dialogue: 'bridge_briefing', node: 'hello', choice: 2 }, C).ok).toBe(false); // not at that step yet
+    const at = atStep('bridge', 'kael');
+    expect(act(at, { kind: 'choose', dialogue: 'bridge_briefing', node: 'hello', choice: 99 }, C).ok).toBe(false);
+  });
+
+  it('every conversation can be finished, every flag a step waits for can be set, and no text is left unresolved', () => {
+    for (const d of C.dialogues) expect(JSON.stringify(d), d.id).not.toMatch(/\{[a-z]+\.[a-z0-9_]+\}|@[a-z]+\./);
+    const need = C.chapters.flatMap((c) => c.steps.map((st) => st.check.flag)).filter(Boolean) as string[];
+    for (const f of need) {
+      const d = C.dialogues.find((x) => Object.values(x.nodes).some((n) => n.choices.some((c) => c.set?.[f] !== undefined)))!;
+      const [ch, st] = d.at!.split('/');
+      expect(() => playFlag(atStep(ch, st), f), f).not.toThrow();
+    }
+  });
+
+  it('a bad conversation file is refused with a readable error', () => {
+    const base = JSON.parse(JSON.stringify(dialoguesJson));
+    const bad = (mut: (d: typeof base) => void) => () => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mut(copy);
+      return buildContent(cropsJson, rulesJson, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, copy);
+    };
+    expect(bad((d) => (d.dialogues[0].nodes.hello.choices[0].next = 'nowhere'))).toThrow(/unknown node/);
+    expect(bad((d) => (d.dialogues[0].at = 'bridge/nope'))).toThrow(/not a chapter\/step/);
+    expect(bad((d) => (d.dialogues[0].npc = '@npc.nobody'))).toThrow(/unknown reference/);
+    expect(bad((d) => d.dialogues[0].nodes.hello.choices.forEach((c: { end?: boolean }) => delete c.end))).toThrow();
+    expect(bad((d) => (d.dialogues = d.dialogues.filter((x: { id: string }) => x.id !== 'bridge_briefing')))).toThrow(/nothing sets flag/);
   });
 });
