@@ -6,7 +6,7 @@ import { DialogShell } from './DialogShell';
 import { KeyCap, SmallButton } from './FarmHud';
 import { itemInfo } from './itemInfo';
 import { ItemIcon, PagedList } from './ui';
-import { ACHIEVEMENTS, achievementDone, achievementProgress } from '../sim/achievements';
+import { ACHIEVEMENTS, achievementEarned, achievementProgress } from '../sim/achievements';
 
 const C = CONTENT;
 const mono = GAME_MONO;
@@ -60,7 +60,7 @@ export function CodexDialog({ v, onClose }: { v: VillageState; onClose(): void }
   const entries = useMemo(allEntries, []);
   const [group, setGroup] = useState('all');
   const [view, setView] = useState<'codex' | 'ach'>('codex');
-  const doneCount = ACHIEVEMENTS.filter((a) => achievementDone(v, a, C)).length;
+  const doneCount = ACHIEVEMENTS.filter((a) => achievementEarned(v, a, C)).length;
   const unlocked = (e: Entry) => (e.monster ? (v.combat.kills[e.monster] ?? 0) > 0 : !!v.seen[seenKey(e.key)]);
   const list = entries.filter((e) => group === 'all' || e.group === group);
   const [sel, setSel] = useState<string>(() => entries.find((e) => unlocked(e))?.key ?? entries[0].key);
@@ -217,14 +217,15 @@ function MonsterDetail({ v, id }: { v: VillageState; id: string }) {
 
 /** The achievements: done ones lit and first, the rest with how far you are. */
 function AchievementsPane({ v }: { v: VillageState }) {
-  const items = ACHIEVEMENTS.map((a, i) => ({ a, i, p: achievementProgress(v, a, C) })).sort((x, y) => Number(y.p.have >= y.p.need) - Number(x.p.have >= x.p.need) || x.i - y.i);
+  const earned = (a: (typeof ACHIEVEMENTS)[number]) => achievementEarned(v, a, C);
+  const items = ACHIEVEMENTS.map((a, i) => ({ a, i, p: achievementProgress(v, a, C) })).sort((x, y) => Number(earned(y.a)) - Number(earned(x.a)) || x.i - y.i);
   return (
     <PagedList
       items={items}
       text={(x) => `${x.a.name} ${x.a.text}`}
       perPage={7}
       render={(x) => {
-        const done = x.p.have >= x.p.need;
+        const done = earned(x.a);
         return (
           <div style={{ display: 'grid', gridTemplateColumns: '34px 1fr 140px', gap: 10, alignItems: 'center', padding: '5px 8px', margin: '2px 0', borderRadius: 8, background: done ? '#2c2618' : '#1d1915', opacity: done ? 1 : 0.8 }}>
             <span style={{ fontSize: 22, textAlign: 'center', filter: done ? undefined : 'grayscale(1) brightness(0.6)' }}>{x.a.icon}</span>

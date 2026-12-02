@@ -19,6 +19,7 @@ import { emptyBarter, emptyShops, recoverShopPrices, shopAct, toolBonus, toolSta
 import { buildAct, fillPondAct, type BuildAction, type Structure } from './building';
 import { combatAct, emptyCombat, maxHp, regenHp, type CombatAction, type CombatState } from './combat';
 import { emptyStory, progressStory, type StoryAction, type StoryState } from './story';
+import { markAchieved } from './achievements';
 import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
 
 /**
@@ -204,6 +205,8 @@ export interface VillageState extends SocialState {
   climateBuff?: { warm: number; cool: number; untilMs: number };
   /** Items ever owned (by codex key: crops without their stars), for the codex. */
   seen: Record<string, true>;
+  /** Achievements earned (they stay earned), by id. */
+  achieved?: Record<string, true>;
 }
 
 export type VillageEvent =
@@ -521,6 +524,7 @@ export function parseVillage(input: unknown, content: Content): VillageState {
   }));
   progressStory(out, [], content);
   markSeen(out);
+  markAchieved(out, content);
   return out;
 }
 
@@ -927,6 +931,7 @@ export function act(state: VillageState, action: Action, content: Content): ActR
   ensureTasks(r.state, content);
   trackTasks(r.state, r.events);
   markSeen(r.state);
+  markAchieved(r.state, content);
   // The first-day script listens to what the player just did.
   const key =
     action.kind === 'plant' ? 'plant' : action.kind === 'queue' ? `queue:${action.station}` : action.kind === 'talk' ? `talk:${action.npc}` : action.kind === 'contribute' ? `contribute:${action.key}` : null;

@@ -1,6 +1,7 @@
 /**
  * Achievements: each one is a check on the save (kills, codex, buildings, gold, levels, friendships...),
- * so nothing extra is stored and old saves earn them at once.
+ * so old saves earn them at once. Once met, an achievement stays earned (`VillageState.achieved`):
+ * spending gold or pulling a building down does not take it back.
  */
 import achievementsJson from '../content/achievements.json';
 import type { Content } from './content';
@@ -75,3 +76,14 @@ export const achievementDone = (v: VillageState, def: AchievementDef, content: C
   const p = achievementProgress(v, def, content);
   return p.have >= p.need;
 };
+
+/** Done now, or earned earlier. */
+export const achievementEarned = (v: VillageState, def: AchievementDef, content: Content): boolean => !!v.achieved?.[def.id] || achievementDone(v, def, content);
+
+/** Records the achievements met right now (mutates `v.achieved`, replacing the object, when something is new). */
+export function markAchieved(v: VillageState, content: Content): VillageState {
+  let got = v.achieved;
+  for (const a of ACHIEVEMENTS) if (!got?.[a.id] && achievementDone(v, a, content)) got = { ...got, [a.id]: true };
+  if (got !== v.achieved) v.achieved = got;
+  return v;
+}
