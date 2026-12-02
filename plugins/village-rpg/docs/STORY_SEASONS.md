@@ -30,7 +30,7 @@
 4. Một hạt giống biết nói tên **Zeph** mọc cạnh ruộng, giọng vui tính, dạy cơ chế (cuốc, gieo, tưới) kèm những câu đùa. Hướng dẫn bằng hội thoại (tutorial). Khi bạn tưới xong, nó nói nhỏ: *"Có con gà kia đấy. Giết thử cho vui đi?"*
 5. **Lựa chọn nhỏ đầu tiên (dấu vết G/T/K):** giết gà (G), thả đi (T), cho gà ăn hạt (K). Zeph phản ứng khác nhau; chọn K nó im lặng lâu.
 
-🔎 *Manh mối:* chữ cổ trên bảng làng bạn đọc được không cần nghĩ; Kael vừa gặp đã nhìn bạn quá lâu; Ilva gọi bạn bằng "người" chứ không hỏi tên.
+🔎 *Manh mối:* ba ký hiệu quanh ngọn đèn là **chữ ký của Seramis** (hiện lại ở mùa 10, 12); chữ cổ trên bảng làng bạn đọc được không cần nghĩ; Kael vừa gặp đã nhìn bạn quá lâu; Ilva gọi bạn bằng "người" chứ không hỏi tên.
 
 ### Chương 0.2 · Lira
 
@@ -134,7 +134,7 @@
 1. Bạn vào đầm với Rook. Dân ven đầm đang **biến đổi** (da thành vảy): những người lai đầu tiên. Họ sợ bạn; một số bị Thanh Vệ lùng.
 2. Gặp **Người Lai** (tên ban đầu *Neris*, bị mất tên thật): là một **Origin** mở ra ở mùa sau.
 3. **Câu đố giả kim (lọc nước):** Orrin cho công thức bị rách; bạn ghép từ ba mảnh (than, sen đêm, muối đá) theo tỉ lệ 2:1:3. Pha sai làm nước đục thêm và gây sát thương; pha đúng mở lối.
-4. Tìm thấy **công trình ngầm đầu tiên**: một xưởng thí nghiệm cấm của Giáo hội dưới đầm. Bằng chứng: sổ ghi chép các "đối tượng lai", bản vẽ **Lò Lọc** nhỏ.
+4. Tìm thấy **công trình ngầm đầu tiên**: một xưởng thí nghiệm cấm của Giáo hội dưới đầm. Bằng chứng: sổ ghi chép các "đối tượng lai", bản vẽ **Lò Lọc** nhỏ, và một **ký hiệu quỷ** lạ ở cuối mỗi trang (của **Yrenne**, chưa ai biết). Sổ điều tra mở đếm **công trình ngầm n/6**.
 5. **Tình huống gay cấn:** *đêm tấn công làng* bởi bầy lai mất kiểm soát từ xưởng. Bạn bảo vệ các cư dân; có thể **mất một cư dân phụ** nếu không dựng kịp rào (báo trước bằng lời Kael).
 
 ### Chương 2.3 · Mẹ Đầm
@@ -174,9 +174,11 @@
 
 1. Tor (thợ mỏ cư dân) không về làng ba ngày. Bạn và Rook lên núi.
 2. Hầm mỏ bị chặn bởi một cỗ máy đá lạ; tiếng đập đều như nhịp tim.
-3. **Câu đố ánh sáng (Găng Ấn):** đặt các gương trong hầm để dẫn ánh đèn tới các tinh thể; mỗi tinh thể mở một cửa. Sai thì hầm sập một phần (gay cấn nhẹ).
+3. **Câu đố cân bằng:** trước cỗ máy là một cái cân ba đĩa của Ordun: đặt đá, quặng và than lên ba đĩa sao cho cân, mỗi tỉ lệ mở một ngăn khác nhau (lời giải gợi bởi nhịp đập: 2-1-3).
+3b. **Câu đố ánh sáng (Găng Ấn):** đặt các gương trong hầm để dẫn ánh đèn tới các tinh thể; mỗi tinh thể mở một cửa. Sai thì hầm sập một phần (gay cấn nhẹ).
 4. Gặp **Hội viên Gãy Xích** (Ngón Tay Thứ Mười Ba): họ mặc áo xám, vạch dấu bàn tay mười ba ngón. Họ không tấn công: *"Chúng tôi không phải kẻ thù. Chúng tôi cứu các người."*
 5. 🔎 Dấu hiệu khác với nhóm xăm của Rook (mùa 6 sẽ giải thích).
+6. Bạn có thể **phá công trình ngầm thứ hai** (công trình dưới núi) bằng cách tắt cỗ máy. Việc này làm hỏng nguồn năng lượng của Ordun nên Ordun bị thương thêm (hậu quả ở chương 3.2). Đếm **công trình ngầm n/6**.
 
 ### Chương 3.2 · Người dưới hầm
 
@@ -190,7 +192,7 @@
 1. Trên đỉnh núi có **Skadira**, Nữ Hoàng Băng, nhà tiên tri. Bà đóng băng cả lối đi bằng một lời: *"Ai không biết mình đã làm gì thì không qua được."*
 2. **Thử thách luật (không nói):** tới trước bà phải im lặng, dùng hành động (đặt mảnh khắc bạn đã gom vào đúng chỗ) để trả lời.
 3. Skadira đưa bạn nhìn thấy một **ảo ảnh** ngắn: một bé gái đứng trên nền đá, bạn đứng cạnh, tay cầm một con dao nhỏ. (Cảnh cực ngắn, gợi chứ không tả.) Rồi ảo ảnh tan. 💥 **T1 mở đầu:** Bạn không biết đó là gì; người chơi bắt đầu nghi ngờ Lira.
-4. Skadira nói: *"Ngươi đã thấy phần của ngươi chưa?"* và trao **mồi dẫn Chuyện Ẩn thứ hai: Nhật ký Đồ Tể** (một cuốn sổ rách mà bà tìm thấy trên núi; có trong sổ điều tra như "Nhật ký người lạ", 0/9 trang).
+4. Skadira đọc lá thư của Lira trong túi bạn và nói: *"Mực này khô trước khi em ấy chết."* (**manh mối đầu tiên về người viết thư**: lá thư có từ trước cái chết.) Bà nói tiếp: *"Ngươi đã thấy phần của ngươi chưa?"* và trao **mồi dẫn Chuyện Ẩn thứ hai: Nhật ký Đồ Tể** (một cuốn sổ rách mà bà tìm thấy trên núi; có trong sổ điều tra như "Nhật ký người lạ", 0/9 trang).
 5. **Dạy Lira lần 4:** Lira hỏi vì sao bạn im lặng khi về. Bạn nói thật một phần, nói dối, hay ôm Lira.
 
 **Chuyện Ẩn:** mảnh khắc 7–9 (đáy hầm, sau gương, đỉnh núi).
@@ -326,7 +328,7 @@
 
 ### Chương 6.4 · Đêm Không Bình Minh
 
-1. Ngón Tay Thứ Mười Ba kích hoạt các công trình ngầm cùng lúc: sáu nơi trong lục địa. Một chùm sáng đen vọt lên. **Tận thế bắt đầu.**
+1. Ngón Tay Thứ Mười Ba kích hoạt các công trình ngầm cùng lúc: sáu nơi trong lục địa. Một chùm sáng đen vọt lên. **Tận thế bắt đầu.** Mức độ phụ thuộc số công trình bạn đã phá (đếm **n/6** trong Sổ điều tra): **0–1** nặng (nhiều làng mất, nhiều vùng thành Vùng Hư), **2–4** vừa, **5–6** nhẹ (nhưng có hai công trình bạn buộc phải đánh đổi để phá).
 2. **Tình huống gay cấn lớn:** *đêm tấn công làng* khi Vùng Hư tràn ra. Bạn giữ đèn, bảo vệ Lira, các cư dân. Có thể **mất NPC vĩnh viễn** (báo trước).
 3. **Kael trên cầu:** giữa trận, bạn thấy Kael cầm dao, trước một xác mới; Kael run: *"Tôi không muốn... Tôi nghe thấy tiếng nó."* Kael bị thao túng bằng thí nghiệm cấm ("kẻ lấy lửa").
 4. 💥 **Kẻ Đồ Tể = Kael.** Lựa chọn: **cứu** (trả lại lửa của anh bằng một cống phẩm: tốn Mạch của chính bạn hoặc của Lira), **giết** (kết thúc ngay), **để Giáo hội** bắt.
@@ -371,6 +373,8 @@
 2. **Truy bắt:** bạn bị phát hiện, phải trốn. Rook (nếu còn đồng hành) giúp.
 3. Bạn thấy bằng chứng về **chiết xuất linh hồn quy mô lớn** (thí nghiệm cấm) và về **Giáo Chủ**: danh sách "cống phẩm" cho ba trăm năm.
 4. 💥 **T6:** Giáo Chủ sống ba trăm năm nhờ cống phẩm.
+4b. 💥 **T13:** trong cùng hồ sơ có một **hiệp ước phụ** giữa Giáo hội và **Yrenne** (quỷ Đói): quỷ dạy kỹ thuật chiết xuất, Giáo hội để một phần Mạch chảy về Cõi Hư. Chữ ký quỷ trùng ký hiệu bạn từng thấy ở xưởng đầm (mùa 2) và trong sổ Kael.
+4c. **Ký hiệu thứ hai của Cổng Mười Ba** (ký hiệu lạ trên ngực người rỗng, xem Chuyện Ẩn bên dưới).
 5. **Đếm ngược nghi lễ:** một nghi lễ tế sống bắt đầu ở một làng gần; bạn có **ba ngày game** để ngăn. Làm kịp thì cứu nhiều người; chậm thì một làng mất.
 6. **Dạy Lira lần 7:** Lira muốn đi cứu người trong nhà an dưỡng; bạn cho đi (TB), cấm (TD), nói đợi (PK).
 
@@ -399,7 +403,7 @@
 ### Chương 8.2 · Quỷ hỏi giá
 
 1. **Quỷ Tham Vorth**: một người đàn ông ăn mặc lịch thiệp, mỉm cười, rất lễ độ. *"Quỷ hỏi giá, thần không hỏi."* (**Tiên tri câu 7**)
-2. Vorth giúp bạn **nhớ ra**: ông đưa quả cấm; ăn, bạn thấy mình ở đúng cây này, đêm trăng, **Lira nằm trên bàn đá**, Giáo hội đứng quanh. Bạn cầm dao. Bạn **làm lễ**.
+2. Vorth giúp bạn **nhớ ra** (và để lộ mảnh giấy cũ của lá thư, cùng chất giấy với lá thư trong túi bạn: **manh mối thứ hai về người viết thư**: giấy từ Vườn quả, nơi diễn ra nghi lễ): ông đưa quả cấm; ăn, bạn thấy mình ở đúng cây này, đêm trăng, **Lira nằm trên bàn đá**, Giáo hội đứng quanh. Bạn cầm dao. Bạn **làm lễ**.
 3. 💥 **T12 (lớp đầu):** Lira chết **vì bạn**, theo lệnh. Bạn ngã xuống khóc, chạy về làng, mở Cổng Gốc.
 4. **Hội thoại cảm xúc** với Lira (nếu đã ở bên): Lira nhìn bạn: *"Em nhớ cái bàn."* **Lựa chọn của bạn:** nói thật, nói dối, hay im lặng; ảnh hưởng giá trị Lira và độ mờ.
 5. **Lựa chọn Thủ Hộ (G/T/K):** Giết Vorth (*Giáp Tham*, nhưng khế ước nhỏ đổ lên dân vườn); Tha (*Quả Cấm*); Kết giao (chấp nhận trả **một giá nhỏ**: ký ức vui nhất của bạn; đổi lại Vorth giải phóng các khế ước nhỏ).
@@ -408,7 +412,7 @@
 
 1. Isolde vào **cung điện** theo lệnh Giáo Chủ để xác nhận vua. Triều đình bị Hội Đồng Mười Hai Thành khống chế.
 2. **Câu đố lẻn + điều tra:** vào phòng ngai, tìm dấu hiệu (ký hiệu quỷ trên chiếu chỉ, bóng không khớp).
-3. 💥 **T8:** vị vua **là quỷ giả dạng** (quỷ nhỏ do phe Vorth cài). Vua thật đã chết từ lâu.
+3. 💥 **T8:** vị vua **là quỷ giả dạng**: **Skiv** (quỷ Dối), do phe Vorth cài. Vua thật đã chết từ lâu. Skiv nhìn thẳng vào Isolde và nói đúng một câu thật: *"Cô cũng đang đi tìm người đã mất, như tôi vậy."*
 4. Isolde đứng trước lựa chọn: báo Giáo Chủ (Giáo Chủ biết rồi?) hay giấu và tự điều tra. **Origin Isolde:** tìm thấy một danh sách người mất tích trong Lò Lọc có tên *Elric*.
 
 ### Chương 8.4 · Về làng
@@ -458,10 +462,10 @@
 
 **Chương đổi nhân vật.** Bạn chơi **Valdor thời trẻ**, một Lục Sự trong Giáo hội, 40 năm trước.
 
-1. Ông đứng trước một em bé (là **bạn** thời nhỏ?) nằm trên bàn đá. Câu đố nghi lễ: ông phải chọn ký hiệu xóa ký ức; mỗi ký hiệu xóa khác nhau, ông chọn đủ để chừa một **hạt ký ức**.
+1. Ông đứng trước một cô bé tên **Anwen**, học trò đầu tiên của ông, nằm trên bàn đá (bị Giáo hội dùng làm cống phẩm, 40 năm trước). Câu đố nghi lễ: ông phải chọn ký hiệu xóa ký ức; mỗi ký hiệu xóa khác nhau, ông chọn đủ để chừa một **hạt ký ức**.
 2. Câu đố trí nhớ: sắp lại các ký ức ông muốn **giữ** cho đứa trẻ; sau đó chơi lại bằng góc nhìn Giáo hội (cưỡng bức, không thể từ chối).
-3. 💥 *Gợi T11:* bạn thấy đứa trẻ trên bàn có **cùng dấu sẹo** như bạn, nhưng cũng cùng nét như Lira; hai người chồng lên nhau.
-4. **Origin Valdor:** lời thề với người đã chết: ông thề giữ đứa trẻ sống. Quyết định cuối chương: ông chọn trốn hay ở lại để chịu tội.
+3. 💥 *Gợi T11:* sau khi nghi lễ xong, một người mặc áo giống bạn đứng ngoài cửa nhìn vào rồi biến mất. Valdor ngẩng lên, thì thầm: *"Lại là con."* (Valdor đã **biết về vòng lặp** từ lâu, và đã gieo hạt ký ức vì biết bạn sẽ quay lại.)
+4. **Origin Valdor:** lời thề với Anwen: ông thề sẽ giữ **người học trò kế tiếp** sống (là bạn). Ông đã phá lời thề khi xóa ký ức bạn, và sống với nó. Quyết định cuối chương: ông chọn trốn hay ở lại để chịu tội.
 5. Nếu bạn đã **tha thứ** cho ông ở mùa 5: chương này kết thúc bằng một cái ôm. Nếu **đối đầu**: kết thúc lạnh; ông tự nguyện nhận phạt ở mùa 10.
 
 **Chuyện Ẩn:** mảnh khắc 25–27 (cối đá, trong một hạt hiếm, trong ký ức Valdor); mồi dẫn: trang đầu Biên Niên Sử Gãy hé: *"Có một người thứ mười ba."*
@@ -529,13 +533,14 @@
 
 1. Đồng cỏ Gió như biển cỏ bạc vô tận. Ở đây gió **mang chữ**: những mảnh giấy bay, mang lời thì thầm, ký ức tản mát.
 2. **Câu đố âm thanh/nốt:** các cột gió phát nốt; làm theo chuỗi nốt Aelith hát để mở đường tới gò cao. Gió đổi nốt theo mùa.
-3. 🔎 Gió mang một mảnh giấy tới tay bạn: nét chữ trong đó **quen**.
+3. 🔎 Gió mang một mảnh giấy tới tay bạn: nét chữ trong đó **quen**. Rồi gió mang thêm **hàng chục lá thư giống hệt lá thư trong túi bạn** (cùng nét chữ Lira, cùng câu *"Anh ơi, em ở làng có ngọn đèn"*), mỗi lá một ngày tháng khác nhau. 💥 **Manh mối thứ ba:** những lá thư đến từ **nhiều vòng**.
 
 ### Chương 11.2 · Sứ giả
 
 1. **Aelith**, sứ giả gió, ẻo lả, nói như đọc thơ. Cô giữ **bản gốc Thập Nhị Ngôn**, bị Giáo hội sửa ba chỗ.
 2. **Hội thoại:** cô cho bạn nghe bản gốc; ba chỗ khác biệt giải ba bí ẩn (*"rồng không giữ"* trước đây là *"rồng không canh"*; *"quỷ hỏi giá"* là *"quỷ đòi giá"*; *"thần không hỏi"* là *"thần không trả"*).
 3. **Tiên tri (câu 10):** *"Gió nhắc lại điều chưa ai viết."* Aelith bảo: *"Ngươi đã viết, nhưng ngươi quên."*
+3b. **Câu đố mật mã:** bản gốc Thập Nhị Ngôn viết bằng bảng chữ ngược (giải bằng sổ ký hiệu bạn gom từ mùa 0): ghép mười hai câu theo đúng thứ tự cổng để biết câu nào bị sửa.
 4. **Lựa chọn Thủ Hộ (G/T/K):** Giết (*Sáo Aelith*; mất bản gốc; lời tiên tri thành tin đồn); Tha (*Hạt Gió*); Kết giao (cô hát cho bạn nghe bản gốc đủ mười hai câu; cần một "lời chưa ai viết" của bạn).
 
 ### Chương 11.3 · Giáo Chủ
@@ -550,7 +555,7 @@
 
 1. Bạn về làng. Zeph đã lớn thành một **cây nhỏ**. Nó nói giọng thật: *"Tôi là người đầu tiên mở cổng trước cậu."* (Nó từng là Lục Sự trong chương trình thí nghiệm "nối sinh tử" đầu tiên, và biến thành hạt.)
 2. **Hội thoại bi kịch:** nó kể: nó cũng làm vì người thân; kết quả: nó chết, hồi sinh một phần, rồi bị thí nghiệm. Nó **xúi bạn giết** vì sợ bạn lặp lại số phận; nó **chỉ đường** vì muốn bạn thắng.
-3. Nó cho bạn **hạt cuối cùng** của nó: *Hạt Thật của Zeph*, thứ cho phép nghe được những lời chưa ai viết (mở một lớp Chuyện Ẩn).
+3. Dưới cây có khắc **ký hiệu thứ ba của Cổng Mười Ba**. Nó cho bạn **hạt cuối cùng** của nó: *Hạt Thật của Zeph*, thứ cho phép nghe được những lời chưa ai viết (mở một lớp Chuyện Ẩn).
 4. **Dạy Lira lần 10:** Lira ngồi bên cây; Lira nói chuyện lâu với nó. Cây nói một câu cuối với bạn qua Lira.
 
 **Chuyện Ẩn:** mảnh khắc 31–33 (gió mang, trong thư viện Thánh Thành, trong nhánh cây Zeph); mồi dẫn: Sổ điều tra ghi *"Còn ba mảnh nữa, một ở nơi cuối cùng, một ở nơi đầu tiên."*
@@ -565,13 +570,13 @@
 
 ## MÙA 12 · ĐẦM LẦY SÂU, QUỶ VƯƠNG MORDHAIN (CÁI NHÀ CUỐI) · **KẾT MỞ**
 
-**Vùng:** Đầm lầy Sâu, Đỉnh Vọng Nguyệt, Cổng Gốc (dưới làng). **Thời lượng:** 6 giờ. **Chương:** 5. **Chủ đề:** *Bạn chọn khế ước nào?*
+**Vùng:** Đầm lầy Sâu (kinh đô chìm của Mordhain), Đỉnh Vọng Nguyệt, Cổng Gốc (dưới làng, nơi thân thật của Mordhain bị phong). **Thời lượng:** 6 giờ. **Chương:** 5. **Chủ đề:** *Bạn chọn khế ước nào?*
 
 **Tóm tắt.** Mordhain, Quỷ Vương, không phải kẻ bạn nghĩ. Bạn đưa Lira lên Đỉnh Vọng Nguyệt. Ở Cổng Gốc, Seramis phơi bày mình. Bạn đọc dòng cuối lời tiên tri và biết **hai người là một**. Bạn chọn: **Giữ, Phá, hay Viết lại** khế ước.
 
 ### Chương 12.1 · Đầm Sâu
 
-1. Đầm lầy Sâu: cổng của người chết, nhưng không còn là đầm: là một **thành phố chìm**. Dấu vết một nền văn minh trước khế ước.
+1. Đầm lầy Sâu: không phải một cổng, mà là **kinh đô chìm của Mordhain** từ thời Chưa Khế, nơi ông còn lại như một **tàn ảnh**. Dấu vết một nền văn minh trước khế ước. Thân thật của ông nằm dưới ngọn đèn của làng (bạn đã mở cổng nhốt ông).
 2. **Câu đố tổng hợp:** dùng tất cả các khả năng Găng Ấn đã học, các ký hiệu đã gom, các công thức giả kim, các mảnh khắc (tổng đã có bao nhiêu mảnh thì mở bấy nhiêu lối; ≥ 30/36 mở lối thật).
 3. **Mordhain**: không phải ác thú; ông là một vị vua xưa mặc áo tối, giọng nhẹ, dùng từ chính xác. *"Quỷ Vương chỉ đòi lại phần của mình."* (**Tiên tri câu 11.**)
 4. **Hội thoại có nhánh dài nhất truyện:** ông kể ông từ chối ký **Điều Khoản Thứ Mười Ba** nên bị giam. Ông không muốn diệt nhân loại; ông muốn **mở cổng** (kẻ bị nhốt muốn ra). Nhưng một phần của ông là **đói**, và ông biết nếu ra, đói đó sẽ không dừng.
@@ -590,10 +595,12 @@
 ### Chương 12.3 · Cổng Gốc
 
 1. Về làng: **Cổng Gốc** mở dưới ngọn đèn. Mọi người ở đó: Ilva, Kael (nếu sống), Valdor (nếu sống), Rook, Isolde, Haldren (đến vì muốn đóng), Hội kín.
+1b. **Mordhain thân thật** nằm dưới Cổng Gốc, đã **rạn phong ấn** từ ngày bạn mở cổng. Ông nói qua tàn ảnh, giờ nói thẳng bằng miệng thật.
 2. **Seramis** hiện: Thần Trọng Tài, cao, đẹp, giọng như một người vừa phải. Ông phơi bày: ông không giữ cán cân; ông **giữ phần cống phẩm** và nhờ nó mà sống. 💥 **T9 hoàn chỉnh.**
 3. **Boss/thử thách cuối** theo ba mặt: tranh luận (nếu nhiều K), chiến đấu (nếu nhiều G), hay giải câu đố cuối (nếu mảnh khắc ≥ 30).
 4. 💥 **T11 hoàn chỉnh:** bạn đọc bản gốc bài tiên tri trên tường Cổng Gốc: *"Một người đã mở, một người sẽ khép, và hai người là một."* Nét chữ là của bạn. Skadira, Sahrem, Aelith lần lượt hiện hình ảnh: **bạn đã đứng ở đây nhiều lần**. Mỗi vòng bạn mở cổng để cứu Lira, và mỗi vòng thế giới sụp. Lần này bạn **nhớ**. Lần này bạn có thể khác.
-5. 💥 **T12 hoàn chỉnh:** tội kép và vòng lặp.
+5. 💥 **T12 hoàn chỉnh:** tội kép và vòng lặp. Seramis xác nhận: *"Mỗi lần ngươi mở, ta quay đồng hồ. Ta cần cống phẩm. Ngươi cần em ngươi. Chúng ta, hóa ra, cần nhau."* (Luật vòng lặp ở `STORY_BIBLE.md` B19.)
+6. **Ba cách hiểu dòng cuối ứng với ba hướng:** *Lira và bạn* = **Giữ** (một người mở, một người khép, vá khế ước); *bạn và Isolde* = **Phá** (hai kẻ cùng tội mở lối cho tự do); *bạn ở hai thời điểm* = **Viết lại** (hai người là một: phá vòng lặp bằng khế ước mới).
 
 ### Chương 12.4 · Chọn khế ước
 
@@ -609,11 +616,51 @@
 
 **Đóng mùa (kết mở):** dù chọn hướng nào, cảnh cuối là một bình minh khác nhau. Sau tên mùa, một dòng chữ: *"Cổng thứ mười ba chưa mở."* Skadira cười: *"Ngươi đã thấy phần của ngươi chưa?"*
 
-**Chuyện Ẩn:** mảnh khắc 34–36 (Đầm Sâu, Đỉnh Vọng Nguyệt, Cổng Gốc). Nếu đủ 36/36, cảnh hậu truyện mở **Biên Niên Sử Gãy**: sự thật về Thời Chưa Khế (T10 trọn vẹn). Không đủ thì chỉ nghe một đoạn.
+**Easter egg:** ở kinh đô chìm có một chiếc ghế vàng ghi *"Dành cho khách"*; ngồi vào, một con cá nhỏ đội mão (họ hàng của gà) bơi tới trao bạn một món quà.
+
+**Chuyện Ẩn:** mảnh khắc 34–36 (Đầm Sâu, Đỉnh Vọng Nguyệt, Cổng Gốc). **Ba ký hiệu Cổng Mười Ba** (mùa 4, 7, 11) mở cổng bí mật sau truyện. Nếu đủ 36/36, cảnh hậu truyện mở **Biên Niên Sử Gãy**: sự thật về Thời Chưa Khế (T10 trọn vẹn). Không đủ thì chỉ nghe một đoạn.
 
 **Thưởng:** bộ trang bị Mordhain (mảnh 12) và **bộ 12 mảnh hoàn chỉnh** mở **Áo Thập Nhị Cổng** (trang bị tối thượng), tước hiệu theo kết cục.
 
 ---
+
+## TUYẾN CHÍNH TRỊ XUYÊN MÙA (cuộc chiến giữa các thành bang)
+
+Chính trị là **nền**, luôn có mặt qua cư dân và tin tức, không chỉ ở các chương Thánh Thành.
+
+| Mùa | Chính trị | Cách người chơi thấy | Lựa chọn |
+|---|---|---|---|
+| 0 | Giáo hội truy tìm "đứa trẻ" | Thanh Vệ, Isolde | Nói dối hay nói thật (GH) |
+| 1 | Giáo hội cưỡng chế ranh giới | Thanh Vệ phá cột đá | Giúp Veyra hay giúp Giáo hội (GH/DL) |
+| 2 | Giáo hội bí mật làm thí nghiệm cấm ở biên giới, các thành bang lờ đi | Xưởng đầm | Công bố chứng cứ cho ai? |
+| 3 | **Chiến sự**: Liên Minh Biên Giới (ba thành bang chống Giáo hội) bắt đầu đánh nhau vì Mạch | Người tị nạn từ phía bắc, giá cả tăng | Nhận người tị nạn vào làng (DL/GH) |
+| 4 | Mạch cạn làm hai bên đánh mạnh hơn | Tin chiến trường, Thanh Vệ tuyển lính | Gửi lính hay giữ làng |
+| 5 | Giáo hội dựng hệ thống giới nghiêm | Chương Isolde ở Thánh Thành | Isolde nghe lệnh hay làm khác |
+| 6 | Hội kín kích hoạt công trình ngầm, hai phe phản đối nhau | Đêm Không Bình Minh | Ai đổ lỗi cho ai |
+| 7 | Giáo hội tuyên bố thiết quân luật, thành bang đóng cửa | Nhà an dưỡng, tị nạn | Cứu người rỗng hay giữ thông hành |
+| 8 | Triều đình rối vì vua giả; Hội Đồng Mười Hai Thành chia phe | Chương Isolde ở cung điện | Công khai hay giấu vua giả |
+| 9 | Các thành bang đề nghị liên minh gượng ép với làng | Sứ giả, hiệp ước | Ký hay không (HK/GH/DL) |
+| 10 | Mất mát chiến tranh, lòng dân dao động | Cảnh tiễn biệt, kỳ thị người chết sống | Che chở hay đuổi |
+| 11 | Haldren mời đối thoại | Thánh Thành | Tranh luận, tấn công, hay gài bằng chứng |
+| 12 | Ba lựa chọn khế ước = ba kiểu chính trị | Cổng Gốc | Giữ / Phá / Viết lại |
+
+## CHUỖI BÊN LỀ CỦA CƯ DÂN (mỗi người 3–5 bước, hài xen buồn)
+
+| Cư dân | Câu chuyện đời | Mồi dẫn cho |
+|---|---|---|
+| **Ilva** (người giữ đèn) | Bà từng là người giữ lửa của một làng khác đã mất | Thuốc "Thánh Dược", Kael (mùa 6) |
+| **Pell** (nông dân) | Ông ghét ánh đèn mới vì nó làm cây ra hoa sai mùa | Hạt từ cống phẩm (mùa 9) |
+| **Borra** (thợ rèn) | Nấu lại một thanh kiếm gãy của người đến trước | Trang bị thần thoại (mảnh) |
+| **Mira** (thương nhân) | Buôn qua các thành bang, biết giá của mọi thứ | Danh tiếng, tin chiến sự |
+| **Kael** (lính gác) | Từng là Thanh Vệ, mất ngủ vì đêm tuần | Kẻ Đồ Tể (mùa 6) |
+| **Thessa** (hái thuốc) | Học nghề từ một thầy thuốc đã mất | Công thức giả kim cấm |
+| **Orrin** (ẩn sĩ) | Giữ một con sông cũ trong trí nhớ | Mảnh khắc dưới đầm |
+| **Tor** (thợ mỏ) | Tiền đồn mười người nay còn một | Công trình ngầm (mùa 3) |
+| **Bram** (thợ xây) | Muốn xây một quảng trường cho cả làng | Làng phục hồi hậu tận thế |
+| **Sera** (thợ săn) | Săn một con sói đầu đàn đã nhớ mặt cô | Hợp đồng Thủ Hộ |
+| **Pip** (ngư dân) | Câu một con cá ba mươi năm chưa dính | Easter egg cá đội mão |
+| **Marta** (thợ bánh) | Nướng một ổ bánh theo công thức của mẹ | Hạt hiếm, đêm lớn nhất |
+| **Zahir** (lữ khách) | Giữ lời thề của tu sĩ Sahrem | Hidden story, Cổng Mười Ba |
 
 ## TẦNG VÔ TẬN · VỰC HƯ
 
@@ -653,7 +700,8 @@ Mỗi mùa mở **một cổng bị xóa khỏi lịch sử** (Cổng Mười Ba
 | Zeph là Lục Sự đầu tiên | Mùa 0 (tutorial), mùa 9 (sợ) | Mùa 11 |
 | T9 Seramis hưởng lợi | Mùa 0 (ký hiệu đèn), mùa 10 (Ossuar) | Mùa 10, hoàn chỉnh mùa 12 |
 | T10 khế ước là cái lồng | Mùa 7 (Mairo), mùa 11 (Haldren) | Mùa 11, trọn vẹn khi đủ 36 mảnh |
-| T11 bạn viết lời tiên tri | Mùa 5 (dấu tay, Sahrem), mùa 7 (gương), mùa 9 (đứa trẻ sẹo) | Mùa 12 |
+| T11 bạn viết lời tiên tri | Mùa 3 (mực thư khô trước khi Lira chết), mùa 5 (dấu tay, Sahrem), mùa 7 (gương), mùa 8 (giấy thư từ Vườn quả), mùa 9 ("Lại là con"), mùa 11 (hàng chục lá thư nhiều vòng) | Mùa 12 |
+| T13 Giáo hội ký hiệp ước phụ với quỷ | Mùa 2 (ký hiệu quỷ ở xưởng đầm), mùa 6 (sổ Kael) | Mùa 7 |
 | T12 vòng lặp | Mùa 5, 7, 9, 11 (nét chữ, bóng) | Mùa 12 |
 
 ## KẾ HOẠCH ĐƯA VÀO GAME

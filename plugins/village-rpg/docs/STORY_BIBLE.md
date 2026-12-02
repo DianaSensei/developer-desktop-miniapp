@@ -108,7 +108,7 @@ Một tội nhân mất ký ức tỉnh dậy ở ngôi làng cạnh một ngọ
 
 **Cái giá.** Mỗi cổng cần một **cống phẩm**: ban đầu là lễ vật; qua nhiều thế hệ biến thành đời người. Chuyện này bị che giấu.
 
-**Cánh cổng thứ mười hai nằm dưới ngôi làng của bạn**: *Cổng Gốc*. Ngọn đèn ở giữa làng là ấn niêm phong của nó. Đó là lý do mọi chuyện bắt đầu ở đây.
+**Mười hai cổng = mười một cổng ở mười một vùng + Cổng Gốc.** Cổng Gốc nằm dưới ngôi làng của bạn; Thủ Hộ của nó là **Seramis**, và **Quỷ Vương Mordhain bị phong ấn bên dưới nó**. Ngọn đèn ở giữa làng là ấn niêm phong. Đó là lý do mọi chuyện bắt đầu ở đây, và vì sao mở Cổng Gốc làm rạn cả khế ước. Đầm lầy Sâu chỉ là **kinh đô chìm của Mordhain** (nơi câu chuyện của ông còn lại), không phải một cổng.
 
 ### B3. Dòng thời gian thật (người chơi chỉ biết dần dần)
 
@@ -165,11 +165,11 @@ Mỗi mùa = một vùng, một Thủ Hộ, một bí ẩn, một câu đố ch�
 | 9 | Cánh đồng xa | **Thần Mùa Terrahn** | Nguồn hạt giống và cống phẩm | Giả kim hạt giống | Đêm tấn công lớn | Liềm Terrahn |
 | 10 | Rừng sồi | **Vua Xương Ossuar** | Ranh giới sống-chết; Lira và cái chết | Thử thách luật: không nói | Tiễn biệt (có thể mất NPC vĩnh viễn) | Mão Xương |
 | 11 | Đồng cỏ Gió | **Sứ giả Aelith** | Bản gốc lời tiên tri; ai viết | Âm thanh/nốt gió | Truy đuổi cuối | Sáo Aelith |
-| 12 | Đầm lầy Sâu | **Quỷ Vương Mordhain** | Sự thật về khế ước và quỷ | Đố tổng hợp toàn truyện | Trận cuối mùa; **Tận thế** hoặc ngăn nó | Vương miện tro |
+| 12 | Đầm lầy Sâu → Đỉnh Vọng Nguyệt → **Cổng Gốc** | **Mordhain** (tàn ảnh ở kinh đô chìm; thân thật dưới làng) và **Seramis** (Thủ Hộ Cổng Gốc) | Sự thật về khế ước, quỷ và vòng lặp | Đố tổng hợp toàn truyện | Trận cuối mùa; **Tận thế** hoặc ngăn nó | Vương miện tro |
 
 (Nữ Hoàng Băng **Skadira** là *nhà tiên tri*, sống trên đỉnh Núi Đá Xám, không thuộc cổng nào; bà là nguồn mồi cho Chuyện Ẩn.)
 
-**Thứ tự chơi.** Mùa 0–2 tuyến tính (làm quen). Từ mùa 3, người chơi chọn thứ tự một số mùa (3, 4, 5, 6 song song; 7, 8, 9 song song) nhưng mốc truyện lớn buộc phải qua đủ để tiếp tục. Cấu trúc dữ liệu `requires` của `quests.json` đã hỗ trợ.
+**Thứ tự chơi.** Các mùa chính **tuyến tính**, vì mỗi mùa hé lộ điều mùa sau cần (T1, T2, T3...). Sự tự do kiểu Skyrim nằm **bên trong** mỗi mùa (thứ tự các chương phụ, vùng, hợp đồng, chuỗi bên lề, thứ tự thăm các điểm) và **giữa các mùa** (ngày yên, hợp đồng, chuyện bên lề, hidden story). Cấu trúc `requires` của `quests.json` vẫn dùng để mở các chương phụ song song trong cùng một mùa.
 
 ### B7. Lời tiên tri
 
@@ -215,6 +215,7 @@ Ai là Đồ Tể: xem **[?] Q1**. Mỗi ứng viên đều có manh mối đã 
 | T9 | Seramis (Trọng Tài) là kẻ hưởng lợi, không phải người giữ công bằng | Mùa 10–11 | Mọi lời Seramis đều nghe đúng, nhưng không câu nào có lợi cho người |
 | T10 | Khế ước là cái lồng giam nhân loại (Hội kín đúng một phần) | Mùa 11–12 | Chuyện Ẩn về Thời Chưa Khế |
 | T11 | Lời tiên tri bản gốc do **chính bạn** viết ở một kiếp/thời điểm trước | Mùa 12 | Nét chữ trên bích họa trùng chữ bạn |
+| T13 | Giáo hội ký hiệp ước phụ với quỷ (Yrenne) để lấy kỹ thuật chiết xuất | Mùa 7 | Ký hiệu quỷ ở xưởng đầm (mùa 2), trong sổ Kael (mùa 6) |
 | T12 | Tội của bạn: bạn mở cổng đầu tiên, và đã làm đúng điều khiến cả lục địa rạn | Xuyên suốt, rõ ở mùa 12 | Dần dần |
 
 ### B10. Tận thế và hậu tận thế
@@ -277,7 +278,7 @@ Mọi hidden story/easter egg khác cũng có mồi tương tự: một dòng tr
 
 ### B16. Cấu trúc và hệ thống rút từ các tham chiếu
 
-**1. Lira là chìa khóa (TLOU, BioShock, Witcher).** Lira không chỉ là người thân: Lira mang **dòng máu Khế** (vì bạn dùng máu dòng ký khế ước để mở cổng, Lira hồi sinh mang máu ấy). Giáo hội cần Lira để vá khế ước bằng một cống phẩm sống; một phe Hội kín cần Lira để mở cổng tối hậu; Seramis muốn Lira làm cống phẩm vĩnh viễn. Bạn là người **được Giáo hội sai "đưa con bé về"**, vì họ biết Lira ở đâu hơn bạn. Câu hỏi cuối: bạn đánh đổi Lira lấy cả thế giới, hay đánh đổi thế giới lấy Lira, hay có đường thứ ba?
+**1. Lira là chìa khóa (TLOU, BioShock, Witcher).** Lira không chỉ là người thân: Lira mang **dòng máu Khế từ khi sinh ra** (hai anh em thuộc dòng dõi vua Tarom, người ký khế ước). Đó là lý do Giáo hội chọn Lira làm cống phẩm (máu dòng Khế nuôi cổng lâu nhất) và là lý do Lira sống lại được qua Cổng Gốc. Giáo hội cần Lira để vá khế ước bằng một cống phẩm sống; một phe Hội kín cần Lira để mở cổng tối hậu; Seramis muốn Lira làm cống phẩm vĩnh viễn. Bạn là người **được Giáo hội sai "đưa con bé về"**, vì họ biết Lira ở đâu hơn bạn. Câu hỏi cuối: bạn đánh đổi Lira lấy cả thế giới, hay đánh đổi thế giới lấy Lira, hay có đường thứ ba?
 
 **2. Cách bạn dạy Lira (LiS2).** Suốt các mùa, những khoảnh khắc nhỏ ở làng là các lựa chọn dạy dỗ: thấy Lira nói dối thì làm gì; Lira muốn giúp người lạ thì cho hay cấm; Lira muốn học ma thuật thì dạy hay giấu. Ba trục giá trị: **Từ bi / Thực dụng / Phản kháng**. Giá trị này (1) đổi cách Lira nói và hành động, (2) mở khóa năng lực của Lira (chữa lành, nhìn thấu, phá ấn), (3) quyết định hướng Lira chọn ở cuối. Bạn không thể làm cả ba.
 
@@ -345,6 +346,32 @@ Số lượng và kiểu lựa chọn của bạn tạo ra **dấu vết đạo 
 Mỗi Origin có thể **chia tay, chết, phản bội hoặc ở lại** tùy lựa chọn của bạn; câu chuyện của họ có kết thúc riêng. Chương Origin có thể chơi theo tuyến "Chương đổi nhân vật" (B16).
 
 **5. Nhiều lần chơi (DOS2 + Skyrim).** Truyện được thiết kế để **chơi lại**: đổi **vai** (Nông-thương / Thợ săn / Đạo sĩ), đổi **giá trị dạy Lira**, đổi **thứ tự cổng**, chọn **đồng hành khác**, **tha hoặc giết**, sẽ mở những cảnh và câu trả lời khác nhau. Chuyện Ẩn và một số kết thúc chỉ thấy được ở lần chơi thứ hai trở đi (có chỉ dẫn rõ trong sổ điều tra, theo nguyên tắc mồi dẫn bắt buộc).
+
+### B19. Bổ sung sau khi tự review (luật, nhân quả, lỗ hổng đã vá)
+
+**1. Vì sao Lira bị chọn, vì sao bạn bị đày ở làng.**
+- **Lira** thuộc dòng máu Khế; Giáo hội cần máu đó để nuôi một cổng vừa rạn (cổng ở Vườn quả). Lệnh gửi cho bạn vì bạn cũng là Lục Sự của dòng đó và là người "phù hợp nhất" để làm lễ (Giáo hội ép: *"Hoặc em con, hoặc cả lục địa."*). Bạn làm, rồi hối hận ngay, chạy tới Cổng Gốc.
+- **Làng Ngọn Đèn** được chọn làm nơi đày vì ngọn đèn cần một "Người Giữ Lửa" mới (bạn thành người giữ rẻ nhất), và vì Giáo hội muốn bạn **ở gần Lira**: nếu Lira thật sự sống lại, nơi đầu tiên cô trở về là Cổng Gốc, và họ đã đặt bẫy ở đó. "Đưa con bé về" nghĩa là giao Lira cho họ khi cô xuất hiện.
+- **Han** là Người Giữ Lửa **trước bạn**, đã chết nuôi ngọn đèn; các trang nhật ký của Han là tài liệu có sẵn trong game (sẽ viết lại cho khớp).
+- **Thời gian:** Lira chết cách đây **khoảng một năm** (từ mùa đông trước). Lira tỉnh dậy ở làng khoảng ba tháng trước khi bạn tới.
+
+**2. Luật vòng lặp (T11 và T12).**
+- **Seramis giữ "Đồng Hồ"** của khế ước. Khi thế giới sụp hoặc ấn Cổng Gốc vỡ không cứu được, ông **quay lại thời điểm Lira chết** (nghi lễ ở Vườn quả) để cống phẩm lại được dâng. Mỗi vòng ông được hưởng thêm một đợt cống phẩm. Đó là lý do ông không muốn thế giới "xong".
+- **Chỉ hai người mang dấu vết qua các vòng:** bạn và Lira (cùng dòng Khế). Trí nhớ bạn bị xóa **mỗi vòng** (do Đồng Hồ). Ở vòng này bạn bị xóa **thêm một lần nữa** bởi Valdor theo lệnh Giáo hội (ký ức giả), vì bạn đã thú tội với Giáo hội sau cái chết của Lira.
+- **Dấu vết vòng trước còn lại trong thế giới:** các **mảnh khắc/bích họa** là do **chính bạn ở các vòng trước** khắc lại (một phần), dấu tay trong đền cát, nét chữ lời tiên tri, lá thư viết tay "Anh ơi, em ở làng có ngọn đèn" (Lira của vòng trước viết trước khi chết, tiếp tục xuất hiện qua các vòng).
+- **Vì sao lần này khác:** Valdor gieo hạt ký ức; Zeph (một Lục Sự bị kẹt giữa các vòng) giữ mảnh ký ức của dòng nghiên cứu; bạn gom đủ **mảnh khắc**, nên lần đầu bạn có thể **nhớ**.
+
+**3. Phái quỷ có mặt xuyên suốt (không chỉ ở cuối).** Ngoài Quỷ Vương Mordhain (bị phong), có ba tiểu quỷ hoạt động ngoài sáng và trong bóng tối:
+- **Yrenne (Đói):** đứng sau kỹ thuật "kẻ lấy lửa" và các thí nghiệm cấm. Ký hiệu quỷ xuất hiện ở xưởng đầm (mùa 2), trong sổ của Kael (mùa 6), trong nhà an dưỡng (mùa 7).
+- **Vorth (Tham):** thương lượng khế ước nhỏ, dụ dỗ cả Giáo hội và Hội kín (mùa 8).
+- **Skiv (Dối):** giả dạng vua (mùa 8–9), thao túng triều đình.
+- **T13 (mới): Giáo hội ký một hiệp ước phụ với quỷ** (Yrenne) để lấy kỹ thuật chiết xuất đời người. Hé lộ ở mùa 7. Cái giá Giáo hội phải trả: một phần Mạch lục địa chảy về Cõi Hư, làm Cõi Hư mạnh lên đúng lúc Mordhain gần thoát.
+
+**4. Tuyến chính trị xuyên mùa.** Cuộc chiến giữa các thành bang và Giáo hội là nền cho cả truyện (xem mục "Tuyến chính trị" trong `STORY_SEASONS.md`).
+
+**5. Mức độ tận thế do người chơi ảnh hưởng.** Có **sáu công trình ngầm** của Ngón Tay Thứ Mười Ba; Sổ điều tra đếm **n/6 đã phá**. Số bạn phá được trước **Đêm Không Bình Minh** (mùa 6) quyết định tận thế **nhẹ / vừa / nặng** (bao nhiêu vùng thành Vùng Hư, bao nhiêu làng mất). Không thể phá hết một cách an toàn; mỗi công trình phá được đều có cái giá.
+
+**6. Cổng thứ mười ba.** Mở bằng **ba ký hiệu**: ký hiệu 1 (mùa 4, vảy Kalrath), ký hiệu 2 (mùa 7, ngực người rỗng), ký hiệu 3 (mùa 11, cây Zeph). Có đủ ba thì ở **Tầng Vô Tận** hoặc mùa 13 mở ra cổng bí mật và Thủ Hộ **Người Thứ Mười Ba** (bị xóa khỏi lịch sử).
 
 ### B15. Việc cần xây trong game (theo thứ tự)
 
