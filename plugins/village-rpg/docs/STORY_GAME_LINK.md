@@ -1,20 +1,20 @@
 # Truyện gắn với game: cách mỗi mùa nối vào cách chơi
 
-> Phần bảng được **sinh tự động** từ `plugins/village-rpg/ui/content/story-plan.json` (`npm run story-plan`); sửa kế hoạch ở đó. Test `sim/storyplan.test.ts` kiểm tra kế hoạch có chặt chẽ không (twist có manh mối trước, bí mật có người biết, hệ thống có trước khi cần...).
+> Phần bảng được sinh tự động từ `plugins/village-rpg/ui/content/story-plan.json` (`npm run story-plan`); sửa kế hoạch ở đó. Test `sim/storyplan.test.ts` kiểm tra kế hoạch có chặt chẽ không (twist có manh mối trước, bí mật có người biết, hệ thống có trước khi cần...).
 
-## 1. Nguyên tắc: vòng chơi nuôi truyện, truyện nuôi lại vòng chơi
+## 1. Truyện và cách chơi nuôi lẫn nhau
 
-Người chơi không xem truyện như một bộ phim chen vào giữa game. Mọi bước truyện **đòi một việc chơi cụ thể** và mọi việc chơi **làm truyện phản ứng**.
+Mỗi bước truyện đòi một việc chơi cụ thể, và mỗi việc chơi làm truyện phản ứng lại.
 
 | Cầu nối | Game đưa gì cho truyện | Truyện đòi gì ở game |
 |---|---|---|
-| **Nông trại** | Hạt hiếm, vụ mùa, thức ăn, thời gian chờ | Hạt hiếm là chìa khóa câu đố và nguyên liệu giả kim; vụ mùa nuôi người tị nạn; Mạch nuôi Lira |
-| **Xây dựng** | Rào, đèn, giếng, nhà, công trình | Rào và đèn quyết định đêm tấn công mất gì; nhà ở cho người tị nạn; công trình phụ mở khu mới |
-| **Chiến đấu** | Cấp, kỹ năng, trang bị, vùng quái | Cấp đề nghị mỗi mùa; Thủ Hộ có ba đường Giết/Tha/Kết giao; vùng cấm luật khế ước |
-| **Chế tạo** | Bếp, bàn mộc, lò rèn, giả kim | Công thức cấm giải từ manh mối; bộ trang bị thần thoại theo cổng; vật phẩm có ký ức |
-| **Con người** | Thân thiết, quà, nhiệm vụ nhờ | Dạy Lira, đồng hành ở lại hay đi, chuỗi bên lề, ai đứng cạnh bạn ở trận cuối |
-| **Thời gian** | Ngày, đêm, mùa, ngày yên | Câu đố đúng giờ/đúng mùa, đếm ngược nghi lễ, đồng hồ của Lira |
-| **Khám phá** | Bản đồ, sương mù, vùng | Mảnh khắc, công trình ngầm, vùng ẩn, ký hiệu Cổng Mười Ba |
+| Nông trại | Hạt hiếm, vụ mùa, thức ăn, thời gian chờ | Hạt hiếm là chìa khóa câu đố và nguyên liệu giả kim; vụ mùa nuôi người tị nạn; Mạch nuôi Lira |
+| Xây dựng | Rào, đèn, giếng, nhà, công trình | Rào và đèn quyết định đêm tấn công mất gì; nhà ở cho người tị nạn; công trình phụ mở khu mới |
+| Chiến đấu | Cấp, kỹ năng, trang bị, vùng quái | Cấp đề nghị mỗi mùa; Thủ Hộ có ba đường Giết/Tha/Kết giao; vùng cấm luật khế ước |
+| Chế tạo | Bếp, bàn mộc, lò rèn, giả kim | Công thức cấm giải từ manh mối; bộ trang bị thần thoại theo cổng; vật phẩm có ký ức |
+| Con người | Thân thiết, quà, nhiệm vụ nhờ | Dạy Lira, đồng hành ở lại hay đi, chuỗi bên lề, ai đứng cạnh bạn ở trận cuối |
+| Thời gian | Ngày, đêm, mùa, ngày yên | Câu đố đúng giờ/đúng mùa, đếm ngược nghi lễ, đồng hồ của Lira |
+| Khám phá | Bản đồ, sương mù, vùng | Mảnh khắc, công trình ngầm, vùng ẩn, ký hiệu Cổng Mười Ba |
 
 ### Ví dụ hai chiều
 
@@ -27,15 +27,15 @@ Người chơi không xem truyện như một bộ phim chen vào giữa game. M
 | Kết giao nhiều Thủ Hộ | Đêm tấn công đến sớm hơn; nhưng nhiều đồng minh ở cuối |
 | Tặng đúng món cho cư dân | Mở lời thoại bí mật, mảnh khắc, hoặc chuỗi bên lề |
 
-## 2. Nguyên tắc rõ ràng: người chơi luôn biết mình đang làm gì và vì sao
+## 2. Giữ cho người chơi luôn biết mình đang làm gì và vì sao
 
-1. **Một mục tiêu hiện tại, nói bằng động từ**: *"Đến Lều Orrin và nghe ông kể."*, không phải *"Tìm hiểu về đầm."* Cấu trúc câu: **động từ + đối tượng + nơi + lý do ngắn** (mục tiêu hiện ở dòng mục tiêu, phím G).
-2. **Chỉ đường rõ**: bước đi tới nơi hoặc hạ quái đánh dấu trên bản đồ nhỏ (đã có). Bước chờ hội thoại hiện dấu ❗ trên tab Trò chuyện của người đó (đã có).
-3. **Mọi thứ ẩn có mồi dẫn rõ ràng** trong truyện chính (Sổ điều tra mở mục, n/N luôn hiển thị).
-4. **Báo trước mọi quyết định không đảo ngược**: một nhân vật nói rõ hậu quả trước khi chọn (xem bảng ở mục 4).
-5. **Nhắc lại khi quay về**: nếu người chơi nghỉ lâu, một dòng "Trước đó" ở đầu phiên (tóm tắt chương trước, mục tiêu hiện tại, ai đang chờ).
-6. **Không bắt đoán**: câu đố luôn có manh mối đủ trong Sổ điều tra; gợi ý tăng dần (NPC nhắc nhẹ, rồi rõ).
-7. **Hậu quả hiện ngay và hiện lâu**: sau một lựa chọn, một dòng xác nhận ngắn; hậu quả dài hạn nằm trong lời thoại và Sổ điều tra.
+1. Một mục tiêu hiện tại, nói bằng động từ: *"Đến Lều Orrin và nghe ông kể."*, không phải *"Tìm hiểu về đầm."* Cấu trúc câu: động từ + đối tượng + nơi + lý do ngắn (mục tiêu hiện ở dòng mục tiêu, phím G).
+2. Chỉ đường rõ: bước đi tới nơi hoặc hạ quái đánh dấu trên bản đồ nhỏ (đã có). Bước chờ hội thoại hiện dấu ❗ trên tab Trò chuyện của người đó (đã có).
+3. Mọi thứ ẩn có mồi dẫn rõ ràng trong truyện chính (Sổ điều tra mở mục, n/N luôn hiển thị).
+4. Báo trước mọi quyết định không đảo ngược: một nhân vật nói rõ hậu quả trước khi chọn (xem bảng ở mục 4).
+5. Nhắc lại khi quay về: nếu người chơi nghỉ lâu, một dòng "Trước đó" ở đầu phiên (tóm tắt chương trước, mục tiêu hiện tại, ai đang chờ).
+6. Không bắt đoán: câu đố luôn có manh mối đủ trong Sổ điều tra; gợi ý tăng dần (NPC nhắc nhẹ, rồi rõ).
+7. Hậu quả hiện ngay và hiện lâu: sau một lựa chọn, một dòng xác nhận ngắn; hậu quả dài hạn nằm trong lời thoại và Sổ điều tra.
 
 ## 3. Mỗi mùa gắn với game thế nào
 
@@ -100,27 +100,27 @@ Người chơi không xem truyện như một bộ phim chen vào giữa game. M
 | Zeph từng là Lục Sự | Zeph (0), Valdor (0) | Zeph | 11 |
 | Seramis hưởng cống phẩm | Seramis (0), Ossuar (10) | Ossuar | 10 |
 
-Quy tắc viết: **không nhân vật nào nói ra điều họ chưa biết** (test chặn). Muốn đổi ai biết gì, sửa ở `story-plan.json`.
+Quy tắc viết: không nhân vật nào nói ra điều họ chưa biết (test chặn). Muốn đổi ai biết gì, sửa ở `story-plan.json`.
 
 ## 6. Sổ cái manh mối cho từng twist
 
 | Twist | Hé lộ mùa | Manh mối đã gài (mùa: nội dung) |
 |---|---|---|
-| **T1** Lira đã chết | 4 | 0: Lira không có bóng dưới trăng · 0: Lira không ăn, nói no rồi · 3: Ảo ảnh Skadira: bé gái, dao · 3: Lira ngất, tim không đập |
-| **T2** Ký ức giả | 4 | 0: Bạn đọc được chữ cổ · 0: Sẹo không khớp quá khứ lính · 1: Nhận ra ký hiệu cấm |
-| **T3** Valdor xóa ký ức bạn | 5 | 0: Ông biết nhiều hơn người thường · 1: Ông dạy Găng Ấn quá thạo · 4: Vảy ký ức: phòng đá, giáo sĩ già |
-| **T4** Hội kín chia hai | 6 | 3: Hội viên áo xám mười ba ngón · 3: Ký hiệu khác với xăm của Rook · 5: Hai kiểu ký hiệu trên bom |
-| **T5** Rook bị ép phản bội | 6 | 1: Vết xăm cổ tay trái · 3: Biến mất ban đêm · 5: Hỏi về Lira quá nhiều |
-| **Kael** Kael là Kẻ Đồ Tể | 6 | 0: Kael không ngủ · 2: Tay run, bùn dưới giày · 2: Mùi Thánh Dược Ilva phát |
-| **T6** Giáo Chủ sống ba trăm năm | 7 | 5: Cuộc gặp đầu: ông không già · 6: Thanh Vệ nhắc 'ba thế kỷ phục vụ' |
-| **T13** Giáo hội ký hiệp ước phụ với quỷ | 7 | 2: Ký hiệu quỷ cuối trang xưởng đầm · 6: Ký hiệu quỷ trong sổ Kael · 6: Quỷ nhỏ trong đội Thanh Vệ ở thung lũng |
-| **T7** Điều Khoản Thứ Mười Ba | 7 | 3: Skadira: bản khế ước thiếu một trang · 5: Thư viện Thánh Thành thiếu một cuốn |
-| **T8** Vua là quỷ giả dạng | 8 | 4: Chiếu chỉ ác độc vào đêm không trăng · 6: Sứ giả triều đình không có bóng · 7: Một đại thần nói vua 'đổi tính đột ngột' |
-| **T12a** Bạn làm lễ cho Lira | 8 | 3: Ảo ảnh Skadira: bé gái, dao · 4: Giấc mơ bàn đá, bạn cầm dao · 4: Lira nói: Em nhớ cái bàn |
-| **Zeph** Zeph là Lục Sự đầu tiên mở cổng | 11 | 0: Hạt biết nói quá hiểu hệ thống · 2: Nó biết công thức giả kim cấm · 9: Nó sợ khi bạn nghe Terrahn |
-| **T9** Seramis hưởng lợi | 10 | 0: Ký hiệu trên đèn là chữ ký Seramis · 5: Sahrem: Ngươi hỏi cùng một câu · 8: Vorth: thần không hỏi giá vì không phải trả |
-| **T10** Khế ước là cái lồng | 11 | 2: Naiya: Ta bị giam từ lâu hơn khế ước · 7: Mairo: dòng thêm vào khế ước · 9: Terrahn: giữ ngươi sống bằng cái chết người khác |
-| **T11** Bạn viết lời tiên tri; vòng lặp | 12 | 3: Mực thư khô trước khi Lira chết · 5: Dấu tay bạn trong đền cát cũ trăm năm · 8: Giấy thư từ Vườn quả · 9: Valdor: Lại là con · 11: Hàng chục lá thư nhiều vòng |
+| T1 Lira đã chết | 4 | 0: Lira không có bóng dưới trăng · 0: Lira không ăn, nói no rồi · 3: Ảo ảnh Skadira: bé gái, dao · 3: Lira ngất, tim không đập |
+| T2 Ký ức giả | 4 | 0: Bạn đọc được chữ cổ · 0: Sẹo không khớp quá khứ lính · 1: Nhận ra ký hiệu cấm |
+| T3 Valdor xóa ký ức bạn | 5 | 0: Ông biết nhiều hơn người thường · 1: Ông dạy Găng Ấn quá thạo · 4: Vảy ký ức: phòng đá, giáo sĩ già |
+| T4 Hội kín chia hai | 6 | 3: Hội viên áo xám mười ba ngón · 3: Ký hiệu khác với xăm của Rook · 5: Hai kiểu ký hiệu trên bom |
+| T5 Rook bị ép phản bội | 6 | 1: Vết xăm cổ tay trái · 3: Biến mất ban đêm · 5: Hỏi về Lira quá nhiều |
+| Kael Kael là Kẻ Đồ Tể | 6 | 0: Kael không ngủ · 2: Tay run, bùn dưới giày · 2: Mùi Thánh Dược Ilva phát |
+| T6 Giáo Chủ sống ba trăm năm | 7 | 5: Cuộc gặp đầu: ông không già · 6: Thanh Vệ nhắc 'ba thế kỷ phục vụ' |
+| T13 Giáo hội ký hiệp ước phụ với quỷ | 7 | 2: Ký hiệu quỷ cuối trang xưởng đầm · 6: Ký hiệu quỷ trong sổ Kael · 6: Quỷ nhỏ trong đội Thanh Vệ ở thung lũng |
+| T7 Điều Khoản Thứ Mười Ba | 7 | 3: Skadira: bản khế ước thiếu một trang · 5: Thư viện Thánh Thành thiếu một cuốn |
+| T8 Vua là quỷ giả dạng | 8 | 4: Chiếu chỉ ác độc vào đêm không trăng · 6: Sứ giả triều đình không có bóng · 7: Một đại thần nói vua 'đổi tính đột ngột' |
+| T12a Bạn làm lễ cho Lira | 8 | 3: Ảo ảnh Skadira: bé gái, dao · 4: Giấc mơ bàn đá, bạn cầm dao · 4: Lira nói: Em nhớ cái bàn |
+| Zeph Zeph là Lục Sự đầu tiên mở cổng | 11 | 0: Hạt biết nói quá hiểu hệ thống · 2: Nó biết công thức giả kim cấm · 9: Nó sợ khi bạn nghe Terrahn |
+| T9 Seramis hưởng lợi | 10 | 0: Ký hiệu trên đèn là chữ ký Seramis · 5: Sahrem: Ngươi hỏi cùng một câu · 8: Vorth: thần không hỏi giá vì không phải trả |
+| T10 Khế ước là cái lồng | 11 | 2: Naiya: Ta bị giam từ lâu hơn khế ước · 7: Mairo: dòng thêm vào khế ước · 9: Terrahn: giữ ngươi sống bằng cái chết người khác |
+| T11 Bạn viết lời tiên tri; vòng lặp | 12 | 3: Mực thư khô trước khi Lira chết · 5: Dấu tay bạn trong đền cát cũ trăm năm · 8: Giấy thư từ Vườn quả · 9: Valdor: Lại là con · 11: Hàng chục lá thư nhiều vòng |
 
 ## 7. Đồng hồ của Lira
 

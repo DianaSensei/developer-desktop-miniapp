@@ -159,7 +159,7 @@ describe('story plan: the documents agree with the plan', () => {
   const seasonsDoc = read('STORY_SEASONS.md');
   it('has a section for every season, and names the guardian in it', () => {
     for (const s of seasons) {
-      const head = new RegExp(`## MÙA ${s.n} ·`);
+      const head = new RegExp(`## Mùa ${s.n} ·`);
       expect(seasonsDoc, `season ${s.n}`).toMatch(head);
       if (s.guardian) expect(seasonsDoc, `guardian ${s.guardian}`).toContain(s.guardian);
     }

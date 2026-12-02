@@ -84,43 +84,43 @@
       },
       "lines": {
         "0": [
-          "Ngọn đèn đã tắt từ mùa đông năm ngoái. Từ đó bóng tối bò sát bìa rừng.",
-          "Bạn không phải người đầu tiên bị gọi tới đây, nhưng mong bạn là người ở lại."
+          "Đèn tắt từ mùa đông năm ngoái. Từ đó bóng tối cứ bò sát bìa rừng.",
+          "Con không phải người đầu tiên được gọi tới đây. Bà chỉ mong con là người ở lại."
         ],
         "3": [
-          "Nhờ bạn mà dân làng dám ra đồng lúc chạng vạng.",
-          "Tôi giữ mấy trang nhật ký của những người đến trước. Hãy đọc khi bạn sẵn sàng."
+          "Nhờ con mà dân làng dám ra đồng lúc chạng vạng.",
+          "Bà giữ mấy trang nhật ký của những người đến trước. Khi nào con thấy sẵn sàng thì đọc."
         ],
         "6": [
-          "Ngày xưa ánh đèn chạm tới tận cây cầu đá. Biết đâu ta làm lại được."
+          "Hồi xưa ánh đèn chạm tới tận cây cầu đá. Biết đâu mình làm lại được."
         ],
         "from:swamp": [
-          "Rừng sâu đã thở lại, nhờ bạn. {lore.predecessor} cũng từng đi con đường ấy, đừng đi quá xa một mình."
+          "Rừng sâu thở lại được là nhờ con. {lore.predecessor} cũng từng đi đường đó. Đừng đi quá xa một mình nhé."
         ],
         "from:union": [
-          "Ba tàn lửa trong túi bạn đang sáng lên. Tôi cảm thấy chúng từ đây."
+          "Ba tàn lửa trong túi con đang sáng. Bà thấy chúng từ tận đây."
         ],
         "from:long_night": [
-          "Tôi đã giữ lửa bốn mươi năm một mình. Tôi sai: lẽ ra phải để cả làng cùng giữ."
+          "Bốn chục năm bà giữ lửa một mình. Bà sai rồi. Lẽ ra phải để cả làng cùng giữ."
         ],
         "from:finale": [
-          "Cảm ơn, người đến sau. Cái đèn nhỏ này, tôi để dành cho bạn."
+          "Cảm ơn con. Cái đèn nhỏ này, bà để dành cho con."
         ]
       },
       "topics": [
         {
           "ask": "Bà giữ đèn bao lâu rồi?",
-          "say": "Lâu lắm rồi. Tôi đếm mùa đông thôi chứ không đếm năm.",
+          "say": "Lâu lắm. Bà đếm mùa đông chứ không đếm năm.",
           "minHearts": 0
         },
         {
           "ask": "Ngọn đèn này là gì vậy?",
-          "say": "Nó là ngọn thứ bảy trong bảy ngọn lửa từng canh giữ {lore.dark}. Sáu ngọn kia đã tắt.",
+          "say": "Nó là ngọn thứ bảy trong bảy ngọn từng giữ {lore.dark}. Sáu ngọn kia tắt cả rồi.",
           "minHearts": 3
         },
         {
           "ask": "Bà có hối tiếc điều gì không?",
-          "say": "Tôi tiếc đã không nhờ ai giúp sớm hơn. Nhưng rồi bạn tới.",
+          "say": "Bà tiếc là không nhờ ai giúp sớm hơn. Nhưng rồi con tới.",
           "minHearts": 6
         }
       ]
@@ -204,24 +204,24 @@
       },
       "lines": {
         "0": [
-          "Lúa không lớn nhanh hơn chỉ vì cậu nhìn nó.",
-          "Hạt giống thì ta bán, còn muốn bán nông sản thì tìm Mira."
+          "Lúa đâu có lớn nhanh hơn vì mình đứng nhìn.",
+          "Hạt giống thì tôi bán. Muốn bán nông sản thì đi tìm Mira."
         ],
         "3": [
-          "Ruộng nhà cậu dạo này được đấy. Tưới đều tay vào.",
-          "Đất phía nam bỏ hoang lâu rồi, thuê đi cho nó có hơi người."
+          "Ruộng của bạn dạo này khá đấy. Nhớ tưới đều tay.",
+          "Đất phía nam bỏ hoang lâu rồi. Thuê đi cho có hơi người."
         ],
         "6": [
-          "Ta từng thấy ánh đèn xanh một lần, lúc còn bé. Lạnh mà ấm, khó tả lắm."
+          "Hồi nhỏ tôi thấy một lần ánh đèn xanh. Lạnh mà ấm, tả không ra."
         ],
         "from:swamp": [
-          "Ruộng yên ổn hơn từ khi cầu mở. Thóc năm nay chắc nhiều."
+          "Từ hồi mở cầu ruộng yên hơn. Năm nay chắc được mùa."
         ],
         "from:union": [
-          "Nghe nói bạn ra tận {region.ash}. Tôi sống ngần này tuổi mà chưa dám bước qua cầu đá."
+          "Nghe nói bạn ra tận {region.ash}. Tôi sống tới chừng này mà chưa dám qua cầu đá."
         ],
         "from:long_night": [
-          "Đêm nay chó sủa suốt. Bà con nên khoá cửa."
+          "Đêm nay chó sủa suốt. Bà con nhớ khóa cửa."
         ],
         "from:finale": [
           "{lore.dark} tan rồi. Sáng nay lúa trổ đòng sớm hơn mọi năm."
@@ -229,13 +229,13 @@
       },
       "topics": [
         {
-          "ask": "Năm nay mùa màng thế nào?",
-          "say": "Tạm được. Đất ở đây hiền, chỉ cần người chịu khó.",
+          "ask": "Năm nay mùa màng sao rồi?",
+          "say": "Tàm tạm. Đất ở đây hiền, chỉ cần người chịu khó.",
           "minHearts": 0
         },
         {
           "ask": "Ông sống ở đây từ bao giờ?",
-          "say": "Từ lúc tóc còn đen. Tôi thấy ngọn đèn cháy rồi tắt không chỉ một lần.",
+          "say": "Từ hồi tóc còn đen. Tôi thấy cái đèn cháy rồi tắt không chỉ một lần.",
           "minHearts": 3
         }
       ]
@@ -315,38 +315,38 @@
       },
       "lines": {
         "0": [
-          "Lò rèn chưa đỏ lại được. Thiếu đá, thiếu than, thiếu cả người.",
-          "Gom đá cho ta, rồi ta rèn cho cậu cái cuốc ra hồn."
+          "Lò chưa đỏ lại được. Thiếu đá, thiếu than, thiếu cả người.",
+          "Gom đá cho tôi đi, tôi rèn cho bạn cái cuốc ra hồn."
         ],
         "3": [
-          "Đá cậu mang về tốt đấy. Mùa sau lò rèn sẽ mở.",
-          "Cẩn thận vùng hoang. Ở đó sắt cũng gỉ nhanh hơn."
+          "Đá bạn mang về tốt đấy. Mùa sau lò mở.",
+          "Cẩn thận ngoài vùng hoang. Ở đó sắt cũng gỉ nhanh hơn."
         ],
         "6": [
-          "Búa của ta nhớ từng nhát gõ. Cậu thì nhớ gì từ nơi cậu đến?"
+          "Cái búa của tôi nhớ từng nhát gõ. Còn bạn nhớ được gì từ chỗ bạn đến?"
         ],
         "from:swamp": [
-          "Lò rèn nóng lại rồi. {boss.forest} đã ngã thì ta rèn được loại thép tốt."
+          "Lò nóng lại rồi. {boss.forest} ngã rồi thì tôi rèn được loại thép tốt hơn."
         ],
         "from:union": [
-          "{npc.miner} trên núi nhờ tôi rèn lại cái búa của ông ấy. Hai ông thợ già gặp nhau đúng lúc."
+          "{npc.miner} trên núi nhờ tôi rèn lại cái búa. Hai ông thợ già gặp nhau đúng lúc."
         ],
         "from:long_night": [
-          "{boss.final} tan thì sắt mới thôi đòi lửa của ta. Cầm chắc tay kiếm."
+          "{boss.final} mà tan thì sắt hết đòi lửa của tôi. Cầm chắc kiếm vào."
         ],
         "from:finale": [
-          "Bạn rèn được thanh kiếm tốt, và tôi rèn được thanh kiếm cho cả làng. Cảm ơn."
+          "Bạn rèn được kiếm tốt, còn tôi rèn được kiếm cho cả làng. Cảm ơn."
         ]
       },
       "topics": [
         {
-          "ask": "Ông rèn được những gì?",
-          "say": "Dao, cuốc, kiếm, giáp. Miễn là có sắt và vàng thì tôi rèn.",
+          "ask": "Bên này rèn được những gì?",
+          "say": "Dao, cuốc, kiếm, giáp. Có sắt với vàng là tôi rèn.",
           "minHearts": 0
         },
         {
-          "ask": "Thép nào là tốt nhất?",
-          "say": "Thép tôi luyện qua lửa của {boss.ash}. Nghe nói chỉ người tới tận đó mới có.",
+          "ask": "Thép nào tốt nhất?",
+          "say": "Thép tôi luyện qua lửa của {boss.ash}. Nghe nói chỉ ai tới tận đó mới lấy được.",
           "minHearts": 4
         }
       ]
@@ -420,38 +420,38 @@
       },
       "lines": {
         "0": [
-          "Giá hôm nay tuỳ người mua người bán. Bán nhiều một món thì giá xuống đấy.",
+          "Giá mỗi ngày mỗi khác, tùy người mua người bán. Bán dồn một món thì giá tụt.",
           "Đồ nấu sẵn bán được giá hơn nông sản thô."
         ],
         "3": [
-          "Có khách lạ hỏi mua ván gỗ. Làng mình làm ăn được rồi đấy.",
-          "Đừng bán dồn một món, xen kẽ mới lời."
+          "Có khách lạ hỏi mua ván gỗ. Làng mình làm ăn được rồi.",
+          "Đừng bán dồn một món, bán xen kẽ mới lời."
         ],
         "6": [
-          "Tôi đi buôn qua nhiều làng, chưa thấy làng nào giữ lửa giỏi như ở đây."
+          "Tôi buôn qua nhiều làng rồi, chưa làng nào giữ lửa giỏi như ở đây."
         ],
         "from:swamp": [
-          "Cầu mở thì hàng hoá tới. Mà hàng nào có người mua mới là hàng tốt."
+          "Cầu mở thì hàng tới. Mà hàng nào có người mua mới là hàng tốt."
         ],
         "from:union": [
-          "Nghe nói ở {region.ash} có tro nóng không bao giờ nguội. Mang về tôi mua giá cao."
+          "Nghe nói ở {region.ash} có tro nóng không bao giờ nguội. Mang về đây, tôi mua giá cao."
         ],
         "from:long_night": [
-          "Các tuyến buôn phía nam im ắng quá. Bạn đi qua đó, nhớ báo tôi."
+          "Mấy tuyến buôn phía nam im ắng quá. Bạn đi qua đó thì nhớ báo tôi."
         ],
         "from:finale": [
-          "Làng giờ đông khách hơn bao giờ hết. Ánh đèn quả là món hàng đáng giá nhất."
+          "Làng đông khách hơn bao giờ hết. Ánh đèn bán chạy hơn mọi thứ tôi từng bán."
         ]
       },
       "topics": [
         {
-          "ask": "Bà buôn bán những gì?",
-          "say": "Đủ thứ, miễn có người mua. Chỗ nào có đường, chỗ đó có hàng.",
+          "ask": "Bà buôn những gì?",
+          "say": "Đủ thứ, miễn có người mua. Có đường là có hàng.",
           "minHearts": 0
         },
         {
-          "ask": "Có nơi nào đáng đi buôn không?",
-          "say": "Phía nam, nơi {region.desert} chạm {region.valley}. Nhưng chưa ai dám đi xa thế.",
+          "ask": "Có chỗ nào đáng đi buôn không?",
+          "say": "Phía nam, chỗ {region.desert} giáp {region.valley}. Chưa ai dám đi xa tới đó.",
           "minHearts": 4
         }
       ]
@@ -530,38 +530,38 @@
       },
       "lines": {
         "0": [
-          "Cây cầu đá này dẫn sang rừng hoang. Từ khi đèn tắt, không ai dám qua sau giờ chạng vạng.",
-          "Thấy chất nhờn thì đừng đứng yên. Chúng nảy lên trước khi đánh: lúc đó lùi lại là kịp."
+          "Cầu đá này dẫn sang rừng hoang. Từ lúc đèn tắt, sau chạng vạng không ai dám qua.",
+          "Thấy chất nhờn thì đừng đứng yên. Chúng nảy lên trước khi đánh. Lúc đó lùi là kịp."
         ],
         "3": [
-          "Ban đêm có những cái bóng đi lang thang ngoài kia. Mang theo thuốc, và đừng đi một mình quá sâu.",
-          "Ngày xưa có một người được gọi tới đã dựng trại bên kia sông. Tôi chưa từng thấy người đó quay về."
+          "Ban đêm có mấy cái bóng đi lang thang ngoài kia. Mang theo thuốc, đừng đi sâu một mình.",
+          "Ngày xưa có một người được gọi tới, dựng trại bên kia sông. Tôi chưa thấy ông ấy quay về."
         ],
         "6": [
-          "Cậu đánh như lính gác thật rồi đấy. Có lẽ một ngày ta sẽ dời hàng rào ra tận rìa rừng sâu."
+          "Bạn đánh ra dáng lính gác rồi đó. Biết đâu có ngày mình dời hàng rào ra tận rìa rừng sâu."
         ],
         "from:swamp": [
-          "Đứng gác bốn mươi năm mới thấy cầu mở. Cảm ơn bạn đã tới."
+          "Gác bốn chục năm mới thấy cầu mở. Tôi cứ tưởng sẽ không có ngày này."
         ],
         "from:union": [
-          "Từ cầu, tôi thấy ánh lửa xa ở phía đông nam. Bạn thắp cái nào vậy?"
+          "Từ cầu tôi thấy ánh lửa xa ở phía đông nam. Bạn thắp cái nào vậy?"
         ],
         "from:long_night": [
-          "Đêm nay bóng ma đông hơn. Giữ vững tay giáo, đừng để chúng lại gần đèn."
+          "Đêm nay bóng ma đông hơn. Giữ chắc giáo, đừng để chúng lại gần đèn."
         ],
         "from:finale": [
-          "Tôi chưa từng thấy bình minh đẹp thế này. Bạn đứng cạnh tôi, đó là vinh dự."
+          "Tôi chưa thấy bình minh nào đẹp thế này. Được đứng cạnh bạn lúc này, tôi mừng."
         ]
       },
       "topics": [
         {
           "ask": "Ông gác cầu này lâu chưa?",
-          "say": "Bốn mươi năm. Giáp tôi cũ hơn cả bạn.",
+          "say": "Bốn chục năm. Cái giáp tôi mặc còn cũ hơn bạn.",
           "minHearts": 0
         },
         {
-          "ask": "Ông sợ điều gì nhất?",
-          "say": "Không phải quái vật. Tôi sợ ngày ngọn đèn tắt và không ai nhớ làng này từng sáng.",
+          "ask": "Ông sợ gì nhất?",
+          "say": "Quái thì không. Tôi sợ ngày đèn tắt mà chẳng ai nhớ làng này từng sáng.",
           "minHearts": 4
         }
       ]
@@ -640,38 +640,38 @@
       },
       "lines": {
         "0": [
-          "Thảo dược mọc quanh bìa làng, và nhiều hơn ở rừng hoang. Hai nhánh là đủ pha một ấm trà.",
-          "Nhựa chất nhờn trộn với thảo dược thành thuốc hồi máu. Nghe kinh, nhưng hiệu nghiệm lắm."
+          "Thảo dược mọc quanh bìa làng, ra rừng hoang còn nhiều hơn. Hai nhánh là đủ pha một ấm trà.",
+          "Nhựa chất nhờn trộn thảo dược ra thuốc hồi máu. Nghe ghê nhưng hiệu quả."
         ],
         "3": [
-          "Người cắm trại bên kia sông từng mua thuốc của mẹ tôi. Ông ấy nói đang đi tìm \"người gọi\".",
+          "Người cắm trại bên kia sông từng mua thuốc của mẹ tôi. Ông ấy nói đang đi tìm một người gọi.",
           "Bóng ma chỉ ra khi trời tối. Tinh chất của chúng lạnh như sương sớm."
         ],
         "6": [
-          "Bạn cứ như người trong làng rồi. Tôi để dành cho bạn mấy nhánh thảo dược tốt nhất."
+          "Bạn như người trong làng rồi. Tôi để dành cho bạn mấy nhánh thảo dược tốt nhất."
         ],
         "from:swamp": [
-          "Rừng sâu có nhiều thảo dược hiếm. Nhưng nhớ mang lửa theo."
+          "Rừng sâu có nhiều thảo dược hiếm. Nhớ mang lửa theo."
         ],
         "from:union": [
-          "Trong đầm có loại nấm phát sáng. {lore.predecessor} ngày xưa hay hái về pha thuốc ngủ."
+          "Trong đầm có loại nấm phát sáng. {lore.predecessor} hay hái về pha thuốc ngủ."
         ],
         "from:long_night": [
-          "Thuốc của tôi không chữa được cơn đói của {lore.dark}. Nhưng chữa được vết thương của bạn."
+          "Thuốc của tôi không chữa nổi cơn đói của {lore.dark}. Vết thương của bạn thì chữa được."
         ],
         "from:finale": [
-          "Hoa nở trước hiên nhà tôi rồi, giữa mùa đông. Ánh đèn làm điều kỳ diệu."
+          "Hoa nở trước hiên nhà tôi giữa mùa đông. Chắc tại ánh đèn."
         ]
       },
       "topics": [
         {
           "ask": "Cây nào chữa được vết thương?",
-          "say": "Lá thuốc mọc ven rừng. Hái buổi sáng, tác dụng mạnh nhất.",
+          "say": "Lá thuốc mọc ven rừng. Hái buổi sáng là mạnh nhất.",
           "minHearts": 0
         },
         {
-          "ask": "Bà học nghề này từ ai?",
-          "say": "Từ một người đến trước bạn. Ông ấy dạy tôi cách nhìn cây trước khi hái.",
+          "ask": "Cô học nghề này từ ai?",
+          "say": "Từ một người đến trước bạn. Ông ấy dạy tôi nhìn cây kỹ rồi mới hái.",
           "minHearts": 3
         }
       ]
@@ -750,38 +750,38 @@
       },
       "lines": {
         "0": [
-          "Ít ai tới đây. Sương nuốt dấu chân, và cái thứ ở giữa đầm thì nuốt người.",
-          "Cậu có mùi của làng. Ngồi đi, tôi pha trà thảo dược."
+          "Ít ai tới đây. Sương nuốt dấu chân, còn thứ ở giữa đầm thì nuốt người.",
+          "Ngươi có mùi của làng. Ngồi đi, ta pha trà thảo dược."
         ],
         "3": [
-          "Mẹ Đầm không phải quái thường. Bà ta là cái đầm thức dậy, vì đèn làng sáng hơn mọi đêm.",
-          "Người cắm trại bên rừng từng ghé đây xin thuốc. Ông ấy nói còn một ngôi đền trên đồng tro, nơi ngọn lửa đầu tiên được thắp."
+          "Mẹ Đầm đâu phải quái thường. Bà ta là cái đầm đã tỉnh dậy, vì đèn làng sáng hơn mọi đêm.",
+          "Người cắm trại bên rừng từng ghé đây xin thuốc. Ông ấy bảo còn một ngôi đền trên đồng tro, nơi ngọn lửa đầu tiên được thắp."
         ],
         "6": [
-          "Nếu cậu hạ được bà ta, đầm sẽ ngủ lại. Mang theo thuốc, và đừng đánh khi sương dày."
+          "Ngươi mà hạ được bà ta thì đầm sẽ ngủ lại. Mang theo thuốc, đừng đánh lúc sương dày."
         ],
         "from:swamp": [
-          "Rừng sâu thở lại thì sương đầm cũng ấm. Bạn sắp tới tìm tôi, phải không?"
+          "Rừng sâu thở lại thì sương đầm cũng ấm lên. Ngươi sắp tới tìm ta, phải không?"
         ],
         "from:union": [
-          "Đầm nhớ ra mình là sông rồi. Cảm ơn bạn đã nhắc nó."
+          "Đầm nhớ ra mình là sông rồi. Ta nợ ngươi chuyện đó."
         ],
         "from:long_night": [
-          "Bảy ngọn lửa, ngươi đếm được mấy? Sáu rồi. Còn một, ngay trong làng ngươi."
+          "Bảy ngọn lửa, ngươi đếm được mấy? Sáu. Còn một, ở ngay trong làng ngươi."
         ],
         "from:finale": [
-          "Nước chảy rồi, ta cũng nên đi theo. Ngọn đèn tốt đấy."
+          "Nước chảy rồi, ta cũng nên đi theo nó. Ngọn đèn đó tốt."
         ]
       },
       "topics": [
         {
-          "ask": "Sao ông sống một mình trong đầm?",
-          "say": "Một mình là cách dễ nhất để nghe nước nói.",
+          "ask": "Sao ông sống một mình giữa đầm?",
+          "say": "Ở một mình mới nghe được nước nói.",
           "minHearts": 0
         },
         {
           "ask": "Nước nói gì?",
-          "say": "Nó nhớ. Nó chỉ nhớ, và đau vì nhớ.",
+          "say": "Nó nhớ. Nhớ hoài, mà nhớ thì đau.",
           "minHearts": 3
         }
       ]
@@ -862,38 +862,38 @@
       },
       "lines": {
         "0": [
-          "Núi này nhiều quặng hơn cả làng cậu cần. Chỉ có sói tuyết là phiền.",
+          "Núi này nhiều quặng hơn làng bạn cần. Chỉ có sói tuyết là phiền.",
           "Lấy được quặng thì mang tới, tôi đổi thỏi sắt cho. Đỡ phải vác về lò rèn."
         ],
         "3": [
-          "Phía đông là đồng tro. Đêm đến, có ánh lửa lập loè trên đền, như ai đó vẫn giữ nó cháy.",
-          "Kael gửi lời hỏi thăm? Bảo hắn dời hàng rào ra tận đây đi."
+          "Phía đông là đồng tro. Đêm đến thấy lửa lập lòe trên đền, như có ai còn giữ nó cháy.",
+          "Kael gửi lời hỏi thăm hả? Bảo hắn dời hàng rào lên tận đây đi."
         ],
         "6": [
-          "Cậu mà mặc giáp sắt thì sói tuyết chỉ còn biết nhìn thôi. Tôi cho cậu giá tốt."
+          "Bạn mặc giáp sắt vào thì sói tuyết chỉ biết đứng nhìn. Tôi bán giá tốt."
         ],
         "from:swamp": [
-          "Núi đá tối quá. Bạn mang đèn lên đây, tôi cho bạn xem mạch quặng."
+          "Núi tối quá. Bạn mang đèn lên đây, tôi chỉ cho xem mạch quặng."
         ],
         "from:union": [
-          "Viên than của tôi sáng lại rồi. Tôi cứ tưởng mình đã già quá để tin vào lửa."
+          "Viên than của tôi sáng lại rồi. Tôi cứ nghĩ mình già quá để còn tin vào lửa."
         ],
         "from:long_night": [
-          "Quặng ở {region.ash} cháy cả lúc nguội. Đừng ham, nhớ mang đủ nước."
+          "Quặng ở {region.ash} cháy cả khi nguội. Đừng ham, nhớ mang đủ nước."
         ],
         "from:finale": [
-          "Đêm qua tôi xuống làng. Lần đầu sau mười năm. Bánh của {npc.baker} ngon ghê."
+          "Đêm qua tôi xuống làng, lần đầu sau mười năm. Bánh của {npc.baker} ngon thật."
         ]
       },
       "topics": [
         {
-          "ask": "Quặng ở đây thế nào?",
-          "say": "Sắt thì nhiều, than thì ít. Mà than mới là thứ làng cần.",
+          "ask": "Quặng ở đây sao rồi?",
+          "say": "Sắt thì nhiều, than thì ít. Mà làng cần than hơn.",
           "minHearts": 0
         },
         {
           "ask": "Ông ở đây một mình à?",
-          "say": "Từng có mười người. Giờ có cái lò, và có bạn đang đứng đó.",
+          "say": "Hồi trước có mười người. Giờ có cái lò, với bạn đang đứng đó.",
           "minHearts": 3
         }
       ]
@@ -974,38 +974,38 @@
       },
       "lines": {
         "0": [
-          "Làng có đất, có đá, có gỗ. Thiếu đúng một người biết đặt chúng cạnh nhau.",
-          "Cần xây gì cứ hỏi. Gạch của ta không cong."
+          "Làng có đất, có đá, có gỗ. Chỉ thiếu người biết đặt chúng cạnh nhau.",
+          "Cần xây gì cứ hỏi. Gạch tôi xây không bị cong."
         ],
         "3": [
-          "Giếng, cầu, đường lát: cái nào cũng đáng. Nước và lối đi là gốc của một ngôi làng.",
-          "Lò nung của cậu chạy tốt chứ? Gạch tốt đem lại cả mùa mưa không dột."
+          "Giếng, cầu, đường lát, cái nào cũng đáng làm. Có nước và có lối đi thì mới thành làng.",
+          "Lò nung của bạn chạy ổn chứ? Gạch tốt thì mùa mưa không dột."
         ],
         "6": [
-          "Ngày trước ta xây ở thành phố lớn. Ở đây mỗi viên gạch có tên người đặt."
+          "Hồi trước tôi xây ở thành phố lớn. Ở đây viên gạch nào cũng có tên người đặt."
         ],
         "from:swamp": [
-          "Cầu mở thì có thêm gỗ. Tôi dựng được thêm nhà."
+          "Mở cầu thì có thêm gỗ, tôi dựng thêm được nhà."
         ],
         "from:union": [
-          "Bạn xây thêm công trình đi, đèn càng sáng thì làng càng rộng."
+          "Bạn xây thêm đi. Đèn càng sáng thì làng càng rộng."
         ],
         "from:long_night": [
-          "Ngọn đèn cần thêm ván và đá. Mỗi người góp một ít là đủ."
+          "Ngọn đèn cần thêm ván với đá. Mỗi người góp một ít là đủ."
         ],
         "from:finale": [
-          "Làng này mai mốt sẽ có cả quảng trường. Tôi vẽ xong bản thiết kế rồi."
+          "Mai mốt làng này sẽ có quảng trường. Bản vẽ tôi vẽ xong rồi."
         ]
       },
       "topics": [
         {
           "ask": "Ông xây được gì?",
-          "say": "Rào, đèn, giếng, chuồng, nhà. Miễn có ván, đá và chỗ đất.",
+          "say": "Rào, đèn, giếng, chuồng, nhà. Có ván, đá và chỗ đất là xây.",
           "minHearts": 0
         },
         {
-          "ask": "Làng này sẽ lớn thế nào?",
-          "say": "Nếu đèn sáng, người sẽ về. Người về, làng sẽ rộng ra.",
+          "ask": "Làng này rồi sẽ lớn tới đâu?",
+          "say": "Đèn sáng thì người về. Người về thì làng rộng ra.",
           "minHearts": 3
         }
       ]
@@ -1085,38 +1085,38 @@
       },
       "lines": {
         "0": [
-          "Tôi theo dấu sói từ bên kia sông. Đừng đi một mình lúc trời tối.",
-          "Nếu mang về da, nanh, tôi trả đàng hoàng."
+          "Tôi theo dấu sói từ bên kia sông. Trời tối đừng đi một mình.",
+          "Mang da với nanh về đây, tôi trả đàng hoàng."
         ],
         "3": [
-          "Bạn đánh đã khá hơn. Nhớ lăn tránh đúng lúc, đừng cố chịu đòn.",
+          "Bạn đánh khá hơn rồi. Nhớ lăn tránh đúng lúc, đừng cố chịu đòn.",
           "Đầm lầy có thứ lạ. Mang theo thuốc."
         ],
         "6": [
-          "Có con quái trên núi tôi theo cả năm nay. Hẹn bạn một ngày cùng đi."
+          "Có con quái trên núi tôi theo cả năm nay. Hẹn bạn một ngày đi cùng."
         ],
         "from:swamp": [
-          "Sói bóng khôn lắm. Đi một mình đừng đi xa quá bìa rừng."
+          "Sói bóng khôn lắm. Đừng đi quá xa khỏi bìa rừng một mình."
         ],
         "from:union": [
-          "Tôi thấy dấu chân {lore.predecessor} năm xưa ở rừng sâu. Tôi vẫn còn nhớ hướng ông ấy đi."
+          "Tôi từng thấy dấu chân {lore.predecessor} trong rừng sâu. Tôi vẫn nhớ ông ấy đi hướng nào."
         ],
         "from:long_night": [
-          "Con sói đầu đàn đã canh con đường này quá lâu. Đừng hận nó, nó trung thành thôi."
+          "Con sói đầu đàn canh con đường này lâu lắm rồi. Đừng ghét nó. Nó chỉ trung thành."
         ],
         "from:finale": [
-          "Đêm nay không còn tiếng tru. Lần đầu sau bao nhiêu năm."
+          "Đêm nay không có tiếng tru. Bao nhiêu năm rồi mới vậy."
         ]
       },
       "topics": [
         {
           "ask": "Con mồi nào khó săn nhất?",
-          "say": "Sói. Chúng không chỉ đói, chúng còn nhớ mặt thợ săn.",
+          "say": "Sói. Chúng đói đã đành, còn nhớ mặt thợ săn nữa.",
           "minHearts": 0
         },
         {
           "ask": "Cô săn một mình à?",
-          "say": "Ít khi. Nhưng đi cùng bạn thì chắc chắn hơn.",
+          "say": "Hiếm khi. Mà đi với bạn thì chắc ăn hơn.",
           "minHearts": 4
         }
       ]
@@ -1196,38 +1196,38 @@
       },
       "lines": {
         "0": [
-          "Mỗi khu có ao riêng, mỗi ao có cá riêng. Biết chỗ thì cá tự tìm đến.",
-          "Giăng lưới chiều tối, sáng ra kéo. Đơn giản vậy."
+          "Mỗi khu có một cái ao, mỗi ao có loại cá riêng. Biết chỗ thì cá tự tìm tới.",
+          "Chiều tối giăng lưới, sáng ra kéo. Chỉ vậy thôi."
         ],
         "3": [
-          "Cá hiếm ưa chỗ vắng người và giờ lạ. Đừng sốt ruột.",
+          "Cá hiếm thích chỗ vắng người và giờ lạ. Đừng sốt ruột.",
           "Đừng bán hết cá. Hun khói lên giá gấp mấy lần."
         ],
         "6": [
-          "Tôi nghe nói có con cá vàng ở núi đá, lạnh đến mức nước đóng váng."
+          "Nghe nói có con cá vàng ở núi đá, lạnh tới mức nước đóng váng."
         ],
         "from:swamp": [
-          "Cá ở hồ cắn câu rất lạ khi trời tối. Bạn tới thử đi."
+          "Cá ở hồ cắn câu lạ lắm khi trời tối. Bạn tới thử đi."
         ],
         "from:union": [
-          "Người đến trước bạn cũng ngồi bên hồ này, nhìn mặt nước lâu lắm."
+          "Người đến trước bạn cũng ngồi bên hồ này, nhìn mặt nước hoài."
         ],
         "from:long_night": [
-          "{lore.predecessor} bảo tôi: ai cũng cần một bàn tay đưa củi. Tôi vẫn nhớ."
+          "{lore.predecessor} nói với tôi: ai cũng cần một bàn tay đưa củi. Tôi nhớ hoài câu đó."
         ],
         "from:finale": [
-          "Sáng nay mặt hồ phẳng như gương, cá bơi lên tận bờ. Làng sống lại rồi."
+          "Sáng nay mặt hồ phẳng như gương, cá bơi sát bờ. Làng sống lại rồi."
         ]
       },
       "topics": [
         {
           "ask": "Cá cắn câu lúc nào?",
-          "say": "Lúc chạng vạng. Cá cũng thích ánh sáng cuối ngày.",
+          "say": "Chạng vạng. Cá cũng thích ánh sáng cuối ngày.",
           "minHearts": 0
         },
         {
           "ask": "Ông ngồi bên hồ làm gì cả ngày?",
-          "say": "Chờ. Chờ cá, chờ một người đã không về. Hai thứ ấy giống nhau hơn bạn nghĩ.",
+          "say": "Chờ. Chờ cá, chờ một người chưa về. Hai chuyện này giống nhau hơn bạn tưởng.",
           "minHearts": 4
         }
       ]
@@ -1305,37 +1305,37 @@
       },
       "lines": {
         "0": [
-          "Bánh mì ngon cần lúa mì tốt và lò nóng đều. Tôi có lò, bạn có ruộng: hợp nhau đấy.",
-          "Sáng sớm tôi đã nhóm lửa. Ghé lấy bánh còn nóng nhé."
+          "Bánh mì ngon cần lúa mì tốt với lò nóng đều. Bà có lò, con có ruộng, hợp nhau quá.",
+          "Sáng sớm bà đã nhóm lửa. Ghé lấy bánh còn nóng nhé."
         ],
         "3": [
-          "Dân làng thích bánh hơn là lời hứa. Bạn mang lúa, tôi mang niềm vui."
+          "Dân làng thích bánh hơn thích lời hứa. Con mang lúa tới, bà nướng."
         ],
         "6": [
-          "Công thức bánh của mẹ tôi cần cả sữa lẫn trứng. Một ngày nào đó tôi sẽ dạy bạn."
+          "Công thức bánh của mẹ bà cần cả sữa lẫn trứng. Một ngày nào đó bà dạy con."
         ],
         "from:swamp": [
-          "Lò bánh của tôi cần củi khô. Bạn mang về giúp tôi ít gỗ nhé."
+          "Lò bà cần củi khô. Con mang về giúp bà ít gỗ nhé."
         ],
         "from:union": [
-          "Bột mì mới rồi, tôi làm cho bạn ổ bánh còn ấm."
+          "Bột mì mới về rồi, bà làm cho con ổ bánh còn ấm."
         ],
         "from:long_night": [
-          "Bà con góp bánh vào đèn nhiều lắm. Tôi vui vì bánh mình thành ánh sáng."
+          "Bà con góp bánh vào đèn nhiều lắm. Bà vui vì bánh của mình thành ánh sáng."
         ],
         "from:finale": [
-          "Hôm nay tôi nướng bánh cho cả làng ăn. Miễn phí, mừng bình minh."
+          "Hôm nay bà nướng bánh cho cả làng ăn. Miễn phí, mừng bình minh."
         ]
       },
       "topics": [
         {
           "ask": "Bánh nào bán chạy nhất?",
-          "say": "Bánh mì còn ấm, sáng sớm. Ai cũng thích thứ gì còn hơi ấm.",
+          "say": "Bánh mì còn nóng, buổi sáng. Ai cũng thích cái gì còn hơi ấm.",
           "minHearts": 0
         },
         {
           "ask": "Bà có công thức bí mật không?",
-          "say": "Có. Bí mật là thêm một chút thời gian chờ, và một chút thương.",
+          "say": "Có. Thêm một chút thời gian chờ, và một chút thương.",
           "minHearts": 3
         }
       ]
@@ -1413,37 +1413,37 @@
       },
       "lines": {
         "0": [
-          "Cát ban ngày đốt chân, ban đêm đóng băng. Mang đồ chống nóng, rồi mang đồ chống lạnh.",
+          "Ban ngày cát đốt chân, ban đêm cát đóng băng. Mang đồ chống nóng, rồi mang đồ chống lạnh.",
           "Ốc đảo có cá. Câu chiều tối, đừng để nắng gắt làm mờ mắt."
         ],
         "3": [
-          "Tôi đi qua nhiều làng. Làng bạn là nơi hiếm hoi có người đón khách bằng bát canh."
+          "Ta đi qua nhiều làng. Làng ngươi hiếm hoi có người đón khách bằng bát canh."
         ],
         "6": [
-          "Có tiếng đồn về con rồng ngủ dưới đồng tro. Đừng đánh thức nó khi chưa chuẩn bị."
+          "Có tin đồn về con rồng ngủ dưới đồng tro. Chưa chuẩn bị thì đừng đánh thức nó."
         ],
         "from:swamp": [
-          "Ngươi vừa nhóm lại một ngọn lửa. Gió sa mạc đã kể cho ta rồi."
+          "Ngươi vừa nhóm lại một ngọn lửa. Gió sa mạc kể ta nghe rồi."
         ],
         "from:union": [
-          "Ta từng nghe tên {lore.predecessor}. Ông ấy uống nước giếng cát của ta, rồi bỏ đi một mình."
+          "Ta từng nghe tên {lore.predecessor}. Ông ấy uống nước giếng cát của ta, rồi đi một mình."
         ],
         "from:long_night": [
-          "Bảy ngọn, ta đã nói với ông ấy. Ông ấy nghe, nhưng không tin."
+          "Ta đã nói với ông ấy về bảy ngọn lửa. Ông ấy nghe, nhưng không tin."
         ],
         "from:finale": [
-          "Gió đổi hướng rồi. {lore.dark} đã lùi. Ta có thể nghỉ chân."
+          "Gió đổi hướng rồi. {lore.dark} đã lùi. Ta nghỉ chân được rồi."
         ]
       },
       "topics": [
         {
           "ask": "Ông từ đâu tới?",
-          "say": "Từ nơi cát chạy và gió kể chuyện. Ta đã đi qua cả bảy vùng đất.",
+          "say": "Từ chỗ cát chạy và gió kể chuyện. Ta đã đi qua đủ bảy vùng.",
           "minHearts": 0
         },
         {
           "ask": "Ông biết gì về bảy ngọn lửa?",
-          "say": "Ta biết nơi nào còn tàn than. Ngươi biết rồi, đi mà tìm.",
+          "say": "Ta biết chỗ nào còn tàn than. Ngươi biết rồi, tự đi mà tìm.",
           "minHearts": 3
         }
       ]

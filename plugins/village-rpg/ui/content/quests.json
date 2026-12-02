@@ -4,8 +4,8 @@
     {
       "id": "arrival",
       "title": "Ngọn lửa của làng",
-      "intro": "Một lá thư không đề tên đưa bạn tới {lore.village}. Giữa làng là ngọn đèn canh đã tắt từ mùa đông, và bà giữ đèn {npc.keeper} nhìn bạn như nhìn người bà đã đợi từ rất lâu.",
-      "outro": "Ngọn lửa cháy lại, yếu ớt nhưng bền. Dân làng đứng quanh đèn tới khuya, và lần đầu sau nhiều tháng, {npc.guard} mở rào chắn cây cầu đá. {npc.keeper} chỉ nói khẽ: \"Lửa này sống nhờ những gì người ta góp vào. Đừng bao giờ quên điều đó.\"",
+      "intro": "Một lá thư không đề tên đưa bạn tới {lore.village}. Ngọn đèn giữa làng tắt từ mùa đông, và bà giữ đèn {npc.keeper} nhìn bạn như đã đợi từ lâu.",
+      "outro": "Ngọn lửa cháy lại, nhỏ nhưng chịu được gió. Dân làng đứng quanh đèn đến khuya. {npc.guard} mở rào chắn cây cầu đá, lần đầu sau mấy tháng. {npc.keeper} nói khẽ: \"Lửa này sống bằng những thứ người ta góp vào. Đừng quên.\"",
       "reward": {
         "gold": 150,
         "items": {
@@ -35,8 +35,8 @@
         "arrival"
       ],
       "title": "Bên kia cây cầu đá",
-      "intro": "Cây cầu đá đã mở. {npc.guard} đang chờ ở đầu cầu, tay siết cán giáo: bên kia sông, bóng tối không lùi đi, nó chỉ đứng chờ.",
-      "outro": "{boss.forest} ngã xuống và rừng sâu thở ra một làn sương ấm. Trong trại cũ, bạn tìm thấy những trang nhật ký: người đến trước bạn đã đi tìm sáu ngọn lửa khác, và không ai về. Ngọn đèn của làng là ngọn thứ bảy.",
+      "intro": "Cầu đá đã mở. {npc.guard} đứng chờ ở đầu cầu, tay nắm chặt cán giáo. Ông nói bên kia sông bóng tối không lùi, nó chỉ đứng đợi.",
+      "outro": "{boss.forest} ngã xuống, rừng sâu thở ra một làn sương ấm. Trong trại cũ bạn tìm thấy nhật ký của người đến trước: ông đi tìm sáu ngọn lửa khác và không ai thấy ông quay về. Ngọn đèn của làng là ngọn thứ bảy.",
       "reward": {
         "gold": 300,
         "items": {
@@ -117,9 +117,9 @@
       "requires": [
         "bridge"
       ],
-      "title": "Tiếng gọi trong sương",
-      "intro": "Trang nhật ký cuối chỉ có một dòng: \"Ngọn lửa thứ hai tắt ở nơi có nước.\" Phía nam, đầm lầy phủ sương, và ở đó có một ẩn sĩ không ai dám làm phiền.",
-      "outro": "{boss.swamp} ngã xuống, và mặt nước lặng đi như vừa thở ra. {npc.hermit} nói đầm này từng là một con sông chảy qua làng, trước khi {lore.dark} nuốt mất nó. Ngọn lửa thứ hai đã cháy lại, nhỏ như đốm đóm trên bàn tay bạn.",
+      "title": "Ẩn sĩ giữa đầm",
+      "intro": "Trang nhật ký cuối chỉ có một dòng: \"Ngọn lửa thứ hai tắt ở chỗ có nước.\" Phía nam là đầm lầy phủ sương, và trong đó có một ẩn sĩ ít ai dám làm phiền.",
+      "outro": "{boss.swamp} ngã xuống, mặt nước lặng hẳn. {npc.hermit} kể đầm này từng là con sông chảy qua làng, trước khi {lore.dark} nuốt nó. Ngọn lửa thứ hai cháy lại, bé như đốm đóm trong lòng bàn tay bạn.",
       "reward": {
         "gold": 400,
         "items": {
@@ -142,7 +142,7 @@
         },
         {
           "id": "hut",
-          "text": "Đến {place.swamp} giữa đầm để đọc những gì ông giữ",
+          "text": "Đến {place.swamp} giữa đầm, xem ông giữ những gì",
           "check": {
             "visit": "@place.swamp"
           },
@@ -183,8 +183,8 @@
         "bridge"
       ],
       "title": "Lò than trên núi",
-      "intro": "Con sông cũ chảy từ núi xuống. Trên {region.crag}, một thợ mỏ tên {npc.miner} vẫn giữ tiền đồn, và ông biết vì sao ngọn lửa thứ ba tắt.",
-      "outro": "{boss.crag} vỡ thành đá vụn, và trong lòng nó là một viên than đã nguội. {npc.miner} áp viên than vào lò rèn: nó bén lửa ngay. \"Lửa không chết,\" ông nói. \"Nó chỉ chờ người chịu góp củi.\" Ngọn lửa thứ ba cháy lên.",
+      "intro": "Con sông cũ chảy từ núi xuống. Trên {region.crag} có người thợ mỏ tên {npc.miner}, vẫn ở lại giữ tiền đồn. Ông biết vì sao ngọn lửa thứ ba tắt.",
+      "outro": "{boss.crag} vỡ thành đá vụn, bên trong có một viên than đã nguội. {npc.miner} đặt nó vào lò rèn, và nó bén lửa ngay. \"Lửa đâu có chết,\" ông nói. \"Nó chờ có người chịu thêm củi.\" Ngọn lửa thứ ba cháy lên.",
       "reward": {
         "gold": 500,
         "items": {
@@ -258,8 +258,8 @@
         "bridge"
       ],
       "title": "{place.ash}",
-      "intro": "{region.ash} nằm xa nhất về phía đông nam. Theo nhật ký, ngọn lửa đầu tiên của thế giới cháy ở đó, trước khi có làng, trước khi có tên gọi.",
-      "outro": "{boss.ash} tan thành tro ấm, và trên đền, ngọn lửa đầu tiên cháy lại: không rực rỡ, nhưng thật. Từ đây bạn nghe rõ hơn tiếng gọi đã đưa bạn tới làng: không phải giọng ai, mà là hơi thở của ba ngọn lửa đang tìm nhau.",
+      "intro": "{region.ash} nằm xa nhất, về phía đông nam. Nhật ký nói ngọn lửa đầu tiên của thế giới cháy ở đó, từ trước khi có làng, trước cả khi có tên gọi.",
+      "outro": "{boss.ash} tan thành tro ấm. Trên đền, ngọn lửa đầu tiên cháy lại, không rực rỡ nhưng thật. Giờ bạn nghe rõ hơn tiếng gọi đã đưa mình tới làng: nghe như ba ngọn lửa đang tìm nhau.",
       "reward": {
         "gold": 600,
         "items": {
@@ -316,8 +316,8 @@
         "ash"
       ],
       "title": "Ba ngọn lửa hợp nhất",
-      "intro": "Bạn trở về làng với ba tàn lửa trong túi. {npc.keeper} đứng bên ngọn đèn từ sáng sớm, như thể đã biết bạn sẽ về.",
-      "outro": "Ba ngọn lửa xa hợp vào ngọn đèn của làng và ánh sáng chạm tới tận bìa đồng. {npc.keeper} lặng đi rất lâu rồi cười: lần đầu bạn thấy bà không còn mệt. \"Bốn mươi năm,\" bà nói, \"tôi giữ lửa một mình. Hoá ra không ai phải làm vậy.\"",
+      "intro": "Bạn về làng với ba tàn lửa trong túi. {npc.keeper} đã đứng cạnh ngọn đèn từ sớm, như biết trước bạn sẽ về.",
+      "outro": "Ba ngọn lửa xa nhập vào ngọn đèn làng, ánh sáng chạm tới bìa đồng. {npc.keeper} im rất lâu rồi cười, lần đầu bạn thấy bà không còn mệt. \"Bốn mươi năm tôi giữ lửa một mình,\" bà nói. \"Hóa ra đâu cần phải vậy.\"",
       "reward": {
         "gold": 700,
         "items": {
@@ -351,8 +351,8 @@
         "union"
       ],
       "title": "Dấu chân người đến trước",
-      "intro": "{npc.keeper} kể: người đến trước bạn tên {lore.predecessor}. Ông đi tìm hai ngọn lửa còn lại, ở phía nam. Một người đánh cá, một cái trại trong rừng sồi, và một con sói canh đường vẫn nhớ ông.",
-      "outro": "{boss.pack} nằm xuống, không còn gầm gừ: nó chỉ canh đường cho một người đã không bao giờ về. Bạn hiểu vì sao {lore.predecessor} thất bại: ông đi một mình, và ngọn lửa không cháy bằng sức một người.",
+      "intro": "{npc.keeper} kể người đến trước bạn tên {lore.predecessor}. Ông đi tìm hai ngọn lửa còn lại ở phía nam. Dấu vết của ông còn ở nhà một người đánh cá, ở một trại trong rừng sồi, và ở một con sói vẫn nhớ ông.",
+      "outro": "{boss.pack} nằm xuống, thôi gầm gừ. Nó canh đường cho một người chưa bao giờ trở lại. Giờ bạn hiểu vì sao {lore.predecessor} thất bại: ông đi một mình, và một người thì không đủ nhóm lửa.",
       "reward": {
         "gold": 800,
         "items": {
@@ -411,9 +411,9 @@
       "requires": [
         "trail"
       ],
-      "title": "Những vùng đất quên lãng",
-      "intro": "{lore.predecessor} đã thắp được thêm hai ngọn lửa trước khi mất: ở sa mạc và thung lũng. Nhưng chúng tắt dần vì không ai góp củi. Muốn {lore.dark} lùi hẳn, phải thắp lại cả hai.",
-      "outro": "{boss.south} và {boss.cold} đã ngã xuống, và sáu ngọn lửa xa cháy trở lại, nhỏ nhưng đủ để thấy nhau từ đỉnh núi. Chỉ còn ngọn đèn của làng: ngọn thứ bảy, và là ngọn cuối cùng cần được thắp trọn vẹn.",
+      "title": "Sa mạc và thung lũng",
+      "intro": "Trước khi mất, {lore.predecessor} thắp thêm được hai ngọn, ở sa mạc và thung lũng. Chúng tắt dần vì không ai thêm củi. Muốn {lore.dark} lùi hẳn thì phải thắp lại cả hai.",
+      "outro": "{boss.south} và {boss.cold} đã ngã xuống, sáu ngọn lửa xa cháy lại, nhỏ nhưng đủ để thấy nhau từ đỉnh núi. Còn ngọn thứ bảy, ngọn đèn ở làng, vẫn chưa cháy trọn.",
       "reward": {
         "gold": 1000,
         "items": {
@@ -492,8 +492,8 @@
         "lost_lands"
       ],
       "title": "{lore.dark}",
-      "intro": "Đêm nay trăng không mọc. Từ chân trời, bóng tối dồn về làng, nhiều hơn mọi đêm trước. {lore.dark} biết ngọn lửa cuối cùng sắp cháy trọn.",
-      "outro": "Trời hửng dần, và dân làng đứng giữa quảng trường, lặng nhìn ánh sáng đầu tiên của buổi sáng thật sự. Nhưng từ {region.ash} vọng lại một tiếng gầm: thứ đã ăn sáu ngọn lửa đang thức dậy.",
+      "intro": "Đêm nay trăng không mọc. Bóng tối từ chân trời dồn về làng, đông hơn mọi đêm trước. {lore.dark} đã biết ngọn lửa cuối sắp cháy trọn.",
+      "outro": "Trời sáng dần. Dân làng đứng giữa quảng trường, nhìn buổi sáng đầu tiên của họ. Từ {region.ash} vọng lại một tiếng gầm: thứ đã nuốt sáu ngọn lửa đang tỉnh dậy.",
       "reward": {
         "gold": 1200,
         "items": {
@@ -544,9 +544,9 @@
       "requires": [
         "long_night"
       ],
-      "title": "Ngọn lửa của tất cả",
-      "intro": "{boss.final} là cơn đói đầu tiên của {lore.dark}, thứ đã nuốt sáu ngọn lửa trước bạn. Lần này, nó đối mặt với bảy ngọn, và với cả một ngôi làng đứng sau lưng bạn.",
-      "outro": "{boss.final} tan vào tro, và buổi sáng lên thật. Dân làng gọi bạn là người giữ lửa, nhưng bạn biết mình chỉ là người đầu tiên chịu góp củi. {npc.keeper} trao bạn chiếc đèn nhỏ của bà. Ngọn lửa bây giờ là của tất cả, và sẽ không bao giờ tắt chừng nào còn người góp vào. Cảm ơn bạn đã ở lại.",
+      "title": "Buổi sáng",
+      "intro": "{boss.final} là cơn đói đầu tiên của {lore.dark}, thứ đã nuốt sáu ngọn lửa trước bạn. Lần này nó gặp bảy ngọn lửa, và cả một ngôi làng đứng sau lưng bạn.",
+      "outro": "{boss.final} tan vào tro, và trời sáng thật. Dân làng gọi bạn là người giữ lửa, nhưng bạn biết mình chỉ là người đầu tiên chịu góp củi. {npc.keeper} đưa bạn chiếc đèn nhỏ của bà. Từ giờ ngọn lửa là của cả làng, và còn người góp thì nó còn cháy.",
       "reward": {
         "gold": 3000,
         "items": {

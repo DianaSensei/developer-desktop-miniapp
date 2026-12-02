@@ -1,6 +1,6 @@
 # Viết và sửa cốt truyện
 
-Cốt truyện là **dữ liệu**, tách khỏi code và khỏi nội dung game. Muốn đổi hướng phát triển, sửa các file dưới đây; test sẽ báo ngay nếu có chỗ gãy.
+Cốt truyện là dữ liệu, tách khỏi code và khỏi nội dung game. Muốn đổi hướng phát triển, sửa các file dưới đây; test sẽ báo ngay nếu có chỗ gãy.
 
 | File | Việc |
 |---|---|
@@ -11,12 +11,12 @@ Cốt truyện là **dữ liệu**, tách khỏi code và khỏi nội dung game
 
 ## 1. Truyện không biết id, chỉ biết tên gọi
 
-Trong `quests.json`, `dialogues.json`, `story.json`, `npcs.json` **không ghi id của quái, cư dân, địa điểm**. Ghi tên gọi:
+Trong `quests.json`, `dialogues.json`, `story.json`, `npcs.json` không ghi id của quái, cư dân, địa điểm. Ghi tên gọi:
 
 - Trong `check` và `npc`: `"@boss.forest"`, `"@place.swamp"`, `"@npc.guard"`, `"@stage.dawn"`.
 - Trong văn bản: `{boss.forest}`, `{npc.keeper}`, `{place.ash}`, `{region.swamp}`, `{lore.dark}`.
 
-`story.json` → `refs` nói tên gọi đó là cái gì: `"boss.forest": "ember_eater"`. Đổi quái, đổi người, dời địa điểm, đổi giai đoạn ngọn đèn: **sửa một dòng trong `refs`**, mọi chương, trang, lời thoại đi theo (tên hiển thị lấy từ game). `lore` là tên riêng của truyện (`{lore.predecessor}`, `{lore.dark}`): đổi tên hay đổi bối cảnh cũng chỉ một chỗ.
+`story.json` → `refs` nói tên gọi đó là cái gì: `"boss.forest": "ember_eater"`. Đổi quái, đổi người, dời địa điểm, đổi giai đoạn ngọn đèn: sửa một dòng trong `refs`, mọi chương, trang, lời thoại đi theo (tên hiển thị lấy từ game). `lore` là tên riêng của truyện (`{lore.predecessor}`, `{lore.dark}`): đổi tên hay đổi bối cảnh cũng chỉ một chỗ.
 
 Tiền tố: `npc` (cư dân), `boss`/`mob` (quái), `place` (địa điểm trong `world.json` → `landmarks`, hoặc `camp`), `region` (vùng), `item` (vật phẩm), `stage` (giai đoạn ngọn đèn, số), `lore`.
 
@@ -29,12 +29,12 @@ Tên không có trong `refs`, hoặc trỏ tới thứ không tồn tại: game 
   "reward": { "gold": 400 }, "steps": [ { "id": "hermit", "text": "...", "check": { "flag": "swamp_hermit" }, "reward": {} } ] }
 ```
 
-- **`id`** là tên của chương (không dùng số). Số chương hiển thị lấy theo vị trí trong danh sách, nên thêm/chuyển chương tự đánh số lại.
-- **`requires`**: các chương phải xong trước. Chương đầu tiên trong danh sách mà đã đủ điều kiện sẽ được chơi tiếp. Nhiều chương có cùng `requires` là các nhánh song song (chơi theo thứ tự danh sách, mỗi lần một chương).
-- Save lưu `done` (id chương đã xong) và `cur` (id chương đang chơi): **chèn hoặc đổi chỗ chương không làm mất tiến độ**. Chương mới thêm vào sẽ xuất hiện khi đủ `requires`.
+- `id` là tên của chương (không dùng số). Số chương hiển thị lấy theo vị trí trong danh sách, nên thêm/chuyển chương tự đánh số lại.
+- `requires`: các chương phải xong trước. Chương đầu tiên trong danh sách mà đã đủ điều kiện sẽ được chơi tiếp. Nhiều chương có cùng `requires` là các nhánh song song (chơi theo thứ tự danh sách, mỗi lần một chương).
+- Save lưu `done` (id chương đã xong) và `cur` (id chương đang chơi): chèn hoặc đổi chỗ chương không làm mất tiến độ. Chương mới thêm vào sẽ xuất hiện khi đủ `requires`.
 - Chỉ nên đổi `STORY_REV` (`sim/story.ts`) khi viết lại cả truyện và muốn mọi save chơi lại từ đầu.
 
-**Loại kiểm tra (`check`)**: `tutorialDone`, `beacon` (đạt giai đoạn), `talk` (nói chuyện), `equip`, `defeat` (+`n`), `visit` (đến nơi), `have` (+`n`), và **`flag`** (một lựa chọn trong hội thoại đã đặt cờ). Mỗi bước đúng một loại.
+Loại kiểm tra (`check`): `tutorialDone`, `beacon` (đạt giai đoạn), `talk` (nói chuyện), `equip`, `defeat` (+`n`), `visit` (đến nơi), `have` (+`n`), và `flag` (một lựa chọn trong hội thoại đã đặt cờ). Mỗi bước đúng một loại.
 
 ## 3. Hội thoại và lựa chọn
 
@@ -51,10 +51,10 @@ Một cuộc hội thoại là đồ thị các node. Mỗi node: lời cư dân
 
 Câu trả lời có thể: `next` (sang node khác), `end` (kết thúc hẳn, không mời lại), `leave` (đóng lại, mở lại được), `set` (đặt cờ), `requires` (điều kiện), `cost` (trả vàng/vật phẩm), `reward` (vàng, vật phẩm, trang nhật ký), `points` (thân thiết).
 
-- **Gắn vào cốt truyện**: `at: "<chương>/<bước>"`: chỉ mở khi truyện đang ở bước đó. Bước đó dùng `check: { "flag": ... }` và chờ một câu trả lời đặt cờ ấy.
-- **Rẽ nhánh**: cùng một cờ có thể có giá trị khác nhau (`"shared"` / `"secret"`). Hội thoại, `variants` của lời thoại, và hội thoại không có `at` nhưng có `when: { "flag": ..., "is": ... }` có thể phản ứng theo cờ (ví dụ `baker_gift`).
+- Gắn vào cốt truyện: `at: "<chương>/<bước>"`: chỉ mở khi truyện đang ở bước đó. Bước đó dùng `check: { "flag": ... }` và chờ một câu trả lời đặt cờ ấy.
+- Rẽ nhánh: cùng một cờ có thể có giá trị khác nhau (`"shared"` / `"secret"`). Hội thoại, `variants` của lời thoại, và hội thoại không có `at` nhưng có `when: { "flag": ..., "is": ... }` có thể phản ứng theo cờ (ví dụ `baker_gift`).
 - Cờ do hội thoại đặt nằm trong `story.flags`; hội thoại xong lưu `done:<id>`.
-- Cư dân có hội thoại cốt truyện thì cửa sổ mở thẳng tab 💬 Trò chuyện, tab có dấu ❗.
+- Cư dân có hội thoại cốt truyện thì cửa sổ mở thẳng tab 💬 Trò chuyện, tab có dấu (dấu chấm than).
 
 ## 4. Lời thoại thường và chủ đề
 

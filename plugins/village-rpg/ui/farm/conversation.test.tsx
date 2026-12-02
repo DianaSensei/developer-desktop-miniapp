@@ -29,17 +29,17 @@ describe('the resident window: talk tab', () => {
     const calls: [string, string, number][] = [];
     render(dialog(atBridge(), 'guard', (d, n, c) => (calls.push([d, n, c]), true)));
     expect(screen.getByText(/Chào bạn/)).toBeTruthy();
-    expect(screen.getByText(/Bạn là người được gọi tới/)).toBeTruthy();
-    fireEvent.click(screen.getByText(/Kể tôi nghe bên kia có gì/));
+    expect(screen.getByText(/Bạn là người được gọi tới, đúng không/)).toBeTruthy();
+    fireEvent.click(screen.getByText(/Bên kia có gì\?/));
     expect(calls).toEqual([['bridge_briefing', 'hello', 0]]);
     // The resident answers with the next node, and the next answers appear.
     expect(screen.getByText(/ăn ánh lửa/)).toBeTruthy();
-    expect(screen.getByText(/Tôi hiểu rồi\. Mở đường cho tôi/)).toBeTruthy();
+    expect(screen.getByText(/Hiểu rồi\. Mở đường đi/)).toBeTruthy();
   });
 
   it('does not move on when the game refuses the answer', () => {
     render(dialog(atBridge(), 'guard', () => false));
-    fireEvent.click(screen.getByText(/Kể tôi nghe bên kia có gì/));
+    fireEvent.click(screen.getByText(/Bên kia có gì\?/));
     expect(screen.queryByText(/ăn ánh lửa/)).toBeNull();
   });
 
@@ -47,7 +47,7 @@ describe('the resident window: talk tab', () => {
     const v = newVillage(C, W.parcels, 7, 1_000, W.nodes);
     render(dialog(v, 'farmer', () => true));
     fireEvent.click(screen.getByRole('tab', { name: /Trò chuyện/ })); // with no story to tell, the window opens on the request
-    fireEvent.click(screen.getByText(/Năm nay mùa màng thế nào/));
+    fireEvent.click(screen.getByText(/Năm nay mùa màng sao rồi/));
     expect(screen.getByText(/Đất ở đây hiền/)).toBeTruthy();
     expect(screen.getByText(/Thân thiết hơn mới hỏi được/)).toBeTruthy();
   });
@@ -59,11 +59,11 @@ describe('the resident window: talk tab', () => {
       if (r.ok) v = r.state;
       return r.ok;
     }));
-    fireEvent.click(screen.getByText(/Để tôi nghĩ thêm/));
+    fireEvent.click(screen.getByText(/Để tôi nghĩ đã/));
     rerender(dialog(v, 'guard', () => true));
     expect(screen.getByText(/Nói tiếp chuyện lúc nãy/)).toBeTruthy();
     fireEvent.click(screen.getByText(/Nói tiếp chuyện lúc nãy/));
-    expect(screen.getAllByText(/Bạn là người được gọi tới/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Bạn là người được gọi tới, đúng không/).length).toBeGreaterThan(0);
   });
 });
 

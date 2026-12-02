@@ -37,7 +37,7 @@ w();
 w('## 1. Tổng quan');
 w();
 w(`- ${C.chapters.length} chương, ${C.chapters.reduce((a, c) => a + c.steps.length, 0)} bước, ${C.pages.size} trang nhật ký, ${C.dialogues.length} cuộc hội thoại.`);
-w('- Thứ tự chương (mũi tên = phải xong trước): ' + C.chapters.map((c) => (c.requires?.length ? `${c.requires.join(' + ')} → **${c.id}**` : `**${c.id}**`)).join('; ') + '.');
+w('- Thứ tự chương (mũi tên = phải xong trước): ' + C.chapters.map((c) => (c.requires?.length ? `${c.requires.join(' + ')} → ${c.id}` : `${c.id}`)).join('; ') + '.');
 w();
 w('## 2. Các chương và bước');
 C.chapters.forEach((ch, i) => {
@@ -45,15 +45,15 @@ C.chapters.forEach((ch, i) => {
   w(`### Chương ${i + 1} · ${ch.title}  \`${ch.id}\``);
   if (ch.requires?.length) w(`Cần xong trước: ${ch.requires.map((r) => `\`${r}\``).join(', ')}`);
   w();
-  w(`> **Mở đầu:** ${one(ch.intro)}`);
+  w(`> Mở đầu: ${one(ch.intro)}`);
   w();
   w('| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |');
   w('|---|---|---|---|---|---|');
   ch.steps.forEach((s, j) => w(`| ${j + 1} | ${KIND_ICON[kindOf(s)]} ${KIND_LABEL[kindOf(s)]} | ${one(s.text)} | ${s.giver ? npc(s.giver) : '·'} | ${checkText(s)} | ${reward(s.reward) || '·'} |`));
   w();
-  w(`**Kết chương:** ${one(ch.outro)}`);
+  w(`Kết chương: ${one(ch.outro)}`);
   w();
-  w(`**Thưởng chương:** ${reward(ch.reward) || '·'}`);
+  w(`Thưởng chương: ${reward(ch.reward) || '·'}`);
 });
 
 w();
@@ -66,8 +66,8 @@ for (const d of C.dialogues) {
   w(d.at ? `Mở khi truyện ở bước \`${d.at}\`.` : `Mở khi: ${JSON.stringify(d.when)} (không gắn với bước nào).`);
   w();
   for (const [nid, n] of Object.entries(d.nodes)) {
-    w(`**[${nid}]${nid === d.start ? ' (bắt đầu)' : ''}**${n.mood ? ` _(${n.mood})_` : ''} ${npc(d.npc)}: “${one(n.text)}”`);
-    for (const v of n.variants ?? []) w(`  - nếu \`${JSON.stringify(v.if)}\`: “${one(v.text)}”`);
+    w(`[${nid}]${nid === d.start ? ' (bắt đầu)' : ''}${n.mood ? ` _(${n.mood})_` : ''} ${npc(d.npc)}: "${one(n.text)}"`);
+    for (const v of n.variants ?? []) w(`  - nếu \`${JSON.stringify(v.if)}\`: "${one(v.text)}"`);
     n.choices.forEach((c, i) => {
       const eff = [
         c.set ? `đặt ${Object.entries(c.set).map(([k, v]) => `\`${k}=${v}\``).join(', ')}` : '',
@@ -77,7 +77,7 @@ for (const d of C.dialogues) {
         c.requires ? `cần ${JSON.stringify(c.requires)}` : '',
       ].filter(Boolean).join('; ');
       const go = c.end ? '⏹ kết thúc' : c.leave ? '↩ đóng, mở lại được' : `→ [${c.next}]`;
-      w(`  ${i + 1}. “${one(c.text)}” ${go}${eff ? ` _(${eff})_` : ''}`);
+      w(`  ${i + 1}. "${one(c.text)}" ${go}${eff ? ` _(${eff})_` : ''}`);
     });
     w();
   }
@@ -99,7 +99,7 @@ const uses = (flag: string) => {
   }
   return u;
 };
-for (const [flag, by] of setters) w(`| \`${flag}\` | ${by.join(', ')} | ${uses(flag).join('; ') || '**chưa dùng ở đâu** (chỉ để ghi nhận)'} |`);
+for (const [flag, by] of setters) w(`| \`${flag}\` | ${by.join(', ')} | ${uses(flag).join('; ') || 'chưa dùng ở đâu (chỉ để ghi nhận)'} |`);
 
 w();
 w('## 5. Hệ quả của các lựa chọn');
@@ -115,7 +115,7 @@ C.beacon.stages.forEach((b, i) => b.unlocks.pages.forEach((p) => pageSource.set(
 for (const ch of C.chapters) for (const s of ch.steps) if (s.reward?.page) pageSource.set(s.reward.page, `${ch.id}/${s.id}`);
 for (const d of C.dialogues) for (const n of Object.values(d.nodes)) for (const c of n.choices) if (c.reward?.page) pageSource.set(c.reward.page, `hội thoại ${d.id}`);
 for (const [id, p] of C.pages) {
-  w(`- **${p.title}** (\`${id}\`, nhận ở: ${pageSource.get(id) ?? '?'}): ${one(p.text)}`);
+  w(`- ${p.title} (\`${id}\`, nhận ở: ${pageSource.get(id) ?? '?'}): ${one(p.text)}`);
 }
 
 w();
@@ -124,8 +124,8 @@ w();
 for (const r of C.residents) {
   const ks = Object.keys(r.lines).filter((k) => k.startsWith('from:'));
   if (!ks.length) continue;
-  w(`**${r.name}**`);
-  for (const k of ks) w(`- từ chương \`${k.slice(5)}\`: ${r.lines[k].map((l) => `“${one(l)}”`).join(' / ')}`);
+  w(`${r.name}`);
+  for (const k of ks) w(`- từ chương \`${k.slice(5)}\`: ${r.lines[k].map((l) => `"${one(l)}"`).join(' / ')}`);
   w();
 }
 

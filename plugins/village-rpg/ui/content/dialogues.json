@@ -8,18 +8,18 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Bạn là người được gọi tới, phải không? Bốn mươi năm tôi đứng gác cây cầu này, chưa ai đi qua lúc tối mà về nguyên vẹn. Bên kia sông có gì, bạn muốn biết trước chứ?",
+          "text": "Bạn là người được gọi tới, đúng không? Tôi gác cầu này bốn chục năm. Ai qua lúc tối thì ít khi về đủ người. Bên kia có gì, bạn muốn nghe trước không?",
           "choices": [
             {
-              "text": "Kể tôi nghe bên kia có gì.",
+              "text": "Bên kia có gì?",
               "next": "beyond"
             },
             {
-              "text": "Còn {lore.predecessor}? Người đến trước tôi.",
+              "text": "Còn {lore.predecessor}, người đến trước tôi?",
               "next": "han"
             },
             {
-              "text": "Tôi sẵn sàng. Mở đường cho tôi.",
+              "text": "Tôi sẵn sàng. Mở đường đi.",
               "set": {
                 "bridge_ready": "yes"
               },
@@ -27,17 +27,17 @@
               "end": true
             },
             {
-              "text": "Để tôi nghĩ thêm.",
+              "text": "Để tôi nghĩ đã.",
               "leave": true
             }
           ]
         },
         "beyond": {
-          "text": "Rừng hoang, rồi rừng sâu. Ở đó có thứ ăn ánh lửa: {boss.forest}. Nó yếu đi khi ngọn đèn sáng, mạnh lên khi đèn tắt. Vì thế ngọn đèn không chỉ là cái đèn.",
+          "text": "Rừng hoang, rồi rừng sâu. Trong đó có thứ ăn ánh lửa, tên là {boss.forest}. Đèn sáng thì nó yếu, đèn tối thì nó mạnh. Nên cái đèn kia không chỉ để thắp cho vui.",
           "mood": "angry",
           "choices": [
             {
-              "text": "Tôi hiểu rồi. Mở đường cho tôi.",
+              "text": "Hiểu rồi. Mở đường đi.",
               "set": {
                 "bridge_ready": "yes"
               },
@@ -45,17 +45,17 @@
               "end": true
             },
             {
-              "text": "Tôi muốn hỏi thêm.",
+              "text": "Cho tôi hỏi thêm.",
               "next": "hello"
             }
           ]
         },
         "han": {
-          "text": "{lore.predecessor}? Một người ít nói. Ông ấy đi qua cầu vào một đêm không trăng, nói sẽ về trước bình minh. Tôi vẫn đứng đây chờ.",
+          "text": "{lore.predecessor} hả. Ít nói. Ổng qua cầu một đêm không trăng, bảo sẽ về trước sáng. Tôi vẫn đứng đây.",
           "mood": "sad",
           "choices": [
             {
-              "text": "Tôi sẽ tìm ông ấy.",
+              "text": "Tôi sẽ đi tìm ông ấy.",
               "next": "hello"
             }
           ]
@@ -69,18 +69,18 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Ngươi tới rồi. Đầm này đã đợi một người biết nhìn. Ngươi có muốn biết nó từng là gì không?",
+          "text": "Ngươi tới rồi. Đầm này đợi người biết nhìn lâu lắm. Ngươi có muốn biết nó từng là gì không?",
           "choices": [
             {
               "text": "Nó từng là gì?",
               "next": "river"
             },
             {
-              "text": "Làm sao để giúp nó?",
+              "text": "Làm sao giúp nó?",
               "next": "help"
             },
             {
-              "text": "Tôi chỉ ghé qua. Đầm này nguy hiểm.",
+              "text": "Tôi chỉ ghé qua thôi. Đầm này nguy hiểm.",
               "set": {
                 "swamp_hermit": "yes",
                 "swamp_heart": "brisk"
@@ -94,7 +94,7 @@
           ]
         },
         "river": {
-          "text": "Một con sông. Nước chảy từ núi qua làng, ngày trước trẻ con tắm ở đây. Khi lửa tắt, nước quên mất mình là sông. Giờ nó chỉ nhớ đau.",
+          "text": "Một con sông. Nước chảy từ núi qua làng, hồi đó lũ nhỏ ra đây tắm. Lửa tắt thì nước quên mình là sông. Giờ nó chỉ còn nhớ cái đau.",
           "mood": "sad",
           "choices": [
             {
@@ -107,17 +107,17 @@
               "end": true
             },
             {
-              "text": "Hãy chỉ tôi cách.",
+              "text": "Chỉ tôi cách đi.",
               "next": "help"
             }
           ]
         },
         "help": {
-          "text": "Hạ {boss.swamp}, thứ giữ nỗi đau của đầm. Khi nó ngã xuống, nước sẽ chảy lại. Đừng căm nó: nó chỉ là đầm đang nhớ.",
+          "text": "Hạ {boss.swamp}, thứ đang giữ nỗi đau của đầm. Nó ngã xuống thì nước chảy lại. Đừng ghét nó. Nó là cái đầm đang nhớ thôi.",
           "mood": "normal",
           "choices": [
             {
-              "text": "Tôi sẽ làm.",
+              "text": "Được, tôi làm.",
               "set": {
                 "swamp_hermit": "yes",
                 "swamp_heart": "kind"
@@ -126,7 +126,7 @@
               "end": true
             },
             {
-              "text": "Nếu nó cản đường tôi, tôi sẽ không nương tay.",
+              "text": "Nếu nó cản đường, tôi sẽ không nương tay.",
               "set": {
                 "swamp_hermit": "yes",
                 "swamp_heart": "brisk"
@@ -144,11 +144,11 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Tiền đồn này từng có mười người. Giờ chỉ còn tôi và cái lò. Lò tắt mười năm rồi. Bạn lên đây làm gì?",
+          "text": "Tiền đồn này từng có mười người. Giờ còn tôi với cái lò, mà lò tắt mười năm rồi. Bạn lên đây làm gì?",
           "mood": "sad",
           "choices": [
             {
-              "text": "Tôi tới giúp ông nhóm lại lò.",
+              "text": "Tôi lên giúp ông nhóm lại lò.",
               "set": {
                 "crag_miner": "yes",
                 "crag_pledge": "help"
@@ -157,21 +157,21 @@
               "end": true
             },
             {
-              "text": "Ông giữ một viên than, phải không?",
+              "text": "Nghe nói ông giữ một viên than.",
               "next": "coal"
             },
             {
-              "text": "Tôi chỉ đi ngang qua.",
+              "text": "Tôi chỉ đi ngang.",
               "leave": true
             }
           ]
         },
         "coal": {
-          "text": "Chà, ai kể cho bạn thế? Phải, nó nằm trong lò, vẫn còn ấm sau bao năm. Tôi không dám nhóm nó, sợ mình là người làm nó tắt hẳn.",
+          "text": "Ai nói với bạn? Ừ, nó nằm trong lò, vẫn còn ấm. Tôi không dám nhóm. Lỡ tay làm nó tắt hẳn thì sao.",
           "mood": "sad",
           "choices": [
             {
-              "text": "Hai người cùng nhóm thì không sao. Tôi ở đây.",
+              "text": "Hai người nhóm thì khỏi sợ. Tôi ở đây.",
               "set": {
                 "crag_miner": "yes",
                 "crag_pledge": "help"
@@ -180,7 +180,7 @@
               "end": true
             },
             {
-              "text": "Tôi sẽ lấy nó. Nó cần cho cả làng.",
+              "text": "Tôi lấy nó. Làng cần hơn ông.",
               "set": {
                 "crag_miner": "yes",
                 "crag_pledge": "take"
@@ -198,25 +198,25 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Bạn mang ba ngọn lửa về, tôi thấy chúng sáng trong túi bạn. Có điều tôi chưa nói với ai. Bạn có muốn nghe không?",
+          "text": "Con mang ba ngọn lửa về, bà thấy chúng sáng trong túi con. Bà có chuyện chưa kể với ai... Con nghe được không?",
           "mood": "normal",
           "choices": [
             {
-              "text": "Tôi nghe.",
+              "text": "Bà nói đi.",
               "next": "confess"
             },
             {
-              "text": "Chưa phải lúc.",
+              "text": "Để lúc khác.",
               "leave": true
             }
           ]
         },
         "confess": {
-          "text": "Ngọn đèn không sống nhờ dầu. Nó sống nhờ người giữ nó. Bốn mươi năm, mỗi đêm một chút, tôi cho nó những năm tháng của mình. Mùa đông năm ngoái tôi hết sức, và đèn tắt. Dân làng không biết.",
+          "text": "Đèn không sống bằng dầu. Nó sống bằng người giữ. Bốn chục năm, mỗi đêm bà cho nó một chút tuổi của mình. Mùa đông năm ngoái bà hết sức, đèn tắt. Cả làng không biết.",
           "mood": "sad",
           "choices": [
             {
-              "text": "Từ giờ bà không phải giữ một mình. Cả làng sẽ cùng giữ.",
+              "text": "Từ giờ bà đừng giữ một mình. Cả làng sẽ cùng giữ.",
               "set": {
                 "ilva_truth": "shared"
               },
@@ -224,7 +224,7 @@
               "end": true
             },
             {
-              "text": "Tôi sẽ giữ bí mật này cho bà.",
+              "text": "Tôi sẽ giữ kín cho bà.",
               "set": {
                 "ilva_truth": "secret"
               },
@@ -232,13 +232,13 @@
               "end": true
             },
             {
-              "text": "Sao bà không nhờ ai giúp?",
+              "text": "Sao bà không nhờ ai?",
               "next": "why"
             }
           ]
         },
         "why": {
-          "text": "Tôi sợ. Nếu họ biết đèn cần người đốt mình, ai sẽ dám làm người giữ lửa? Tôi muốn họ ngủ ngon. Han cũng nghĩ vậy, và bạn thấy ông ấy ra sao.",
+          "text": "Bà sợ. Họ mà biết đèn đòi người đốt mình thì còn ai dám giữ nữa? Bà chỉ muốn họ ngủ yên. {lore.predecessor} cũng nghĩ thế, và con biết ông ấy ra sao rồi.",
           "mood": "sad",
           "choices": [
             {
@@ -259,11 +259,11 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Tôi nghe nói bạn nói với cả làng về ngọn đèn rồi. Bà con xôn xao cả buổi. Tôi nướng cho bạn ít bánh: đây là phần của tôi cho ngọn lửa.",
+          "text": "Nghe nói con kể hết với cả làng chuyện cái đèn rồi. Bà con bàn tán suốt buổi. Bà nướng ít bánh cho con đây, coi như phần của bà góp vào lửa.",
           "mood": "smile",
           "choices": [
             {
-              "text": "Cảm ơn bà. Tôi sẽ góp vào ngọn đèn.",
+              "text": "Cảm ơn bà. Tôi sẽ mang góp vào đèn.",
               "reward": {
                 "items": {
                   "food:bread": 5
@@ -283,7 +283,7 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "{lore.predecessor} ngồi đúng chỗ bạn đang ngồi, nhìn hồ cả buổi chiều. Bạn tới hỏi chuyện ông ấy à?",
+          "text": "{lore.predecessor} ngồi đúng chỗ bạn ngồi đó, nhìn hồ cả buổi chiều. Bạn tới hỏi chuyện ổng hả?",
           "choices": [
             {
               "text": "Ông ấy có để lại gì không?",
@@ -294,7 +294,7 @@
               "next": "said"
             },
             {
-              "text": "Tôi chỉ muốn nghe chuyện.",
+              "text": "Tôi chỉ muốn nghe chuyện thôi.",
               "set": {
                 "trail_pip": "yes",
                 "han_lantern": "none"
@@ -304,7 +304,7 @@
           ]
         },
         "lantern": {
-          "text": "Một chiếc đèn nhỏ. Tôi giữ nó mười năm, chờ ông ấy về. Giờ bạn là người đầu tiên hỏi.",
+          "text": "Một cái đèn nhỏ. Tôi giữ mười năm, chờ ổng quay lại. Bạn là người đầu tiên hỏi tới nó.",
           "mood": "sad",
           "choices": [
             {
@@ -316,7 +316,7 @@
               "end": true
             },
             {
-              "text": "Ông cứ giữ. Nó thuộc về chỗ này.",
+              "text": "Ông cứ giữ. Chỗ nó ở là đây.",
               "set": {
                 "trail_pip": "yes",
                 "han_lantern": "left"
@@ -327,7 +327,7 @@
           ]
         },
         "said": {
-          "text": "Ông ấy bảo: ai cũng cần một bàn tay đưa củi. Tôi tưởng ông nói đùa.",
+          "text": "Ổng nói ai cũng cần một bàn tay đưa củi. Tôi cứ tưởng ổng đùa.",
           "mood": "smile",
           "choices": [
             {
@@ -345,7 +345,7 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Ngươi theo dấu {lore.predecessor}. Ta đã hỏi ông ấy một câu mà ông ấy trả lời sai. Ngươi muốn nghe câu hỏi không?",
+          "text": "Ngươi đi theo dấu {lore.predecessor}. Ta từng hỏi ông ấy một câu, và ông ấy trả lời sai. Ngươi muốn nghe câu hỏi không?",
           "choices": [
             {
               "text": "Hỏi đi.",
@@ -362,17 +362,17 @@
           ]
         },
         "wrong": {
-          "text": "Ông ấy bảo: tôi sẽ là ngọn đèn cho tất cả. Rồi ông ấy đi một mình, và ta không thấy ông ấy nữa.",
+          "text": "Ông ấy nói: tôi sẽ làm ngọn đèn cho tất cả. Rồi ông ấy đi một mình, và ta không gặp lại.",
           "mood": "sad",
           "choices": [
             {
-              "text": "Tôi sẽ nghe câu hỏi.",
+              "text": "Cho tôi nghe câu hỏi.",
               "next": "riddle"
             }
           ]
         },
         "riddle": {
-          "text": "Ngươi muốn là ngọn đèn, hay là người tra dầu?",
+          "text": "Ngươi muốn làm ngọn đèn, hay làm người tra dầu?",
           "choices": [
             {
               "text": "Người tra dầu. Lửa cần nhiều tay.",
@@ -383,7 +383,7 @@
               "end": true
             },
             {
-              "text": "Ngọn đèn. Ai đó phải sáng.",
+              "text": "Ngọn đèn. Phải có ai đó sáng.",
               "set": {
                 "nomad_answer": "lamp"
               },
@@ -396,10 +396,10 @@
           ]
         },
         "meaning": {
-          "text": "Ta không muốn câu trả lời nào. Ta muốn xem ngươi chọn gì khi không ai chờ ngươi chọn đúng.",
+          "text": "Câu nào cũng được. Ta chỉ muốn xem ngươi chọn gì khi không ai chờ ngươi chọn cho đúng.",
           "choices": [
             {
-              "text": "Vậy thì tôi chọn.",
+              "text": "Vậy tôi chọn.",
               "next": "riddle"
             }
           ]
@@ -413,7 +413,7 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Đêm Dài lùi rồi, và tôi vẫn đứng đây, không mệt. Bạn đã làm điều mà {lore.predecessor} không làm được. Giờ bạn muốn làm gì?",
+          "text": "Đêm Dài lùi rồi, mà bà vẫn đứng đây, không thấy mệt. Con làm được điều {lore.predecessor} không làm được. Giờ con tính sao?",
           "mood": "smile",
           "variants": [
             {
@@ -421,28 +421,28 @@
                 "flag": "ilva_truth",
                 "is": "shared"
               },
-              "text": "Cả làng đứng sau lưng bạn sáng nay, bạn thấy không? Tôi không còn phải giữ một mình, và đó là nhờ bạn đã nói thật. Giờ bạn muốn làm gì?"
+              "text": "Sáng nay cả làng đứng sau lưng con, con thấy không? Bà không còn phải giữ một mình nữa, vì con đã nói thật. Giờ con tính sao?"
             },
             {
               "if": {
                 "flag": "nomad_answer",
                 "is": "lamp"
               },
-              "text": "Bạn đã chọn làm ngọn đèn, tôi nghe ông lữ khách kể. Tôi hiểu, tôi cũng từng chọn vậy. Nhưng bạn cũng thấy rồi: bạn không cần phải sáng một mình. Giờ bạn muốn làm gì?"
+              "text": "Con chọn làm ngọn đèn, bà nghe ông lữ khách kể. Bà hiểu, hồi trước bà cũng chọn vậy. Nhưng con thấy rồi đó, con không cần phải sáng một mình. Giờ con tính sao?"
             },
             {
               "if": {
                 "flag": "han_lantern",
                 "is": "left"
               },
-              "text": "Pip giữ lại chiếc đèn của {lore.predecessor} là phải. Có những thứ nên ở yên chỗ cũ. Còn bạn, giờ bạn muốn làm gì?"
+              "text": "Pip giữ lại cái đèn của {lore.predecessor} là đúng. Có thứ nên để yên chỗ cũ. Còn con, giờ con tính sao?"
             },
             {
               "if": {
                 "flag": "han_lantern",
                 "is": "taken"
               },
-              "text": "Chiếc đèn của {lore.predecessor} đang sáng trong túi bạn, tôi thấy. Ông ấy sẽ vui. Còn bạn, giờ bạn muốn làm gì?"
+              "text": "Cái đèn của {lore.predecessor} đang sáng trong túi con, bà thấy rồi. Ông ấy sẽ mừng. Còn con, giờ con tính sao?"
             }
           ],
           "choices": [
@@ -474,7 +474,7 @@
               "end": true
             },
             {
-              "text": "Cho tôi thêm chút thời gian.",
+              "text": "Cho tôi thêm ít thời gian.",
               "leave": true
             }
           ]
@@ -491,7 +491,7 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Ngươi nhớ đến đầm như nhớ một người bạn. Ta không có gì quý, chỉ có thảo dược mọc quanh lều. Nhận lấy.",
+          "text": "Ngươi nhớ tới đầm như nhớ một người quen. Ta chẳng có gì quý, chỉ có thảo dược mọc quanh lều. Cầm lấy đi.",
           "mood": "smile",
           "choices": [
             {
@@ -518,11 +518,11 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Ngươi đi vội quá. Đầm không oán ngươi, nhưng ta thì thấy tiếc. Nó chỉ cần một lời nhẹ nhàng.",
+          "text": "Ngươi đi vội quá. Đầm không giận ngươi đâu, nhưng ta thấy tiếc. Nó chỉ cần một lời nói nhẹ.",
           "mood": "sad",
           "choices": [
             {
-              "text": "Ông nói đúng. Tôi xin lỗi vì đã vội.",
+              "text": "Ông nói đúng. Tôi xin lỗi, tôi đã vội.",
               "set": {
                 "swamp_heart": "kind"
               },
@@ -530,13 +530,13 @@
               "next": "hello_kind"
             },
             {
-              "text": "Tôi có việc phải làm.",
+              "text": "Tôi còn việc phải làm.",
               "leave": true
             }
           ]
         },
         "hello_kind": {
-          "text": "Vậy thì tốt. Ngươi biết cách nhận lỗi, thứ mà nhiều người đến sau {lore.predecessor} không biết.",
+          "text": "Vậy là tốt. Ngươi biết nhận lỗi. Nhiều người đến sau {lore.predecessor} không biết.",
           "mood": "smile",
           "choices": [
             {
@@ -557,11 +557,11 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Lò sáng rồi, nhờ bạn đã ở lại nhóm cùng tôi. Tôi rèn được mấy thỏi sắt, bạn cầm lấy, đừng từ chối.",
+          "text": "Lò sáng rồi, nhờ bạn ở lại nhóm với tôi. Tôi rèn được mấy thỏi sắt, bạn cầm đi, đừng từ chối.",
           "mood": "smile",
           "choices": [
             {
-              "text": "Cảm ơn ông. Tôi sẽ dùng chúng cho làng.",
+              "text": "Cảm ơn ông. Tôi sẽ dùng cho làng.",
               "reward": {
                 "items": {
                   "mat:iron_bar": 2
@@ -584,7 +584,7 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Viên than ấy nằm trong lò mười năm. Bạn lấy nó vì làng, tôi hiểu. Chỉ là lò của tôi giờ lạnh hơn một chút.",
+          "text": "Viên than đó nằm trong lò mười năm. Bạn lấy vì làng, tôi hiểu. Chỉ là cái lò giờ lạnh đi một chút.",
           "mood": "sad",
           "choices": [
             {
@@ -613,7 +613,7 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Bạn ở lại làng, vậy tôi có thêm một người gác chung. Bốn mươi năm đứng một mình, giờ có người đứng cùng.",
+          "text": "Bạn ở lại làng à. Vậy tôi có thêm một người gác chung. Bốn chục năm tôi đứng một mình, giờ có người đứng cùng.",
           "mood": "smile",
           "choices": [
             {
@@ -638,10 +638,10 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Gió dẫn ngươi đi tiếp rồi. Ta đã thấy ánh sáng ở cực nam. Mang theo thuốc này, và nhớ: đừng đi một mình.",
+          "text": "Gió đã dẫn ngươi đi tiếp rồi. Ta thấy ánh sáng ở cực nam. Mang theo thuốc này, và nhớ đừng đi một mình.",
           "choices": [
             {
-              "text": "Tôi sẽ nhớ.",
+              "text": "Tôi nhớ.",
               "reward": {
                 "items": {
                   "food:heal_potion": 3
