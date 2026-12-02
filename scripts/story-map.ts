@@ -131,3 +131,27 @@ for (const r of C.residents) {
 
 writeFileSync(join(process.cwd(), 'plugins/village-rpg/docs/STORY_MAP.md'), out.join('\n') + '\n');
 console.log('wrote STORY_MAP.md', out.length, 'lines');
+
+// The same data for the review page (set STORY_JSON to a path to write it).
+if (process.env.STORY_JSON) {
+  const data = {
+    chapters: C.chapters.map((ch, i) => ({
+      n: i + 1, id: ch.id, title: ch.title, requires: ch.requires ?? [], intro: ch.intro, outro: ch.outro, reward: reward(ch.reward),
+      steps: ch.steps.map((s) => ({ id: s.id, text: s.text, kind: kindOf(s), icon: KIND_ICON[kindOf(s)], label: KIND_LABEL[kindOf(s)], giver: s.giver ? npc(s.giver) : '', check: checkText(s), reward: reward(s.reward) })),
+    })),
+    dialogues: C.dialogues.map((d) => ({
+      id: d.id, npc: npc(d.npc), at: d.at ?? '', when: d.when ? JSON.stringify(d.when) : '', start: d.start,
+      nodes: Object.entries(d.nodes).map(([id, n]) => ({
+        id, text: n.text, mood: n.mood ?? '', variants: (n.variants ?? []).map((v) => ({ cond: JSON.stringify(v.if), text: v.text })),
+        choices: n.choices.map((c) => ({
+          text: c.text, next: c.next ?? '', end: !!c.end, leave: !!c.leave,
+          set: Object.entries(c.set ?? {}).map(([k, v]) => `${k}=${v}`), points: c.points ?? 0, cost: reward(c.cost), reward: reward(c.reward), requires: c.requires ? JSON.stringify(c.requires) : '',
+        })),
+      })),
+    })),
+    flags: [...setters].map(([flag, by]) => ({ flag, by, uses: uses(flag) })),
+    pages: [...C.pages].map(([id, p]) => ({ id, title: p.title, text: p.text, from: pageSource.get(id) ?? '' })),
+    lines: C.residents.filter((r) => Object.keys(r.lines).some((k) => k.startsWith('from:'))).map((r) => ({ npc: r.name, lines: Object.keys(r.lines).filter((k) => k.startsWith('from:')).map((k) => ({ from: k.slice(5), text: r.lines[k] })) })),
+  };
+  writeFileSync(process.env.STORY_JSON, JSON.stringify(data));
+}
