@@ -6,7 +6,7 @@
  * its tile → screen mapping to `draw`.
  */
 import type { Vec2 } from '../data/model';
-import { TILE_H, TILE_W, rotateDelta, tileToScreen } from './iso';
+import { TILE_H, TILE_W, getZoom, rotateDelta, tileToScreen } from './iso';
 
 interface Ring {
   x: number;
@@ -171,8 +171,8 @@ export class CombatFx {
       const e = 1 - (1 - k) * (1 - k);
       const rad = r.r0 + (r.r1 - r.r0) * e;
       const sp = tileToScreen(r.x, r.y);
-      const rx = rad * (TILE_W / 2) * 1.414 * S;
-      const ry = rad * (TILE_H / 2) * 1.414 * S;
+      const rx = rad * (TILE_W / 2) * 1.414 * S * getZoom();
+      const ry = rad * (TILE_H / 2) * 1.414 * S * getZoom();
       if (r.fill) {
         ctx.globalAlpha = 0.18 * (1 - k);
         ctx.fillStyle = r.color;

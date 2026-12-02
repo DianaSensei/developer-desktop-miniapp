@@ -15,7 +15,7 @@ import { CONTENT, type Content } from '../sim/content';
 import { minutesLeft, nodeAt, nodeRegenLeftMs, rainAreasToday, weatherToday, type VillageState } from '../sim/village';
 import { areaAt } from '../sim/weather';
 import { parcelUnlockStage } from '../sim/social';
-import { ELEV_PX, TILE_H, TILE_W, getViewAngle, groundHeight, screenToTile, sideOf, tileToScreen } from './iso';
+import { ELEV_PX, TILE_H, TILE_W, getViewAngle, getZoom, groundHeight, screenToTile, sideOf, tileToScreen } from './iso';
 import { ITEM_DEFS, RARITY_COLOR } from './items';
 import { ParticlePool, PType } from './particles';
 import {
@@ -259,6 +259,7 @@ export class Renderer {
   cam = { x: 0, y: 0 };
   private camReady = false;
   private lastView = 0;
+  private lastZoom = 1;
 
   private groundChunks = new Map<string, { canvas: HTMLCanvasElement; dx: number; dy: number; used: number }>();
   private groundGrid = { cols: 0, rows: 0, totalW: 0, totalH: 0 };
@@ -967,12 +968,13 @@ export class Renderer {
       this.camReady = true;
     } else {
       // While the view turns, the camera sticks to the player so the world swings around them.
-      const turning = getViewAngle() !== this.lastView;
+      const turning = getViewAngle() !== this.lastView || getZoom() !== this.lastZoom;
       const k = turning ? 1 : 1 - Math.exp(-st.dt * 8);
       this.cam.x += (target.x - this.cam.x) * k;
       this.cam.y += (target.y - this.cam.y) * k;
     }
     this.lastView = getViewAngle();
+    this.lastZoom = getZoom();
     this.cfx.update(st.dt);
     const sh = this.cfx.shakeOffset();
     const ox = Math.round((cssW / 2 - this.cam.x + sh.x) * S);
@@ -1834,8 +1836,8 @@ export class Renderer {
     ctx.fillStyle = fill;
     ctx.strokeStyle = edge;
     const circle = (cx: number, cy: number, rad: number) => {
-      const rx = rad * (TILE_W / 2) * 1.414 * S;
-      const ry = rad * (TILE_H / 2) * 1.414 * S;
+      const rx = rad * (TILE_W / 2) * 1.414 * S * getZoom();
+      const ry = rad * (TILE_H / 2) * 1.414 * S * getZoom();
       ctx.beginPath();
       ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -2131,10 +2133,11 @@ export class Renderer {
       for (let tx = g.x; tx < g.x + g.w; tx++) {
         const sp = tileToScreen(tx, ty);
         ctx.beginPath();
-        ctx.moveTo(X(sp.x), Y(sp.y) - (TILE_H / 2) * S);
-        ctx.lineTo(X(sp.x) + (TILE_W / 2) * S, Y(sp.y));
-        ctx.lineTo(X(sp.x), Y(sp.y) + (TILE_H / 2) * S);
-        ctx.lineTo(X(sp.x) - (TILE_W / 2) * S, Y(sp.y));
+        const zz = getZoom();
+        ctx.moveTo(X(sp.x), Y(sp.y) - (TILE_H / 2) * S * zz);
+        ctx.lineTo(X(sp.x) + (TILE_W / 2) * S * zz, Y(sp.y));
+        ctx.lineTo(X(sp.x), Y(sp.y) + (TILE_H / 2) * S * zz);
+        ctx.lineTo(X(sp.x) - (TILE_W / 2) * S * zz, Y(sp.y));
         ctx.closePath();
         ctx.fill();
       }
@@ -2168,8 +2171,8 @@ export class Renderer {
     const s = tileToScreen(t.x, t.y);
     const cx = X(s.x);
     const cy = Y(s.y);
-    const hw = (TILE_W / 2) * size * this.scale;
-    const hh = (TILE_H / 2) * size * this.scale;
+    const hw = (TILE_W / 2) * size * this.scale * getZoom();
+    const hh = (TILE_H / 2) * size * this.scale * getZoom();
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.5 * this.scale;
     ctx.beginPath();

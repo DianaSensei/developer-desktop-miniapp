@@ -670,6 +670,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
       </span>
       <HudButton onClick={() => fxRef.current?.rotateView(-1)} title="Xoay camera sang trái (Shift+Q hoặc [)">↺</HudButton>
       <HudButton onClick={() => fxRef.current?.rotateView(1)} title="Xoay camera sang phải (Shift+E hoặc ])">↻</HudButton>
+      <HudButton onClick={() => fxRef.current?.zoomBy(1)} title="Phóng to (cuộn chuột lên)">＋</HudButton>
+      <HudButton onClick={() => fxRef.current?.zoomBy(-1)} title="Thu nhỏ (cuộn chuột xuống)">－</HudButton>
       <HudButton onClick={sync.saveNow} title="Lưu (Ctrl+S)">💾</HudButton>
       {updates.available && updates.latest && (
         <HudButton onClick={() => (closeDialogs(), setUpdateOpen(true))} title={`Có bản mới ${updates.latest} (U)`}>
@@ -1008,6 +1010,7 @@ const KEYS: [string, string][] = [
   ['W A S D / mũi tên', 'Đi lại (hoặc click chuột lên đất). Hướng theo màn hình: W lên, S xuống, A trái, D phải; bấm hai phím để đi chéo.'],
   ['E / Space / Enter', 'Làm việc với ô đang chọn (khung vàng, có gợi ý [E] ngay trên ô): cuốc, gieo, tưới, thu hoạch, chặt cây, đập đá, mở bếp, bàn mộc, đèn, bảng tin; nói chuyện với người ở gần.'],
   ['Ô nào được chọn?', '1) người ở sát bạn; 2) ô ngay trước mặt theo hướng vừa đi, nếu ở đó có việc để làm; 3) ô ruộng bạn đang đứng. Khung trắng mờ là ô trước mặt; đường chấm vàng nối bạn với ô sẽ được làm.'],
+  ['Cuộn chuột', 'Phóng to / thu nhỏ camera (cảnh 3D); cũng có nút ＋ －. Mức zoom được nhớ.'],
   ['Shift + Q · Shift + E · [ · ]', 'Xoay camera 90° sang trái / phải (cảnh 3D); cũng có hai nút ↺ ↻ trên thanh bên trái. Q và E thường vẫn là đổi hạt giống và hành động.'],
   ['Shift + hướng', 'Con trỏ tự do (khung xanh): chọn ô bất kỳ như dùng chuột; E để đi tới và làm. Esc hoặc đi bình thường để bỏ con trỏ.'],
   ['Giữ E khi đi', 'Làm liền cả hàng ruộng (như kéo chuột qua các ô).'],

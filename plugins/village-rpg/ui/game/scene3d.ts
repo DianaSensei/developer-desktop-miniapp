@@ -22,7 +22,7 @@ import type { Sprite } from './sprites';
 import { Character3D, buildHuman, type Anim, type HumanSpec } from './chars3d';
 import { buildMonster } from './monsters3d';
 import { Sky3D } from './sky3d';
-import { groundHeight } from './iso';
+import { getZoom, groundHeight } from './iso';
 import { elevationAt, hasHills } from './terrain';
 import { buildKayHuman, KAY_LOOKS } from './kayChars';
 import { kayReady, loadKay } from './kay';
@@ -429,7 +429,7 @@ export class Scene3D {
         e.y = p.y;
         r.position.set(p.x + (p.w - 1) / 2, groundHeight(p.x + (p.w - 1) / 2, p.y + (p.h - 1) / 2), p.y + (p.h - 1) / 2);
       }
-      let visible = !p.hidden && (e.built.root.position.x - this.focus.x) ** 2 + (e.built.root.position.z - this.focus.y) ** 2 < CULL * CULL;
+      let visible = !p.hidden && (e.built.root.position.x - this.focus.x) ** 2 + (e.built.root.position.z - this.focus.y) ** 2 < (CULL / Math.min(1, getZoom())) ** 2;
       let sc = 1;
       if (p.id && village) {
         const node = village.nodes[p.id];
@@ -493,8 +493,8 @@ export class Scene3D {
     const now = performance.now();
     this.sky.update(this.lastRender ? Math.min(0.1, (now - this.lastRender) / 1000) : 0, this.skyState.cover, this.skyState.storm, tx, ty);
     this.lastRender = now;
-    for (const c of this.tuftChunks) c.root.visible = (c.x - tx) ** 2 + (c.y - ty) ** 2 < (CULL + 12) ** 2;
-    cam.orthographicSize = cssW / 2 / PX;
+    for (const c of this.tuftChunks) c.root.visible = (c.x - tx) ** 2 + (c.y - ty) ** 2 < (CULL / Math.min(1, getZoom()) + 12) ** 2;
+    cam.orthographicSize = cssW / 2 / PX / getZoom();
     const el = Math.PI / 6;
     const D = 140;
     const k = (Math.cos(el) / Math.SQRT2) * D;

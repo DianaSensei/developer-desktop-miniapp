@@ -35,6 +35,13 @@ export function setViewAngle(a: number): void {
 }
 export const getViewAngle = (): number => angle;
 
+/** Camera zoom (1 = the usual view): every tile-to-screen distance, and what is drawn over the 3D world, scales by it. */
+let zoom = 1;
+export const setZoom = (z: number): void => {
+  zoom = z;
+};
+export const getZoom = (): number => zoom;
+
 /** A tile-space vector as the view sees it (turned by the view angle). */
 export function rotateDelta(dx: number, dy: number): Vec2 {
   return { x: dx * cos - dy * sin, y: dx * sin + dy * cos };
@@ -58,11 +65,13 @@ export function tileToScreen(x: number, y: number): Vec2 {
   const rx = dx * cos - dy * sin + pivotX;
   const ry = dx * sin + dy * cos + pivotY;
   // Higher ground sits higher on screen.
-  return { x: (rx - ry) * (TILE_W / 2), y: (rx + ry) * (TILE_H / 2) - (elevFn ? elevFn(x, y) * ELEV_PX : 0) };
+  return { x: (rx - ry) * (TILE_W / 2) * zoom, y: ((rx + ry) * (TILE_H / 2) - (elevFn ? elevFn(x, y) * ELEV_PX : 0)) * zoom };
 }
 
 /** Inverse of `tileToScreen` (world pixels → fractional tile coordinates). */
-export function screenToTile(sx: number, sy: number): Vec2 {
+export function screenToTile(sxIn: number, syIn: number): Vec2 {
+  const sx = sxIn / zoom;
+  const sy = syIn / zoom;
   if (!elevFn) return flatScreenToTile(sx, sy);
   // With hills the ground point under a pixel depends on its height. Steep hills make a plain
   // fixed-point refinement diverge, so bisect on how far down the screen the ground point lies.

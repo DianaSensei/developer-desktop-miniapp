@@ -7,7 +7,7 @@ import { MonsterField, type Monster, type MonsterEnv } from './monsters';
 import { screenAngle } from './combatFx';
 import type { PoseKind } from './renderer';
 import { Scene3D } from './scene3d';
-import { ELEV_PX, setElevation, setViewAngle, setViewPivot, sideOf, unrotateDelta } from './iso';
+import { ELEV_PX, getZoom, setElevation, setViewAngle, setZoom, setViewPivot, sideOf, unrotateDelta } from './iso';
 import { elevationAt, hasHills, slopeAlong } from './terrain';
 import { applyWorldState, canBuildAt, placement } from './building';
 import { footprint as footprintOf } from '../sim/building';
@@ -64,6 +64,8 @@ export interface GameFx {
   dodge(): void;
   /** Turns the view a quarter turn (Shift + Q / E): +1 clockwise, −1 the other way. Only with the 3D world. */
   rotateView(dir: 1 | -1): void;
+  /** Zoom the camera by a step (positive = closer); 0 resets. 3D only. */
+  zoomBy(step: number): void;
   /** Puts the player at a tile (fainting carries you home); monsters calm down. */
   teleport(x: number, y: number): void;
 }
@@ -662,6 +664,15 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           if (renderer.scene3d) viewTarget += d;
           else renderer.floatText(off3d ? 'Xoay camera cần chế độ 3D (đang tắt trong cài đặt)' : creating3d ? 'Cảnh 3D đang khởi động, thử lại sau vài giây' : err3d ? `3D không chạy: ${err3d}` : 'Xoay camera cần 3D: máy hoặc trình duyệt này không chạy được WebGL', '#ffd166', player);
         },
+        zoomBy: (s) => {
+          if (!renderer.scene3d) return;
+          zoomGoal = s === 0 ? 1 : Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round((zoomGoal + s * 0.2) * 100) / 100));
+          try {
+            localStorage.setItem('village-rpg:zoom', String(zoomGoal));
+          } catch {
+            /* no storage */
+          }
+        },
         moveCursor: (dxIn, dyIn) => {
           // The arrow keys are screen-aligned: turn them into tile steps for the current view.
           const r = unrotateDelta(dxIn, dyIn);
@@ -729,8 +740,11 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           const prop = propById.get(n.id);
           if (!prop || prop.hidden || (vil && (vil.nodes[n.id]?.stock ?? 1) < 1)) continue;
           const v = renderer.tileToView(n.x, n.y);
-          const [halfW, up] = n.type === 'wood' || n.type === 'ash' ? [46, 125] : n.type === 'herb' || n.type === 'grain' ? [24, 36] : [34, 52];
-          if (Math.abs(mx - v.x) > halfW || my < v.y - up || my > v.y + 10) continue;
+          const zz = getZoom();
+          const [halfW0, up0] = n.type === 'wood' || n.type === 'ash' ? [46, 125] : n.type === 'herb' || n.type === 'grain' ? [24, 36] : [34, 52];
+          const halfW = halfW0 * zz;
+          const up = up0 * zz;
+          if (Math.abs(mx - v.x) > halfW || my < v.y - up || my > v.y + 10 * zz) continue;
           if (!best || v.y > best.depth) best = { x: n.x, y: n.y, depth: v.y };
         }
         if (best) return { x: best.x, y: best.y };
@@ -743,7 +757,7 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
           const pts: Vec2[] = [];
           for (const [cx, cy] of [[body.x - 0.5, body.y - 0.5], [body.x + body.w - 0.5, body.y - 0.5], [body.x + body.w - 0.5, body.y + body.h - 0.5], [body.x - 0.5, body.y + body.h - 0.5]]) {
             const g = renderer.tileToView(cx, cy);
-            pts.push(g, { x: g.x, y: g.y - 1.6 * ELEV_PX });
+            pts.push(g, { x: g.x, y: g.y - 1.6 * ELEV_PX * getZoom() });
           }
           const hull = convexHull(pts);
           let inside = hull.length > 2;
@@ -933,6 +947,12 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     };
     canvas.addEventListener('dragover', onDragOver);
     canvas.addEventListener('drop', onDrop);
+    const onWheel = (e: WheelEvent): void => {
+      if (!renderer.scene3d) return;
+      e.preventDefault();
+      fxRef?.current?.zoomBy(e.deltaY < 0 ? 1 : -1);
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
     canvas.addEventListener('mousemove', onMove);
     canvas.addEventListener('mouseleave', onLeave);
     canvas.addEventListener('click', onClick);
@@ -1042,6 +1062,16 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     setViewPivot((world.width - 1) / 2, (world.height - 1) / 2);
     setElevation(hasHills ? elevationAt : null);
     setViewAngle(0);
+    const ZOOM_MIN = 0.6;
+    const ZOOM_MAX = 1.8;
+    let zoomGoal = 1;
+    try {
+      const z = Number(localStorage.getItem('village-rpg:zoom'));
+      if (z >= ZOOM_MIN && z <= ZOOM_MAX) zoomGoal = z;
+    } catch {
+      /* no storage */
+    }
+    setZoom(1);
     let viewTarget = 0;
     let viewAng = 0;
     // A turn is a timed ease-in-out (smootherstep), not a chase: it starts and stops gently and always takes the same time.
@@ -1050,6 +1080,11 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
     let turnGoal = 0;
     let turnT = 1;
     const updateView = (dt: number) => {
+      if (renderer.scene3d) {
+        const cur = getZoom();
+        if (Math.abs(cur - zoomGoal) > 0.001) setZoom(cur + (zoomGoal - cur) * Math.min(1, dt * 10));
+        else if (cur !== zoomGoal) setZoom(zoomGoal);
+      } else if (getZoom() !== 1) setZoom(1);
       if (!renderer.scene3d && viewTarget !== 0) viewTarget = 0; // no 3D, no turning: the 2D sprites cannot turn
       const goal = (viewTarget * Math.PI) / 2;
       if (goal !== turnGoal) {
@@ -1454,6 +1489,8 @@ export function GameCanvas({ world, initialPos, keysRef, showStats = false, show
       renderer.scene3d = null;
       scene3d?.destroy();
       setViewAngle(0);
+      setZoom(1);
+      canvas.removeEventListener('wheel', onWheel);
       if (fxRef) fxRef.current = null;
       cancelAnimationFrame(raf);
       ro.disconnect();
