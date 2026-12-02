@@ -16,6 +16,7 @@ import dialoguesJson from '../content/dialogues.json';
 import { residentGone, residentLine } from './social';
 import { barterUnlocked } from './shops';
 import { ROOK_EVERY, ROOK_SHARE } from './combat';
+import { liraStarted, liraVein } from './lira';
 import { dayMs } from './clock';
 
 const W = buildVillage();
@@ -140,6 +141,10 @@ function playFlag(s: VillageState, flag: string): VillageState {
 
 /** Solves the puzzle that sets `flag`, holding what it asks for. */
 function solveFlag(s: VillageState, flag: string): VillageState | null {
+  if (flag === 'lira_fed') {
+    s.items['food:herb_tea'] = 1;
+    return must(s, { kind: 'feedLira', item: 'food:herb_tea' });
+  }
   const p = C.puzzles.find((x) => (x.flag ?? `solved:${x.id}`) === flag);
   if (!p) return null;
   for (const [k, n] of Object.entries(p.requires?.items ?? {})) s.items[k] = Math.max(s.items[k] ?? 0, n);
@@ -206,7 +211,8 @@ describe('story', () => {
     expect(night?.length).toBeGreaterThan(0);
     const said = (story: { chapter: number; done?: string[] }) => new Set(Array.from({ length: 40 }, (_, d) => residentLine(r, 0, 5, d, C, story)));
     expect([...said({ chapter: 0 })].some((l) => night.includes(l))).toBe(false);
-    const last = r.lines['from:crag_peak'];
+    const lastKey = [...C.chapters].reverse().map((c) => `from:${c.id}`).find((k) => r.lines[k])!;
+    const last = r.lines[lastKey];
     expect([...said({ chapter: C.chapters.length - 1 })].some((l) => last.includes(l))).toBe(true); // the latest chapter's line takes over
     expect([...said({ chapter: 0, done: ['lamp_night'] })].some((l) => night.includes(l))).toBe(true);
   });
@@ -306,7 +312,7 @@ describe('conversations and scenes', () => {
 
   it('every conversation can be finished, every flag a step waits for can be set, and no text is left unresolved', () => {
     for (const d of C.dialogues) expect(JSON.stringify(d), d.id).not.toMatch(/\{[a-z]+\.[a-z0-9_]+\}|@[a-z]+\./);
-    const need = C.chapters.flatMap((c) => c.steps.map((st) => st.check.flag)).filter(Boolean) as string[];
+    const need = (C.chapters.flatMap((c) => c.steps.map((st) => st.check.flag)).filter(Boolean) as string[]).filter((f) => f !== 'lira_fed'); // that one is set by feeding Lira
     for (const f of need) {
       const puzzle = C.puzzles.find((x) => (x.flag ?? `solved:${x.id}`) === f);
       const d = C.dialogues.find((x) => Object.values(x.nodes).some((n) => n.choices.some((c) => c.set?.[f] !== undefined)));
@@ -905,5 +911,128 @@ describe('season 3 finished: what you chose changes the crag', () => {
   it('villagers speak about the crag too', () => {
     const talkers = C.residents.filter((r) => Object.keys(r.lines).some((k) => /^from:crag/.test(k))).map((r) => r.id);
     expect(talkers.length).toBeGreaterThanOrEqual(12);
+  });
+});
+
+describe('season 4: the ash field', () => {
+  const choose = (s: VillageState, d: string, path: [string, number][]) => path.reduce((st, [node, choice]) => must(st, { kind: 'choose', dialogue: d, node, choice }), s);
+  const withFlags = (s: VillageState, flags: Record<string, string>): VillageState => ({ ...s, story: { ...s.story, flags: { ...(s.story.flags ?? {}), ...flags } } });
+
+  it('Lira\'s Mạch starts when the chapter does, falls with the days, and is fed with food', () => {
+    const before = fresh();
+    expect(liraVein(before, C)).toBeNull();
+    const s = atStep('ash_fade', 'feed');
+    expect(liraStarted(s)).toBe(true);
+    expect(liraVein(s, C)).toBe(C.lira.startAt);
+    const later = { ...s, gameMs: s.gameMs + 3 * dayMs(C.rules) };
+    expect(liraVein(later, C)).toBeCloseTo(C.lira.startAt - 3 * C.lira.decayPerDay, 5);
+    later.items['food:antidote'] = 1;
+    const fed = must(later, { kind: 'feedLira', item: 'food:antidote' });
+    expect(liraVein(fed, C)).toBeCloseTo(C.lira.startAt - 3 * C.lira.decayPerDay + 15, 0);
+    expect(fed.story.flags?.lira_fed).toBe('yes');
+    expect(act(fed, { kind: 'feedLira', item: 'res:log' }, C).ok).toBe(false);
+    expect(act(fresh(), { kind: 'feedLira', item: 'food:herb_tea' }, C).ok).toBe(false);
+  });
+
+  it('what you chose with Kalrath changes how fast she fades, from then on and not backwards', () => {
+    const s = atStep('ash_dragon', 'kal');
+    const t0 = s.gameMs + 2 * dayMs(C.rules);
+    const kill = choose({ ...s, gameMs: t0 }, 'kalrath_talk', [['k1', 0], ['k2', 0], ['k3', 0], ['k4', 0], ['k5k', 0]]);
+    const here = liraVein(kill, C)!;
+    expect(here).toBeCloseTo(C.lira.startAt - 2 * C.lira.decayPerDay, 0);
+    const day = liraVein({ ...kill, gameMs: t0 + dayMs(C.rules) }, C)!;
+    expect(here - day).toBeCloseTo(C.lira.decayPerDay * 1.5, 1);
+    const bond = withFlags(kill, { kalrath_end: 'bond' });
+    const slow = liraVein({ ...bond, gameMs: kill.gameMs + dayMs(C.rules) }, C)!;
+    expect(here - slow).toBeLessThan(C.lira.decayPerDay);
+  });
+
+  it('the statues need gestures, not blows, and a wrong one burns', () => {
+    const p = C.puzzleById.get('statue_law')!;
+    const s = atStep('ash_field', 'law');
+    const hp = s.combat.hp;
+    const burnt = must(s, { kind: 'solve', puzzle: p.id, answer: [1, 0, 1] });
+    expect(burnt.combat.hp).toBeLessThan(hp);
+    const done = must(s, { kind: 'solve', puzzle: p.id, answer: p.solution });
+    expect(done.clues?.f10).toBeDefined();
+    expect(done.clues?.statue_note).toBeDefined();
+  });
+
+  it('the seven memories need the two earlier leads, cost time when wrong, and the answer is three false ones', () => {
+    const p = C.puzzleById.get('seven_shards')!;
+    const s = atStep('ash_field', 'memory');
+    expect(puzzleOpen(s, p, C)).toBe(false);
+    s.clues = { scar_mismatch: 1, ink_dry: 1 };
+    expect(puzzleOpen(s, p, C)).toBe(true);
+    expect(p.solution.filter((x) => x === 1)).toHaveLength(3);
+    const wrong = must(s, { kind: 'solve', puzzle: p.id, answer: [0, 0, 0, 0, 0, 0, 0] });
+    expect(wrong.gameMs).toBeGreaterThan(s.gameMs);
+    const done = must(s, { kind: 'solve', puzzle: p.id, answer: p.solution });
+    expect(done.clues?.memory_false).toBeDefined();
+    expect(done.clues?.f11).toBeDefined();
+  });
+
+  it('the dream is a long scene that starts by itself', () => {
+    expect(pendingScene(atStep('ash_field', 'dream'), C)?.id).toBe('ash_dream');
+    expect(playFlag(atStep('ash_field', 'dream'), 'dream_seen').clues?.dream_table).toBeDefined();
+  });
+
+  it('breaking the chain needs the seals gathered over three seasons and the glove; killing and sparing do not', () => {
+    const base = atStep('ash_dragon', 'kal');
+    const d = C.dialogueById.get('kalrath_talk')!;
+    expect(visibleChoices(base, d, 'k5b', C)).toHaveLength(1); // only "come back later"
+    const ready = { ...base, clues: { f02: 1, f04: 1, f07: 1 } };
+    ready.items['tool:seal_glove'] = 1;
+    expect(visibleChoices(ready, d, 'k5b', C)).toHaveLength(2);
+    const bond = choose(ready, 'kalrath_talk', [['k1', 0], ['k2', 0], ['k3', 0], ['k4', 2], ['k5b', 0]]);
+    expect(bond.story.flags?.kalrath_end).toBe('bond');
+    expect(bond.items['gear:kalrath_ember']).toBe(1);
+    expect(bond.clues?.p03).toBeDefined();
+    const spare = choose(base, 'kalrath_talk', [['k1', 0], ['k2', 0], ['k3', 0], ['k4', 1], ['k5s', 0]]);
+    expect(spare.items['seed:dragon_fire']).toBeGreaterThanOrEqual(3);
+    const kill = choose(base, 'kalrath_talk', [['k1', 0], ['k2', 0], ['k3', 0], ['k4', 0], ['k5k', 0]]);
+    expect(kill.items['gear:kalrath_scale']).toBe(1);
+  });
+
+  it('the consequences: frost after a kill, embers after a spare, an ally\'s trade after a bond, and the dragon broth feeds Lira best', () => {
+    expect(C.combat.zones.find((z) => z.id === 'ash-frost')!.when).toEqual({ flag: 'kalrath_end', is: 'kill' });
+    expect(C.combat.zones.find((z) => z.id === 'ash-burn')!.when).toEqual({ flag: 'kalrath_end', is: 'spare' });
+    expect(barterUnlocked(withFlags(fresh(), { kalrath_end: 'bond' }), 'kalrath-ember', C)).toBe(true);
+    expect(barterUnlocked(withFlags(fresh(), { kalrath_end: 'kill' }), 'kalrath-ember', C)).toBe(false);
+    expect(Math.max(...Object.values(C.lira.feed))).toBe(C.lira.feed['food:dragon_broth']);
+    expect(C.cropById.get('dragon_fire')?.rare).toBe(true);
+  });
+
+  it('the scale shows the old teacher, the hidden gate is named, and Lira remembers the table at the end', () => {
+    const s = playFlag(atStep('ash_memory', 'scale'), 'scale_seen');
+    expect(s.clues?.f12).toBeDefined();
+    expect(s.clues?.g13_a).toBeDefined();
+    expect(C.investigation.mysteries.find((m) => m.id === 'gate13')?.total).toBe(3);
+    expect(pendingScene(atStep('ash_memory', 'hook'), C)?.id).toBe('lira_hook4');
+    const l = choose(atStep('ash_memory', 'lira'), 'lira_teach5', [['l1', 0], ['l2a', 0]]);
+    expect(l.story.values?.tb).toBe(1);
+  });
+
+  it('Zeph, the faction and the villagers all have their say in the ash field', () => {
+    expect(pendingScene(atStep('ash_dragon', 'flame'), C)?.id).toBe('zeph_ash');
+    const k = C.dialogueById.get('kalrath_talk')!;
+    const base = atStep('ash_dragon', 'kal');
+    expect(visibleChoices(withFlags(base, { faction: 'hk' }), k, 'k4', C).length).toBe(visibleChoices(base, k, 'k4', C).length + 1);
+    const talkers = C.residents.filter((r) => Object.keys(r.lines).some((key) => /^from:ash/.test(key))).map((r) => r.id);
+    expect(talkers.length).toBeGreaterThanOrEqual(12);
+    expect(nodeText(withFlags(fresh(), { kalrath_end: 'kill' }), C.dialogueById.get('zeph_after_kalrath')!, 'a1', C)).toMatch(/giết bà ta/);
+  });
+
+  it('the statue gives a rare seed for bread, and Lira and Ilva speak when her Mạch is low', () => {
+    const base = withFlags(fresh(), {});
+    base.items['food:bread'] = 1;
+    const s = choose(base, 'statue_bread', [['s1', 0], ['s2', 0]]);
+    expect(s.items['seed:dragon_fire']).toBe(1);
+    const low = atStep('ash_fade', 'feed');
+    low.story = { ...low.story, flags: { ...(low.story.flags ?? {}), exam_done: 'yes', truth_told: 'yes', lira_val: '30', lira_at: String(low.gameMs) } };
+    expect(dialogueFor(low, 'lira', C)?.id).toBe('lira_fading');
+    expect(dialogueFor(low, 'healer', C)?.id).not.toBe('ilva_low'); // not below 25 yet
+    const lower = { ...low, story: { ...low.story, flags: { ...low.story.flags, lira_val: '10' } } };
+    expect(dialogueFor(lower, 'healer', C)?.id).toBe('ilva_low');
   });
 });

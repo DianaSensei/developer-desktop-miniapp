@@ -1120,6 +1120,20 @@
       "when": {
         "flag": "ordun_end"
       }
+    },
+    {
+      "id": "dragon_broth",
+      "station": "kitchen",
+      "inputs": {
+        "crop:dragon_fire": 1,
+        "res:herb": 2
+      },
+      "output": "food:dragon_broth",
+      "minutes": 3.0,
+      "xp": 10,
+      "when": {
+        "flag": "kalrath_end"
+      }
     }
   ]
 }

@@ -1440,6 +1440,53 @@
       "hp": 40,
       "rarity": "rare",
       "memory": "Cắn một miếng nghe tiếng giòn như đá vỡ, rồi mềm ra như bánh mật. Tor bảo thợ mỏ làm món này mỗi khi một ca hầm xong."
+    },
+    {
+      "key": "gear:kalrath_scale",
+      "name": "Vảy Kalrath",
+      "sellPrice": 0,
+      "rarity": "legendary",
+      "gear": {
+        "slot": "armor",
+        "def": 12,
+        "hp": 45,
+        "effects": {
+          "thorns": 0.15
+        }
+      },
+      "memory": "Vảy to bằng bàn tay, đỏ sẫm, vẫn còn nóng. Mặc nó vào nghe như có một ngọn lửa nhỏ ngủ trong ngực."
+    },
+    {
+      "key": "gear:kalrath_ember",
+      "name": "Than Rồng",
+      "sellPrice": 0,
+      "rarity": "legendary",
+      "gear": {
+        "slot": "charm",
+        "atk": 3,
+        "hp": 30,
+        "effects": {
+          "regen": 12,
+          "burn": 0.12
+        }
+      },
+      "memory": "Một cục than đỏ không bao giờ tàn. Kalrath bảo nó là tiếng cười đầu tiên của cô, sau ba trăm năm."
+    },
+    {
+      "key": "res:memory_scale",
+      "name": "Vảy ký ức",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "memory": "Ai nhìn vào cũng thấy ký ức gần nhất của chủ nhân. Của bạn là một phòng đá, một giáo sĩ già, và một cây bút."
+    },
+    {
+      "key": "food:dragon_broth",
+      "name": "Canh Lửa Rồng",
+      "sellPrice": 120,
+      "stamina": 100,
+      "hp": 80,
+      "rarity": "epic",
+      "memory": "Canh đỏ, vị cay rất sâu. Ilva bảo đây là thứ duy nhất ở Đồng Tro mà người chết sống ăn được."
     }
   ]
 }

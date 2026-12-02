@@ -48,6 +48,8 @@ export const KAY_LOOKS: Record<string, KayLook> = {
   frog: { char: 'Rogue_Hooded', tint: 0x7fc07f, size: 0.4 },
   skadira: { char: 'Mage', tint: 0xcfe8ff, hand: 'staff', idle: 'Idle_B' },
   ordun: { char: 'Barbarian', tint: 0x9a9ea8, size: 1.7, hand: 'axe_2handed' },
+  kalrath: { char: 'Barbarian', tint: 0xe8806a, size: 1.7, hand: 'axe_2handed' },
+  statue: { char: 'Barbarian', tint: 0x9a9ea8, size: 1.1 },
   isolde: { char: 'Mage', tint: 0xf0ecff, hand: 'wand', idle: 'Idle_B' },
   nomad: { char: 'Mage', tint: 0xe0c090, hand: 'cane', idle: 'Idle_B' },
 };

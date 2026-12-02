@@ -51,6 +51,21 @@
           "id": "f09",
           "text": "Đỉnh núi: một bé gái đứng trên nền đá, và bóng của bé gái ấy dài hơn bé gái.",
           "hint": "Mảnh cuối nằm trên đỉnh, nơi chỉ người im lặng qua được."
+        },
+        {
+          "id": "f10",
+          "text": "Cánh đồng tượng: mười hai người đứng vòng quanh một ngọn lửa, và một người nằm trên đá, mắt mở.",
+          "hint": "Nhìn kỹ những bức tượng ở Đồng Tro."
+        },
+        {
+          "id": "f11",
+          "text": "Bảy mảnh ký ức: người ghép chúng lại nhìn thấy một bàn tay quen đang vẽ lại từng mảnh.",
+          "hint": "Sắp xếp ký ức cho Kalrath."
+        },
+        {
+          "id": "f12",
+          "text": "Trên vảy Kalrath: chữ \"Bảy lần ba\" và dưới nó một con số: mười ba.",
+          "hint": "Nhìn vào vảy ký ức."
         }
       ]
     },
@@ -175,6 +190,11 @@
           "id": "p03a",
           "text": "Skadira nghe được một nửa câu 3: \"Lửa giữ tên người đã khuất...\" Bà chưa nghe tiếp.",
           "hint": "Hỏi Skadira về những câu chưa trọn."
+        },
+        {
+          "id": "p03",
+          "text": "Câu 3: \"Rồng không giữ, rồng bị giữ.\"",
+          "hint": "Kalrath nói câu này khi được hỏi về lời thề."
         }
       ]
     },
@@ -252,6 +272,11 @@
           "id": "lab_crag",
           "text": "Dưới núi có một cỗ máy đá đập theo nhịp một, ba, hai. Nó rút sức Ordun để chạy. Người áo xám bảo họ đang cứu chúng ta.",
           "hint": "Có tiếng đập đều dưới núi."
+        },
+        {
+          "id": "lab_ash",
+          "text": "Chuỗi ấn của Giáo hội buộc Kalrath vào ngọn lửa đầu tiên. Đó là công trình thứ ba dưới lòng đất, và nó nằm ngay trên đầu con rồng.",
+          "hint": "Nhìn vào chuỗi xích của Kalrath."
         }
       ]
     },
@@ -291,6 +316,11 @@
           "id": "frog_note",
           "text": "Con ếch ở lều Orrin chỉ chịu ăn bánh mì, và nhả ra một đồng xu cổ có hình chính nó đội mão.",
           "hint": "Orrin nói con ếch ở lều chỉ chịu ăn bánh mì."
+        },
+        {
+          "id": "statue_note",
+          "text": "Một bức tượng đá ở Đồng Tro giơ tay ra như xin bánh.",
+          "hint": "Có tượng đá giơ tay."
         }
       ]
     },
@@ -378,6 +408,46 @@
           "id": "butcher_note3",
           "text": "Trang 3: \"Cô bé cứ hỏi tôi tại sao. Tôi bảo vì đó là việc phải làm. Cô bé không khóc. Đó là lý do tôi không dừng được.\"",
           "hint": "Cùng hốc đá với trang hai."
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "Ký ức của bạn",
+      "intro": "Bạn có những ký ức rất rõ. Kalrath đòi bạn đối chiếu chúng.",
+      "clues": [
+        {
+          "id": "memory_false",
+          "text": "Ba mảnh ký ức của bạn mâu thuẫn khi đối chiếu: vết sẹo, ngày tháng, nét chữ. Ký ức của bạn là giả, ít nhất một phần.",
+          "hint": "Sắp xếp bảy mảnh ký ức ở Đồng Tro."
+        },
+        {
+          "id": "memory_scale",
+          "text": "Trong vảy ký ức bạn thấy một phòng đá, một giáo sĩ già đưa bạn cây bút và nói: \"Con sẽ không nhớ thầy.\"",
+          "hint": "Kalrath đưa bạn một cái vảy."
+        },
+        {
+          "id": "dream_table",
+          "text": "Giấc mơ ở Đồng Tro: một nghi lễ, ngọn lửa, bé gái nằm trên đá, và bạn đứng cầm dao.",
+          "hint": "Ngủ một đêm ở chỗ cắm trại trong tro."
+        },
+        {
+          "id": "liraliving",
+          "text": "Ilva đã chạm cổ tay Lira: không có mạch. Lira là người chết sống.",
+          "hint": "Ilva khám Lira."
+        }
+      ]
+    },
+    {
+      "id": "gate13",
+      "title": "Cổng thứ Mười Ba",
+      "intro": "Có một câu \"Bảy lần ba\" khắc trên vảy Kalrath. Có thể có một cổng nữa, ngoài mười hai.",
+      "total": 3,
+      "clues": [
+        {
+          "id": "g13_a",
+          "text": "\"Bảy lần ba\": hai mươi mốt. Hay mười hai cộng chín. Hay mười ba. Chưa rõ.",
+          "hint": "Chữ trên vảy Kalrath."
         }
       ]
     }

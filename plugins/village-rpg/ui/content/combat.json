@@ -3103,6 +3103,40 @@
         "flag": "ordun_end",
         "is": "kill"
       }
+    },
+    {
+      "id": "ash-frost",
+      "monster": "frost_wolf",
+      "area": [
+        72,
+        41,
+        94,
+        70
+      ],
+      "max": 4,
+      "every": 12,
+      "stage": 2,
+      "when": {
+        "flag": "kalrath_end",
+        "is": "kill"
+      }
+    },
+    {
+      "id": "ash-burn",
+      "monster": "ember_wolf",
+      "area": [
+        72,
+        41,
+        94,
+        70
+      ],
+      "max": 3,
+      "every": 14,
+      "stage": 2,
+      "when": {
+        "flag": "kalrath_end",
+        "is": "spare"
+      }
     }
   ],
   "chests": {

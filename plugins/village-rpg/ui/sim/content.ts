@@ -20,6 +20,7 @@ import dialoguesJson from '../content/dialogues.json';
 import investigationJson from '../content/investigation.json';
 import puzzlesJson from '../content/puzzles.json';
 import factionsJson from '../content/factions.json';
+import liraJson from '../content/lira.json';
 import buildingsJson from '../content/buildings.json';
 import worldJson from '../content/world.json';
 
@@ -206,6 +207,17 @@ export interface WhenCond {
   notFaction?: string;
 }
 
+export interface LiraRules {
+  startChapter: string;
+  max: number;
+  /** Mạch when the clock starts. */
+  startAt: number;
+  decayPerDay: number;
+  warnBelow: number;
+  feed: Record<string, number>;
+  modifiers: { when: WhenCond; decayMult: number }[];
+}
+
 export interface FactionQuestDef {
   id: string;
   text: string;
@@ -347,6 +359,11 @@ export interface DialogueCond {
   /** Member of this faction (at `rank` or higher, when given). */
   faction?: string;
   rank?: number;
+  /** Lira's Mạch at least / below this. */
+  vein?: number;
+  veinBelow?: number;
+  /** Clues already in the investigation book. */
+  clues?: string[];
   /** At least this many of each kind of structure you built (e.g. { fence: 6 }). */
   built?: Record<string, number>;
   /** Fewer than this many of each kind (e.g. { fence: 6 } holds while you have 5 or fewer). */
@@ -725,6 +742,7 @@ export interface Content {
   puzzleById: Map<string, PuzzleDef>;
   factions: FactionDef[];
   factionById: Map<string, FactionDef>;
+  lira: LiraRules;
   building: BuildingRules;
   world: WorldRules;
 }
@@ -766,6 +784,7 @@ export function buildContent(
   investigationData: unknown = investigationJson,
   puzzlesData: unknown = puzzlesJson,
   factionsData: unknown = factionsJson,
+  liraData: unknown = liraJson,
 ): Content {
   const list = (crops as { crops?: unknown })?.crops;
   if (!Array.isArray(list) || list.length === 0) throw new ContentError('crops.json has no crops');
@@ -1214,7 +1233,7 @@ export function buildContent(
       Object.entries(d.nodes ?? {}).map(([id, n]) => [id, { ...n, speaker: typeof n.speaker === 'string' && n.speaker.startsWith('@') ? String(refTarget(n.speaker.slice(1))) : n.speaker, text: fill(n.text ?? ''), variants: n.variants?.map((v) => ({ ...v, text: fill(v.text) })), choices: (n.choices ?? []).map((c) => ({ ...c, text: fill(c.text ?? '') })) }]),
     ),
   }));
-  const flagSetters = new Set<string>();
+  const flagSetters = new Set<string>(['lira_fed']); // lira_fed is set by feeding Lira, not by a conversation
   const dialogueMap = new Map<string, DialogueDef>();
   const placesOfStory = new Set(qj.chapters.flatMap((ch) => ch.steps.map((stp) => `${ch.id}/${stp.id}`)));
   const flagName = /^[a-z][a-z0-9_]*$/;
@@ -1356,6 +1375,17 @@ export function buildContent(
   }
   for (const g of goodMap.values()) if (g.faction && !factionMap.has(g.faction)) throw new ContentError(`good ${g.key}: unknown faction ${g.faction}`);
 
+  const liraRules = liraData as LiraRules;
+  if (!chapterIds.has(liraRules?.startChapter)) throw new ContentError(`lira: unknown start chapter ${String(liraRules?.startChapter)}`);
+  num(liraRules.max, 'lira.max', 1);
+  num(liraRules.startAt, 'lira.startAt', 1);
+  num(liraRules.decayPerDay, 'lira.decayPerDay');
+  for (const [k, n] of Object.entries(liraRules.feed ?? {})) {
+    if (!goodMap.has(k)) throw new ContentError(`lira: feed names unknown item ${k}`);
+    num(n, `lira.feed.${k}`, 1);
+  }
+  for (const m of liraRules.modifiers ?? []) num(m.decayMult, 'lira.modifier.decayMult', 0);
+
   const regionIds = new Set<string>();
   for (const r of wj.regions ?? []) {
     if (regionIds.has(r.id)) throw new ContentError(`region ${r.id}: duplicate id`);
@@ -1389,6 +1419,7 @@ export function buildContent(
     puzzleById: puzzleMap,
     factions: factionList,
     factionById: factionMap,
+    lira: liraRules,
     animals: aj as AnimalRules,
     penById: penMap,
     fishing: fj as FishingRules,

@@ -68,7 +68,14 @@
     "place.ordun": "ordun-heart",
     "place.peak": "skadira-peak",
     "place.cache": "butcher-cache",
-    "mob.grey": "grey_guard"
+    "mob.grey": "grey_guard",
+    "npc.kalrath": "kalrath",
+    "npc.statue": "statue",
+    "place.ashgate": "ash-gate",
+    "place.statues": "statue-field",
+    "place.ashcamp": "ash-camp",
+    "place.flame": "ash-shrine",
+    "mob.frostwolf": "frost_wolf"
   },
   "lore": {
     "predecessor": "Han",
@@ -105,6 +112,11 @@
       "id": "journal-6",
       "title": "Trang nhật ký của {lore.predecessor}, nét chữ cứng",
       "text": "Dưới núi có tiếng đập đều như nhịp tim. Tôi xuống hầm ba lần và ba lần nghe cùng một nhịp: một, ba, hai. Tôi nghĩ nó đang đếm thứ gì đó. Người trong hầm mặc áo xám bảo họ đang cứu chúng tôi, và họ không nói dối. Chuyện đó mới đáng sợ."
+    },
+    {
+      "id": "journal-7",
+      "title": "Trang nhật ký của {lore.predecessor}, giấy cháy xém mép",
+      "text": "Tôi tới Đồng Tro vào mùa mà gió thổi ngược. Con rồng không cắn tôi. Nó nhìn tôi và hỏi tôi có biết cái xích trên cổ nó là của ai không. Tôi bảo tôi biết. Nó bảo vậy thì tôi nợ nó một câu trả lời, và tôi vẫn chưa trả."
     }
   ],
   "tutorial": [

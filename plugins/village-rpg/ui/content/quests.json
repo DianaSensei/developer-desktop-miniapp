@@ -613,6 +613,164 @@
           "giver": "@npc.lira"
         }
       ]
+    },
+    {
+      "id": "ash_fade",
+      "requires": [
+        "crag_peak"
+      ],
+      "title": "Lira mờ đi",
+      "intro": "Lira tỉnh dậy trong tay Ilva, nhẹ như không có sức nặng. Ilva nhìn bạn và không nói gì.",
+      "outro": "Ilva đã nói hết. Bạn không tin, nhưng bạn không còn lý do để không tin.",
+      "reward": {
+        "gold": 300
+      },
+      "steps": [
+        {
+          "id": "exam",
+          "text": "Chờ {npc.keeper} khám cho {npc.lira}",
+          "check": {
+            "flag": "exam_done"
+          }
+        },
+        {
+          "id": "truth",
+          "text": "Nghe {npc.keeper} nói sự thật",
+          "check": {
+            "flag": "truth_told"
+          },
+          "giver": "@npc.keeper"
+        },
+        {
+          "id": "feed",
+          "text": "Cho {npc.lira} ăn bất cứ món gì để giữ Mạch (tab Nuôi Lira)",
+          "check": {
+            "flag": "lira_fed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ash_field",
+      "requires": [
+        "ash_fade"
+      ],
+      "title": "Đồng Tro",
+      "intro": "{npc.valdor} bảo ở phía nam có một con rồng giữ ngọn lửa đầu tiên của thế giới, và có thể có cách nuôi Lira mà không hại ai.",
+      "outro": "Ký ức của bạn không nguyên vẹn. Ba mảnh giả, và bạn không biết ai đã bịa ra chúng.",
+      "reward": {
+        "gold": 400
+      },
+      "steps": [
+        {
+          "id": "go",
+          "text": "Nghe {npc.valdor} nói về Đồng Tro",
+          "check": {
+            "flag": "ash_go"
+          },
+          "giver": "@npc.valdor"
+        },
+        {
+          "id": "enter",
+          "text": "Tới {place.ashgate}",
+          "check": {
+            "visit": "@place.ashgate"
+          }
+        },
+        {
+          "id": "law",
+          "text": "Vượt qua các tượng đá ở {place.statues} bằng cử chỉ, không bằng đòn đánh",
+          "check": {
+            "flag": "solved:statue_law"
+          }
+        },
+        {
+          "id": "dream",
+          "text": "Ngủ một đêm ở {place.ashcamp}",
+          "check": {
+            "flag": "dream_seen"
+          }
+        },
+        {
+          "id": "memory",
+          "text": "Đối chiếu bảy mảnh ký ức ở {place.ashcamp}",
+          "check": {
+            "flag": "solved:seven_shards"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ash_dragon",
+      "requires": [
+        "ash_field"
+      ],
+      "title": "Con rồng bị giữ",
+      "intro": "Ngọn lửa đầu tiên cháy giữa Đồng Tro, và một người đàn bà khổng lồ bị xích vào đó.",
+      "outro": "Kalrath đã nói hết lời thề của cô. Còn bạn đã chọn.",
+      "reward": {
+        "gold": 600,
+        "items": {
+          "seed:dragon_fire": 1
+        }
+      },
+      "steps": [
+        {
+          "id": "flame",
+          "text": "Tới ngọn lửa đầu tiên ở {place.flame}",
+          "check": {
+            "visit": "@place.flame"
+          }
+        },
+        {
+          "id": "kal",
+          "text": "Nói chuyện với {npc.kalrath}",
+          "check": {
+            "flag": "kalrath_end"
+          },
+          "giver": "@npc.kalrath"
+        }
+      ]
+    },
+    {
+      "id": "ash_memory",
+      "requires": [
+        "ash_dragon"
+      ],
+      "title": "Ký ức thật đầu tiên",
+      "intro": "Kalrath đưa bạn một cái vảy còn ấm, và bảo hãy nhìn vào nó.",
+      "outro": "Lira tỉnh dậy và nói: \"Em nhớ cái bàn. Bàn đá. Anh cầm dao.\" Bạn đóng băng.",
+      "reward": {
+        "gold": 800,
+        "items": {
+          "res:memory_scale": 1
+        },
+        "page": "journal-7"
+      },
+      "steps": [
+        {
+          "id": "scale",
+          "text": "Nhìn vào vảy ký ức",
+          "check": {
+            "flag": "scale_seen"
+          }
+        },
+        {
+          "id": "lira",
+          "text": "Cho {npc.lira} chạm vào vảy",
+          "check": {
+            "flag": "lira_teach5"
+          },
+          "giver": "@npc.lira"
+        },
+        {
+          "id": "hook",
+          "text": "Nghe {npc.lira} nói điều em nhớ",
+          "check": {
+            "flag": "hook4"
+          }
+        }
+      ]
     }
   ]
 }

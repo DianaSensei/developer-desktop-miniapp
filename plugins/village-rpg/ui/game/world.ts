@@ -283,6 +283,8 @@ export function buildVillage(): World {
     { id: 'frog', name: 'Ếch', x: 48, y: 62, body: '#4a8a4a', hair: '#2a5a2a' },
     { id: 'skadira', name: 'Skadira', x: 90, y: 5, body: '#bcd4e8', hair: '#f0f4ff' },
     { id: 'ordun', name: 'Ordun', x: 89, y: 24, body: '#6a6e76', hair: '#4a4e56' },
+    { id: 'kalrath', name: 'Kalrath', x: 84, y: 58, body: '#8a2a1a', hair: '#e0602a' },
+    { id: 'statue', name: 'Tượng đá', x: 79, y: 52, body: '#8a8e96', hair: '#6a6e76' },
     { id: 'isolde', name: 'Isolde', x: 40, y: 10, body: '#d8d4e8', hair: '#e8e4f0' },
   ];
 

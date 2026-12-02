@@ -28,6 +28,7 @@ import { itemGlyph } from './icons';
 import { Chip, ItemIcon, ItemSlot, Section, SLOT_GRID, PagedList } from './ui';
 import { DialogShell } from './DialogShell';
 import { openPuzzles } from '../sim/puzzle';
+import { decayMult, liraStarted, liraVein } from '../sim/lira';
 
 const C = CONTENT;
 const mono = GAME_MONO;
@@ -88,6 +89,7 @@ export function NpcDialog({
   onLearnSkill,
   onEnhance,
   onUpgradeTool,
+  onFeedLira,
   onClose,
 }: {
   v: VillageState;
@@ -109,6 +111,8 @@ export function NpcDialog({
   onEnhance?(item: string): void;
   /** …and the tools they own. */
   onUpgradeTool?(tool: string): void;
+  /** Feeds Lira one of these (her Mạch bar). */
+  onFeedLira?(item: string): void;
   onClose(): void;
 }) {
   const r = C.residentById.get(npc);
@@ -141,6 +145,7 @@ export function NpcDialog({
     { id: 'barter', icon: '🔁', label: 'Đổi đồ', badge: offers.some((b) => barterUnlocked(v, b.id, C) && barterLeft(v, b.id, C) > 0) ? '•' : undefined, show: offers.length > 0 },
     { id: 'skills', icon: '⚔️', label: 'Dạy kỹ năng', badge: teaches && Object.keys(C.combat.skills).some((id) => !v.combat.learned.includes(id) && skillConditions(v, id, C).every((c) => c.ok)) ? '!' : undefined, show: teaches },
     { id: 'upgrade', icon: '⚒', label: 'Nâng cấp', show: npc === 'smith' && !!onEnhance },
+    { id: 'feed', icon: '🍲', label: 'Nuôi Lira', badge: npc === 'lira' && (liraVein(v, C) ?? 100) < C.lira.warnBelow ? '!' : undefined, show: npc === 'lira' && liraStarted(v) && !!onFeedLira },
     { id: 'gift', icon: '🎁', label: 'Tặng quà', show: true },
   ].filter((t) => t.show);
   const [tab, setTab] = useState(() => (story ? 'talk' : req ? 'quests' : tabs.find((t) => t.id === 'shop') ? 'shop' : teaches ? 'skills' : 'gift'));
@@ -316,6 +321,28 @@ export function NpcDialog({
 
         {cur === 'skills' && <SkillTeacher v={v} onLearn={onLearnSkill} />}
 
+        {cur === 'feed' && (
+          <div>
+            <div style={{ ...muted, marginBottom: 4 }}>
+              Mạch của Lira: {Math.round(liraVein(v, C) ?? 0)}/{C.lira.max}. Mỗi ngày game cô mất khoảng {Math.round(C.lira.decayPerDay * decayMult(v, C) * 10) / 10} điểm. Cho cô ăn một trong những món dưới đây.
+            </div>
+            <div style={{ display: 'grid', gap: 4 }}>
+              {Object.entries(C.lira.feed).map(([k, pts]) => (
+                <div key={k} style={{ ...row, justifyContent: 'space-between' }}>
+                  <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <ItemIcon k={k} size={16} tip /> {itemName(k, C)} <span style={muted}>+{pts}</span>
+                  </span>
+                  <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <span style={muted}>có {v.items[k] ?? 0}</span>
+                    <SmallButton onClick={() => onFeedLira?.(k)} disabled={(v.items[k] ?? 0) < 1}>
+                      Cho ăn
+                    </SmallButton>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {cur === 'gift' && (
           <div>
             <div style={{ ...muted, marginBottom: 4 }}>{giftedToday ? '✓ Đã tặng hôm nay' : 'Mỗi ngày 1 món · ♥♥ rất thích · ♥ thích'}</div>
@@ -802,6 +829,8 @@ function statusRows(v: VillageState): StatusRow[] {
   }
   grp = 'Làng';
   const requests = C.residents.filter((r) => v.npcs[r.id]?.request).length;
+  const vein = liraVein(v, C);
+  if (vein !== null) rows.push({ group: grp, icon: '🌫', label: 'Mạch của Lira', value: `${Math.round(vein)}/${C.lira.max}`, tone: vein < C.lira.warnBelow ? 'warn' : 'info' });
   rows.push({ group: grp, icon: '📋', label: 'Việc nhờ', value: requests ? `${requests} chưa giao` : 'xong hết', tone: requests ? 'warn' : 'mute' });
   return rows;
 }

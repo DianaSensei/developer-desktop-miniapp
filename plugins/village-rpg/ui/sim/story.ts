@@ -5,6 +5,7 @@
  * to someone, defeating monsters, reaching a place).
  */
 import type { Content, QuestReward, QuestStep } from './content';
+import { liraStart } from './lira';
 import { holdingFor, openStage, take } from './social';
 import type { VillageEvent, VillageState } from './village';
 
@@ -58,6 +59,11 @@ export function storyReached(s: VillageState, content: Content, at: string): boo
 }
 
 export function syncStory(s: VillageState, content: Content): void {
+  syncStoryChapters(s, content);
+  liraStart(s, content);
+}
+
+function syncStoryChapters(s: VillageState, content: Content): void {
   const ch = content.chapters;
   const st = s.story;
   let done = st.done;

@@ -22,6 +22,7 @@ import { STORY_REV, emptyStory, progressStory, turnIn, type StoryAction, type St
 import { dialogueAct, type DialogueAction } from './dialogue';
 import { solvePuzzle } from './puzzle';
 import { factionAct, type FactionAction } from './faction';
+import { liraFeed, type LiraAction } from './lira';
 import { markAchieved } from './achievements';
 import { assignRequests, dailySocial, emptySocial, parcelUnlockStage, progressTutorial, socialAct, type SocialAction, type SocialState } from './social';
 
@@ -254,6 +255,7 @@ export type VillageEvent =
   | { type: 'clue'; id: string }
   | { type: 'solved'; puzzle: string }
   | { type: 'wrong'; puzzle: string }
+  | { type: 'liraFed'; item: string; vein: number }
   | { type: 'factionJoined'; faction: string }
   | { type: 'factionLeft'; faction: string; taken: string[] }
   | { type: 'factionBought'; item: string }
@@ -301,7 +303,7 @@ export type WorkAction =
 
 export type LandAction = { kind: 'rent'; plot: string } | { kind: 'buyLand'; plot: string } | { kind: 'payRent'; plot: string };
 
-export type Action = FactionAction | { kind: 'solve'; puzzle: string; answer: number[] } | { kind: 'turnin'; npc: string } | DialogueAction | AutoFarmAction | { kind: 'fillPond'; pond: string } | TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
+export type Action = LiraAction | FactionAction | { kind: 'solve'; puzzle: string; answer: number[] } | { kind: 'turnin'; npc: string } | DialogueAction | AutoFarmAction | { kind: 'fillPond'; pond: string } | TileAction | ShopAction | WorkAction | LandAction | SocialAction | BuyAction | FishAction | AnimalAction | CombatAction | StoryAction | BuildAction | { kind: 'claimTask'; id: string } | { kind: 'setArea'; area: string } | { kind: 'explore'; cells: number[] };
 
 export type ActResult = { ok: true; state: VillageState; events: VillageEvent[] } | { ok: false; reason: string };
 
@@ -1001,6 +1003,12 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
   if (action.kind === 'visit') {
     const s = cloneState(state);
     return { ok: true, state: s, events: [{ type: 'visited', place: action.place }] };
+  }
+  if (action.kind === 'feedLira') {
+    const s = cloneState(state);
+    const events: VillageEvent[] = [];
+    const reason = liraFeed(s, action, content, events);
+    return reason ? { ok: false, reason } : { ok: true, state: s, events };
   }
   if (action.kind === 'faction' || action.kind === 'factionBuy' || action.kind === 'factionClaim') {
     const s = cloneState(state);

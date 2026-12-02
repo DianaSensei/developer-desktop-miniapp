@@ -793,6 +793,37 @@
         "flag": "ordun_end",
         "is": "spare"
       }
+    },
+    {
+      "id": "kalrath-ember",
+      "npc": "kalrath",
+      "give": {
+        "res:ash": 4
+      },
+      "get": {
+        "res:ember_core": 1
+      },
+      "minHearts": 0,
+      "daily": 2,
+      "when": {
+        "flag": "kalrath_end",
+        "is": "bond"
+      }
+    },
+    {
+      "id": "valdor-ash",
+      "npc": "valdor",
+      "give": {
+        "res:ash": 3
+      },
+      "get": {
+        "food:ash_tea": 1
+      },
+      "minHearts": 0,
+      "daily": 2,
+      "when": {
+        "flag": "ordun_end"
+      }
     }
   ]
 }

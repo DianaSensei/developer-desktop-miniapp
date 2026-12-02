@@ -185,6 +185,8 @@ const NPC_PALETTES: Record<string, Palette> = {
   frog: { skin: '#7fc07f', hair: '#2a5a2a', tunic: '#4a8a4a', pants: '#3a6a3a', boots: '#2a5a2a', hat: 'hood', hatColor: '#3a6a3a' },
   skadira: { skin: '#e4eef8', hair: '#f0f4ff', tunic: '#bcd4e8', pants: '#9ab8d8', boots: '#6a88a8', hat: 'hood', hatColor: '#9ab8d8', staff: true, robe: true, trim: '#e8f4ff' },
   ordun: { skin: '#8a8e96', hair: '#5a5e66', tunic: '#6a6e76', pants: '#4a4e56', boots: '#3a3e46', build: 'broad', longBeard: true, prop: 'hammer' },
+  kalrath: { skin: '#c8603a', hair: '#e0602a', tunic: '#8a2a1a', pants: '#5a1a10', boots: '#3a1008', build: 'broad', hat: 'hood', hatColor: '#5a1a10', robe: true, trim: '#e8a050' },
+  statue: { skin: '#9a9ea8', hair: '#6a6e76', tunic: '#8a8e96', pants: '#6a6e76', boots: '#4a4e56', build: 'broad' },
   isolde: { skin: '#f4e4e0', hair: '#e8e4f0', tunic: '#d8d4e8', pants: '#b8b4c8', boots: '#8a8aa8', hat: 'hood', hatColor: '#c8c0e0', staff: true, robe: true, trim: '#b8a8e8' },
   nomad: { skin: '#c99a6a', hair: '#3b2a1e', tunic: '#c8a870', pants: '#7a5a3a', boots: '#3a2a1c', hat: 'hood', hatColor: '#c8a870', robe: true, prop: 'cane', scarf: '#a85a3a' },
 };

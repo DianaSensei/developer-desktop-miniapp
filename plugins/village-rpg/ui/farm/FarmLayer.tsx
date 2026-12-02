@@ -63,6 +63,7 @@ export interface SocialProps {
   journalOpen: boolean;
   onCloseJournal(): void;
   onToggleBook(): void;
+  onFeedLira(item: string): void;
   factionOpen: boolean;
   onToggleFaction(): void;
   onFaction: { join(id: string): void; leave(): void; buy(item: string): void; claim(quest: string): void; learn(skill: string): void };
@@ -248,6 +249,7 @@ export function FarmLayer({ api, selectedSeed, onSelectSeed, hint, shopOpen, onB
           onLearnSkill={(skill) => onLearnSkill(skill)}
           onEnhance={onEnhance}
           onUpgradeTool={onUpgradeTool}
+          onFeedLira={social.onFeedLira}
           onClose={social.onCloseNpc}
         />
       )}

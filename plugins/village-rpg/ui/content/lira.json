@@ -1,0 +1,34 @@
+{
+  "_comment": "Mạch của Lira: đồng hồ bắt đầu khi chương startChapter bắt đầu. Mỗi ngày game mất decayPerDay điểm (nhân với modifiers theo lựa chọn của bạn). Nuôi Lira bằng món trong feed ở tab Nuôi Lira. Không bao giờ giết Lira: cạn thì cô mờ hẳn, lời thoại đổi, đó là hậu quả. Bắt đầu ở startAt, vì khi chương mở ra cô đã mờ rồi.",
+  "startChapter": "ash_fade",
+  "max": 100,
+  "decayPerDay": 4,
+  "warnBelow": 40,
+  "feed": {
+    "food:herb_tea": 6,
+    "food:heal_potion": 8,
+    "food:ash_tea": 10,
+    "food:serpent_tonic": 12,
+    "food:stone_cake": 12,
+    "food:antidote": 15,
+    "food:blessed_bread": 15,
+    "food:dragon_broth": 40
+  },
+  "modifiers": [
+    {
+      "when": {
+        "flag": "kalrath_end",
+        "is": "kill"
+      },
+      "decayMult": 1.5
+    },
+    {
+      "when": {
+        "flag": "kalrath_end",
+        "is": "bond"
+      },
+      "decayMult": 0.25
+    }
+  ],
+  "startAt": 70
+}

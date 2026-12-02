@@ -4,6 +4,7 @@
  * (`check.flag`), so a choice in a conversation is what moves the story on. Pure functions, like the rest of the sim.
  */
 import { factionOk } from './faction';
+import { liraSettle, liraVein } from './lira';
 import type { Content, DialogueChoice, DialogueCond, DialogueDef } from './content';
 import { grant } from './story';
 import { addPoints, hearts, holdingFor, take } from './social';
@@ -27,6 +28,12 @@ export function condOk(s: VillageState, c: DialogueCond | undefined, content: Co
   if (c.gold !== undefined && s.gold < c.gold) return false;
   for (const [k, n] of Object.entries(c.items ?? {})) if (holdingFor(s, k) < n) return false;
   if (!factionOk(s, c, content)) return false;
+  if (c.vein !== undefined || c.veinBelow !== undefined) {
+    const v = liraVein(s, content) ?? content.lira.max;
+    if (c.vein !== undefined && v < c.vein) return false;
+    if (c.veinBelow !== undefined && v >= c.veinBelow) return false;
+  }
+  if ((c.clues ?? []).some((id) => s.clues?.[id] === undefined)) return false;
   const built = (kind: string) => s.structures.filter((b) => b.kind === kind).length;
   for (const [k, n] of Object.entries(c.built ?? {})) if (built(k) < n) return false;
   for (const [k, n] of Object.entries(c.builtBelow ?? {})) if (built(k) >= n) return false;
@@ -78,6 +85,7 @@ export function visibleChoices(s: VillageState, d: DialogueDef, nodeId: string, 
 
 /** Gives an answer: pays its cost, sets its flags, hands out its reward. Returns a reason when refused. Mutates `s`. */
 export function dialogueAct(s: VillageState, a: DialogueAction, content: Content, events: VillageEvent[]): string | null {
+  liraSettle(s, content); // a choice that changes how fast she fades must not rewrite the past
   const d = content.dialogueById.get(a.dialogue);
   if (!d) return 'Không có cuộc trò chuyện này.';
   if (dialogueDone(s, d.id)) return 'Cuộc trò chuyện này đã xong.';

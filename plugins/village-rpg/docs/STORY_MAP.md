@@ -4,8 +4,8 @@
 
 ## 1. Tổng quan
 
-- 14 chương, 54 bước, 6 trang nhật ký, 58 cuộc hội thoại.
-- Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone; forest_stone → swamp_body; swamp_body → swamp_water; swamp_water → swamp_mother; swamp_mother → swamp_order; swamp_order → crag_dig; crag_dig → crag_trapped; crag_trapped → crag_peak.
+- 18 chương, 67 bước, 7 trang nhật ký, 72 cuộc hội thoại.
+- Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone; forest_stone → swamp_body; swamp_body → swamp_water; swamp_water → swamp_mother; swamp_mother → swamp_order; swamp_order → crag_dig; crag_dig → crag_trapped; crag_trapped → crag_peak; crag_peak → ash_fade; ash_fade → ash_field; ash_field → ash_dragon; ash_dragon → ash_memory.
 
 ## 2. Các chương và bước
 
@@ -229,6 +229,67 @@ Cần xong trước: `crag_trapped`
 Kết chương: Trên đường xuống núi, Lira ngất đi. Bạn bế cô lên, bàn tay cô lạnh như đá, và ngực không đập.
 
 Thưởng chương: 800 vàng, 2 seed:stone_bloom, 📜 Trang nhật ký của Han, nét chữ cứng
+
+### Chương 15 · Lira mờ đi  `ash_fade`
+Cần xong trước: `crag_peak`
+
+> Mở đầu: Lira tỉnh dậy trong tay Ilva, nhẹ như không có sức nặng. Ilva nhìn bạn và không nói gì.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 💬 Trò chuyện | Chờ Ilva khám cho Lira | · | chờ lựa chọn "exam_done" trong hội thoại | · |
+| 2 | 💬 Trò chuyện | Nghe Ilva nói sự thật | Ilva | chờ lựa chọn "truth_told" trong hội thoại | · |
+| 3 | 💬 Trò chuyện | Cho Lira ăn bất cứ món gì để giữ Mạch (tab Nuôi Lira) | · | chờ lựa chọn "lira_fed" trong hội thoại | · |
+
+Kết chương: Ilva đã nói hết. Bạn không tin, nhưng bạn không còn lý do để không tin.
+
+Thưởng chương: 300 vàng
+
+### Chương 16 · Đồng Tro  `ash_field`
+Cần xong trước: `ash_fade`
+
+> Mở đầu: Valdor bảo ở phía nam có một con rồng giữ ngọn lửa đầu tiên của thế giới, và có thể có cách nuôi Lira mà không hại ai.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 💬 Trò chuyện | Nghe Valdor nói về Đồng Tro | Valdor | chờ lựa chọn "ash_go" trong hội thoại | · |
+| 2 | 📍 Đến nơi | Tới Cổng vào Đồng Tro | · | đến Cổng vào Đồng Tro | · |
+| 3 | 💬 Trò chuyện | Vượt qua các tượng đá ở Cánh đồng tượng đá bằng cử chỉ, không bằng đòn đánh | · | chờ lựa chọn "solved:statue_law" trong hội thoại | · |
+| 4 | 💬 Trò chuyện | Ngủ một đêm ở Chỗ cắm trại trong tro | · | chờ lựa chọn "dream_seen" trong hội thoại | · |
+| 5 | 💬 Trò chuyện | Đối chiếu bảy mảnh ký ức ở Chỗ cắm trại trong tro | · | chờ lựa chọn "solved:seven_shards" trong hội thoại | · |
+
+Kết chương: Ký ức của bạn không nguyên vẹn. Ba mảnh giả, và bạn không biết ai đã bịa ra chúng.
+
+Thưởng chương: 400 vàng
+
+### Chương 17 · Con rồng bị giữ  `ash_dragon`
+Cần xong trước: `ash_field`
+
+> Mở đầu: Ngọn lửa đầu tiên cháy giữa Đồng Tro, và một người đàn bà khổng lồ bị xích vào đó.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 📍 Đến nơi | Tới ngọn lửa đầu tiên ở Đền tro | · | đến Đền tro | · |
+| 2 | 💬 Trò chuyện | Nói chuyện với Kalrath | Kalrath | chờ lựa chọn "kalrath_end" trong hội thoại | · |
+
+Kết chương: Kalrath đã nói hết lời thề của cô. Còn bạn đã chọn.
+
+Thưởng chương: 600 vàng, 1 seed:dragon_fire
+
+### Chương 18 · Ký ức thật đầu tiên  `ash_memory`
+Cần xong trước: `ash_dragon`
+
+> Mở đầu: Kalrath đưa bạn một cái vảy còn ấm, và bảo hãy nhìn vào nó.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 💬 Trò chuyện | Nhìn vào vảy ký ức | · | chờ lựa chọn "scale_seen" trong hội thoại | · |
+| 2 | 💬 Trò chuyện | Cho Lira chạm vào vảy | Lira | chờ lựa chọn "lira_teach5" trong hội thoại | · |
+| 3 | 💬 Trò chuyện | Nghe Lira nói điều em nhớ | · | chờ lựa chọn "hook4" trong hội thoại | · |
+
+Kết chương: Lira tỉnh dậy và nói: "Em nhớ cái bàn. Bàn đá. Anh cầm dao." Bạn đóng băng.
+
+Thưởng chương: 800 vàng, 1 Vảy ký ức, 📜 Trang nhật ký của Han, giấy cháy xém mép
 
 ## 3. Hội thoại và rẽ nhánh
 
@@ -1171,6 +1232,221 @@ Mở khi: {"flag":"vision_seen"} (không gắn với bước nào).
 [v2] _(sad)_ Skadira: ""Lửa giữ tên người đã khuất..." Hết. Nửa sau ở nơi nào đó có lửa thật. Ta chỉ nghe được tới đây."
   1. "Cảm ơn bà." ⏹ kết thúc _(đặt `skadira_verse=yes`; +1 thân thiết; thưởng )_
 
+
+### `ilva_exam` · Ilva
+Mở khi truyện ở bước `ash_fade/exam`.
+
+[e1] (bắt đầu) Ilva: "Ilva đặt Lira nằm xuống, đắp chăn, rồi bắt mạch ở cổ tay. Lâu hơn bình thường. Bà ngẩng lên nhìn bạn, và nét mặt bà không phải của một người thầy thuốc."
+  1. "Em sao rồi bà?" → [e2]
+
+[e2] _(sad)_ Ilva: "Con bé đang mờ. Bà gọi là cạn Mạch. Mạch là thứ chảy trong người, giữ cho người ở lại. Của Lira đang tụt từng ngày."
+  1. "Làm sao nuôi được?" ⏹ kết thúc _(đặt `exam_done=yes`)_
+
+
+### `ilva_truth` · Ilva
+Mở khi truyện ở bước `ash_fade/truth`.
+
+[t1] (bắt đầu) Ilva: "Bà phải nói với bạn một điều bà đã giấu từ ngày đầu. Lira là người chết sống. Bà phát hiện khi chạm cổ tay em: không có mạch. Thời trẻ bà từng gặp một trường hợp như vậy."
+  1. "Bà nói dối." → [t2a]
+  2. "Chứng minh đi." → [t2b]
+  3. "Tôi biết. Tôi chỉ chưa nói ra thôi." → [t2c]
+
+[t2a] _(sad)_ Ilva: "Bà ước gì mình nói dối. Bà đã khám em đủ lần để biết bà không nhầm."
+  1. "Cho tôi nghĩ." → [t3]
+
+[t2b] Ilva: "Đặt tay lên cổ tay em khi em ngủ. Bà không nói gì thêm, tới lúc bạn làm."
+  1. "Tôi sẽ làm." → [t3]
+
+[t2c] _(sad)_ Ilva: "Bạn biết. Vậy hóa ra bà không phải người duy nhất giấu một điều. Bà xin lỗi."
+  1. "Không sao." → [t3]
+
+[t3] _(sad)_ Ilva: "Cô bé đã chết thế nào? Bạn nhớ không?"
+  1. "Tôi không nhớ." ⏹ kết thúc _(đặt `truth_told=yes`; +1 thân thiết; thưởng )_
+
+
+### `valdor_go` · Valdor
+Mở khi truyện ở bước `ash_field/go`.
+
+[v1] (bắt đầu) Valdor: "Có một cách, ta nghĩ vậy. Ở phía nam có Kalrath, rồng canh ngọn lửa đầu tiên của thế giới. Lửa đó có thể nuôi một người sống dài hơn bình thường mà không hại ai."
+  - nếu `{"faction":"gh"}`: "Có một cách, ta nghĩ vậy. Bạn đeo dấu Hội đồng nên dễ đi hơn những người khác trong vùng tro, nhưng đừng khoe nó với Kalrath."
+  - nếu `{"faction":"hk"}`: "Có một cách, ta nghĩ vậy. Rook sẽ bảo bạn nên tránh con đường chính. Nghe Rook một lần."
+  1. "Ông chắc không?" → [v2]
+  2. "Tôi đi." → [v2]
+
+[v2] Valdor: "Không chắc. Nhưng ta biết bạn sẽ đi dù chắc hay không. Qua vùng tro nóng có những bức tượng, đừng ra tay với chúng. Luật khế ước ở đó rất cũ và rất nghiêm."
+  1. "Tôi nhớ." ⏹ kết thúc _(đặt `ash_go=yes`)_
+
+
+### `ash_dream` · Lira
+Mở khi truyện ở bước `ash_field/dream`.
+
+[d1] (bắt đầu) Lira: "Đêm ở Đồng Tro không tối hẳn. Tro cháy đỏ lập lòe quanh chỗ cắm trại, và bạn ngủ thiếp đi khi đang nghĩ về Lira."
+  1. "Ngủ." → [d2]
+
+[d2] Lira: "Bạn đứng trong một căn phòng đá, lửa cháy ở hai bên. Có tiếng hát đều đều như một nghi lễ. Giữa phòng là một chiếc bàn đá. Trên đó có một bé gái nằm yên, mắt mở. Tay bạn đang cầm một cái gì đó nặng."
+  1. "Nhìn xuống tay." → [d3]
+
+[d3] Lira: "Một con dao nhỏ. Bạn không muốn nhìn mặt bé gái. Bạn đếm tay cô bé: mười ngón. Rồi bạn thức dậy, ướt đẫm mồ hôi, và đồng hồ trên tay bạn không chạy."
+  1. "Ngồi dậy." ⏹ kết thúc _(đặt `dream_seen=yes`; thưởng )_
+
+
+### `kalrath_talk` · Kalrath
+Mở khi truyện ở bước `ash_dragon/kal`.
+
+[k1] (bắt đầu) Kalrath: "Ngọn lửa đầu tiên cháy giữa một vòng đá cháy đen. Một người đàn bà khổng lồ, da đỏ sẫm như than, nằm quanh ngọn lửa như thể đang ôm nó. Quanh cổ bà là một chuỗi ấn, mỗi ấn sáng yếu ớt như mắt người sắp ngủ."
+  1. "Tiến lại gần." → [k2]
+
+[k2] _(sad)_ Kalrath: "Ngươi tới để cứu một người. Ta ngửi thấy. Đó là lý do đầu tiên ai cũng tới. Nhưng lý do thứ hai hiếm hơn: ngươi tới để hỏi ta."
+  - nếu `{"faction":"gh"}`: "Ngươi mặc áo của họ. Ngươi tới để cứu một người, hay để làm tròn việc họ giao?"
+  - nếu `{"faction":"hk"}`: "Ngươi mang mùi của kẻ đi đêm. Ngươi tới để cứu một người, hay để giấu một người?"
+  1. "Bà không giữ ngọn lửa à?" → [k3]
+
+[k3] Kalrath: "Giữ ngọn lửa. Ta thề giữ cổng, và họ hứa sau ba trăm năm ta được tự do. Hạn đó đã qua từ lâu. Ta không giữ lửa, ta bị giữ để lửa không tắt. Hai việc đó khác nhau, và rất ít người nghe ra sự khác."
+  1. "Bà có cách nào nuôi một người sắp mờ không?" → [k4]
+  2. "Ai giữ bà?" → [k4]
+
+[k4] _(sad)_ Kalrath: "Rồng không giữ, rồng bị giữ. Câu đó bài ca đã hát, mà ít ai hiểu. Giờ ngươi chọn. Ta thấy ngươi đã nhiều lần chọn rồi."
+  1. "Tôi tới để lấy vảy của bà." → [k5k]
+  2. "Tôi tới xem bà ra sao rồi đi." → [k5s]
+  3. "Tôi muốn phá chuỗi xích này." → [k5b]
+  4. "Hội Làng nhớ cả những người chưa kịp đi, bà ạ." → [k4d] _(cần {"faction":"dl"})_
+  5. "Hội đồng đã giữ bà. Tôi muốn thấy xích của họ." → [k4g] _(cần {"faction":"gh"})_
+  6. "Có người của Hội kín đang chờ tin của bà." → [k4h] _(cần {"faction":"hk"})_
+  7. "Hội Thợ biết gỡ khớp xích mà không làm sập lò." → [k4t] _(cần {"faction":"ht"})_
+
+[k5s] _(smile)_ Kalrath: "Ngươi xem ta ra sao. Cũng như vài người trước ngươi. Ta bị xích và ngươi biết rõ điều đó. Ngươi đi, ta ở. Cầm lấy mấy hạt này, ta không dùng nữa. Nhưng nhớ: đây là cái giá của người ngươi muốn cứu."
+  1. "Nhận hạt giống." ⏹ kết thúc _(đặt `kalrath_end=spare`; +2 thân thiết; thưởng 3 seed:dragon_fire)_
+
+[k5k] Kalrath: "Ngươi muốn vảy ta. Ngươi sẽ lấy được. Nhưng ngọn lửa này sẽ tắt khi ta chết, Đồng Tro sẽ lạnh, và Mạch của cả thế giới cạn thêm. Ngươi biết không?"
+  1. "Làm đi." ⏹ kết thúc _(đặt `kalrath_end=kill`; thưởng 1 Vảy Kalrath)_
+  2. "Khoan. Tôi nghĩ lại." → [k4]
+
+[k5b] _(smile)_ Kalrath: "Phá chuỗi ấn của Hội đồng. Ngươi phải có đủ ấn từ ba nơi: ranh giới, nước và núi. Nếu ngươi chưa gom đủ ba mảnh khắc cũ, ngươi chỉ làm ta đau thêm."
+  1. "Tôi có đủ mảnh. Phá xích." ⏹ kết thúc _(đặt `kalrath_end=bond`; +3 thân thiết; thưởng 1 Than Rồng; cần {"clues":["f02","f04","f07"],"items":{"tool:seal_glove":1}})_
+  2. "Tôi chưa đủ. Để tôi quay lại." ↩ đóng, mở lại được
+
+[k4d] _(smile)_ Kalrath: "Nhớ cả người chưa kịp đi. Hiếm có làng nào nghĩ vậy. Ta ngạc nhiên vì lời đó nhẹ như thở."
+  1. "Bà nói tiếp." → [k4] _(+1 thân thiết)_
+
+[k4g] _(angry)_ Kalrath: "Hội đồng. Xích của họ nằm trên cổ ta, mỗi ấn một năm. Ngươi nhìn đi, ngươi không phải người đầu tiên mang áo của họ đứng ở đây."
+  1. "Tôi nhìn." → [k4]
+
+[k4h] _(smile)_ Kalrath: "Tin của ta. Ta chưa gửi tin nào ra ngoài suốt ba trăm năm. Nhưng nếu có người đợi, ta nói: ta còn sống."
+  1. "Tôi sẽ báo." → [k4] _(+1 thân thiết)_
+
+[k4t] _(sad)_ Kalrath: "Gỡ khớp xích. Ngươi nói như đã từng gỡ. Nhưng lò của ta là cả thế giới, ngươi biết không."
+  1. "Tôi hiểu." → [k4]
+
+
+### `scale_vision` · Valdor
+Mở khi truyện ở bước `ash_memory/scale`.
+
+[s1] (bắt đầu) Valdor: "Kalrath đặt vào tay bạn một cái vảy to bằng bàn tay, đỏ sẫm, còn ấm. Bà bảo: ai nhìn vào đây sẽ thấy ký ức gần nhất của chủ nhân. Của ngươi, ta chưa thấy, ngươi tự nhìn."
+  1. "Nhìn vào vảy." → [s2]
+
+[s2] Valdor: "Một căn phòng đá. Một giáo sĩ già ngồi đối diện bạn, tóc bạc, mắt mệt. Ông đưa cho bạn một cây bút và nói rất khẽ: "Con sẽ không nhớ thầy." Bàn tay ông run, nhưng nét mặt ông không đổi."
+  1. "Nhìn kỹ mặt ông." → [s3]
+
+[s3] Valdor: "Bạn biết gương mặt đó. Ông già hơn bây giờ, hoặc trẻ hơn. Bạn không chắc. Dưới mép vảy có khắc chữ: Bảy lần ba. Bạn đọc, và con số mười ba hiện ra trên ngón tay bạn."
+  1. "Cất vảy đi." ⏹ kết thúc _(đặt `scale_seen=yes`; thưởng )_
+
+
+### `lira_teach5` · Lira
+Mở khi truyện ở bước `ash_memory/lira`.
+
+[l1] (bắt đầu) Lira: "Cái gì vậy? Đỏ sẫm, còn ấm. Cho em sờ được không?"
+  1. "Cho em xem. Nhẹ thôi." → [l2a]
+  2. "Cẩn thận. Đừng nhìn quá lâu." → [l2b]
+  3. "Đặt vảy vào tay em và buông ra." → [l2c]
+
+[l2a] _(sad)_ Lira: "Em thấy một căn phòng bằng đá. Có cái bàn ở giữa. Em không thích nó, nhưng em không biết vì sao."
+  1. "Em nghỉ đi." ⏹ kết thúc _(đặt `lira_teach5=tb`; +2 thân thiết)_
+
+[l2b] _(sad)_ Lira: "Sao anh sợ vậy. Em chỉ nhìn một chút. Em thấy căn phòng đá. Có bàn ở giữa. Em muốn đi chỗ khác."
+  1. "Đi thôi." ⏹ kết thúc _(đặt `lira_teach5=td`; +1 thân thiết)_
+
+[l2c] _(smile)_ Lira: "Em thấy căn phòng đá và cái bàn. Em không sợ. Có một người đứng cạnh em, tay ấm."
+  1. "Ừ." ⏹ kết thúc _(đặt `lira_teach5=pk`; +2 thân thiết)_
+
+
+### `lira_hook4` · Lira
+Mở khi truyện ở bước `ash_memory/hook`.
+
+[h1] (bắt đầu) Lira: "Đêm đó Lira tỉnh dậy lúc nửa đêm, ngồi bật dậy trên giường, mắt mở to. Bạn ngồi cạnh nên thấy rõ. Em nhìn bạn rất lâu như nhìn một người em vừa mới nhận ra."
+  1. "Em sao vậy?" → [h2]
+
+[h2] _(sad)_ Lira: "Em nhớ cái bàn. Bàn đá. Anh cầm dao."
+  1. "..." ⏹ kết thúc _(đặt `hook4=yes`)_
+
+
+### `zeph_ash` · Zeph
+Mở khi truyện ở bước `ash_dragon/flame`.
+
+[z1] (bắt đầu) _(smile)_ Zeph: "Này, lần này tôi nói thẳng: con rồng đó bị xích, xích đó yếu. Chỉ cần một nhát, bà ta sẽ không còn đau, ngọn lửa tắt, và Lira không phải chờ ai nữa."
+  1. "Ngươi nói như đã nghĩ kỹ." → [z2]
+  2. "Tôi nghe nhưng tôi tự quyết." → [z2]
+
+[z2] _(sad)_ Zeph: "Nghĩ kỹ thì có. Tôi từng gặp người cầm cái xích như thế. Bạn có biết, hạt giống nhớ ai gieo mình không?"
+  1. "Ngươi nhớ ai gieo ngươi?" → [z3]
+
+[z3] _(sad)_ Zeph: "Không. Chỉ nhớ một bàn tay run. Thôi, đi đi."
+  1. "Ừ." ⏹ kết thúc _(đặt `zeph_ash=yes`)_
+
+
+### `zeph_after_kalrath` · Zeph
+Mở khi: {"flag":"kalrath_end"} (không gắn với bước nào).
+
+[a1] (bắt đầu) _(sad)_ Zeph: "Xong chuyện với con rồng rồi hả."
+  - nếu `{"flag":"kalrath_end","is":"kill"}`: "Bạn giết bà ta. Ngọn lửa tắt. Tôi cảm thấy cả cánh đồng lạnh đi từ đây. Tôi tưởng mình sẽ thấy nhẹ."
+  - nếu `{"flag":"kalrath_end","is":"spare"}`: "Bạn để bà ta bị xích. Và bạn nhận hạt. Tôi biết bạn nghĩ gì: đó là cái giá của Lira."
+  - nếu `{"flag":"kalrath_end","is":"bond"}`: "Bạn phá xích. Cả khu rừng của tôi vừa rung lên. Người cầm xích chưa bao giờ nghĩ có người phá được."
+  1. "Xong rồi." → [a2]
+
+[a2] _(sad)_ Zeph: "Nhớ cho tôi một điều: bàn tay run đó, nếu bạn gặp, bạn đừng vội phán xét. Tôi thấy nó còn run hơn bàn tay tôi."
+  1. "Tôi nhớ." ⏹ kết thúc _(đặt `zeph_after_kalrath=yes`; +1 thân thiết)_
+
+
+### `valdor_ash` · Valdor
+Mở khi: {"flag":"kalrath_end"} (không gắn với bước nào).
+
+[a1] (bắt đầu) Valdor: "Ta nghe Đồng Tro đổi hơi thở. Bạn đã chọn gì ở đó, kể ta nghe."
+  - nếu `{"flag":"kalrath_end","is":"kill"}`: "Đồng Tro lạnh hẳn từ hôm qua. Chim bay đi, và người ven tro cũng bắt đầu bỏ đi. Bạn đã giết bà ấy, đúng không?"
+  - nếu `{"flag":"kalrath_end","is":"spare"}`: "Đồng Tro vẫn nóng, nhưng nóng theo kiểu khó chịu. Bạn để bà ấy bị xích tiếp. Ta không trách. Ta chỉ không thể nhìn thẳng vào mắt bạn."
+  - nếu `{"flag":"kalrath_end","is":"bond"}`: "Đồng Tro đang ấm lên theo một kiểu ta chưa thấy. Bạn đã phá xích. Ta nghe nói bà ấy cười. Ba trăm năm mới cười một lần."
+  1. "Tôi đã chọn rồi." → [a2]
+
+[a2] Valdor: "Ta vui nếu bạn thở được sau điều bạn chọn. Còn nếu không, nói với ta. Ta không hứa giúp được, nhưng ta ngồi nghe được."
+  1. "Cảm ơn." ⏹ kết thúc _(đặt `valdor_ash=yes`; +1 thân thiết)_
+
+
+### `statue_bread` · Tượng đá
+Mở khi: {"notFlag":"statue_fed"} (không gắn với bước nào).
+
+[s1] (bắt đầu) Tượng đá: "Bức tượng đá có bàn tay giơ ra, lòng bàn tay ngửa, như đang xin. Nếu có thứ gì nằm trong túi bạn, đây là lúc đặt vào."
+  1. "Đặt một ổ bánh mì vào tay tượng. (1 bánh mì)" → [s2] _(trả 1 Bánh mì)_
+  2. "Để yên." ↩ đóng, mở lại được
+
+[s2] Tượng đá: "Bàn tay đá khép lại quanh ổ bánh, rồi mở ra lần nữa. Trong lòng bàn tay có một nắm hạt đỏ như than. Bức tượng không nhúc nhích gì thêm, nhưng bạn thề nó vừa gật đầu."
+  1. "Nhận hạt." ⏹ kết thúc _(đặt `statue_fed=yes`; +2 thân thiết; thưởng 1 seed:dragon_fire)_
+
+
+### `lira_fading` · Lira
+Mở khi: {"flag":"exam_done","veinBelow":40} (không gắn với bước nào).
+
+[f1] (bắt đầu) _(sad)_ Lira: "Anh ơi, hôm nay em nhìn bàn tay mình, thấy qua được cả cái bàn. Em thấy lạ lắm. Em có nên sợ không?"
+  1. "Không sao, em ăn chút gì đi." → [f2]
+  2. "Đừng nhìn nữa." → [f2]
+
+[f2] _(sad)_ Lira: "Dạ. Em ăn. Nhưng anh đừng buồn nhé. Em đang ở đây mà."
+  1. "Ừ. Anh biết." ⏹ kết thúc _(đặt `lira_fading=yes`; +1 thân thiết)_
+
+
+### `ilva_low` · Ilva
+Mở khi: {"flag":"truth_told","veinBelow":25} (không gắn với bước nào).
+
+[i1] (bắt đầu) _(sad)_ Ilva: "Bà nói thẳng: Mạch của Lira xuống dưới hai phần tư rồi. Bà không muốn tính nữa. Nếu bạn còn đồ có thể nuôi con bé, đừng để lại."
+  1. "Tôi sẽ lo." ⏹ kết thúc _(đặt `ilva_low=yes`)_
+
 ## 4. Các cờ (lựa chọn) và nơi chúng được dùng
 
 | Cờ | Được đặt bởi (hội thoại=giá trị) | Dùng ở |
@@ -1240,10 +1516,24 @@ Mở khi: {"flag":"vision_seen"} (không gắn với bước nào).
 | `zeph_after_ordun` | zeph_after_ordun=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `valdor_crag` | valdor_crag=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 | `skadira_verse` | skadira_verse=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `exam_done` | ilva_exam=yes | bước ash_fade/exam; mở hội thoại lira_fading |
+| `truth_told` | ilva_truth=yes | bước ash_fade/truth; mở hội thoại ilva_low |
+| `ash_go` | valdor_go=yes | bước ash_field/go |
+| `dream_seen` | ash_dream=yes | bước ash_field/dream |
+| `kalrath_end` | kalrath_talk=spare, kalrath_talk=kill, kalrath_talk=bond | bước ash_dragon/kal; mở hội thoại zeph_after_kalrath; lời thoại zeph_after_kalrath[a1]; lời thoại zeph_after_kalrath[a1]; lời thoại zeph_after_kalrath[a1]; mở hội thoại valdor_ash; lời thoại valdor_ash[a1]; lời thoại valdor_ash[a1]; lời thoại valdor_ash[a1] |
+| `scale_seen` | scale_vision=yes | bước ash_memory/scale |
+| `lira_teach5` | lira_teach5=tb, lira_teach5=td, lira_teach5=pk | bước ash_memory/lira |
+| `hook4` | lira_hook4=yes | bước ash_memory/hook |
+| `zeph_ash` | zeph_ash=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `zeph_after_kalrath` | zeph_after_kalrath=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `valdor_ash` | valdor_ash=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `statue_fed` | statue_bread=yes | mở hội thoại statue_bread |
+| `lira_fading` | lira_fading=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
+| `ilva_low` | ilva_low=yes | chưa dùng ở đâu (chỉ để ghi nhận) |
 
 ## 5. Hệ quả của các lựa chọn
 
-Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`, `chase_active`, `dl_s1`, `dl_s2`, `dl_s3`, `gh_s1`, `gh_s2`, `gh_s3`, `hk_s1`, `hk_s2`, `hk_s3`, `ht_s1`, `ht_s2`, `ht_s3`, `zeph_hollow`, `zeph_pool`, `zeph_after_veyra`, `zeph_after_naiya`, `gone_miner`, `glove_hold`, `zeph_heart`, `zeph_after_ordun`, `valdor_crag`, `skadira_verse`. Đây là chỗ có thể mở rộng thêm nhánh.
+Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira_lamp_intro`, `glove_reach`, `lab_seen`, `gone_neris`, `gone_baker`, `hen_crown`, `valdor_after`, `neris_after`, `chase_active`, `dl_s1`, `dl_s2`, `dl_s3`, `gh_s1`, `gh_s2`, `gh_s3`, `hk_s1`, `hk_s2`, `hk_s3`, `ht_s1`, `ht_s2`, `ht_s3`, `zeph_hollow`, `zeph_pool`, `zeph_after_veyra`, `zeph_after_naiya`, `gone_miner`, `glove_hold`, `zeph_heart`, `zeph_after_ordun`, `valdor_crag`, `skadira_verse`, `zeph_ash`, `zeph_after_kalrath`, `valdor_ash`, `lira_fading`, `ilva_low`. Đây là chỗ có thể mở rộng thêm nhánh.
 
 ## 6. Trang nhật ký
 
@@ -1253,28 +1543,34 @@ Cờ đặt ra nhưng chưa có hệ quả nào trong truyện: `chicken`, `lira
 - Trang nhật ký của Han, nét chữ vội (`journal-4`, nhận ở: ?): Rừng không thù ai. Con rắn nằm đó từ trước cả làng, và nó chỉ muốn được hứa một điều thật. Tôi hứa trả gỗ, rồi mãi chưa trả. Nếu bạn đọc được trang này, đừng để lời hứa của tôi nằm lại.
 - Trang nhật ký của Han, mực lem (`journal-5`, nhận ở: ?): Đầm có mùi thuốc. Tôi thấy Ilva mang túi tới nhà Kael, và Kael cứ uống mà không hỏi. Người ta tin nhau nhiều quá nên nghĩ không cần hỏi. Tôi viết trang này rồi sẽ giấu dưới đá, ở chỗ ngọn đèn.
 - Trang nhật ký của Han, nét chữ cứng (`journal-6`, nhận ở: ?): Dưới núi có tiếng đập đều như nhịp tim. Tôi xuống hầm ba lần và ba lần nghe cùng một nhịp: một, ba, hai. Tôi nghĩ nó đang đếm thứ gì đó. Người trong hầm mặc áo xám bảo họ đang cứu chúng tôi, và họ không nói dối. Chuyện đó mới đáng sợ.
+- Trang nhật ký của Han, giấy cháy xém mép (`journal-7`, nhận ở: ?): Tôi tới Đồng Tro vào mùa mà gió thổi ngược. Con rồng không cắn tôi. Nó nhìn tôi và hỏi tôi có biết cái xích trên cổ nó là của ai không. Tôi bảo tôi biết. Nó bảo vậy thì tôi nợ nó một câu trả lời, và tôi vẫn chưa trả.
 
 ## 7. Lời thoại thay đổi theo chương
 
 Ilva
 - từ chương `lamp_night`: "Bà không ngủ nổi từ đêm đó. Con cũng nên nghỉ."
 - từ chương `crag_peak`: "Lira lạnh quá. Bà đắp cho em ba lớp chăn mà tay em vẫn lạnh. Có gì đó không đúng."
+- từ chương `ash_fade`: "Lira lạnh dần. Bà đắp ba lớp chăn mà tay em vẫn lạnh. Bà biết đó là gì, và bà ghét việc mình biết."
 
 Pell
 - từ chương `forest_mist`: "Sương ngoài ruộng dày hơn mọi năm. Cây trồng không héo, nhưng cứ chậm lớn như đang chờ gì đó."
 - từ chương `crag_dig`: "Tiếng đập dưới núi làm gà mái không đẻ. Tôi nói thế để bạn biết đừng bỏ qua."
+- từ chương `ash_field`: "Đất phía nam ấm hơn mọi năm. Cây ở đó chín sớm một tuần. Tôi không biết nên mừng hay lo."
 
 Borra
 - từ chương `forest_mist`: "Người Sương Mai tới mua đinh mà không dám ở lại. Họ bảo đường về cứ dẫn họ quay vòng."
 - từ chương `crag_dig`: "Quặng từ núi về hôm nay có vị lạ, như đá đang nhớ gì đó."
+- từ chương `ash_field`: "Tro từ Đồng Tro về làng làm lò rèn bám bụi đỏ. Tôi nghĩ thép mới sẽ tốt, mà tôi không biết vì sao."
 
 Mira
 - từ chương `forest_mist`: "Thương nhân qua đây ít hẳn. Ai cũng kể đường biến mất, mà chẳng ai dám nói ai làm."
 - từ chương `crag_peak`: "Có tin Lira ngất trên đường xuống núi. Bạn đừng quên mang cô ấy đi nghỉ."
+- từ chương `ash_dragon`: "Có tin rồng bị xích. Tôi bán đồ cho cả hai phe nên tôi không nói gì cả."
 
 Kael
 - từ chương `lamp_night`: "Họ sẽ quay lại. Tôi chưa biết khi nào."
 - từ chương `crag_dig`: "Hội Gãy Xích. Tôi từng nghe tên đó trong báo cáo, và mỗi lần là một trang bị gạch đen."
+- từ chương `ash_dragon`: "Ta nghe nói chuỗi ấn trên cổ con rồng là của Hội đồng. Ta chưa dám tin."
 
 Thessa
 - từ chương `swamp_body`: "Torvin chết nhẹ lắm, không vết thương. Thuốc nào làm người ta chết nhẹ vậy, tôi không biết."
@@ -1282,10 +1578,12 @@ Thessa
 
 Orrin
 - từ chương `swamp_mother`: "Ngươi đã làm một việc mà ta đợi cả đời. Ta sẽ làm thuốc cho ngươi, miễn ngươi đừng hỏi ta vì sao ta biết đọc dòng chảy."
+- từ chương `ash_dragon`: "Rồng bị giữ. Tôi biết từ lâu. Tôi không nói, vì ta cũng đang bị giữ."
 
 Tor
 - từ chương `swamp_body`: "Dưới hầm tôi nghe nhiều thứ. Hôm nay nghe cả tiếng người tranh nhau chuyện ai sẽ bị ghi tên tiếp."
 - từ chương `crag_trapped`: "Dưới đó tối lắm. Tôi vẫn thấy tối khi nhắm mắt. Cảm ơn bạn, thật đấy."
+- từ chương `ash_field`: "Dưới Đồng Tro cũng có hầm. Tôi nghe tiếng gõ dưới đó, mà không phải của thợ."
 
 Bram
 - từ chương `forest_mist`: "Rào dựng xong thì sương khựng lại. Tôi không hiểu vì sao, nhưng tôi không hỏi."
@@ -1293,14 +1591,17 @@ Bram
 Sera
 - từ chương `forest_mist`: "Dấu thú trong rừng đổi hướng hết. Tôi đi cùng một lối cả chục năm mà nay lạc."
 - từ chương `crag_peak`: "Dấu chân trên đỉnh núi chỉ có một đôi. Người ở trên đó không đi lại nhiều."
+- từ chương `ash_field`: "Dấu chân ở Đồng Tro dẫn thẳng tới những bức tượng, rồi mất. Tôi không dám đi tiếp."
 
 Pip
 - từ chương `swamp_body`: "Torvin ngồi bên tôi mười năm. Nay cái ghế đó trống. Tôi không muốn ra bãi sông nữa."
 - từ chương `crag_trapped`: "Cá ở sông đi sâu hơn từ khi núi rung. Tôi nghĩ nó cũng nghe thấy gì đó."
+- từ chương `ash_dragon`: "Cá ở suối nóng bên Đồng Tro chín ngay khi vừa mắc câu. Tôi không dám ăn."
 
 Marta
 - từ chương `swamp_body`: "Bà nướng thêm một ổ bánh cho nhà Torvin, rồi mới nhớ nhà đó không còn ai."
 - từ chương `crag_trapped`: "Tor về rồi, bà làm cho anh ấy cái bánh to nhất. Anh ấy khóc khi cắn miếng đầu."
+- từ chương `ash_fade`: "Bà làm cho Lira một cái bánh nóng. Em ăn hết mà không nói cảm ơn. Lạ lắm, em vốn lễ phép."
 
 Zahir
 - từ chương `swamp_mother`: "Ngươi nên đi khi nước còn trong. Ta thấy nhiều làng ở đây rồi biến mất cùng sương."
@@ -1309,13 +1610,16 @@ Lira
 - từ chương `swamp_order`: "Em mơ thấy bãi sông. Em không biết mình đứng đó làm gì."
 - từ chương `forest_stone`: "Anh Valdor kể về con rắn. Em muốn gặp nó, nhưng em chưa dám."
 - từ chương `crag_peak`: "Em mơ thấy đỉnh núi. Em không nhớ mình từng lên đó."
+- từ chương `ash_fade`: "Em thấy mình nhẹ hơn mọi hôm. Anh nhìn em kìa, sao anh buồn?"
 
 Zeph
 - từ chương `swamp_body`: "Có chuyện không hay trong làng nhỉ. Tôi nghe rồi, tôi sợ thật."
+- từ chương `ash_fade`: "Lira mờ rồi hả. Tôi biết chuyện này sẽ tới. Tôi chưa từng quen ai không mờ."
 
 Valdor
 - từ chương `forest_stone`: "Cái găng chưa quen tay bạn thì đừng dùng ở chỗ nguy hiểm. Mất ba ngày mới thuộc."
 - từ chương `swamp_mother`: "Nước đầm thay đổi rồi. Ta chưa biết tốt hay xấu, nhưng không còn đục như hôm trước."
+- từ chương `ash_memory`: "Ta có chuyện cần nói với bạn, nhưng chưa phải hôm nay. Hôm nay bạn nghỉ đi."
 
 Isolde
 - từ chương `swamp_body`: "Giáo hội có phần trong vụ này, tôi biết. Tôi chưa biết phần nào."
@@ -1323,4 +1627,5 @@ Isolde
 Rook
 - từ chương `crag_dig`: "Dấu bàn tay mười ba ngón. Tôi chưa thấy nó trước đây, và tôi ghét điều tôi chưa thấy."
 - từ chương `crag_peak`: "Bạn gặp bà Skadira rồi. Ngón tay tôi lạnh khi nghe tên bà. Tôi không biết vì sao."
+- từ chương `ash_dragon`: "Con rồng bị giữ bằng một chuỗi ấn mà tôi từng thấy trên tường hầm. Tôi không muốn nói thêm."
 

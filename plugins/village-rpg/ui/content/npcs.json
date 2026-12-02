@@ -96,6 +96,9 @@
         ],
         "from:crag_peak": [
           "Lira lạnh quá. Bà đắp cho em ba lớp chăn mà tay em vẫn lạnh. Có gì đó không đúng."
+        ],
+        "from:ash_fade": [
+          "Lira lạnh dần. Bà đắp ba lớp chăn mà tay em vẫn lạnh. Bà biết đó là gì, và bà ghét việc mình biết."
         ]
       },
       "topics": [
@@ -207,6 +210,9 @@
         ],
         "from:crag_dig": [
           "Tiếng đập dưới núi làm gà mái không đẻ. Tôi nói thế để bạn biết đừng bỏ qua."
+        ],
+        "from:ash_field": [
+          "Đất phía nam ấm hơn mọi năm. Cây ở đó chín sớm một tuần. Tôi không biết nên mừng hay lo."
         ]
       },
       "topics": [
@@ -309,6 +315,9 @@
         ],
         "from:crag_dig": [
           "Quặng từ núi về hôm nay có vị lạ, như đá đang nhớ gì đó."
+        ],
+        "from:ash_field": [
+          "Tro từ Đồng Tro về làng làm lò rèn bám bụi đỏ. Tôi nghĩ thép mới sẽ tốt, mà tôi không biết vì sao."
         ]
       },
       "topics": [
@@ -405,6 +414,9 @@
         ],
         "from:crag_peak": [
           "Có tin Lira ngất trên đường xuống núi. Bạn đừng quên mang cô ấy đi nghỉ."
+        ],
+        "from:ash_dragon": [
+          "Có tin rồng bị xích. Tôi bán đồ cho cả hai phe nên tôi không nói gì cả."
         ]
       },
       "topics": [
@@ -506,6 +518,9 @@
         ],
         "from:crag_dig": [
           "Hội Gãy Xích. Tôi từng nghe tên đó trong báo cáo, và mỗi lần là một trang bị gạch đen."
+        ],
+        "from:ash_dragon": [
+          "Ta nghe nói chuỗi ấn trên cổ con rồng là của Hội đồng. Ta chưa dám tin."
         ]
       },
       "topics": [
@@ -705,6 +720,9 @@
         ],
         "from:swamp_mother": [
           "Ngươi đã làm một việc mà ta đợi cả đời. Ta sẽ làm thuốc cho ngươi, miễn ngươi đừng hỏi ta vì sao ta biết đọc dòng chảy."
+        ],
+        "from:ash_dragon": [
+          "Rồng bị giữ. Tôi biết từ lâu. Tôi không nói, vì ta cũng đang bị giữ."
         ]
       },
       "topics": [
@@ -818,6 +836,9 @@
         ],
         "from:crag_trapped": [
           "Dưới đó tối lắm. Tôi vẫn thấy tối khi nhắm mắt. Cảm ơn bạn, thật đấy."
+        ],
+        "from:ash_field": [
+          "Dưới Đồng Tro cũng có hầm. Tôi nghe tiếng gõ dưới đó, mà không phải của thợ."
         ]
       },
       "topics": [
@@ -1020,6 +1041,9 @@
         ],
         "from:crag_peak": [
           "Dấu chân trên đỉnh núi chỉ có một đôi. Người ở trên đó không đi lại nhiều."
+        ],
+        "from:ash_field": [
+          "Dấu chân ở Đồng Tro dẫn thẳng tới những bức tượng, rồi mất. Tôi không dám đi tiếp."
         ]
       },
       "topics": [
@@ -1122,6 +1146,9 @@
         ],
         "from:crag_trapped": [
           "Cá ở sông đi sâu hơn từ khi núi rung. Tôi nghĩ nó cũng nghe thấy gì đó."
+        ],
+        "from:ash_dragon": [
+          "Cá ở suối nóng bên Đồng Tro chín ngay khi vừa mắc câu. Tôi không dám ăn."
         ]
       },
       "topics": [
@@ -1221,6 +1248,9 @@
         ],
         "from:crag_trapped": [
           "Tor về rồi, bà làm cho anh ấy cái bánh to nhất. Anh ấy khóc khi cắn miếng đầu."
+        ],
+        "from:ash_fade": [
+          "Bà làm cho Lira một cái bánh nóng. Em ăn hết mà không nói cảm ơn. Lạ lắm, em vốn lễ phép."
         ]
       },
       "topics": [
@@ -1408,6 +1438,9 @@
         ],
         "from:crag_peak": [
           "Em mơ thấy đỉnh núi. Em không nhớ mình từng lên đó."
+        ],
+        "from:ash_fade": [
+          "Em thấy mình nhẹ hơn mọi hôm. Anh nhìn em kìa, sao anh buồn?"
         ]
       },
       "topics": [
@@ -1477,6 +1510,9 @@
         ],
         "from:swamp_body": [
           "Có chuyện không hay trong làng nhỉ. Tôi nghe rồi, tôi sợ thật."
+        ],
+        "from:ash_fade": [
+          "Lira mờ rồi hả. Tôi biết chuyện này sẽ tới. Tôi chưa từng quen ai không mờ."
         ]
       },
       "topics": [
@@ -1554,6 +1590,9 @@
         ],
         "from:swamp_mother": [
           "Nước đầm thay đổi rồi. Ta chưa biết tốt hay xấu, nhưng không còn đục như hôm trước."
+        ],
+        "from:ash_memory": [
+          "Ta có chuyện cần nói với bạn, nhưng chưa phải hôm nay. Hôm nay bạn nghỉ đi."
         ]
       },
       "topics": [
@@ -1699,6 +1738,9 @@
         ],
         "from:crag_peak": [
           "Bạn gặp bà Skadira rồi. Ngón tay tôi lạnh khi nghe tên bà. Tôi không biết vì sao."
+        ],
+        "from:ash_dragon": [
+          "Con rồng bị giữ bằng một chuỗi ấn mà tôi từng thấy trên tường hầm. Tôi không muốn nói thêm."
         ]
       },
       "topics": [
@@ -2139,6 +2181,126 @@
         }
       ],
       "appears": "crag_trapped/ordun_hall"
+    },
+    {
+      "id": "kalrath",
+      "name": "Kalrath",
+      "job": "Rồng Tro",
+      "places": {
+        "home": [
+          84,
+          58
+        ],
+        "work": [
+          84,
+          58
+        ],
+        "market": [
+          84,
+          58
+        ]
+      },
+      "schedule": [
+        [
+          0,
+          24,
+          "home"
+        ]
+      ],
+      "loves": [
+        "res:ash"
+      ],
+      "likes": [
+        "food:ash_tea"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "res:ash",
+          "qty": 4,
+          "gold": 15
+        }
+      ],
+      "dailySales": {},
+      "lines": {
+        "0": [
+          "Ba trăm năm là lâu hơn ngươi nghĩ. Và ngắn hơn ta mong."
+        ],
+        "3": [
+          "Ngươi cầm lửa của ta mà không bỏng. Hiếm lắm."
+        ],
+        "6": [
+          "Ngươi nhìn ta như nhìn một người. Đã lâu không ai nhìn ta như vậy."
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Bà có đau không?",
+          "say": "Không đau. Chỉ là cái xích kéo ta về phía lửa mỗi lần ta muốn đi.",
+          "minHearts": 0
+        }
+      ],
+      "appears": "ash_dragon/flame"
+    },
+    {
+      "id": "statue",
+      "name": "Tượng đá",
+      "job": "Tượng đá lạ",
+      "places": {
+        "home": [
+          79,
+          52
+        ],
+        "work": [
+          79,
+          52
+        ],
+        "market": [
+          79,
+          52
+        ]
+      },
+      "schedule": [
+        [
+          0,
+          24,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:bread"
+      ],
+      "likes": [
+        "crop:wheat"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "food:bread",
+          "qty": 1,
+          "gold": 5
+        }
+      ],
+      "dailySales": {},
+      "lines": {
+        "0": [
+          "(Bức tượng đá không động đậy. Một bàn tay giơ ra, lòng bàn tay ngửa.)"
+        ],
+        "3": [
+          "(Bàn tay đá vẫn giơ ra. Có vẻ nó chờ ai đó.)"
+        ],
+        "6": [
+          "(Tượng nhìn bạn. Bạn cảm thấy nó nhìn bạn.)"
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Tượng có đói không?",
+          "say": "(Không có tiếng trả lời. Nhưng bàn tay đá dường như hơi nghiêng đi.)",
+          "minHearts": 0
+        }
+      ],
+      "appears": "ash_field/enter"
     }
   ]
 }

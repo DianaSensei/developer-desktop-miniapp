@@ -553,6 +553,139 @@
           "butcher_note3"
         ]
       }
+    },
+    {
+      "id": "statue_law",
+      "title": "Luật của Đồng Tro",
+      "text": "Ba bức tượng người đá đứng chặn lối: một người giơ hai tay trống, một người nắm chặt tay trước ngực, một người đang cúi xuống đặt thứ gì đó. Luật khế ước ở đây: ai ra tay sẽ bị đốt. Hãy đáp lại mỗi bức tượng bằng một cử chỉ không phải là đòn đánh.",
+      "at": "ash_field/law",
+      "where": "statue-field",
+      "wrongHurt": 10,
+      "dials": [
+        {
+          "label": "Người giơ hai tay trống",
+          "symbols": [
+            "Đáp bằng tay trống",
+            "Giơ vũ khí",
+            "Quay lưng"
+          ]
+        },
+        {
+          "label": "Người nắm chặt tay",
+          "symbols": [
+            "Nắm tay lại",
+            "Đứng yên lắng nghe",
+            "Giằng ra"
+          ]
+        },
+        {
+          "label": "Người đang đặt thứ gì",
+          "symbols": [
+            "Đặt vũ khí xuống",
+            "Đưa tay đỡ",
+            "Bước qua"
+          ]
+        }
+      ],
+      "solution": [
+        0,
+        1,
+        0
+      ],
+      "hints": [
+        "Người giơ tay trống: đáp bằng cùng cử chỉ, đừng mang vũ khí.",
+        "Người nắm chặt tay đang giữ một thứ họ sợ mất. Đừng giằng."
+      ],
+      "reward": {
+        "clues": [
+          "f10",
+          "statue_note"
+        ]
+      }
+    },
+    {
+      "id": "seven_shards",
+      "title": "Bảy mảnh ký ức",
+      "text": "Kalrath bày trước bạn bảy mảnh ký ức. Ba mảnh là giả: chúng chỉ nằm trong đầu bạn, chưa từng xảy ra, hoặc đã bị sửa. Hãy phân từng mảnh là thật hay giả. Bạn đã thấy những dấu hiệu mâu thuẫn trong Sổ điều tra.",
+      "at": "ash_field/memory",
+      "where": "ash-camp",
+      "requires": {
+        "clues": [
+          "scar_mismatch",
+          "ink_dry"
+        ]
+      },
+      "wrongMinutes": 20,
+      "dials": [
+        {
+          "label": "1. Em gái ở làng đợi bạn",
+          "symbols": [
+            "Thật",
+            "Giả"
+          ]
+        },
+        {
+          "label": "2. Vết sẹo là của một người lính",
+          "symbols": [
+            "Thật",
+            "Giả"
+          ]
+        },
+        {
+          "label": "3. Ngày bạn tới làng",
+          "symbols": [
+            "Thật",
+            "Giả"
+          ]
+        },
+        {
+          "label": "4. Nét chữ trên lá thư là của Lira",
+          "symbols": [
+            "Thật",
+            "Giả"
+          ]
+        },
+        {
+          "label": "5. Bạn đã trộm một thứ ở nhà thờ",
+          "symbols": [
+            "Thật",
+            "Giả"
+          ]
+        },
+        {
+          "label": "6. Bạn sợ lửa",
+          "symbols": [
+            "Thật",
+            "Giả"
+          ]
+        },
+        {
+          "label": "7. Bạn có một người thầy",
+          "symbols": [
+            "Thật",
+            "Giả"
+          ]
+        }
+      ],
+      "solution": [
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "hints": [
+        "Sẹo của người dùng dây không phải sẹo của người lính. Mực lá thư khô trước ngày bạn tới.",
+        "Nét chữ lá thư nghiêng nghiêng và quen. Nó quen vì nó giống nét chữ chính bạn."
+      ],
+      "reward": {
+        "clues": [
+          "memory_false",
+          "f11"
+        ]
+      }
     }
   ]
 }

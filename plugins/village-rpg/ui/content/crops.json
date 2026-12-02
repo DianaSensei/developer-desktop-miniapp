@@ -483,6 +483,24 @@
       "leaf": "#5a6a62",
       "shape": "root",
       "rare": true
+    },
+    {
+      "id": "dragon_fire",
+      "name": "Hoa Lửa Rồng",
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "growMinutes": 30,
+      "sellPrice": 120,
+      "seedPrice": 60,
+      "xp": 16,
+      "color": "#e0602a",
+      "leaf": "#8a2a1a",
+      "shape": "root",
+      "rare": true
     }
   ]
 }

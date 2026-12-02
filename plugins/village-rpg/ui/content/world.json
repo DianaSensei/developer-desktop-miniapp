@@ -968,6 +968,51 @@
       ],
       "r": 3,
       "clear": 4
+    },
+    {
+      "id": "ash-gate",
+      "name": "Cổng vào Đồng Tro",
+      "kind": "camp",
+      "x": 74,
+      "y": 45,
+      "w": 2,
+      "h": 1,
+      "center": [
+        75,
+        46
+      ],
+      "r": 3,
+      "clear": 4
+    },
+    {
+      "id": "statue-field",
+      "name": "Cánh đồng tượng đá",
+      "kind": "rock",
+      "x": 78,
+      "y": 50,
+      "w": 2,
+      "h": 1,
+      "center": [
+        79,
+        51
+      ],
+      "r": 3,
+      "clear": 4
+    },
+    {
+      "id": "ash-camp",
+      "name": "Chỗ cắm trại trong tro",
+      "kind": "camp",
+      "x": 80,
+      "y": 62,
+      "w": 2,
+      "h": 1,
+      "center": [
+        81,
+        63
+      ],
+      "r": 3,
+      "clear": 4
     }
   ],
   "cliffs": [

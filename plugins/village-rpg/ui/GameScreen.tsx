@@ -231,6 +231,8 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         flash(`Đã giao cho ${C.residentById.get(e.npc)?.name}`);
       } else if (e.type === 'heartUp') {
         flash(`♥ ${C.residentById.get(e.npc)?.name} quý bạn hơn (${e.hearts} tim)`);
+      } else if (e.type === 'liraFed') {
+        fxRef.current?.floatText(`Lira ${e.vein}/${C.lira.max}`, '#cfe8ff');
       } else if (e.type === 'factionJoined') {
         flash(`Bạn đã gia nhập ${C.factionById.get(e.faction)?.name}.`);
       } else if (e.type === 'factionLeft') {
@@ -967,6 +969,7 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
             claim: (quest: string) => void perform({ kind: 'factionClaim', quest }),
             learn: (skill: string) => void perform({ kind: 'learnSkill', skill }),
           },
+          onFeedLira: (item: string) => void perform({ kind: 'feedLira', item }),
           onToggleBook: () => {
             const open = bookOpen;
             closeDialogs();
