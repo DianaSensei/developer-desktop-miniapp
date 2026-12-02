@@ -678,7 +678,8 @@ export const weatherAreas = (content: Content): string[] => ['village', ...conte
 /** Areas where it rains today (empty unless today's sky is rain). */
 export function rainAreasToday(s: VillageState, content: Content): Set<string> {
   const t = timeOf(s.gameMs, content.rules);
-  return rainAreas(s.seed, t.day - 1, weatherFor(s.seed, t.day - 1, t.season, content.rules).sky, weatherAreas(content));
+  const wx = weatherFor(s.seed, t.day - 1, t.season, content.rules);
+  return rainAreas(s.seed, t.day - 1, wx.sky, weatherAreas(content), wx.severe);
 }
 
 export function weatherToday(s: VillageState, content: Content): Weather {
@@ -830,10 +831,10 @@ export function advance(state: VillageState, realMs: number, content: Content): 
       const wells = wellsOf(s, content);
       // Today's incident: drought dries the fields, others destroy crops or buildings.
       const dry = hazardOn(s.seed, t.day - 1, content)?.dry === true;
-      const villageRain = !dry && rainAreas(s.seed, t.day - 1, weather.sky, weatherAreas(content)).has('village');
+      const villageRain = !dry && rainAreas(s.seed, t.day - 1, weather.sky, weatherAreas(content), weather.severe).has('village');
       forEachTile(s, (tile, tx, ty) => (tile.watered = tile.soil === 'tilled' && (villageRain || (!dry && nearWell(wells, tx, ty)))));
       applyHazard(s, t.day - 1, content, events);
-      events.push({ type: 'newDay', day: t.day, season: t.season, weather, rainHere: rainAreas(s.seed, t.day - 1, weather.sky, weatherAreas(content)).has('village') });
+      events.push({ type: 'newDay', day: t.day, season: t.season, weather, rainHere: rainAreas(s.seed, t.day - 1, weather.sky, weatherAreas(content), weather.severe).has('village') });
       // Pens: yesterday's fed animals give their products.
       dailyAnimals(s, t.day - 1, content);
       // Residents: new requests, their own market sales, beacon contributions.

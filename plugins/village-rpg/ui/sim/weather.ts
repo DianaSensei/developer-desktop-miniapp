@@ -52,14 +52,14 @@ export const areaAt = (regionAt: ArrayLike<string>, width: number, x: number, y:
  * Where it rains on a rainy day: each area (the village and every region) on its own, at
  * least one of them. Rain falls only in those areas; on other days it rains nowhere.
  */
-export function rainAreas(seed: number, day: number, sky: Sky, areas: string[]): Set<string> {
+export function rainAreas(seed: number, day: number, sky: Sky, areas: string[], severe: Weather['severe'] = null): Set<string> {
   const out = new Set<string>();
   if (sky !== 'rain') return out;
   let low = '';
   let lowest = 2;
   for (const a of areas) {
     const h = hash01(seed, day, strHash(a), 31);
-    if (h < (a === 'village' ? 0.7 : 0.5)) out.add(a);
+    if (h < (a === 'village' ? 0.7 : 0.5) || (severe && a === 'village')) out.add(a); // a storm or blizzard always reaches the village
     if (h < lowest) (lowest = h), (low = a);
   }
   if (!out.size && low) out.add(low);

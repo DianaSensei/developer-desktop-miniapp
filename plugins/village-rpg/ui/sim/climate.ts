@@ -27,8 +27,8 @@ const areasOf = (content: Content): string[] => ['village', ...content.world.reg
 export function temperatureAt(s: VillageState, content: Content, area: string): number {
   const t = timeOf(s.gameMs, content.rules);
   const day = t.day - 1;
-  const sky = weatherFor(s.seed, day, t.season, content.rules).sky;
-  const rainy = rainAreas(s.seed, day, sky, areasOf(content)).has(area);
+  const wx = weatherFor(s.seed, day, t.season, content.rules);
+  const rainy = rainAreas(s.seed, day, wx.sky, areasOf(content), wx.severe).has(area);
   const wobble = (hash01(s.seed, day, 77) - 0.5) * 2 * CLIMATE.wobble;
   return CLIMATE.base[t.season] + hazardTemp(s, content) + (CLIMATE.area[area] ?? 0) + t.night * CLIMATE.night + (rainy ? CLIMATE.rain : 0) + wobble;
 }

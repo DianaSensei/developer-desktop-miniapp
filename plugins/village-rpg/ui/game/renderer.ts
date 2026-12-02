@@ -307,6 +307,7 @@ export class Renderer {
     spark: Sprite;
     smoke: Sprite;
     mote: Sprite;
+    snow: Sprite;
     dust: Sprite;
     sparkle: Sprite[];
     beams: Record<string, Sprite>;
@@ -688,6 +689,7 @@ export class Renderer {
       fire: glowSprite(s, 46, '#ff7a1f'),
       spark: glowSprite(s, 4, '#ffd27a', 0.3),
       smoke: glowSprite(s, 10, '#9a948c', 0.2),
+      snow: glowSprite(s, 3, '#ffffff', 0.7),
       mote: glowSprite(s, 6, '#e8ff9a', 0.15),
       dust: glowSprite(s, 6, '#b8a47e', 0.2),
       sparkle: Object.values(RARITY_COLOR).map((c) => glowSprite(s, 5, c, 0.3)),
@@ -2214,7 +2216,7 @@ export class Renderer {
           additive = false;
           break;
         case PType.Snow:
-          sprite = this.fx.mote;
+          sprite = this.fx.snow;
           additive = false;
           break;
         case PType.Fog:
