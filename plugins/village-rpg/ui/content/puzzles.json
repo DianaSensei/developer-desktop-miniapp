@@ -97,6 +97,96 @@
           "ancient_script"
         ]
       }
+    },
+    {
+      "id": "pillars",
+      "title": "Ba cột đá ranh giới",
+      "text": "Ba cột đá cổ nghiêng mỗi cột một hướng. Valdor đã chỉ cột nào phải nhìn về đâu: cột thứ nhất về làng, cột thứ hai về phía mặt trời mọc, cột thứ ba về thung rắn.",
+      "at": "forest_mist/pillars",
+      "where": "border-pillars",
+      "dials": [
+        {
+          "label": "Cột thứ nhất",
+          "symbols": [
+            "Bắc",
+            "Đông",
+            "Nam",
+            "Tây"
+          ]
+        },
+        {
+          "label": "Cột thứ hai",
+          "symbols": [
+            "Bắc",
+            "Đông",
+            "Nam",
+            "Tây"
+          ]
+        },
+        {
+          "label": "Cột thứ ba",
+          "symbols": [
+            "Bắc",
+            "Đông",
+            "Nam",
+            "Tây"
+          ]
+        }
+      ],
+      "solution": [
+        3,
+        1,
+        2
+      ],
+      "hints": [
+        "Làng ở phía tây của khu rừng này.",
+        "Mặt trời mọc ở phía đông. Thung rắn nằm xuôi về phía nam."
+      ],
+      "reward": {
+        "clues": [
+          "f02"
+        ]
+      }
+    },
+    {
+      "id": "twelfth_pillar",
+      "title": "Cột đá thứ mười hai",
+      "text": "Cột đá hiện ra dưới ánh trăng. Trên đó có hai vòng khắc xoay được và một dòng chữ nhỏ: \"Rắn cắn đuôi\".",
+      "at": "forest_stone/moon",
+      "where": "twelfth-pillar",
+      "night": true,
+      "closed": "Ở đây chỉ có một khoảng đất trống. Valdor nói cột thứ mười hai chỉ hiện khi trăng đứng, giữa đêm.",
+      "dials": [
+        {
+          "label": "Vòng ngoài",
+          "symbols": [
+            "Đầu",
+            "Thân",
+            "Đuôi"
+          ]
+        },
+        {
+          "label": "Vòng trong",
+          "symbols": [
+            "Đầu",
+            "Thân",
+            "Đuôi"
+          ]
+        }
+      ],
+      "solution": [
+        0,
+        2
+      ],
+      "hints": [
+        "Dòng chữ nói: rắn cắn đuôi. Cái cắn là đầu.",
+        "Vòng ngoài là kẻ cắn, vòng trong là thứ bị cắn."
+      ],
+      "reward": {
+        "clues": [
+          "f03"
+        ]
+      }
     }
   ]
 }

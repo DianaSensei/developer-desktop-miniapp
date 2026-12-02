@@ -1005,6 +1005,37 @@
         }
       },
       "memory": "Kẹp tóc nhỏ, có một vết cháy cũ ở mép. Lira không nhớ vì sao."
+    },
+    {
+      "key": "gear:veyra_fang",
+      "name": "Nanh Veyra",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "gear": {
+        "slot": "weapon",
+        "atk": 16,
+        "effects": {
+          "crit": 0.15,
+          "accuracy": 0.05
+        },
+        "type": "dagger"
+      },
+      "memory": "Một chiếc nanh dài bằng cẳng tay, nhẹ hơn bạn tưởng. Nó còn ấm rất lâu sau khi rơi xuống."
+    },
+    {
+      "key": "gear:veyra_scale",
+      "name": "Vảy Veyra",
+      "sellPrice": 0,
+      "rarity": "epic",
+      "gear": {
+        "slot": "charm",
+        "atk": 0,
+        "hp": 35,
+        "effects": {
+          "regen": 8
+        }
+      },
+      "memory": "Một chiếc vảy xanh sẫm, mép hơi cong. Cầm lâu thì nghe như có ai đang đếm rất khẽ."
     }
   ]
 }

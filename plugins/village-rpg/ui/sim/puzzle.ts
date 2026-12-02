@@ -3,6 +3,7 @@
  * Solving sets a flag (a quest step can wait for it) and pays a reward (clues, goods, gold).
  */
 import type { Content, PuzzleDef } from './content';
+import { timeOf } from './clock';
 import { grant } from './story';
 import type { VillageEvent, VillageState } from './village';
 
@@ -18,15 +19,26 @@ export const puzzleSolved = (s: VillageState, p: PuzzleDef): boolean => s.story.
 /** Wrong tries so far (the panel reveals hints as they grow). */
 export const puzzleTries = (s: VillageState, id: string): number => Number(s.story.flags?.[`tries:${id}`] ?? 0);
 
+/** Is the story waiting for this puzzle (not solved, and at its step)? */
+export const puzzleWaits = (s: VillageState, p: PuzzleDef, content: Content): boolean => !puzzleSolved(s, p) && (p.at === undefined || p.at === placeOf(s, content));
+
 /** May this puzzle be tried now? (Not solved yet, and the story is at its step.) */
 export function puzzleOpen(s: VillageState, p: PuzzleDef, content: Content): boolean {
-  if (puzzleSolved(s, p) || (p.at !== undefined && p.at !== placeOf(s, content))) return false;
+  if (!puzzleWaits(s, p, content)) return false;
+  if (p.night && timeOf(s.gameMs, content.rules).night < 0.5) return false;
   return Object.entries(p.requires?.items ?? {}).every(([k, n]) => (s.items[k] ?? 0) >= n);
 }
 
 /** Puzzles open now, optionally only those that start from a given place (e.g. "lamp"). */
 export function openPuzzles(s: VillageState, content: Content, where?: string): PuzzleDef[] {
   return content.puzzles.filter((p) => puzzleOpen(s, p, content) && (where === undefined || (p.where ?? '').includes(where)));
+}
+
+/** What the player finds at a place: the puzzles they can try now, and what to tell them when one waits for something else (night, an item). */
+export function puzzlesAt(s: VillageState, content: Content, place: string): { open: PuzzleDef[]; closed: string | null } {
+  const here = content.puzzles.filter((p) => (p.where ?? '').includes(place) && puzzleWaits(s, p, content));
+  const open = here.filter((p) => puzzleOpen(s, p, content));
+  return { open, closed: open.length ? null : (here.find((p) => p.closed)?.closed ?? null) };
 }
 
 /** Hints the player has earned: one after 3 wrong tries, a second after 6. */

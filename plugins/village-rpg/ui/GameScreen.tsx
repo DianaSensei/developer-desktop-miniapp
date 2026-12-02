@@ -28,6 +28,7 @@ import { hazardById } from './sim/hazards';
 import { canPlantNow, FERTILIZE, itemName, nodeAt, plotAt, rentOf, skillLevel, suggestAction, tileAt, type Action, type VillageEvent } from './sim/village';
 import { biteTable } from './sim/fishing';
 import { pendingScene, sceneFor } from './sim/dialogue';
+import { puzzlesAt } from './sim/puzzle';
 
 const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 
@@ -768,7 +769,16 @@ export function GameScreen({ world, repo, initial, onExit, sdk }: Props) {
         onPlaceNode={(node, x, y) => village.perform({ kind: 'placeNode', node, x, y })}
         onExplore={(cells) => village.perform({ kind: 'explore', cells })}
         onDefeat={(monster) => perform({ kind: 'defeat', monster })}
-        onVisit={(place) => perform({ kind: 'visit', place })}
+        onVisit={(place) => {
+          perform({ kind: 'visit', place });
+          // A puzzle that belongs to this place opens by itself; if one waits for the night, say so.
+          const v = village.get();
+          const here = v && puzzlesAt(v, CONTENT, place);
+          if (here?.open.length) {
+            closeDialogs();
+            setPuzzle(here.open[0].id);
+          } else if (here?.closed) flash(here.closed);
+        }}
       />
 
       {/* Vignette + warm grade. A CSS layer is composited by the GPU, so it

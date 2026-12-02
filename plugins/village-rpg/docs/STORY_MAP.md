@@ -4,8 +4,8 @@
 
 ## 1. Tổng quan
 
-- 4 chương, 12 bước, 3 trang nhật ký, 9 cuộc hội thoại.
-- Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night.
+- 7 chương, 22 bước, 3 trang nhật ký, 15 cuộc hội thoại.
+- Thứ tự chương (mũi tên = phải xong trước): lamp_wake; lamp_wake → lamp_lira; lamp_lira → lamp_village; lamp_village → lamp_night; lamp_night → forest_mist; forest_mist → forest_veyra; forest_veyra → forest_stone.
 
 ## 2. Các chương và bước
 
@@ -67,6 +67,52 @@ Cần xong trước: `lamp_village`
 Kết chương: Thanh Vệ rút đi trước khi trời sáng. Trên tay bạn có một vết sáng, và cả làng đã nhìn thấy.
 
 Thưởng chương: 200 vàng, 3 seed:ash_sprout
+
+### Chương 5 · Sương đổi lối  `forest_mist`
+Cần xong trước: `lamp_night`
+
+> Mở đầu: Một người lạ tới cầu đá lúc sáng sớm, ướt sương, bảo đường ra các làng khác đã biến mất sau một đêm. Valdor nhìn về phía rừng và nói đã đến lúc bạn bước vào.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 💬 Trò chuyện | Nghe người từ Làng Sương Mai kể chuyện ở cầu đá | · | chờ lựa chọn "mist_envoy" trong hội thoại | · |
+| 2 | 💬 Trò chuyện | Xoay ba cột đá ở Cột đá ranh giới theo hướng Valdor đã chỉ | · | chờ lựa chọn "solved:pillars" trong hội thoại | · |
+| 3 | 💬 Trò chuyện | Ra tay trước khi Thanh Vệ bắt kịp người đang bị đuổi | · | chờ lựa chọn "rook_met" trong hội thoại | · |
+
+Kết chương: Ba cột đã thẳng hàng, sương rút bớt. Phía sau cột thứ ba có một người vừa chạy vừa ôm cái túi, và Thanh Vệ đuổi sát gót.
+
+Thưởng chương: 150 vàng
+
+### Chương 6 · Con rắn không muốn nhớ  `forest_veyra`
+Cần xong trước: `forest_mist`
+
+> Mở đầu: Dấu vết sương dẫn xuống phía nam, tới một thung rừng nơi mọi cột đá đều chỉ về cùng một chỗ.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 📍 Đến nơi | Tới Thung của Veyra, nơi Veyra nằm | · | đến Thung của Veyra | · |
+| 2 | 💬 Trò chuyện | Nói chuyện với Veyra | Veyra | chờ lựa chọn "veyra_end" trong hội thoại | · |
+
+Kết chương: Dù bạn chọn cách nào, khu rừng đã khác đi. Một số thứ không quay lại như cũ.
+
+Thưởng chương: 250 vàng
+
+### Chương 7 · Cột đá thứ mười hai  `forest_stone`
+Cần xong trước: `forest_veyra`
+
+> Mở đầu: Cột đá cổ nhất nằm ở phía bắc, và nó chỉ hiện ra vào một lúc rất cụ thể.
+
+| # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
+|---|---|---|---|---|---|
+| 1 | 💬 Trò chuyện | Nghe chỉ dẫn về cột đá cổ nhất | · | chờ lựa chọn "stone_told" trong hội thoại | · |
+| 2 | 💬 Trò chuyện | Tìm cột thứ mười hai ở Cột đá thứ mười hai vào giữa đêm | · | chờ lựa chọn "solved:twelfth_pillar" trong hội thoại | · |
+| 3 | ⚔️ Chiến đấu | Đẩy lùi 5 Thanh Vệ đang phá cột quanh thung | · | hạ Thanh Vệ ×5 | · |
+| 4 | 💬 Trò chuyện | Đọc câu khắc trên cột cùng Valdor | Valdor | chờ lựa chọn "prophecy_1" trong hội thoại | · |
+| 5 | 💬 Trò chuyện | Nói chuyện với Lira khi về làng | Lira | chờ lựa chọn "lira_teach2" trong hội thoại | · |
+
+Kết chương: Câu tiên tri đầu đã được đọc, và nó nói về cái cổng dưới chân làng bạn. Trong rừng, ai đó còn thì thầm một cái tên: Đầm. Nước nhớ.
+
+Thưởng chương: 300 vàng
 
 ## 3. Hội thoại và rẽ nhánh
 
@@ -236,6 +282,133 @@ Mở khi truyện ở bước `lamp_night/night`.
 [n6] _(sad)_ Isolde: "Có một bài ca cổ gồm mười hai câu. Bà chưa nghe trọn câu nào. Nhưng bà biết nó nhắc tới người như con."
   1. "Tôi sẽ tìm hiểu." ⏹ kết thúc _(đặt `night_done=yes`; thưởng )_
 
+
+### `mist_scene` · Valdor
+Mở khi truyện ở bước `forest_mist/envoy`.
+
+[m1] (bắt đầu) Valdor: "Sáng sớm, một người lạ đứng khựng ở đầu cầu đá, áo ướt sương, giày dính bùn. Ông ta nhìn ngọn đèn như nhìn một cái neo. "Làng Sương Mai," ông nói. "Đường ra ba làng bên biến mất sau một đêm. Tôi đi vòng hai ngày, đường mòn cứ dẫn tôi về lại chỗ cũ.""
+  1. "Ông ngồi nghỉ đi." → [m2]
+
+[m2] Valdor: "Hừ. Ranh giới lại dịch. Ta đoán trước rồi. Đi với ta vào rừng, bạn sẽ hiểu nó nhanh hơn nghe kể."
+  1. "Ranh giới nào?" → [m3]
+  2. "Đi thôi." → [m3]
+
+[m3] Valdor: "Trong rừng có những cột đá cổ khắc ký hiệu. Khi khế ước còn vững, chúng thẳng hàng và đường mòn nằm đúng chỗ. Giờ chúng xoay lệch hết. Cột thứ nhất phải nhìn về làng, vì làng là nhà. Cột thứ hai nhìn về phía mặt trời mọc, vì sương luôn tan từ đó. Cột thứ ba nhìn về thung con rắn nằm, ở phía nam. Ta chỉ nói một lần."
+  1. "Tôi nhớ rồi." ⏹ kết thúc _(đặt `mist_envoy=yes`; +1 thân thiết; thưởng )_
+
+
+### `rook_chase` · Rook
+Mở khi truyện ở bước `forest_mist/rook`.
+
+[r1] (bắt đầu) Rook: "Phía sau cột thứ ba, một bóng người lao ra, ôm cái túi vải căng phồng, suýt đâm sầm vào bạn. Xa xa có tiếng giáp sắt va nhau và một giọng quát: "Đứng lại!""
+  1. "Đứng yên xem sao." → [r2]
+
+[r2] _(smile)_ Rook: "Á! Xin lỗi, xin lỗi. Đừng nhìn túi. Cũng đừng hỏi trong túi có gì. Hạt giống thôi. Của một con rắn lớn tới mức cô ấy không đếm xuể."
+  1. "Thanh Vệ đang tới. Nấp sau cột đi." → [r3h]
+  2. "Đưa tôi cái túi. Tôi trả cho họ." → [r3g]
+
+[r3h] Rook: "Hai người nín thở sau cột đá. Giáp sắt đi ngang qua, nặng và chậm. Một Thanh Vệ dừng lại nhìn vết bùn dưới chân, nghiêng đầu, rồi bước tiếp."
+  1. "Tiếp tục." → [r4h]
+
+[r4h] _(smile)_ Rook: "Nợ bạn một lần. Tôi là Rook. Đi theo bạn một lúc cũng được, nhưng có ba điều kiện: không hỏi tôi từ đâu tới, không đụng vào túi, và bạn trả bữa trưa."
+  1. "Ba điều kiện hơi nhiều cho một kẻ trộm." → [r5h]
+
+[r5h] Rook: "Khi Rook đưa tay lên gãi cổ, tay áo tụt xuống. Trên cổ tay trái có một vết xăm đen nhỏ, hình vòng tròn có ba vạch. Rook kéo tay áo che lại rất nhanh, như thể đã làm việc đó cả nghìn lần."
+  1. "Giả vờ không thấy." ⏹ kết thúc _(đặt `rook_met=help`; +2 thân thiết; thưởng )_
+
+[r3g] Rook: "Rook nhìn cái túi, nhìn bạn, rồi nhìn đội Thanh Vệ đang tới. Rook không chạy nữa."
+  1. "Tiếp tục." → [r4g]
+
+[r4g] _(sad)_ Rook: "Ra là vậy. Bạn là người của họ. Được thôi. Chỉ nhớ giùm: cái túi này đáng giá hơn bạn nghĩ."
+  1. "Giao túi cho Thanh Vệ." ⏹ kết thúc _(đặt `rook_met=give`; thưởng 80 vàng)_
+
+
+### `veyra_talk` · Veyra
+Mở khi truyện ở bước `forest_veyra/parley`.
+
+[v1] (bắt đầu) Veyra: "Cả khu rừng nằm trong vòng một con rắn khổng lồ. Thân nó là những cột đá bạn vừa xoay, vảy nó là rễ cây cuộn ngang dọc. Đầu nó đặt xuống đất, như người mệt đặt đầu xuống gối. Một con mắt mở ra."
+  1. "Tiến lại gần." → [v2]
+
+[v2] _(sad)_ Veyra: "Kẻ làm rạn ranh giới. Ta nhận ra mùi của ngươi. Đừng sợ, ta không còn sức để cắn."
+  1. "Tôi chưa làm gì cả." → [v3]
+  2. "Kẻ làm rạn ranh giới? Tôi sao?" → [v3]
+
+[v3] Veyra: "Ngươi chưa nhớ. Cũng được. Ranh giới của ta giữ bằng cống phẩm: mỗi mùa, làng nào giữ lời thì để lại một thứ cho rừng. Gần đây cống phẩm ngọt hơn trước. Ngọt tới mức ta no mà không khỏe. Ta không biết vì sao."
+  1. "Ai mang cống phẩm tới?" → [v4] _(thưởng )_
+  2. "Cô định làm gì?" → [v4] _(thưởng )_
+
+[v4] _(sad)_ Veyra: "Ta nằm đây đếm các cột, thế thôi. Còn ngươi tới để làm gì? Nói thật. Ta nghe được."
+  1. "Tôi tới để lấy nanh của cô." → [v5k]
+  2. "Tôi tới xem cô ra sao rồi đi." → [v5s]
+  3. "Tôi muốn giúp ranh giới đứng lại." → [v5b]
+
+[v5s] _(smile)_ Veyra: "Xem ta ra sao. Lâu lắm rồi chưa ai hỏi ta câu đó. Ta ổn, theo kiểu một con rắn sắp tắt. Cầm lấy mấy hạt này, ta không dùng nữa."
+  1. "Nhận hạt giống." ⏹ kết thúc _(đặt `veyra_end=spare`; +2 thân thiết; thưởng 2 seed:serpent_root)_
+
+[v5k] Veyra: "Con rắn nhìn bạn rất lâu. "Ngươi nói thật," cô nói. "Hiếm lắm." Cô không cựa quậy. Bạn không nhớ mình đã rút dao từ lúc nào."
+  1. "Làm đi." → [v6k]
+  2. "Khoan. Tôi nghĩ lại." → [v4]
+
+[v6k] Veyra: "Chiếc nanh rơi xuống nền đất với một tiếng khô. Các cột đá bắt đầu nghiêng. Sương ngoài rừng quay nhanh hơn rồi tan thành từng mảng. Ở bìa rừng có thứ gì đó nứt ra, nhỏ, đen, chưa lớn."
+  1. "Nhặt chiếc nanh." ⏹ kết thúc _(đặt `veyra_end=kill`; thưởng 1 Nanh Veyra)_
+
+[v5b] Veyra: "Giúp ta? Ranh giới không đứng lại bằng lời tử tế. Nó đứng lại bằng lời hứa. Trả lời một câu rồi hứa một điều có thật. Cái gì càng dài thì càng cắt ngắn ta?"
+  1. "Một sợi dây." → [v5n]
+  2. "Lời hứa." → [v5y]
+  3. "Con đường." → [v5n]
+
+[v5n] _(sad)_ Veyra: "Không. Nghĩ lại đi."
+  1. "Để tôi nghĩ lại." → [v5b]
+
+[v5y] _(smile)_ Veyra: "Đúng. Lời hứa dài ra thì đời ta ngắn lại, và ta chịu được. Giờ hứa đi. Hứa điều ngươi làm được: trả lại cho rừng mười khúc gỗ ngươi đã lấy."
+  1. "Tôi hứa. (trả 10 gỗ)" → [v6b] _(trả 10 Gỗ)_
+  2. "Tôi chưa đủ gỗ. Để tôi quay lại sau." ↩ đóng, mở lại được
+
+[v6b] _(smile)_ Veyra: "Một lời hứa có thật nặng hơn một nghìn lời tốt. Từ giờ ta đứng ở đây. Đường sẽ mở lại, từ từ. Còn cái vảy này, giữ lấy. Nó đã rụng từ lâu, chỉ chờ người cầm."
+  1. "Cảm ơn cô." ⏹ kết thúc _(đặt `veyra_end=bond`; +3 thân thiết; thưởng 1 Vảy Veyra)_
+
+
+### `stone_scene` · Valdor
+Mở khi truyện ở bước `forest_stone/stone`.
+
+[s1] (bắt đầu) Valdor: "Trước khi bạn rời thung, Veyra hạ đầu xuống nền đất, chỉ đuôi về phía bắc. "Cột cổ nhất ở kia," cô nói. "Câu đầu tiên khắc ở đó. Nhưng cột thứ mười hai chỉ hiện khi trăng đứng.""
+  - nếu `{"flag":"veyra_end","is":"kill"}`: "Khi các cột đá nghiêng hết, Valdor đứng nhìn rất lâu. "Còn một cột ở phía bắc," ông nói. "Cột cổ nhất. Con rắn từng kể với ta rằng nó chỉ hiện khi trăng đứng. Giờ chỉ còn bạn và ta biết chuyện đó.""
+  1. "Trăng đứng là lúc nào?" → [s2]
+
+[s2] Valdor: "Trăng đứng là lúc trăng lên tới đỉnh, giữa đêm, trời không gió. Bạn ra đó đúng lúc ấy. Ban ngày chỉ có đất trống thôi. Ta ở lại coi đường."
+  1. "Tôi sẽ ra đó vào giữa đêm." ⏹ kết thúc _(đặt `stone_told=yes`; thưởng )_
+
+
+### `prophecy_scene` · Valdor
+Mở khi truyện ở bước `forest_stone/prophecy`.
+
+[p1] (bắt đầu) Valdor: "Cột đá cổ nhất mọc từ nền đất như một ngón tay chỉ lên trời. Trên đó khắc một câu, nét chữ sâu và già: "Rắn cắn đuôi, ranh giới đổi hướng.""
+  1. "Đọc tiếp." → [p2]
+
+[p2] Valdor: "Bên dưới có một dòng khắc mới hơn, nét nông, vội, như ai đó khắc bằng mũi dao: "Cổng dưới ngọn đèn đã rạn từ lâu.""
+  1. "Ai khắc dòng này?" → [p3]
+
+[p3] Valdor: "Ta không biết. Nhưng ta biết ranh giới dịch vì sao rồi. Cái cổng dưới làng bạn nứt, và rừng, sương, con rắn, đều kéo theo nó. Nét chữ này nhìn quen, đúng không?"
+  1. "Nhìn quen. Tôi không nhớ vì sao." ⏹ kết thúc _(đặt `prophecy_1=yes`; +1 thân thiết; thưởng )_
+
+
+### `lira_teach2` · Lira
+Mở khi truyện ở bước `forest_stone/lira`.
+
+[l1] (bắt đầu) Lira: "Em nghe Valdor kể chuyện con rắn trong rừng. Một con rắn lớn như vậy mà lại buồn hả? Sao lại buồn?"
+  1. "Vì nó mệt và cô đơn." → [l2a]
+  2. "Vì người ta cứ lấy mà không chịu trả." → [l2b]
+  3. "Vì nó cần đứng dậy mà chẳng ai dạy nó." → [l2c]
+
+[l2a] _(smile)_ Lira: "Vậy mình ngồi với nó một lúc được không? Chỉ ngồi thôi cũng được mà."
+  1. "Được." ⏹ kết thúc _(đặt `lira_teach2=tb`; +2 thân thiết)_
+
+[l2b] Lira: "Vậy mình phải biết ai lấy, rồi bắt họ trả. Em ghi vào sổ nhé."
+  1. "Ghi đi." ⏹ kết thúc _(đặt `lira_teach2=td`; +1 thân thiết)_
+
+[l2c] _(smile)_ Lira: "Thế thì phải có người dạy nó. Em dạy được không? Em biết đứng dậy rồi."
+  1. "Để xem." ⏹ kết thúc _(đặt `lira_teach2=pk`; +2 thân thiết)_
+
 ## 4. Các cờ (lựa chọn) và nơi chúng được dùng
 
 | Cờ | Được đặt bởi (hội thoại=giá trị) | Dùng ở |
@@ -250,6 +423,12 @@ Mở khi truyện ở bước `lamp_night/night`.
 | `glove_given` | valdor_glove=yes | bước lamp_village/valdor |
 | `warned` | guard_warning=yes | bước lamp_night/warning |
 | `night_done` | night_scene=yes | bước lamp_night/night |
+| `mist_envoy` | mist_scene=yes | bước forest_mist/envoy |
+| `rook_met` | rook_chase=help, rook_chase=give | bước forest_mist/rook |
+| `veyra_end` | veyra_talk=spare, veyra_talk=kill, veyra_talk=bond | bước forest_veyra/parley; lời thoại stone_scene[s1] |
+| `stone_told` | stone_scene=yes | bước forest_stone/stone |
+| `prophecy_1` | prophecy_scene=yes | bước forest_stone/prophecy |
+| `lira_teach2` | lira_teach2=tb, lira_teach2=td, lira_teach2=pk | bước forest_stone/lira |
 
 ## 5. Hệ quả của các lựa chọn
 

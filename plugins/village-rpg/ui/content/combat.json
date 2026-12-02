@@ -1873,6 +1873,72 @@
           5
         ]
       ]
+    },
+    "enforcer": {
+      "name": "Thanh Vệ",
+      "sprite": "knight",
+      "scale": 1.2,
+      "hp": 90,
+      "atk": 14,
+      "def": 7,
+      "speed": 2.7,
+      "aggro": 6,
+      "range": 1.4,
+      "weight": 2,
+      "xp": 34,
+      "gold": [
+        18,
+        32
+      ],
+      "drops": [
+        [
+          "mat:iron_bar",
+          0.25,
+          1
+        ],
+        [
+          "gear:iron_sword",
+          0.02,
+          1
+        ]
+      ],
+      "attacks": [
+        {
+          "id": "slash",
+          "type": "swing",
+          "windup": 0.7,
+          "recover": 1.5,
+          "radius": 1.12,
+          "max": 1.36,
+          "weight": 3
+        },
+        {
+          "id": "spin",
+          "type": "slam",
+          "windup": 0.8,
+          "recover": 1.7,
+          "radius": 1.6,
+          "mult": 1.1,
+          "max": 1.76,
+          "cd": 5,
+          "weight": 2
+        },
+        {
+          "id": "rush",
+          "type": "charge",
+          "windup": 0.7,
+          "recover": 1.8,
+          "len": 2.8,
+          "width": 1.1,
+          "speed": 9,
+          "mult": 1.1,
+          "min": 3,
+          "max": 4.4,
+          "cd": 7,
+          "weight": 1
+        }
+      ],
+      "evade": 0
     }
   },
   "teacher": "guard",
@@ -2597,6 +2663,19 @@
       "max": 4,
       "every": 8,
       "stage": 0
+    },
+    {
+      "id": "deep-patrol",
+      "monster": "enforcer",
+      "area": [
+        48,
+        20,
+        60,
+        36
+      ],
+      "max": 3,
+      "every": 18,
+      "stage": 2
     }
   ],
   "chests": {

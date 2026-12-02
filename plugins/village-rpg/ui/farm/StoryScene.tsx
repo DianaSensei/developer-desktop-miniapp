@@ -17,6 +17,7 @@ const BACKDROPS: Record<string, string> = {
   road: 'linear-gradient(#a08868, #6a5a40 55%, #2a2418)',
   lamp: 'radial-gradient(circle at 50% 42%, #7a5a1c, #1a1408 70%)',
   cellar: 'linear-gradient(#2a2622, #0c0a08)',
+  forest: 'linear-gradient(#2c3e2a, #12200f 70%, #0a120a)',
   dream: 'linear-gradient(#3a2a5a, #0e0a1c 70%)',
 };
 

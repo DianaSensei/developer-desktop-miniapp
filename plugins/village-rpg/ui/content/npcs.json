@@ -1537,6 +1537,143 @@
         }
       ],
       "appears": "lamp_night/night"
+    },
+    {
+      "id": "rook",
+      "name": "Rook",
+      "job": "Kẻ trộm",
+      "places": {
+        "home": [
+          30,
+          8
+        ],
+        "work": [
+          31,
+          10
+        ],
+        "market": [
+          30,
+          12
+        ]
+      },
+      "schedule": [
+        [
+          6,
+          12,
+          "work"
+        ],
+        [
+          12,
+          18,
+          "market"
+        ],
+        [
+          18,
+          6,
+          "home"
+        ]
+      ],
+      "loves": [
+        "food:bread"
+      ],
+      "likes": [
+        "crop:turnip"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "crop:turnip",
+          "qty": 2,
+          "gold": 20
+        }
+      ],
+      "dailySales": {},
+      "lines": {
+        "0": [
+          "Đừng nhìn túi. Không có gì trong túi hết. Nói nhỏ thôi.",
+          "Tôi đang đi qua. Chỉ đi qua thôi."
+        ],
+        "3": [
+          "Bạn là người đầu tiên mời tôi bữa trưa mà không hỏi tôi trộn gì trong đồ ăn.",
+          "Nếu có ai hỏi, tôi ở đây từ sáng."
+        ],
+        "6": [
+          "Tôi có một lý do để giấu cổ tay. Chưa phải hôm nay."
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Bạn từ đâu tới?",
+          "say": "Điều kiện thứ nhất: không hỏi tôi từ đâu tới. Bạn quên rồi à?",
+          "minHearts": 0
+        },
+        {
+          "ask": "Cái hình ở cổ tay là gì?",
+          "say": "Tôi nói sau. Đừng nhìn chằm chằm nữa, nó nhột.",
+          "minHearts": 2
+        }
+      ],
+      "appears": "forest_veyra/hollow"
+    },
+    {
+      "id": "veyra",
+      "name": "Veyra",
+      "job": "Xà thần",
+      "places": {
+        "home": [
+          55,
+          27
+        ],
+        "work": [
+          55,
+          27
+        ],
+        "market": [
+          55,
+          27
+        ]
+      },
+      "schedule": [
+        [
+          0,
+          24,
+          "home"
+        ]
+      ],
+      "loves": [
+        "res:log"
+      ],
+      "likes": [
+        "crop:turnip"
+      ],
+      "stamina": 0,
+      "requests": [
+        {
+          "item": "res:log",
+          "qty": 3,
+          "gold": 10
+        }
+      ],
+      "dailySales": {},
+      "lines": {
+        "0": [
+          "Ta nghe được tiếng bước chân của từng cái cây."
+        ],
+        "3": [
+          "Lời hứa dài ra, đời ta ngắn lại. Ta chịu được."
+        ],
+        "6": [
+          "Ngươi mang mùi của một người ta từng quen. Ta chưa nhớ ra là ai."
+        ]
+      },
+      "topics": [
+        {
+          "ask": "Cô có đau không?",
+          "say": "Ranh giới đau thay ta. Ta chỉ thấy nhẹ đi mỗi ngày.",
+          "minHearts": 0
+        }
+      ],
+      "appears": "forest_veyra/hollow"
     }
   ]
 }

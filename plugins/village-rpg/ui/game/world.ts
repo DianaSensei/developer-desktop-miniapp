@@ -273,6 +273,8 @@ export function buildVillage(): World {
     { id: 'lira', name: 'Lira', x: 15, y: 11, body: '#9a6a3a', hair: '#5a3a22' },
     { id: 'zeph', name: 'Zeph', x: 11, y: 17, body: '#4a4a6a', hair: '#cfd2c4' },
     { id: 'valdor', name: 'Valdor', x: 29, y: 6, body: '#6a2a2a', hair: '#2b1d14' },
+    { id: 'rook', name: 'Rook', x: 30, y: 8, body: '#4a5a4a', hair: '#2b1d14' },
+    { id: 'veyra', name: 'Veyra', x: 55, y: 27, body: '#2f5a3a', hair: '#9fe0a0' },
     { id: 'isolde', name: 'Isolde', x: 40, y: 10, body: '#d8d4e8', hair: '#e8e4f0' },
   ];
 

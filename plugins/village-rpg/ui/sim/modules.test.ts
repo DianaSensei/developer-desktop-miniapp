@@ -10,10 +10,11 @@ import { STEP_MS, autoFarmAct } from './autofarm';
 import { buildVillage } from '../game/world';
 import { STORY_REV, turnIn } from './story';
 import { dialogueDone, dialogueFor, nodeText, pendingScene, sceneFor } from './dialogue';
-import { hintsUnlocked, puzzleOpen, puzzleSolved, puzzleTries } from './puzzle';
+import { hintsUnlocked, puzzleOpen, puzzleSolved, puzzleTries, puzzlesAt } from './puzzle';
 import { KIND_ICON, kindOf, questsFor, stepTarget } from './quests';
 import dialoguesJson from '../content/dialogues.json';
 import { residentLine } from './social';
+import { dayMs } from './clock';
 
 const W = buildVillage();
 const fresh = (): VillageState => newVillage(C, W.parcels, 11, 1_000, W.nodes);
@@ -140,6 +141,7 @@ function solveFlag(s: VillageState, flag: string): VillageState | null {
   const p = C.puzzles.find((x) => (x.flag ?? `solved:${x.id}`) === flag);
   if (!p) return null;
   for (const [k, n] of Object.entries(p.requires?.items ?? {})) s.items[k] = Math.max(s.items[k] ?? 0, n);
+  if (p.night) s.gameMs = Math.ceil(((24 - C.rules.time.startHour) / 24) * dayMs(C.rules)); // midnight
   return must(s, { kind: 'solve', puzzle: p.id, answer: p.solution });
 }
 
@@ -179,7 +181,7 @@ describe('story', () => {
       expect(s.story.chapter * 1000 + s.story.step, `${ch.id}/${step.id} did not advance`).toBeGreaterThan(before);
     }
     expect(s.story.chapter).toBe(C.chapters.length);
-    expect(seen.length).toBeGreaterThan(total - 4); // a few steps are finished by the scene that starts by itself
+    expect(seen.length).toBeGreaterThan(total - 10); // some steps are finished by the scene that starts by itself
     // The first clues of the book have been found on the way.
     for (const id of ['letter_text', 'f01', 'kael_sleepless', 'lamp_glyphs', 'the_mark']) expect(s.clues?.[id], id).toBeDefined();
     expect(s.items['gear:lira_pin']).toBe(1);
@@ -414,5 +416,83 @@ describe('the investigation book', () => {
     const at = s.clues!.f01;
     s = must(s, { kind: 'explore', cells: [] });
     expect(s.clues!.f01).toBe(at);
+  });
+});
+
+describe('season 1: the forest', () => {
+  const choose = (s: VillageState, d: string, path: [string, number][]) => path.reduce((st, [node, choice]) => must(st, { kind: 'choose', dialogue: d, node, choice }), s);
+  const hollow = () => atStep('forest_veyra', 'parley');
+
+  it('the border pillars open only with the right three directions, and hint after wrong tries', () => {
+    const p = C.puzzleById.get('pillars')!;
+    let s = atStep('forest_mist', 'pillars');
+    expect(puzzleOpen(s, p, C)).toBe(true);
+    for (let i = 0; i < 3; i++) s = must(s, { kind: 'solve', puzzle: 'pillars', answer: [0, 0, 0] });
+    expect(hintsUnlocked(s, p)).toHaveLength(1);
+    s = must(s, { kind: 'solve', puzzle: 'pillars', answer: p.solution });
+    expect(s.clues?.f02).toBeDefined();
+    expect(s.story.cur).toBe('forest_mist');
+  });
+
+  it('Rook joins either way, with a different standing: hiding him pleases the secret society, handing him over the Church', () => {
+    const helped = choose(atStep('forest_mist', 'rook'), 'rook_chase', [['r1', 0], ['r2', 0], ['r3h', 0], ['r4h', 0], ['r5h', 0]]);
+    expect(helped.story.flags?.rook_met).toBe('help');
+    expect(helped.story.rep?.hk).toBe(1);
+    expect(helped.clues?.rook_mark).toBeDefined();
+    const gave = choose(atStep('forest_mist', 'rook'), 'rook_chase', [['r1', 0], ['r2', 1], ['r3g', 0], ['r4g', 0]]);
+    expect(gave.story.flags?.rook_met).toBe('give');
+    expect(gave.story.rep?.gh).toBe(1);
+    expect(gave.clues?.rook_mark).toBeUndefined();
+  });
+
+  it('the three ways to meet Veyra pay differently and count toward the record', () => {
+    const kill = choose(hollow(), 'veyra_talk', [['v1', 0], ['v2', 0], ['v3', 0], ['v4', 0], ['v5k', 0], ['v6k', 0]]);
+    expect(kill.items['gear:veyra_fang']).toBe(1);
+    expect(kill.story.trace?.g).toBe(1);
+    const spare = choose(hollow(), 'veyra_talk', [['v1', 0], ['v2', 0], ['v3', 0], ['v4', 1], ['v5s', 0]]);
+    expect(spare.items['seed:serpent_root']).toBe(2);
+    expect(spare.story.trace?.t).toBe(1);
+    let bond = hollow();
+    bond = choose(bond, 'veyra_talk', [['v1', 0], ['v2', 0], ['v3', 0], ['v4', 2], ['v5b', 0], ['v5n', 0], ['v5b', 1]]); // a wrong riddle answer sends her back to ask again
+    expect(act(bond, { kind: 'choose', dialogue: 'veyra_talk', node: 'v5y', choice: 0 }, C).ok).toBe(false); // the promise costs 10 logs, and you have none
+    bond.items['res:log'] = 12;
+    bond = choose(bond, 'veyra_talk', [['v5y', 0], ['v6b', 0]]);
+    expect(bond.items['res:log']).toBe(2);
+    expect(bond.items['gear:veyra_scale']).toBe(1);
+    expect(bond.story.trace?.k).toBe(1);
+    for (const s of [kill, spare, bond]) expect(s.story.flags?.veyra_end).toBeDefined();
+  });
+
+  it('a seed that only Veyra gives is not sold at the stall and grows into a rare crop', () => {
+    expect(C.cropById.get('serpent_root')?.rare).toBe(true);
+  });
+
+  it('the twelfth pillar shows only at night: by day the story waits and says why', () => {
+    const p = C.puzzleById.get('twelfth_pillar')!;
+    const s = atStep('forest_stone', 'moon');
+    s.gameMs = 0; // 6 in the morning
+    expect(puzzleOpen(s, p, C)).toBe(false);
+    expect(act(s, { kind: 'solve', puzzle: p.id, answer: p.solution }, C).ok).toBe(false);
+    expect(puzzlesAt(s, C, 'twelfth-pillar').closed).toMatch(/giữa đêm/);
+    const night = { ...s, gameMs: Math.ceil(((24 - C.rules.time.startHour) / 24) * dayMs(C.rules)) };
+    expect(puzzleOpen(night, p, C)).toBe(true);
+    expect(puzzlesAt(night, C, 'twelfth-pillar').open).toHaveLength(1);
+  });
+
+  it('Veyra and Rook are not in the world until the hollow, and the stone scene tells a dead Veyra apart', () => {
+    for (const id of ['veyra', 'rook']) expect(C.residentById.get(id)!.appears).toBe('forest_veyra/hollow');
+    const stone = C.dialogueById.get('stone_scene')!;
+    const dead = { ...atStep('forest_stone', 'stone') };
+    dead.story = { ...dead.story, flags: { veyra_end: 'kill' } };
+    const alive = atStep('forest_stone', 'stone');
+    expect(nodeText(dead, stone, 's1', C)).toMatch(/Valdor/);
+    expect(nodeText(alive, stone, 's1', C)).toMatch(/Veyra/);
+  });
+
+  it('the chapters follow each other, and the first clue of the prophecy is found at the end', () => {
+    let s = atStep('forest_stone', 'prophecy');
+    s = playFlag(s, 'prophecy_1');
+    expect(s.clues?.p01).toBeDefined();
+    expect(s.clues?.gate_cracked).toBeDefined();
   });
 });

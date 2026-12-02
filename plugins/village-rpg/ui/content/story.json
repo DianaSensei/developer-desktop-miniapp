@@ -44,7 +44,13 @@
     "npc.lira": "lira",
     "npc.zeph": "zeph",
     "npc.valdor": "valdor",
-    "npc.isolde": "isolde"
+    "npc.isolde": "isolde",
+    "npc.rook": "rook",
+    "npc.veyra": "veyra",
+    "place.pillars": "border-pillars",
+    "place.hollow": "veyra-hollow",
+    "place.twelfth": "twelfth-pillar",
+    "mob.guardsman": "enforcer"
   },
   "lore": {
     "predecessor": "Han",

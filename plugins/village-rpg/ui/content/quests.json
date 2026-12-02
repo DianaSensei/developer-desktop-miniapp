@@ -154,6 +154,122 @@
         }
       ],
       "opens": 2
+    },
+    {
+      "id": "forest_mist",
+      "requires": [
+        "lamp_night"
+      ],
+      "title": "Sương đổi lối",
+      "intro": "Một người lạ tới cầu đá lúc sáng sớm, ướt sương, bảo đường ra các làng khác đã biến mất sau một đêm. {npc.valdor} nhìn về phía rừng và nói đã đến lúc bạn bước vào.",
+      "outro": "Ba cột đã thẳng hàng, sương rút bớt. Phía sau cột thứ ba có một người vừa chạy vừa ôm cái túi, và Thanh Vệ đuổi sát gót.",
+      "reward": {
+        "gold": 150
+      },
+      "steps": [
+        {
+          "id": "envoy",
+          "text": "Nghe người từ Làng Sương Mai kể chuyện ở cầu đá",
+          "check": {
+            "flag": "mist_envoy"
+          }
+        },
+        {
+          "id": "pillars",
+          "text": "Xoay ba cột đá ở {place.pillars} theo hướng {npc.valdor} đã chỉ",
+          "check": {
+            "flag": "solved:pillars"
+          }
+        },
+        {
+          "id": "rook",
+          "text": "Ra tay trước khi Thanh Vệ bắt kịp người đang bị đuổi",
+          "check": {
+            "flag": "rook_met"
+          }
+        }
+      ]
+    },
+    {
+      "id": "forest_veyra",
+      "requires": [
+        "forest_mist"
+      ],
+      "title": "Con rắn không muốn nhớ",
+      "intro": "Dấu vết sương dẫn xuống phía nam, tới một thung rừng nơi mọi cột đá đều chỉ về cùng một chỗ.",
+      "outro": "Dù bạn chọn cách nào, khu rừng đã khác đi. Một số thứ không quay lại như cũ.",
+      "reward": {
+        "gold": 250
+      },
+      "steps": [
+        {
+          "id": "hollow",
+          "text": "Tới {place.hollow}, nơi {npc.veyra} nằm",
+          "check": {
+            "visit": "@place.hollow"
+          }
+        },
+        {
+          "id": "parley",
+          "text": "Nói chuyện với {npc.veyra}",
+          "check": {
+            "flag": "veyra_end"
+          },
+          "giver": "@npc.veyra"
+        }
+      ]
+    },
+    {
+      "id": "forest_stone",
+      "requires": [
+        "forest_veyra"
+      ],
+      "title": "Cột đá thứ mười hai",
+      "intro": "Cột đá cổ nhất nằm ở phía bắc, và nó chỉ hiện ra vào một lúc rất cụ thể.",
+      "outro": "Câu tiên tri đầu đã được đọc, và nó nói về cái cổng dưới chân làng bạn. Trong rừng, ai đó còn thì thầm một cái tên: Đầm. Nước nhớ.",
+      "reward": {
+        "gold": 300
+      },
+      "steps": [
+        {
+          "id": "stone",
+          "text": "Nghe chỉ dẫn về cột đá cổ nhất",
+          "check": {
+            "flag": "stone_told"
+          }
+        },
+        {
+          "id": "moon",
+          "text": "Tìm cột thứ mười hai ở {place.twelfth} vào giữa đêm",
+          "check": {
+            "flag": "solved:twelfth_pillar"
+          }
+        },
+        {
+          "id": "defend",
+          "text": "Đẩy lùi 5 {mob.guardsman} đang phá cột quanh thung",
+          "check": {
+            "defeat": "@mob.guardsman",
+            "n": 5
+          }
+        },
+        {
+          "id": "prophecy",
+          "text": "Đọc câu khắc trên cột cùng {npc.valdor}",
+          "check": {
+            "flag": "prophecy_1"
+          },
+          "giver": "@npc.valdor"
+        },
+        {
+          "id": "lira",
+          "text": "Nói chuyện với {npc.lira} khi về làng",
+          "check": {
+            "flag": "lira_teach2"
+          },
+          "giver": "@npc.lira"
+        }
+      ]
     }
   ]
 }

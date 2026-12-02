@@ -681,6 +681,566 @@
           ]
         }
       }
+    },
+    {
+      "id": "mist_scene",
+      "npc": "@npc.valdor",
+      "at": "forest_mist/envoy",
+      "scene": true,
+      "auto": true,
+      "start": "m1",
+      "nodes": {
+        "m1": {
+          "text": "Sáng sớm, một người lạ đứng khựng ở đầu cầu đá, áo ướt sương, giày dính bùn. Ông ta nhìn ngọn đèn như nhìn một cái neo. \"Làng Sương Mai,\" ông nói. \"Đường ra ba làng bên biến mất sau một đêm. Tôi đi vòng hai ngày, đường mòn cứ dẫn tôi về lại chỗ cũ.\"",
+          "speaker": "narrator",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ông ngồi nghỉ đi.",
+              "next": "m2"
+            }
+          ]
+        },
+        "m2": {
+          "text": "Hừ. Ranh giới lại dịch. Ta đoán trước rồi. Đi với ta vào rừng, bạn sẽ hiểu nó nhanh hơn nghe kể.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Ranh giới nào?",
+              "next": "m3"
+            },
+            {
+              "text": "Đi thôi.",
+              "next": "m3"
+            }
+          ]
+        },
+        "m3": {
+          "text": "Trong rừng có những cột đá cổ khắc ký hiệu. Khi khế ước còn vững, chúng thẳng hàng và đường mòn nằm đúng chỗ. Giờ chúng xoay lệch hết. Cột thứ nhất phải nhìn về làng, vì làng là nhà. Cột thứ hai nhìn về phía mặt trời mọc, vì sương luôn tan từ đó. Cột thứ ba nhìn về thung con rắn nằm, ở phía nam. Ta chỉ nói một lần.",
+          "backdrop": "day",
+          "choices": [
+            {
+              "text": "Tôi nhớ rồi.",
+              "end": true,
+              "set": {
+                "mist_envoy": "yes"
+              },
+              "reward": {
+                "clues": [
+                  "border_rule"
+                ]
+              },
+              "points": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "rook_chase",
+      "npc": "@npc.rook",
+      "at": "forest_mist/rook",
+      "scene": true,
+      "auto": true,
+      "start": "r1",
+      "nodes": {
+        "r1": {
+          "text": "Phía sau cột thứ ba, một bóng người lao ra, ôm cái túi vải căng phồng, suýt đâm sầm vào bạn. Xa xa có tiếng giáp sắt va nhau và một giọng quát: \"Đứng lại!\"",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Đứng yên xem sao.",
+              "next": "r2"
+            }
+          ]
+        },
+        "r2": {
+          "text": "Á! Xin lỗi, xin lỗi. Đừng nhìn túi. Cũng đừng hỏi trong túi có gì. Hạt giống thôi. Của một con rắn lớn tới mức cô ấy không đếm xuể.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Thanh Vệ đang tới. Nấp sau cột đi.",
+              "next": "r3h"
+            },
+            {
+              "text": "Đưa tôi cái túi. Tôi trả cho họ.",
+              "next": "r3g"
+            }
+          ]
+        },
+        "r3h": {
+          "text": "Hai người nín thở sau cột đá. Giáp sắt đi ngang qua, nặng và chậm. Một Thanh Vệ dừng lại nhìn vết bùn dưới chân, nghiêng đầu, rồi bước tiếp.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tiếp tục.",
+              "next": "r4h"
+            }
+          ]
+        },
+        "r4h": {
+          "text": "Nợ bạn một lần. Tôi là Rook. Đi theo bạn một lúc cũng được, nhưng có ba điều kiện: không hỏi tôi từ đâu tới, không đụng vào túi, và bạn trả bữa trưa.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Ba điều kiện hơi nhiều cho một kẻ trộm.",
+              "next": "r5h"
+            }
+          ]
+        },
+        "r5h": {
+          "text": "Khi Rook đưa tay lên gãi cổ, tay áo tụt xuống. Trên cổ tay trái có một vết xăm đen nhỏ, hình vòng tròn có ba vạch. Rook kéo tay áo che lại rất nhanh, như thể đã làm việc đó cả nghìn lần.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Giả vờ không thấy.",
+              "end": true,
+              "set": {
+                "rook_met": "help"
+              },
+              "reward": {
+                "clues": [
+                  "rook_mark"
+                ]
+              },
+              "points": 2,
+              "reputation": {
+                "hk": 1
+              }
+            }
+          ]
+        },
+        "r3g": {
+          "text": "Rook nhìn cái túi, nhìn bạn, rồi nhìn đội Thanh Vệ đang tới. Rook không chạy nữa.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tiếp tục.",
+              "next": "r4g"
+            }
+          ]
+        },
+        "r4g": {
+          "text": "Ra là vậy. Bạn là người của họ. Được thôi. Chỉ nhớ giùm: cái túi này đáng giá hơn bạn nghĩ.",
+          "mood": "sad",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Giao túi cho Thanh Vệ.",
+              "end": true,
+              "set": {
+                "rook_met": "give"
+              },
+              "reward": {
+                "gold": 80
+              },
+              "reputation": {
+                "gh": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "veyra_talk",
+      "npc": "@npc.veyra",
+      "at": "forest_veyra/parley",
+      "scene": true,
+      "start": "v1",
+      "nodes": {
+        "v1": {
+          "text": "Cả khu rừng nằm trong vòng một con rắn khổng lồ. Thân nó là những cột đá bạn vừa xoay, vảy nó là rễ cây cuộn ngang dọc. Đầu nó đặt xuống đất, như người mệt đặt đầu xuống gối. Một con mắt mở ra.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tiến lại gần.",
+              "next": "v2"
+            }
+          ]
+        },
+        "v2": {
+          "text": "Kẻ làm rạn ranh giới. Ta nhận ra mùi của ngươi. Đừng sợ, ta không còn sức để cắn.",
+          "mood": "sad",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tôi chưa làm gì cả.",
+              "next": "v3"
+            },
+            {
+              "text": "Kẻ làm rạn ranh giới? Tôi sao?",
+              "next": "v3"
+            }
+          ]
+        },
+        "v3": {
+          "text": "Ngươi chưa nhớ. Cũng được. Ranh giới của ta giữ bằng cống phẩm: mỗi mùa, làng nào giữ lời thì để lại một thứ cho rừng. Gần đây cống phẩm ngọt hơn trước. Ngọt tới mức ta no mà không khỏe. Ta không biết vì sao.",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Ai mang cống phẩm tới?",
+              "next": "v4",
+              "reward": {
+                "clues": [
+                  "veyra_sweet"
+                ]
+              }
+            },
+            {
+              "text": "Cô định làm gì?",
+              "next": "v4",
+              "reward": {
+                "clues": [
+                  "veyra_sweet"
+                ]
+              }
+            }
+          ]
+        },
+        "v4": {
+          "text": "Ta nằm đây đếm các cột, thế thôi. Còn ngươi tới để làm gì? Nói thật. Ta nghe được.",
+          "mood": "sad",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tôi tới để lấy nanh của cô.",
+              "next": "v5k"
+            },
+            {
+              "text": "Tôi tới xem cô ra sao rồi đi.",
+              "next": "v5s"
+            },
+            {
+              "text": "Tôi muốn giúp ranh giới đứng lại.",
+              "next": "v5b"
+            }
+          ]
+        },
+        "v5s": {
+          "text": "Xem ta ra sao. Lâu lắm rồi chưa ai hỏi ta câu đó. Ta ổn, theo kiểu một con rắn sắp tắt. Cầm lấy mấy hạt này, ta không dùng nữa.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Nhận hạt giống.",
+              "end": true,
+              "set": {
+                "veyra_end": "spare"
+              },
+              "trace": "T",
+              "reward": {
+                "items": {
+                  "seed:serpent_root": 2
+                }
+              },
+              "points": 2,
+              "reputation": {
+                "dl": 1
+              }
+            }
+          ]
+        },
+        "v5k": {
+          "text": "Con rắn nhìn bạn rất lâu. \"Ngươi nói thật,\" cô nói. \"Hiếm lắm.\" Cô không cựa quậy. Bạn không nhớ mình đã rút dao từ lúc nào.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Làm đi.",
+              "next": "v6k"
+            },
+            {
+              "text": "Khoan. Tôi nghĩ lại.",
+              "next": "v4"
+            }
+          ]
+        },
+        "v6k": {
+          "text": "Chiếc nanh rơi xuống nền đất với một tiếng khô. Các cột đá bắt đầu nghiêng. Sương ngoài rừng quay nhanh hơn rồi tan thành từng mảng. Ở bìa rừng có thứ gì đó nứt ra, nhỏ, đen, chưa lớn.",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Nhặt chiếc nanh.",
+              "end": true,
+              "set": {
+                "veyra_end": "kill"
+              },
+              "trace": "G",
+              "reward": {
+                "items": {
+                  "gear:veyra_fang": 1
+                }
+              },
+              "reputation": {
+                "gh": 1
+              }
+            }
+          ]
+        },
+        "v5b": {
+          "text": "Giúp ta? Ranh giới không đứng lại bằng lời tử tế. Nó đứng lại bằng lời hứa. Trả lời một câu rồi hứa một điều có thật. Cái gì càng dài thì càng cắt ngắn ta?",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Một sợi dây.",
+              "next": "v5n"
+            },
+            {
+              "text": "Lời hứa.",
+              "next": "v5y"
+            },
+            {
+              "text": "Con đường.",
+              "next": "v5n"
+            }
+          ]
+        },
+        "v5n": {
+          "text": "Không. Nghĩ lại đi.",
+          "mood": "sad",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Để tôi nghĩ lại.",
+              "next": "v5b"
+            }
+          ]
+        },
+        "v5y": {
+          "text": "Đúng. Lời hứa dài ra thì đời ta ngắn lại, và ta chịu được. Giờ hứa đi. Hứa điều ngươi làm được: trả lại cho rừng mười khúc gỗ ngươi đã lấy.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tôi hứa. (trả 10 gỗ)",
+              "next": "v6b",
+              "cost": {
+                "items": {
+                  "res:log": 10
+                }
+              }
+            },
+            {
+              "text": "Tôi chưa đủ gỗ. Để tôi quay lại sau.",
+              "leave": true
+            }
+          ]
+        },
+        "v6b": {
+          "text": "Một lời hứa có thật nặng hơn một nghìn lời tốt. Từ giờ ta đứng ở đây. Đường sẽ mở lại, từ từ. Còn cái vảy này, giữ lấy. Nó đã rụng từ lâu, chỉ chờ người cầm.",
+          "mood": "smile",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Cảm ơn cô.",
+              "end": true,
+              "set": {
+                "veyra_end": "bond"
+              },
+              "trace": "K",
+              "reward": {
+                "items": {
+                  "gear:veyra_scale": 1
+                }
+              },
+              "points": 3,
+              "reputation": {
+                "dl": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "stone_scene",
+      "npc": "@npc.valdor",
+      "at": "forest_stone/stone",
+      "scene": true,
+      "auto": true,
+      "start": "s1",
+      "nodes": {
+        "s1": {
+          "text": "Trước khi bạn rời thung, Veyra hạ đầu xuống nền đất, chỉ đuôi về phía bắc. \"Cột cổ nhất ở kia,\" cô nói. \"Câu đầu tiên khắc ở đó. Nhưng cột thứ mười hai chỉ hiện khi trăng đứng.\"",
+          "speaker": "narrator",
+          "backdrop": "forest",
+          "variants": [
+            {
+              "if": {
+                "flag": "veyra_end",
+                "is": "kill"
+              },
+              "text": "Khi các cột đá nghiêng hết, Valdor đứng nhìn rất lâu. \"Còn một cột ở phía bắc,\" ông nói. \"Cột cổ nhất. Con rắn từng kể với ta rằng nó chỉ hiện khi trăng đứng. Giờ chỉ còn bạn và ta biết chuyện đó.\""
+            }
+          ],
+          "choices": [
+            {
+              "text": "Trăng đứng là lúc nào?",
+              "next": "s2"
+            }
+          ]
+        },
+        "s2": {
+          "text": "Trăng đứng là lúc trăng lên tới đỉnh, giữa đêm, trời không gió. Bạn ra đó đúng lúc ấy. Ban ngày chỉ có đất trống thôi. Ta ở lại coi đường.",
+          "backdrop": "forest",
+          "choices": [
+            {
+              "text": "Tôi sẽ ra đó vào giữa đêm.",
+              "end": true,
+              "set": {
+                "stone_told": "yes"
+              },
+              "reward": {
+                "clues": [
+                  "moon_hint"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "prophecy_scene",
+      "npc": "@npc.valdor",
+      "at": "forest_stone/prophecy",
+      "scene": true,
+      "auto": true,
+      "start": "p1",
+      "nodes": {
+        "p1": {
+          "text": "Cột đá cổ nhất mọc từ nền đất như một ngón tay chỉ lên trời. Trên đó khắc một câu, nét chữ sâu và già: \"Rắn cắn đuôi, ranh giới đổi hướng.\"",
+          "speaker": "narrator",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Đọc tiếp.",
+              "next": "p2"
+            }
+          ]
+        },
+        "p2": {
+          "text": "Bên dưới có một dòng khắc mới hơn, nét nông, vội, như ai đó khắc bằng mũi dao: \"Cổng dưới ngọn đèn đã rạn từ lâu.\"",
+          "speaker": "narrator",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Ai khắc dòng này?",
+              "next": "p3"
+            }
+          ]
+        },
+        "p3": {
+          "text": "Ta không biết. Nhưng ta biết ranh giới dịch vì sao rồi. Cái cổng dưới làng bạn nứt, và rừng, sương, con rắn, đều kéo theo nó. Nét chữ này nhìn quen, đúng không?",
+          "backdrop": "night",
+          "choices": [
+            {
+              "text": "Nhìn quen. Tôi không nhớ vì sao.",
+              "end": true,
+              "set": {
+                "prophecy_1": "yes"
+              },
+              "reward": {
+                "clues": [
+                  "p01",
+                  "gate_cracked"
+                ]
+              },
+              "points": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "lira_teach2",
+      "npc": "@npc.lira",
+      "at": "forest_stone/lira",
+      "scene": true,
+      "auto": true,
+      "start": "l1",
+      "nodes": {
+        "l1": {
+          "text": "Em nghe Valdor kể chuyện con rắn trong rừng. Một con rắn lớn như vậy mà lại buồn hả? Sao lại buồn?",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Vì nó mệt và cô đơn.",
+              "next": "l2a",
+              "values": {
+                "tb": 1
+              }
+            },
+            {
+              "text": "Vì người ta cứ lấy mà không chịu trả.",
+              "next": "l2b",
+              "values": {
+                "td": 1
+              }
+            },
+            {
+              "text": "Vì nó cần đứng dậy mà chẳng ai dạy nó.",
+              "next": "l2c",
+              "values": {
+                "pk": 1
+              }
+            }
+          ]
+        },
+        "l2a": {
+          "text": "Vậy mình ngồi với nó một lúc được không? Chỉ ngồi thôi cũng được mà.",
+          "mood": "smile",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Được.",
+              "end": true,
+              "set": {
+                "lira_teach2": "tb"
+              },
+              "points": 2
+            }
+          ]
+        },
+        "l2b": {
+          "text": "Vậy mình phải biết ai lấy, rồi bắt họ trả. Em ghi vào sổ nhé.",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Ghi đi.",
+              "end": true,
+              "set": {
+                "lira_teach2": "td"
+              },
+              "points": 1
+            }
+          ]
+        },
+        "l2c": {
+          "text": "Thế thì phải có người dạy nó. Em dạy được không? Em biết đứng dậy rồi.",
+          "mood": "smile",
+          "backdrop": "lamp",
+          "choices": [
+            {
+              "text": "Để xem.",
+              "end": true,
+              "set": {
+                "lira_teach2": "pk"
+              },
+              "points": 2
+            }
+          ]
+        }
+      }
     }
   ]
 }

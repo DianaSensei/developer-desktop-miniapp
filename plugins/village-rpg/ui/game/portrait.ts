@@ -44,6 +44,8 @@ export const LOOKS: Record<string, Look> = {
   lira: { skin: '#e8b994', hair: '#5a3a22', eye: '#6a4630', style: 'long', outfit: '#9a6a3a', trim: '#e9c46a', scarf: '#c9a227' },
   zeph: { skin: '#cfa883', hair: '#cfd2c4', eye: '#8a8ac8', style: 'none', outfit: '#4a4a6a', beard: 'long', hat: 'hood', hatColor: '#3a3a5a', wrinkles: true },
   valdor: { skin: '#e2b08a', hair: '#2b1d14', eye: '#8a3a3a', style: 'short', outfit: '#6a2a2a', trim: '#c9a227', hat: 'iron', scar: true },
+  rook: { skin: '#d9a77c', hair: '#2b1d14', eye: '#4a5a3a', style: 'short', outfit: '#4a5a4a', hat: 'hood', hatColor: '#3a4a3a', scarf: '#c9a64a' },
+  veyra: { skin: '#9fcf9a', hair: '#2f5a3a', eye: '#e0c050', style: 'long', outfit: '#2f5a3a', trim: '#8fd08a', hat: 'hood', hatColor: '#24472e', wrinkles: true },
   isolde: { skin: '#f4e4e0', hair: '#e8e4f0', eye: '#8a9ad8', style: 'long', outfit: '#d8d4e8', trim: '#b8a8e8', hat: 'hood', hatColor: '#c8c0e0' },
   nomad: { skin: '#c99a6a', hair: '#3b2a1e', eye: '#3a2a22', style: 'none', outfit: '#c8a870', hat: 'hood', hatColor: '#c8a870', beard: 'short', wrinkles: true, scarf: '#a85a3a' },
 };

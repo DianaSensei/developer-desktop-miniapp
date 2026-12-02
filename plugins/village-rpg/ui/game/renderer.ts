@@ -177,6 +177,8 @@ const NPC_PALETTES: Record<string, Palette> = {
   lira: { skin: '#e8b994', hair: '#5a3a22', tunic: '#9a6a3a', pants: '#4a3b2a', boots: '#2a1a10', prop: 'basket', scarf: '#c9a227' },
   zeph: { skin: '#cfa883', hair: '#cfd2c4', tunic: '#4a4a6a', pants: '#3a3a4a', boots: '#2a2a2a', build: 'stooped', robe: true, prop: 'cane', longBeard: true, hat: 'hood', hatColor: '#3a3a5a' },
   valdor: { skin: '#e2b08a', hair: '#2b1d14', tunic: '#6a2a2a', pants: '#3b2c22', boots: '#2a1a10', helmet: 'iron', prop: 'spear', shield: true, trim: '#c9a227' },
+  rook: { skin: '#d9a77c', hair: '#2b1d14', tunic: '#4a5a4a', pants: '#3b2c22', boots: '#2a1a10', hat: 'hood', hatColor: '#3a4a3a', prop: 'basket', scarf: '#c9a64a' },
+  veyra: { skin: '#9fcf9a', hair: '#2f5a3a', tunic: '#2f5a3a', pants: '#24472e', boots: '#1a2a1a', hat: 'hood', hatColor: '#24472e', staff: true, robe: true, trim: '#8fd08a' },
   isolde: { skin: '#f4e4e0', hair: '#e8e4f0', tunic: '#d8d4e8', pants: '#b8b4c8', boots: '#8a8aa8', hat: 'hood', hatColor: '#c8c0e0', staff: true, robe: true, trim: '#b8a8e8' },
   nomad: { skin: '#c99a6a', hair: '#3b2a1e', tunic: '#c8a870', pants: '#7a5a3a', boots: '#3a2a1c', hat: 'hood', hatColor: '#c8a870', robe: true, prop: 'cane', scarf: '#a85a3a' },
 };

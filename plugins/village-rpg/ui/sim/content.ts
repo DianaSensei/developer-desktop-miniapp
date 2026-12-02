@@ -381,6 +381,10 @@ export interface PuzzleDef {
   reward?: QuestReward;
   /** Goods the player must hold to try it (for example the Seal Glove). */
   requires?: { items?: Record<string, number> };
+  /** Only at night (the story says the thing shows only by moonlight). */
+  night?: boolean;
+  /** What the player is told when they are at the place, the story waits for the puzzle, but it cannot be tried yet. */
+  closed?: string;
   /** Flag set when solved (default "solved:<id>"). */
   flag?: string;
   /** Where it opens from (the lamp, a station...): free text for the UI. */

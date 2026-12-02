@@ -758,6 +758,51 @@
       ],
       "r": 3,
       "clear": 5
+    },
+    {
+      "id": "border-pillars",
+      "name": "Cột đá ranh giới",
+      "kind": "rock",
+      "x": 47,
+      "y": 16,
+      "w": 2,
+      "h": 1,
+      "center": [
+        48,
+        17
+      ],
+      "r": 3,
+      "clear": 5
+    },
+    {
+      "id": "veyra-hollow",
+      "name": "Thung của Veyra",
+      "kind": "lair",
+      "x": 54,
+      "y": 28,
+      "w": 1,
+      "h": 1,
+      "center": [
+        55,
+        27
+      ],
+      "r": 3,
+      "clear": 5
+    },
+    {
+      "id": "twelfth-pillar",
+      "name": "Cột đá thứ mười hai",
+      "kind": "rock",
+      "x": 50,
+      "y": 4,
+      "w": 2,
+      "h": 1,
+      "center": [
+        51,
+        5
+      ],
+      "r": 3,
+      "clear": 5
     }
   ],
   "cliffs": [

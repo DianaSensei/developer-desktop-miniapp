@@ -429,6 +429,24 @@
       "leaf": "#5b6b52",
       "shape": "root",
       "rare": true
+    },
+    {
+      "id": "serpent_root",
+      "name": "Rễ xà",
+      "seasons": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "growMinutes": 20,
+      "sellPrice": 70,
+      "seedPrice": 40,
+      "xp": 10,
+      "color": "#4f6a3a",
+      "leaf": "#2f4a2a",
+      "shape": "root",
+      "rare": true
     }
   ]
 }

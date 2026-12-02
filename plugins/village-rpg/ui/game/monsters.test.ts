@@ -81,16 +81,16 @@ describe('monster field', () => {
 
   it('a bog matron summons minions that vanish with her', () => {
     const f = field();
-    const m = f.spawnAt('bog_matron', 40, 40)!;
+    const m = f.spawnAt('bog_matron', open.x + 3, open.y)!;
     const a = CONTENT.combat.monsters.bog_matron.attacks.find((x) => x.type === 'summon')!;
     m.state = 'windup';
     m.atk = a;
     m.wt = m.t = 0.05;
-    run(f, env(), 0.2, { x: 40, y: 43 });
+    run(f, env(), 0.2, { x: open.x + 3, y: open.y + 3 });
     const minions = f.list.filter((x) => x.owner === m.id);
     expect(minions.length).toBeGreaterThan(0);
     f.hit(m, 99999, P, 1);
-    run(f, env(), 0.2, { x: 40, y: 43 });
+    run(f, env(), 0.2, { x: open.x + 3, y: open.y + 3 });
     expect(f.list.filter((x) => x.owner === m.id && x.state !== 'dead')).toHaveLength(0);
   });
 
