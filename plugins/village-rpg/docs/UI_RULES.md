@@ -24,7 +24,7 @@ done) and the status summary (ruộng, xưởng, việc nhờ, ngọn đèn — 
   nothing.
 - Hint text names the action, not the input ("Cuốc đất", not "E / click để
   cuốc"); the keycap carries the input, so it matches how the player plays.
-- Refusals explain what to do next ("Hết hạt — mua ở chỗ Già Pell").
+- Refusals explain what to do next ("Hết hạt — mua ở chỗ Pell").
 
 ## 3. Every action has a visible key
 

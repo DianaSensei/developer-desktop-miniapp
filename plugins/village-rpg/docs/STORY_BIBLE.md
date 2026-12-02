@@ -27,22 +27,45 @@
 | Câu đố | Lời thoại, môi trường, giả kim, luật khế ước, và nhiều loại khác |
 | Hidden story / easter egg | Có **mồi dẫn bắt buộc** trong truyện chính để người chơi biết nó tồn tại; mảnh khắc/bích họa, lời thoại bí mật, vùng/nhân vật ẩn, easter egg vui |
 | Bổ sung mới | Lời tiên tri; tận thế và hậu tận thế; kẻ đồ tể/sát nhân; các thí nghiệm cấm |
-| Cái chết của Mi (Q12) | Mi chết **trong nghi lễ do chính bạn thực hiện** theo lệnh Giáo hội (bạn là Lục Sự bị ép dùng Mi làm cống phẩm); ngay sau đó bạn hối hận và mở Cổng Gốc để đảo ngược. Tội kép |
+| Cái chết của Lira (Q12) | Lira chết **trong nghi lễ do chính bạn thực hiện** theo lệnh Giáo hội (bạn là Lục Sự bị ép dùng Lira làm cống phẩm); ngay sau đó bạn hối hận và mở Cổng Gốc để đảo ngược. Tội kép |
 | Kẻ Đồ Tể (Q1) | Một **người quen ở làng**, bị Giáo hội thao túng bằng thí nghiệm cấm thành "kẻ lấy lửa". Vừa là kẻ ác, vừa là nạn nhân; người chơi chọn cứu hay giết |
-| Số phận Mi (Q4) | Nhiều ngã rẽ, do **giá trị dạy Mi** và **dấu vết đạo đức** quyết định (sống tiếp / tan biến / hóa Thủ Hộ); kết mở |
-| Lão Thạch Ngôn (Q2) | Khi bị lộ, **người chơi quyết định**: tha thứ hoặc đối đầu; mỗi nhánh mở cảnh và hậu quả khác |
-| Nhạn (Q3) | **Bị ép phản bội**, có thể cứu bằng các lựa chọn và việc giúp Nhạn trước đó (tìm người thân) |
+| Số phận Lira (Q4) | Nhiều ngã rẽ, do **giá trị dạy Lira** và **dấu vết đạo đức** quyết định (sống tiếp / tan biến / hóa Thủ Hộ); kết mở |
+| Valdor (Q2) | Khi bị lộ, **người chơi quyết định**: tha thứ hoặc đối đầu; mỗi nhánh mở cảnh và hậu quả khác |
+| Rook (Q3) | **Bị ép phản bội**, có thể cứu bằng các lựa chọn và việc giúp Rook trước đó (tìm người thân) |
 | Giết/Tha/Kết giao (Q9) | Áp dụng cho **Thủ Hộ và quái quan trọng**; quái thường đánh như bình thường |
 | Chọn vai (Q10) | **Tuyến phụ** và cách giải câu đố khác; **truyện chính chung** cho mọi vai |
-| Hạt Thì Thầm (Q11) | **Cả hai**: vừa xúi hại vừa chỉ đường; người chơi tự phân biệt (bi kịch như Flowey) |
+| Zeph (Q11) | **Cả hai**: vừa xúi hại vừa chỉ đường; người chơi tự phân biệt (bi kịch như Flowey) |
 | Kỳ thị (Q7) | **Vừa**: bị né tránh, bị gọi tên xấu, một số cảnh bị truy hỏi; không tả bạo lực chi tiết |
 | Đổi góc nhìn (Q8) | **Chơi được**: một khu riêng, câu đố riêng, ngắn 1–2 giờ (Yakuza 0) |
-| Origin đồng hành (Q13) | **3 người đầu** (Nhạn, Tư Lệ, Lão Thạch Ngôn) có truyện riêng; thêm 3 người ở mùa sau (lai rắn-người, thần bị xóa, quỷ nhỏ) |
+| Origin đồng hành (Q13) | **3 người đầu** (Rook, Isolde, Valdor) có truyện riêng; thêm 3 người ở mùa sau (lai rắn-người, thần bị xóa, quỷ nhỏ) |
 | Tác giả lời tiên tri (Q6) | **Chính bạn ở một thời điểm khác** (vòng lặp): "hai người là một". Bạn đã lặp lại nhiều vòng và để lại lời cho chính mình |
-| Tên (Q5) | Lục địa **Vân Khế**; tên nhân vật pha Đông Á và cổ Âu/Á tự dựng (người: Mi, Nhạn, Tư Lệ; thần/thủ hộ: Veyra, Kalrath, Seramis...) |
+| Tên (Q5) | Lục địa **Vân Khế**; tên nhân vật pha Đông Á và cổ Âu/Á tự dựng (người: Lira, Rook, Isolde; thần/thủ hộ: Veyra, Kalrath, Seramis...) |
 | Thứ tự làm | Viết **dàn ý chi tiết 12 mùa** trước (`STORY_SEASONS.md`), review, rồi mới đưa vào game |
 | Mức kinh dị (Q14) | **Vừa**: bầu không khí nặng, gợi hơn tả; không tả máu chi tiết; ám ảnh qua âm thanh, ánh sáng, lời người sống sót |
 | Tham khảo | Final Fantasy VII (tập đoàn hút cạn nguồn sống dưới vỏ bọc hoàn hảo, nhóm chống đối cực đoan, ký ức bị chồng); God of War 2018 (thần lợi dụng con người, hành trình với người thân, tâm nguyện lên đỉnh núi) |
+
+### A1. Quy ước tên nhân vật
+
+**Tên nhân vật không dùng tiếng Việt.** Tên là tên dựng, pha cổ Âu/Á, dễ đọc, không có nghĩa trong tiếng Việt. Chỉ **chức danh** mới dùng tiếng Việt (Giáo Chủ, Lục Sự, Thanh Vệ, Pháp quan, Kẻ Đồ Tể, Người Cắt Xích...). Địa danh và tổ chức vẫn dùng tiếng Việt miêu tả (Làng Ngọn Đèn, Hội Gãy Xích, Thánh Thành, Cổng Gốc, Vân Khế...).
+
+| Vai | Tên | Tên cũ (đã bỏ) |
+|---|---|---|
+| Em gái (người được cứu) | **Lira** | Mi |
+| Đồng hành trẻ, kẻ trộm | **Rook** | Nhạn |
+| Pháp quan trẻ, đối thủ | **Isolde** | Tư Lệ |
+| Người dẫn đường già, Đại Lục Sự | **Valdor** | Lão Thạch Ngôn |
+| Hạt giống biết nói (Lục Sự đầu tiên) | **Zeph** | Hạt Thì Thầm |
+| Người lai rắn-người | **Neris** | Mơ |
+| Ngư dân bị giết đầu tiên | **Torvin** | Bác Tám |
+| Thầy của Isolde | **Elric** | Thầy Mộc |
+| Người giữ đèn | **Ilva** | Sơ Ilva |
+| Nông dân | **Pell** | Già Pell |
+| Người hái thuốc | **Thessa** | Thảo |
+| Ẩn sĩ đầm lầy | **Orrin** | Lão Rêu |
+| Thợ bánh | **Marta** | Bà Hạnh |
+| Lữ khách sa mạc, tu sĩ cuối của Sahrem | **Zahir** | Ông Sa |
+
+Giữ nguyên: Kael, Borra, Mira, Tor, Bram, Sera, Pip, Haldren, Seramis, Skadira, Veyra, Naiya, Ordun, Kalrath, Sahrem, Lilune, Mairo, Vorth, Terrahn, Ossuar, Aelith, Mordhain, Han. Tên mới đặt sau này cũng theo quy ước này.
 
 ### A2. Bảy tham chiếu bạn đưa ra và những gì mình mượn
 
@@ -51,20 +74,20 @@ Mình mượn **cấu trúc và cảm xúc**, không mượn nhân vật hay tì
 | Tham chiếu | Điều rút ra | Áp dụng vào truyện này |
 |---|---|---|
 | **Final Fantasy VII** | Tập đoàn hút cạn nguồn sống của thế giới dưới vỏ bọc hoàn hảo; nhóm chống đối cực đoan; nhân vật chính với ký ức bị chồng lên | Giáo hội hút **Mạch Sống** qua Lò Lọc; **Hội Gãy Xích** là nhóm cực đoan; bạn có **ký ức giả** do Giáo hội gieo |
-| **God of War 2018** | Thần lợi dụng con người; hành trình cha/anh với người thân; tâm nguyện lên đỉnh núi | Seramis và các thần lợi dụng dòng họ bạn; hành trình bạn và **Mi**; tâm nguyện của Mi: lên **Đỉnh Vọng Nguyệt** |
-| **The Last of Us** | Hộ tống một cô bé đặc biệt tới nơi "an toàn"; mất con; tổ chức muốn lấy cô bé để chế thuốc; buồn nhưng không bi lụy | **Mi** là chìa khóa: Giáo hội và một phe Hội kín đều muốn dùng Mi để mở/khép khế ước. Quyết định cuối: cứu Mi hay cứu cả thế giới. Giữa chừng luôn có người tốt, tình thương, hy sinh |
-| **NieR: Automata** | Câu hỏi triết lý (nhân loại là gì, hy sinh tới đâu để bảo vệ người thương) nhưng kịch bản chặt chẽ nên không khó nuốt; nhiều góc nhìn | "Người chết sống" có phải là người? Những **chương đổi góc nhìn** (Tư Lệ, Nhạn, Lão Thạch Ngôn) cho thấy cùng một sự việc từ phía khác. Triết lý đi qua hành động, không qua bài giảng |
-| **BioShock Infinite** | Ngọn hải đăng đưa tới thế giới khác; thành phố sùng đạo; nhà tiên tri; dấu "false shepherd" trên tay; "đưa con bé về"; twist chính mình là kẻ phản diện; phê phán mê tín, sùng bái, dối trá | **Dấu Kẻ Chăn Giả** trên tay bạn (lời tiên tri gọi bạn là kẻ sẽ phá khế ước); bạn được Giáo hội **sai đi "đưa con bé về"** (chính là Mi); twist **T11**: lời tiên tri và kẻ bạn đang chống là hai mặt của cùng dòng máu; thành bang sùng Giáo Chủ |
-| **Yakuza 0** | Hai nhân vật tưởng không liên quan, đan xen hai tuyến cuối cùng nối lại; vô số chuyện bên lề thú vị; thế giới chăm chút | **Hai tuyến đan xen**: tuyến *bạn ở làng* và tuyến *Tư Lệ ở thành bang* (chương nhìn từ phía Giáo hội), nối lại ở mùa 6. Chuyện bên lề phong phú, nửa hài nửa buồn; trò nhỏ trong làng |
-| **Red Dead Redemption 2** | Băng nhóm suy tàn; trung thành vs lý tưởng cá nhân; kết buồn dự báo trước; nhịp chậm; bệnh của nhân vật chính | **Làng là "băng nhóm"** của bạn và đang suy tàn; Lão Thạch Ngôn là *Dutch*: lý tưởng cũ không còn chỗ trong thế giới mới; **danh dự/danh tiếng**; nhịp chậm với những ngày yên; **Mi mờ dần** như cái bệnh biết trước kết cục |
-| **The Witcher 3** | Tìm đứa con nuôi mang dòng máu bị săn lùng; hợp đồng săn quái; đạo đức xám; bản đồ rộng nhiều chủng tộc; quyết định ảnh hưởng tới đứa trẻ | **Dòng máu Khế** của Mi và bạn là thứ các phe săn; **Hợp đồng Thủ Hộ** (săn quái có điều tra); lựa chọn của bạn tác động trực tiếp đến Mi; bản đồ 12 vùng nhiều tộc |
-| **Life Is Strange 2** | Anh lớn nuôi em nhỏ có năng lực; cách bạn dạy em ảnh hưởng kết cục; kỳ thị, bạo lực | **Cách bạn dạy Mi** là một chuỗi lựa chọn (xem B16): quyết định tính cách Mi, sức mạnh của Mi và kết cục. Chủ đề kỳ thị: dân biên giới và thành bang kỳ thị "người chết sống" và người biên giới |
+| **God of War 2018** | Thần lợi dụng con người; hành trình cha/anh với người thân; tâm nguyện lên đỉnh núi | Seramis và các thần lợi dụng dòng họ bạn; hành trình bạn và **Lira**; tâm nguyện của Lira: lên **Đỉnh Vọng Nguyệt** |
+| **The Last of Us** | Hộ tống một cô bé đặc biệt tới nơi "an toàn"; mất con; tổ chức muốn lấy cô bé để chế thuốc; buồn nhưng không bi lụy | **Lira** là chìa khóa: Giáo hội và một phe Hội kín đều muốn dùng Lira để mở/khép khế ước. Quyết định cuối: cứu Lira hay cứu cả thế giới. Giữa chừng luôn có người tốt, tình thương, hy sinh |
+| **NieR: Automata** | Câu hỏi triết lý (nhân loại là gì, hy sinh tới đâu để bảo vệ người thương) nhưng kịch bản chặt chẽ nên không khó nuốt; nhiều góc nhìn | "Người chết sống" có phải là người? Những **chương đổi góc nhìn** (Isolde, Rook, Valdor) cho thấy cùng một sự việc từ phía khác. Triết lý đi qua hành động, không qua bài giảng |
+| **BioShock Infinite** | Ngọn hải đăng đưa tới thế giới khác; thành phố sùng đạo; nhà tiên tri; dấu "false shepherd" trên tay; "đưa con bé về"; twist chính mình là kẻ phản diện; phê phán mê tín, sùng bái, dối trá | **Dấu Kẻ Chăn Giả** trên tay bạn (lời tiên tri gọi bạn là kẻ sẽ phá khế ước); bạn được Giáo hội **sai đi "đưa con bé về"** (chính là Lira); twist **T11**: lời tiên tri và kẻ bạn đang chống là hai mặt của cùng dòng máu; thành bang sùng Giáo Chủ |
+| **Yakuza 0** | Hai nhân vật tưởng không liên quan, đan xen hai tuyến cuối cùng nối lại; vô số chuyện bên lề thú vị; thế giới chăm chút | **Hai tuyến đan xen**: tuyến *bạn ở làng* và tuyến *Isolde ở thành bang* (chương nhìn từ phía Giáo hội), nối lại ở mùa 6. Chuyện bên lề phong phú, nửa hài nửa buồn; trò nhỏ trong làng |
+| **Red Dead Redemption 2** | Băng nhóm suy tàn; trung thành vs lý tưởng cá nhân; kết buồn dự báo trước; nhịp chậm; bệnh của nhân vật chính | **Làng là "băng nhóm"** của bạn và đang suy tàn; Valdor là *Dutch*: lý tưởng cũ không còn chỗ trong thế giới mới; **danh dự/danh tiếng**; nhịp chậm với những ngày yên; **Lira mờ dần** như cái bệnh biết trước kết cục |
+| **The Witcher 3** | Tìm đứa con nuôi mang dòng máu bị săn lùng; hợp đồng săn quái; đạo đức xám; bản đồ rộng nhiều chủng tộc; quyết định ảnh hưởng tới đứa trẻ | **Dòng máu Khế** của Lira và bạn là thứ các phe săn; **Hợp đồng Thủ Hộ** (săn quái có điều tra); lựa chọn của bạn tác động trực tiếp đến Lira; bản đồ 12 vùng nhiều tộc |
+| **Life Is Strange 2** | Anh lớn nuôi em nhỏ có năng lực; cách bạn dạy em ảnh hưởng kết cục; kỳ thị, bạo lực | **Cách bạn dạy Lira** là một chuỗi lựa chọn (xem B16): quyết định tính cách Lira, sức mạnh của Lira và kết cục. Chủ đề kỳ thị: dân biên giới và thành bang kỳ thị "người chết sống" và người biên giới |
 
-| **Undertale** | Quái vật bị người lưu đày dưới lòng đất; chọn giết, tha hoặc kết bạn với từng kẻ; một nhân vật giải thích cách chơi rồi xúi giết; người mẹ che chở; mâu thuẫn hai thế giới | Cõi Hư thực ra là **nơi lưu đày** (T10); mỗi Thủ Hộ và quái có **ba đường: giết / tha / kết giao**, ảnh hưởng kết thúc; **Hạt Thì Thầm** (xem B17) là "Flowey" của truyện; người giữ đèn che chở bạn khỏi Giáo hội như Toriel |
+| **Undertale** | Quái vật bị người lưu đày dưới lòng đất; chọn giết, tha hoặc kết bạn với từng kẻ; một nhân vật giải thích cách chơi rồi xúi giết; người mẹ che chở; mâu thuẫn hai thế giới | Cõi Hư thực ra là **nơi lưu đày** (T10); mỗi Thủ Hộ và quái có **ba đường: giết / tha / kết giao**, ảnh hưởng kết thúc; **Zeph** (xem B17) là "Flowey" của truyện; người giữ đèn che chở bạn khỏi Giáo hội như Toriel |
 | **Half-Life 2** | Thành phố bị chiếm, chính quyền bù nhìn tàn bạo; kháng chiến dưới lòng đất; câu đố vật lý với một dụng cụ đặc trưng; nét mặt nhân vật phong phú | **Thánh Thành** như *City 17*: giới nghiêm, loa tuyên truyền, Thanh Vệ tuần tra; **Gãy Xích Thật** là kháng chiến ngầm; **Găng Ấn** (xem B17) là dụng cụ câu đố đặc trưng; chân dung đổi nét mặt theo lời thoại (đã có) |
 | **Skyrim** | Chỉ cung cấp bối cảnh, người chơi tự quyết cốt truyện; hai phe đang tranh quyền thì rồng xuất hiện làm gián đoạn; mở đầu là tù nhân vô danh; chọn vai (thương nhân, chiến binh, pháp sư); hội nhóm | Mở đầu bạn là **tội nhân bị đày**; chính trị Giáo hội và các thành bang bị **Đêm Không Bình Minh** cắt ngang; **chọn vai** (xem B17) mở các tuyến hội nhóm riêng; thứ tự các cổng do người chơi chọn |
 
-| **Silent Hill 2** | Lá thư từ người vợ đã chết dẫn nhân vật tới nơi "địa ngục cho kẻ tội lỗi"; quái vật mang hình hài của tội lỗi; sự thật kinh hoàng về cái chết; đối diện góc tối của chính mình | **Lá thư mở đầu**: bạn tỉnh dậy với một lá thư viết bằng nét chữ của Mi (người bạn chưa nhớ ra là đã chết). **Vùng Hư**: quái ở đó là hình dạng tội lỗi của chính bạn (xem B18); sự thật về cái chết của Mi (xem **Q12**) |
+| **Silent Hill 2** | Lá thư từ người vợ đã chết dẫn nhân vật tới nơi "địa ngục cho kẻ tội lỗi"; quái vật mang hình hài của tội lỗi; sự thật kinh hoàng về cái chết; đối diện góc tối của chính mình | **Lá thư mở đầu**: bạn tỉnh dậy với một lá thư viết bằng nét chữ của Lira (người bạn chưa nhớ ra là đã chết). **Vùng Hư**: quái ở đó là hình dạng tội lỗi của chính bạn (xem B18); sự thật về cái chết của Lira (xem **Q12**) |
 | **Divinity: Original Sin 2** | Mọi người có *Source*; tổ chức cầm quyền rút cạn Source biến người thành xác không hồn; nhiều *Origin*, mỗi người một cốt truyện lồng nhau; chơi lại nhiều lần mới thấy hết | Giáo hội rút cạn **Mạch** trong người ("**người rỗng**"); mỗi đồng hành là một **Origin** có truyện riêng đan vào truyện chính (xem B18); nhiều cách vào truyện, nhiều lần chơi |
 
 **Giọng chung rút ra:** đau thương nhưng không bi lụy; hài hước và tình thương làm nền cho mất mát; câu hỏi triết lý đến từ tình huống cụ thể; kịch bản chặt chẽ để không bao giờ mơ hồ vô cớ.
@@ -110,13 +133,13 @@ Một tội nhân mất ký ức tỉnh dậy ở ngôi làng cạnh một ngọ
 
 **Bạn (tên do người chơi đặt).** Mất ký ức. Hai lớp ký ức: **ký ức giả** do Giáo hội gieo (*"bạn là lính đánh thuê từng bị bắt, bị đày"*, gợi Cloud) và **ký ức thật** lộ dần (Lục Sự, người ký ấn đầu tiên trong dòng dõi ký khế ước). Dấu hiệu mâu thuẫn rải rác: sẹo không khớp với "quá khứ lính", biết đọc chữ cổ, nhận ra ký hiệu cấm.
 
-**Mi (em gái, cư dân làng).** Mười hai tuổi khi chết; bây giờ trông như đã lớn thêm một chút mỗi mùa mà không ai hiểu. Không nhớ cái chết. Là trái tim của truyện (gợi tình cảm Atreus). **Đồng hồ cá nhân**: mỗi mùa Mi "mờ" thêm nếu không được nuôi bằng Mạch; nuôi bằng Mạch thì phải lấy từ người khác hay từ cổng. Đây là dây dẫn mà mọi quyết định chính trị dội lại thành quyết định riêng tư. Tâm nguyện của Mi: **cùng bạn lên Đỉnh Vọng Nguyệt** để thấy một lần bình minh thật (gợi tâm nguyện lên đỉnh núi).
+**Lira (em gái, cư dân làng).** Mười hai tuổi khi chết; bây giờ trông như đã lớn thêm một chút mỗi mùa mà không ai hiểu. Không nhớ cái chết. Là trái tim của truyện (gợi tình cảm Atreus). **Đồng hồ cá nhân**: mỗi mùa Lira "mờ" thêm nếu không được nuôi bằng Mạch; nuôi bằng Mạch thì phải lấy từ người khác hay từ cổng. Đây là dây dẫn mà mọi quyết định chính trị dội lại thành quyết định riêng tư. Tâm nguyện của Lira: **cùng bạn lên Đỉnh Vọng Nguyệt** để thấy một lần bình minh thật (gợi tâm nguyện lên đỉnh núi).
 
-**Lão Thạch Ngôn (người dẫn đường già).** Dạy bạn sống ở làng. Thật ra là thầy cũ, Đại Lục Sự đã xóa ký ức bạn theo lệnh Giáo hội, và lén gieo vào bạn một "hạt giống ký ức" để bạn có thể lấy lại. Bí mật lộ ở mùa giữa; ông chọn giữa hai đường (xem **[?] Q2**).
+**Valdor (người dẫn đường già).** Dạy bạn sống ở làng. Thật ra là thầy cũ, Đại Lục Sự đã xóa ký ức bạn theo lệnh Giáo hội, và lén gieo vào bạn một "hạt giống ký ức" để bạn có thể lấy lại. Bí mật lộ ở mùa giữa; ông chọn giữa hai đường (xem **[?] Q2**).
 
-**Nhạn (đồng hành trẻ).** Kẻ trộm từng là lính Thanh Vệ đào ngũ vì thấy Lò Lọc "nuốt người". Hài hước, nhiều đối thoại. Có gợi ý từ sớm rằng Nhạn có bí mật: vết xăm của Hội Gãy Xích. Cuối mùa 6 Nhạn bị đặt vào thế phản bội (xem **[?] Q3**).
+**Rook (đồng hành trẻ).** Kẻ trộm từng là lính Thanh Vệ đào ngũ vì thấy Lò Lọc "nuốt người". Hài hước, nhiều đối thoại. Có gợi ý từ sớm rằng Rook có bí mật: vết xăm của Hội Gãy Xích. Cuối mùa 6 Rook bị đặt vào thế phản bội (xem **[?] Q3**).
 
-**Tư Lệ (đối thủ).** Một Pháp quan trẻ của Giáo hội cũng đi tìm các cổng, vì tin mình đang cứu thế giới. Lúc bạn lúc thù. Tư Lệ là gương của bạn: cũng vì người thân mà làm điều sai.
+**Isolde (đối thủ).** Một Pháp quan trẻ của Giáo hội cũng đi tìm các cổng, vì tin mình đang cứu thế giới. Lúc bạn lúc thù. Isolde là gương của bạn: cũng vì người thân mà làm điều sai.
 
 **Giáo Chủ Haldren.** Ba trăm tuổi, hiền từ, giọng ấm; chưa bao giờ nói dối thành lời. Đó là cái đáng sợ.
 
@@ -130,17 +153,17 @@ Mỗi mùa = một vùng, một Thủ Hộ, một bí ẩn, một câu đố ch�
 
 | # | Vùng (trong game) | Thủ Hộ | Chủ đề / bí ẩn chính | Câu đố & thử thách | Gay cấn | Hạt hiếm / trang bị |
 |---|---|---|---|---|---|---|
-| 0 | **Làng Ngọn Đèn** (Cổng Gốc) | Seramis (ẩn) | Mi là ai? Vì sao bạn ở đây? | Ký hiệu trên ngọn đèn | Đêm đầu bị tấn công | Hạt Tro Sơ Khởi |
+| 0 | **Làng Ngọn Đèn** (Cổng Gốc) | Seramis (ẩn) | Lira là ai? Vì sao bạn ở đây? | Ký hiệu trên ngọn đèn | Đêm đầu bị tấn công | Hạt Tro Sơ Khởi |
 | 1 | Rừng sâu | **Xà thần Veyra** (ranh giới) | Ranh giới đất đai đang dịch chuyển | Câu đố ranh giới (đi đúng đường sương) | Truy đuổi Thanh Vệ | Nanh Veyra / Hạt Rễ Xà |
 | 2 | Đầm lầy Sương | **Mẫu Thủy Naiya** | Nước đầm bị nhiễm: thí nghiệm cấm đầu tiên | Giả kim: pha lọc nước | Bảo vệ làng khỏi bầy lai | Áo Nước Mẹ / Hạt Sen Đêm |
 | 3 | Núi Đá Xám | **Cự thạch Ordun** | Công trình ngầm của Hội kín dưới núi | Ánh sáng và gương trong mỏ | Sập mỏ, kẹt người | Búa Ordun |
 | 4 | Đồng Tro | **Rồng Tro Kalrath** | Rồng là kẻ giữ lửa hay bị ép giữ? | Thử thách luật: không giết | Đối mặt rồng | Vảy Kalrath / Hạt Lửa Rồng |
 | 5 | Sa mạc Cát Đỏ | **Thần Cát Sahrem** | Thời gian, lời tiên tri đầu tiên | Câu đố thời gian/đúng giờ | Bão cát, đếm ngược | Đồng Hồ Cát Vỡ |
-| 6 | Thung lũng Xanh | **Hoa Thần Lilune** | Vườn hạt hiếm; đời người nở thành hoa | Câu đố trồng đúng thứ tự | **Phản bội của Nhạn** (cuối mùa) | Hạt Hoa Linh / Vòng Lilune |
+| 6 | Thung lũng Xanh | **Hoa Thần Lilune** | Vườn hạt hiếm; đời người nở thành hoa | Câu đố trồng đúng thứ tự | **Phản bội của Rook** (cuối mùa) | Hạt Hoa Linh / Vòng Lilune |
 | 7 | Vùng hồ | **Hải Long Mairo** | Con rồng nước biết sự thật về Điều Khoản 13 | Ký hiệu dưới nước, đáp lời rồng | Nghi lễ đếm ngược | Ngọc Mairo |
 | 8 | Vườn quả | **Quỷ Tham Vorth** | Quỷ tốt hơn thần? Hiến tế tự nguyện | Câu đố lời thoại: đừng ký vào gì | Dụ dỗ, bẫy khế ước | Quả Cấm / Giáp Tham |
 | 9 | Cánh đồng xa | **Thần Mùa Terrahn** | Nguồn hạt giống và cống phẩm | Giả kim hạt giống | Đêm tấn công lớn | Liềm Terrahn |
-| 10 | Rừng sồi | **Vua Xương Ossuar** | Ranh giới sống-chết; Mi và cái chết | Thử thách luật: không nói | Tiễn biệt (có thể mất NPC vĩnh viễn) | Mão Xương |
+| 10 | Rừng sồi | **Vua Xương Ossuar** | Ranh giới sống-chết; Lira và cái chết | Thử thách luật: không nói | Tiễn biệt (có thể mất NPC vĩnh viễn) | Mão Xương |
 | 11 | Đồng cỏ Gió | **Sứ giả Aelith** | Bản gốc lời tiên tri; ai viết | Âm thanh/nốt gió | Truy đuổi cuối | Sáo Aelith |
 | 12 | Đầm lầy Sâu | **Quỷ Vương Mordhain** | Sự thật về khế ước và quỷ | Đố tổng hợp toàn truyện | Trận cuối mùa; **Tận thế** hoặc ngăn nó | Vương miện tro |
 
@@ -154,7 +177,7 @@ Mỗi mùa = một vùng, một Thủ Hộ, một bí ẩn, một câu đố ch�
 
 > *Rắn cắn đuôi, ranh giới đổi hướng. Nước nhớ sông, núi nhớ lửa. Rồng không giữ, rồng bị giữ. Cát đếm giờ cho kẻ không có giờ. Hoa nở bằng đời người. Hồ phản chiếu kẻ quên mặt mình. Quỷ hỏi giá, thần không hỏi. Hạt giống mang cái chết đi gieo. Xương không nói dối, chỉ nói muộn. Gió nhắc lại điều chưa ai viết. Quỷ Vương chỉ đòi lại phần của mình. Một người đã mở, một người sẽ khép, và hai người là một.*
 
-Câu cuối là bản gốc gây tranh cãi: "một người đã mở, một người sẽ khép" có thể là bạn và Mi, bạn và Tư Lệ, hay bạn ở hai thời điểm. Ba cách hiểu ứng với ba kết thúc.
+Câu cuối là bản gốc gây tranh cãi: "một người đã mở, một người sẽ khép" có thể là bạn và Lira, bạn và Isolde, hay bạn ở hai thời điểm. Ba cách hiểu ứng với ba kết thúc.
 
 **Ba cách tiên tri vận hành** (theo gợi ý của bạn trộn nhiều kiểu): (a) bài ca bị diễn giải sai, (b) mỗi phe giữ một bản khác, (c) có lời tự ứng nghiệm do chính hành động của các phe tạo ra.
 
@@ -172,7 +195,7 @@ Ai là Đồ Tể: xem **[?] Q1**. Mỗi ứng viên đều có manh mối đã 
 
 | Thí nghiệm | Ở đâu | Liên hệ truyện |
 |---|---|---|
-| **Nối sinh tử**: hồi sinh người chết | Làng, rừng sồi | Bạn không phải người đầu tiên: nhiều người thử; kết quả là "người chết sống" như Mi, và một dòng nghiên cứu bị Giáo hội giấu |
+| **Nối sinh tử**: hồi sinh người chết | Làng, rừng sồi | Bạn không phải người đầu tiên: nhiều người thử; kết quả là "người chết sống" như Lira, và một dòng nghiên cứu bị Giáo hội giấu |
 | **Lai người với rắn/rồng/quỷ** | Đầm lầy, đồng tro | Nhiều boss là con người bị biến đổi; giết hay cứu là lựa chọn đạo đức |
 | **Chiết xuất linh hồn quy mô lớn** | Công trình ngầm dưới núi, hồ, vườn quả | Bằng chứng cho âm mưu hiến tế lục địa |
 | **Kéo dài tuổi thọ Giáo Chủ** | Thành bang đầu não | Cống phẩm sống nuôi Haldren |
@@ -181,11 +204,11 @@ Ai là Đồ Tể: xem **[?] Q1**. Mỗi ứng viên đều có manh mối đã 
 
 | # | Twist | Hé lộ ở | Manh mối đã gài từ |
 |---|---|---|---|
-| T1 | Mi đã chết; em là "người chết sống" | Mùa 3–4 | Mi không có bóng trăng máu, không ăn, nhớ chuyện không thể nhớ |
+| T1 | Lira đã chết; em là "người chết sống" | Mùa 3–4 | Lira không có bóng trăng máu, không ăn, nhớ chuyện không thể nhớ |
 | T2 | Ký ức của bạn là giả | Mùa 4 | Sẹo không khớp, biết chữ cổ, nhận ra ký hiệu cấm |
-| T3 | Lão Thạch Ngôn là người đã xóa ký ức bạn | Mùa 5–6 | Ông biết nhiều hơn một người thường, tránh nói về quá khứ |
+| T3 | Valdor là người đã xóa ký ức bạn | Mùa 5–6 | Ông biết nhiều hơn một người thường, tránh nói về quá khứ |
 | T4 | Hội kín chia hai: một phe thật lòng, một phe muốn hiến tế lục địa | Mùa 6 | Hai kiểu ký hiệu khác nhau trên các bom |
-| T5 | Nhạn thuộc một phe của Hội kín và phản bội (hoặc bị ép) | Mùa 6 | Vết xăm, những lần biến mất |
+| T5 | Rook thuộc một phe của Hội kín và phản bội (hoặc bị ép) | Mùa 6 | Vết xăm, những lần biến mất |
 | T6 | Giáo Chủ sống ba trăm năm nhờ cống phẩm sống | Mùa 7 | Ba trăm năm không ai thấy ông già |
 | T7 | Điều Khoản Thứ Mười Ba: Giáo hội làm hỏng khế ước rồi giấu | Mùa 7–8 | Bản khế ước thiếu một trang |
 | T8 | Vua đã chết, kẻ trị vì là quỷ giả dạng | Mùa 8–9 | Chiếu chỉ ác độc vào những đêm không trăng |
@@ -225,14 +248,14 @@ Cuối mùa 12 có thể **ngăn** hoặc **hoàn tất** một tận thế lớ
 
 **Chuyện Ẩn chính: *Biên Niên Sử Gãy* (Thời Chưa Khế).** Kể điều trước khi có khế ước, với 36 mảnh khắc/bích họa rải khắp 12 vùng. Gom đủ mới hiểu T10 trọn vẹn.
 
-**Mồi dẫn bắt buộc (không thể bỏ lỡ):** ở **mùa 0, chương 2**, có một cảnh bắt buộc: bạn thấy một bích họa phát sáng dưới Ngọn Đèn, Mi chỉ vào và nói một câu lạ; **Sổ điều tra mở tự động** một mục *"Biên Niên Sử Gãy: 1/36"*. Từ đó mọi mảnh khắc tìm được đều hiện trong sổ với biểu tượng riêng và **tiến độ n/36 luôn hiện**, nên không ai quên rằng mình đang bỏ lỡ gì.
+**Mồi dẫn bắt buộc (không thể bỏ lỡ):** ở **mùa 0, chương 2**, có một cảnh bắt buộc: bạn thấy một bích họa phát sáng dưới Ngọn Đèn, Lira chỉ vào và nói một câu lạ; **Sổ điều tra mở tự động** một mục *"Biên Niên Sử Gãy: 1/36"*. Từ đó mọi mảnh khắc tìm được đều hiện trong sổ với biểu tượng riêng và **tiến độ n/36 luôn hiện**, nên không ai quên rằng mình đang bỏ lỡ gì.
 
 Mọi hidden story/easter egg khác cũng có mồi tương tự: một dòng trong sổ điều tra hoặc một câu NPC nhắc rõ ràng ở truyện chính (không chỉ gợi ý mơ hồ), rồi phần thưởng nằm ngoài đường chính.
 
 | Loại | Ví dụ |
 |---|---|
 | Hidden story | Biên Niên Sử Gãy; *Người Thứ Mười Ba* (một Thủ Hộ đã bị xóa khỏi lịch sử); *Nhật ký Đồ Tể* |
-| Lời thoại bí mật | Tặng Mi một vật đặc biệt vào đêm trăng máu; nói chuyện với Nhạn đúng mùa đông |
+| Lời thoại bí mật | Tặng Lira một vật đặc biệt vào đêm trăng máu; nói chuyện với Rook đúng mùa đông |
 | Vùng/nhân vật ẩn | Cổng thứ mười ba (mở bằng mật mã từ ba mảnh khắc); một thương nhân bóng ma |
 | Hạt giống hiếm | Hạt Hoa Linh, Hạt Lửa Rồng, Quả Cấm: mỗi hạt có hiệu ứng riêng, có chỗ mọc đặc biệt |
 | Easter egg vui | Con gà thần thoại; con rắn nhỏ đòi cống phẩm là bánh; bức tượng trông giống nhân vật quen thuộc |
@@ -254,13 +277,13 @@ Mọi hidden story/easter egg khác cũng có mồi tương tự: một dòng tr
 
 ### B16. Cấu trúc và hệ thống rút từ các tham chiếu
 
-**1. Mi là chìa khóa (TLOU, BioShock, Witcher).** Mi không chỉ là người thân: Mi mang **dòng máu Khế** (vì bạn dùng máu dòng ký khế ước để mở cổng, Mi hồi sinh mang máu ấy). Giáo hội cần Mi để vá khế ước bằng một cống phẩm sống; một phe Hội kín cần Mi để mở cổng tối hậu; Seramis muốn Mi làm cống phẩm vĩnh viễn. Bạn là người **được Giáo hội sai "đưa con bé về"**, vì họ biết Mi ở đâu hơn bạn. Câu hỏi cuối: bạn đánh đổi Mi lấy cả thế giới, hay đánh đổi thế giới lấy Mi, hay có đường thứ ba?
+**1. Lira là chìa khóa (TLOU, BioShock, Witcher).** Lira không chỉ là người thân: Lira mang **dòng máu Khế** (vì bạn dùng máu dòng ký khế ước để mở cổng, Lira hồi sinh mang máu ấy). Giáo hội cần Lira để vá khế ước bằng một cống phẩm sống; một phe Hội kín cần Lira để mở cổng tối hậu; Seramis muốn Lira làm cống phẩm vĩnh viễn. Bạn là người **được Giáo hội sai "đưa con bé về"**, vì họ biết Lira ở đâu hơn bạn. Câu hỏi cuối: bạn đánh đổi Lira lấy cả thế giới, hay đánh đổi thế giới lấy Lira, hay có đường thứ ba?
 
-**2. Cách bạn dạy Mi (LiS2).** Suốt các mùa, những khoảnh khắc nhỏ ở làng là các lựa chọn dạy dỗ: thấy Mi nói dối thì làm gì; Mi muốn giúp người lạ thì cho hay cấm; Mi muốn học ma thuật thì dạy hay giấu. Ba trục giá trị: **Từ bi / Thực dụng / Phản kháng**. Giá trị này (1) đổi cách Mi nói và hành động, (2) mở khóa năng lực của Mi (chữa lành, nhìn thấu, phá ấn), (3) quyết định hướng Mi chọn ở cuối. Bạn không thể làm cả ba.
+**2. Cách bạn dạy Lira (LiS2).** Suốt các mùa, những khoảnh khắc nhỏ ở làng là các lựa chọn dạy dỗ: thấy Lira nói dối thì làm gì; Lira muốn giúp người lạ thì cho hay cấm; Lira muốn học ma thuật thì dạy hay giấu. Ba trục giá trị: **Từ bi / Thực dụng / Phản kháng**. Giá trị này (1) đổi cách Lira nói và hành động, (2) mở khóa năng lực của Lira (chữa lành, nhìn thấu, phá ấn), (3) quyết định hướng Lira chọn ở cuối. Bạn không thể làm cả ba.
 
 **3. Hai tuyến đan xen (Yakuza 0, NieR).** Truyện chia hai tuyến chơi được:
-- **Tuyến Làng**: bạn, Mi, các cư dân, nông trại, các cổng (tuyến chính).
-- **Tuyến Thành Bang**: những **chương nhìn từ Tư Lệ** (và vài chương nhìn từ Lão Thạch Ngôn thời trẻ): Giáo hội từ bên trong, thấy Lò Lọc, Giáo Chủ, Điều Khoản 13, Kẻ Đồ Tể từ phía khác. Nối lại ở **mùa 6**, khi hai tuyến gặp nhau ở Thung lũng Xanh.
+- **Tuyến Làng**: bạn, Lira, các cư dân, nông trại, các cổng (tuyến chính).
+- **Tuyến Thành Bang**: những **chương nhìn từ Isolde** (và vài chương nhìn từ Valdor thời trẻ): Giáo hội từ bên trong, thấy Lò Lọc, Giáo Chủ, Điều Khoản 13, Kẻ Đồ Tể từ phía khác. Nối lại ở **mùa 6**, khi hai tuyến gặp nhau ở Thung lũng Xanh.
 
 Mỗi chương nhìn từ nhân vật khác ngắn (1–2 giờ), có câu đố riêng, và cho người chơi thông tin mà tuyến Làng chưa biết (bất ngờ hợp lý: người chơi biết trước nhân vật chính một điều, tạo kịch tính).
 
@@ -268,18 +291,18 @@ Mỗi chương nhìn từ nhân vật khác ngắn (1–2 giờ), có câu đố
 
 **5. Chuyện bên lề (Yakuza 0).** Dân thường mách chuyện, nhờ vặt; nửa hài, nửa buồn; phần thưởng là món lạ, công thức, mảnh khắc. Mỗi cư dân có **một chuỗi bên lề riêng** (3–5 bước) kể chuyện đời họ, kể cả những người có vẻ phụ. Một số bên lề là mồi dẫn cho Chuyện Ẩn.
 
-**6. Nhịp chậm và ngày yên (RDR2).** Giữa các mùa có **ngày yên**: không có sự kiện lớn; người chơi làm vườn, nấu ăn, trò chuyện, dạy Mi, đi dạo. Là chỗ để tình cảm lớn lên (và để mất mát có trọng lượng). Chuyện nặng đến chậm; không nhồi sự kiện.
+**6. Nhịp chậm và ngày yên (RDR2).** Giữa các mùa có **ngày yên**: không có sự kiện lớn; người chơi làm vườn, nấu ăn, trò chuyện, dạy Lira, đi dạo. Là chỗ để tình cảm lớn lên (và để mất mát có trọng lượng). Chuyện nặng đến chậm; không nhồi sự kiện.
 
 **7. Danh dự và trung thành (RDR2).** Hệ danh tiếng tách ba: **Danh dự với dân làng**, **Uy tín với Giáo hội**, **Lòng tin của Hội kín**. Trung thành với ai đổi lời thoại, nhánh, giá mua bán, và ai đứng bên cạnh bạn ở trận cuối.
 
 **8. Triết lý đi qua hành động (NieR).** Ba câu hỏi xuyên suốt, mỗi mùa xoay quanh một câu qua một tình huống cụ thể:
-- *"Người chết sống có phải là người?"* (Mi, các người hồi sinh khác)
+- *"Người chết sống có phải là người?"* (Lira, các người hồi sinh khác)
 - *"Điều gì làm nên bản chất con người?"* (ký ức giả, người bị lai, Thanh Vệ bị biến đổi)
-- *"Bạn hy sinh đến đâu cho người bạn thương?"* (Mi, cống phẩm, các lựa chọn cuối)
+- *"Bạn hy sinh đến đâu cho người bạn thương?"* (Lira, cống phẩm, các lựa chọn cuối)
 
 Không có bài giảng. Mỗi câu hỏi là một lựa chọn có giá thật.
 
-**9. Dấu Kẻ Chăn Giả (BioShock).** Từ cuối mùa 0, trên tay bạn hiện một dấu mà người chơi bị Giáo hội gọi là *Kẻ Chăn Giả*: lời tiên tri nói người mang dấu sẽ phá khế ước. Thành bang nhìn bạn như dị giáo; người làng nhìn bạn như hy vọng. **Twist T11** lật lại: người viết lời tiên tri và người sẽ thực hiện nó là hai mặt của cùng một dòng máu. Có thể là bạn ở hai thời điểm, hoặc Giáo Chủ Haldren ngày trẻ, hoặc Tư Lệ. Việc **ai** là điều bạn chọn ở **Q6** (xem mục C).
+**9. Dấu Kẻ Chăn Giả (BioShock).** Từ cuối mùa 0, trên tay bạn hiện một dấu mà người chơi bị Giáo hội gọi là *Kẻ Chăn Giả*: lời tiên tri nói người mang dấu sẽ phá khế ước. Thành bang nhìn bạn như dị giáo; người làng nhìn bạn như hy vọng. **Twist T11** lật lại: người viết lời tiên tri và người sẽ thực hiện nó là hai mặt của cùng một dòng máu. Có thể là bạn ở hai thời điểm, hoặc Giáo Chủ Haldren ngày trẻ, hoặc Isolde. Việc **ai** là điều bạn chọn ở **Q6** (xem mục C).
 
 ### B17. Thêm từ Undertale, Half-Life 2, Skyrim
 
@@ -288,9 +311,9 @@ Không có bài giảng. Mỗi câu hỏi là một lựa chọn có giá thật
 - **Tha**: nhận hạt giống và một lời tiên tri vụn; Thủ Hộ còn đó, cổng vẫn cần nuôi.
 - **Kết giao**: cần điều kiện (một món đúng ý, một câu đố, một lời hứa); mở **đường thứ ba** ở cuối: Thủ Hộ trở thành đồng minh.
 
-Số lượng và kiểu lựa chọn của bạn tạo ra **dấu vết đạo đức** (đếm qua các mùa). Cuối mùa 12, nó quyết định ai đứng cạnh bạn, những kết thúc nào mở, và Mi nhìn bạn ra sao. Không có đường "đúng"; mỗi đường có cái giá của nó. Giết nhiều thì Mạch cạn và Mi mờ nhanh hơn; kết giao nhiều thì tốn thời gian khiến đêm tấn công đến sớm hơn.
+Số lượng và kiểu lựa chọn của bạn tạo ra **dấu vết đạo đức** (đếm qua các mùa). Cuối mùa 12, nó quyết định ai đứng cạnh bạn, những kết thúc nào mở, và Lira nhìn bạn ra sao. Không có đường "đúng"; mỗi đường có cái giá của nó. Giết nhiều thì Mạch cạn và Lira mờ nhanh hơn; kết giao nhiều thì tốn thời gian khiến đêm tấn công đến sớm hơn.
 
-**2. Hạt Thì Thầm (Flowey).** Ở đầu truyện, một hạt giống biết nói mọc cạnh ngọn đèn. Nó giải thích cách chơi ("đây là cuốc, đây là hạt giống"), vui tính, nhắc người chơi các cơ chế. Rồi nó **xúi bạn giết** và trở nên đáng sợ. Mùa 8–10 hé lộ: Hạt Thì Thầm là một **Lục Sự đã mở cổng trước bạn** và bị Giáo hội biến thành hạt giống trong một thí nghiệm cấm, giữ lại một mảnh ký ức của dòng nghiên cứu. Nó vừa kẻ xúi, vừa người chỉ dẫn, vừa gương của bạn. Một số hạt hiếm trong game chính là "con cháu" của nó.
+**2. Zeph (Flowey).** Ở đầu truyện, một hạt giống biết nói mọc cạnh ngọn đèn. Nó giải thích cách chơi ("đây là cuốc, đây là hạt giống"), vui tính, nhắc người chơi các cơ chế. Rồi nó **xúi bạn giết** và trở nên đáng sợ. Mùa 8–10 hé lộ: Zeph là một **Lục Sự đã mở cổng trước bạn** và bị Giáo hội biến thành hạt giống trong một thí nghiệm cấm, giữ lại một mảnh ký ức của dòng nghiên cứu. Nó vừa kẻ xúi, vừa người chỉ dẫn, vừa gương của bạn. Một số hạt hiếm trong game chính là "con cháu" của nó.
 
 **3. Găng Ấn (Half-Life 2).** Dụng cụ câu đố đặc trưng, nhận ở mùa 1. Cho phép **kéo, xoay, đặt, khóa ấn** các đối tượng trong thế giới (đèn, gương, đá, ký hiệu). Mọi câu đố môi trường dùng nó, và mỗi mùa mở thêm một khả năng (kéo xa, giữ lâu, khuếch đại ánh sáng, đảo ngược trọng lượng...). Đây là "súng trọng lực" của game: học một lần, dùng suốt, càng về sau càng sáng tạo.
 
@@ -302,7 +325,7 @@ Số lượng và kiểu lựa chọn của bạn tạo ra **dấu vết đạo 
 
 ### B18. Thêm từ Silent Hill 2 và Divinity: Original Sin 2
 
-**1. Lá thư từ người đã chết (SH2).** Mở truyện: bạn tỉnh dậy trên đường tới làng, trong túi có một lá thư viết bằng nét chữ của em gái bạn: *"Anh ơi, em ở làng có ngọn đèn. Anh về đi."* Bạn nhớ mình có em gái, nhưng không nhớ chuyện gì đã xảy ra với em. Khi bạn tới nơi, Mi đứng đó, sống, vui vẻ, không nhớ gì. Lá thư là ai viết? Mi? Hạt Thì Thầm? Seramis? Ba câu trả lời đúng một phần (mùa 3, 8, 11).
+**1. Lá thư từ người đã chết (SH2).** Mở truyện: bạn tỉnh dậy trên đường tới làng, trong túi có một lá thư viết bằng nét chữ của em gái bạn: *"Anh ơi, em ở làng có ngọn đèn. Anh về đi."* Bạn nhớ mình có em gái, nhưng không nhớ chuyện gì đã xảy ra với em. Khi bạn tới nơi, Lira đứng đó, sống, vui vẻ, không nhớ gì. Lá thư là ai viết? Lira? Zeph? Seramis? Ba câu trả lời đúng một phần (mùa 3, 8, 11).
 
 **2. Vùng Hư là gương tội lỗi (SH2).** Quái ở Vùng Hư không ngẫu nhiên: chúng mang hình dạng và hành vi **phản chiếu những điều bạn đã làm** (dấu vết đạo đức: giết nhiều thì gặp quái bạn từng giết trở lại; tha nhiều thì gặp kẻ biết ơn hoặc kẻ lợi dụng). Ở tầng vô tận *Vực Hư*, quái được sinh từ dấu vết của chính người chơi, nên mỗi người một Vực khác nhau. Các Thủ Hộ phản ứng với tội của bạn: Veyra gọi bạn là *"kẻ làm rạn ranh giới"*, Ossuar gọi bạn là *"kẻ trả lại người đã đi"*.
 
@@ -312,23 +335,23 @@ Số lượng và kiểu lựa chọn của bạn tạo ra **dấu vết đạo 
 
 | Đồng hành | Origin | Truyện riêng |
 |---|---|---|
-| **Nhạn** | Lính Thanh Vệ đào ngũ | Tìm lại em/chị đã thành người rỗng |
-| **Tư Lệ** | Pháp quan trẻ của Giáo hội | Tìm thầy đã mất tích trong Lò Lọc |
-| **Lão Thạch Ngôn** | Đại Lục Sự đã xóa ký ức bạn | Chuộc lại một lời thề với người đã chết |
+| **Rook** | Lính Thanh Vệ đào ngũ | Tìm lại em/chị đã thành người rỗng |
+| **Isolde** | Pháp quan trẻ của Giáo hội | Tìm thầy đã mất tích trong Lò Lọc |
+| **Valdor** | Đại Lục Sự đã xóa ký ức bạn | Chuộc lại một lời thề với người đã chết |
 | **Một người lai rắn-người** (sống sót thí nghiệm cấm) | Ở đầm lầy | Tìm tên thật trước khi bị biến đổi |
 | **Một thần nhỏ bị xóa** (Người Thứ Mười Ba) | Lang thang | Nhớ lại mình từng là Thủ Hộ của cổng nào |
 | **Một quỷ nhỏ đồng hành** | Trốn khỏi Cõi Hư | Muốn ở lại thế giới người; bị phe quỷ truy |
 
 Mỗi Origin có thể **chia tay, chết, phản bội hoặc ở lại** tùy lựa chọn của bạn; câu chuyện của họ có kết thúc riêng. Chương Origin có thể chơi theo tuyến "Chương đổi nhân vật" (B16).
 
-**5. Nhiều lần chơi (DOS2 + Skyrim).** Truyện được thiết kế để **chơi lại**: đổi **vai** (Nông-thương / Thợ săn / Đạo sĩ), đổi **giá trị dạy Mi**, đổi **thứ tự cổng**, chọn **đồng hành khác**, **tha hoặc giết**, sẽ mở những cảnh và câu trả lời khác nhau. Chuyện Ẩn và một số kết thúc chỉ thấy được ở lần chơi thứ hai trở đi (có chỉ dẫn rõ trong sổ điều tra, theo nguyên tắc mồi dẫn bắt buộc).
+**5. Nhiều lần chơi (DOS2 + Skyrim).** Truyện được thiết kế để **chơi lại**: đổi **vai** (Nông-thương / Thợ săn / Đạo sĩ), đổi **giá trị dạy Lira**, đổi **thứ tự cổng**, chọn **đồng hành khác**, **tha hoặc giết**, sẽ mở những cảnh và câu trả lời khác nhau. Chuyện Ẩn và một số kết thúc chỉ thấy được ở lần chơi thứ hai trở đi (có chỉ dẫn rõ trong sổ điều tra, theo nguyên tắc mồi dẫn bắt buộc).
 
 ### B15. Việc cần xây trong game (theo thứ tự)
 
 1. **Sổ điều tra** (manh mối, tiến độ n/N, mục hidden story; dùng chung cho hợp đồng và án mạng).
 2. **Danh tiếng ba phe** và cờ hệ quả (đã có nền cờ).
-3. **Giá trị dạy Mi** (Từ bi/Thực dụng/Phản kháng) và đồng hồ của Mi (mờ dần mỗi mùa).
-4. **Chương đổi nhân vật** (chơi Tư Lệ, Lão Thạch Ngôn thời trẻ).
+3. **Giá trị dạy Lira** (Từ bi/Thực dụng/Phản kháng) và đồng hồ của Lira (mờ dần mỗi mùa).
+4. **Chương đổi nhân vật** (chơi Isolde, Valdor thời trẻ).
 5. **Đối tượng tương tác trong thế giới** (bàn thờ, ký hiệu, đèn, gương).
 6. **Bảng hợp đồng Thủ Hộ** và **chuỗi bên lề** theo cư dân.
 7. **Giả kim cấm**; **luật vùng khế ước**.

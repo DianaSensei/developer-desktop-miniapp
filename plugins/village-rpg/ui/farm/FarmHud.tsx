@@ -349,7 +349,7 @@ export function hoverHint(v: VillageState, x: number, y: number, selected: strin
   if (a?.kind === 'plant') {
     const def = C.cropById.get(a.crop)!;
     const have = v.items[seedKey(def.id)] ?? 0;
-    return have ? { act: `Gieo ${def.name}`, info: `${def.growMinutes} phút · ${cost('plant')}${fert}` } : { info: `Hết hạt ${def.name} — mua ở chỗ Già Pell, hoặc chọn hạt khác (1–9)` };
+    return have ? { act: `Gieo ${def.name}`, info: `${def.growMinutes} phút · ${cost('plant')}${fert}` } : { info: `Hết hạt ${def.name} — mua ở chỗ Pell, hoặc chọn hạt khác (1–9)` };
   }
   if (a?.kind === 'harvest') return { act: `Thu hoạch ${C.cropById.get(t.crop!.id)!.name}`, info: cost('harvest') };
   if (a?.kind === 'water') return { act: 'Tưới nước', info: `nhanh hơn ${Math.round(C.rules.farming.waterSpeedBonus * 100)}% hôm nay · còn ${left(false)} phút · ${cost('water')}` };
@@ -422,7 +422,7 @@ export function ShopDialog({ v, onBuy, onClose }: { v: VillageState; onBuy(crop:
   return (
     <DialogShell width={400} onClose={onClose} label="Quầy hạt giống">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-        <span style={{ color: '#ffd166', fontSize: 14 }}>Quầy hạt giống của Già Pell</span>
+        <span style={{ color: '#ffd166', fontSize: 14 }}>Quầy hạt giống của Pell</span>
         <span style={{ color: '#ffd166', fontFamily: mono }}>● {v.gold}</span>
       </div>
       {C.crops

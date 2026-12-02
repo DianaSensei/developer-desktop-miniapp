@@ -66,7 +66,7 @@ export function itemInfo(v: VillageState, key: string): ItemInfo {
         : { label: 'Thu hoạch', text: 'một lần, rồi gieo lại' },
     );
     lines.push({ label: 'Cho ra', text: `${crop.name} · giá gốc ${crop.sellPrice}` });
-    lines.push({ label: 'Mua', text: `Già Pell · ${crop.seedPrice} vàng/hạt` });
+    lines.push({ label: 'Mua', text: `Pell · ${crop.seedPrice} vàng/hạt` });
   }
 
   if (key === C.shopRules.fertilizer.item) {

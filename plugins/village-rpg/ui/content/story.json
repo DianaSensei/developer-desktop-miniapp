@@ -127,7 +127,7 @@
   "tutorial": [
     {
       "id": "meet",
-      "text": "Nói chuyện với Sơ Ilva cạnh ngọn đèn",
+      "text": "Nói chuyện với Ilva cạnh ngọn đèn",
       "event": "talk:healer"
     },
     {

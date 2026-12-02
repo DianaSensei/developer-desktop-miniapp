@@ -1093,7 +1093,7 @@ function actInner(state: VillageState, action: Action, content: Content): ActRes
       const item = content.shopRules.fertilizer.item;
       if (tile.soil !== 'tilled') return { ok: false, reason: 'Cần cuốc đất trước khi bón phân.' };
       if (tile.fert) return { ok: false, reason: 'Ô này đã bón phân rồi.' };
-      if ((s.items[item] ?? 0) < 1) return { ok: false, reason: 'Hết phân bón. Mua ở chỗ Sơ Ilva.' };
+      if ((s.items[item] ?? 0) < 1) return { ok: false, reason: 'Hết phân bón. Mua ở chỗ Ilva.' };
       s.items[item] -= 1;
       if (s.items[item] === 0) delete s.items[item];
       tile.fert = true;

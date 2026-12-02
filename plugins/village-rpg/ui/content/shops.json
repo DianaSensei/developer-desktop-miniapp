@@ -81,7 +81,7 @@
     {
       "id": "ilva",
       "npc": "healer",
-      "name": "Vườn thuốc của Sơ Ilva",
+      "name": "Vườn thuốc của Ilva",
       "stock": [
         {
           "item": "farm:fertilizer",
@@ -93,7 +93,7 @@
     {
       "id": "thao",
       "npc": "herbalist",
-      "name": "Gùi thuốc của Thảo",
+      "name": "Gùi thuốc của Thessa",
       "stock": [
         {
           "item": "food:heal_potion",
@@ -115,7 +115,7 @@
     {
       "id": "rue",
       "npc": "hermit",
-      "name": "Lều của Lão Rêu",
+      "name": "Lều của Orrin",
       "stock": [
         {
           "item": "food:herb_tea",

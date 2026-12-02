@@ -1402,7 +1402,7 @@ export function PenDialog({
           <Section icon="🛒" title="Mua thêm" right={`${pen.animals.length}/${def.capacity} chỗ`}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 }}>
               <span style={{ flex: 1 }}>
-                {icon} {kind.name} <span style={muted}>· Già Pell mang tới</span>
+                {icon} {kind.name} <span style={muted}>· Pell mang tới</span>
               </span>
               <span style={{ fontFamily: mono, color: '#ffd166' }}>{kind.price} ●</span>
               <SmallButton onClick={() => onAction({ kind: 'buyAnimal', pen: penId })} disabled={pen.animals.length >= def.capacity || v.gold < kind.price}>

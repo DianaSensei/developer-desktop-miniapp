@@ -415,7 +415,7 @@ export function combatAct(s: VillageState, action: CombatAction, content: Conten
         const hp = content.goods.get(k)?.hp ?? 0;
         if (n > 0 && hp > bestHp) (best = k), (bestHp = hp);
       }
-      if (!best) return 'Không có thuốc hay món nào hồi máu. Mua thuốc ở chỗ Thảo, hoặc nấu ở bếp.';
+      if (!best) return 'Không có thuốc hay món nào hồi máu. Mua thuốc ở chỗ Thessa, hoặc nấu ở bếp.';
       s.items[best] -= 1;
       if (s.items[best] === 0) delete s.items[best];
       const gained = Math.min(bestHp, max - s.combat.hp);

@@ -12,7 +12,7 @@
   "residents": [
     {
       "id": "healer",
-      "name": "Sơ Ilva",
+      "name": "Ilva",
       "job": "Người giữ đèn",
       "places": {
         "home": [
@@ -127,7 +127,7 @@
     },
     {
       "id": "farmer",
-      "name": "Già Pell",
+      "name": "Pell",
       "job": "Nông dân",
       "places": {
         "home": [
@@ -568,7 +568,7 @@
     },
     {
       "id": "herbalist",
-      "name": "Thảo",
+      "name": "Thessa",
       "job": "Người hái thuốc",
       "places": {
         "home": [
@@ -678,7 +678,7 @@
     },
     {
       "id": "hermit",
-      "name": "Lão Rêu",
+      "name": "Orrin",
       "job": "Ẩn sĩ đầm lầy",
       "places": {
         "home": [
@@ -1234,7 +1234,7 @@
     },
     {
       "id": "baker",
-      "name": "Bà Hạnh",
+      "name": "Marta",
       "job": "Thợ bánh",
       "places": {
         "home": [
@@ -1342,7 +1342,7 @@
     },
     {
       "id": "nomad",
-      "name": "Ông Sa",
+      "name": "Zahir",
       "job": "Lữ khách sa mạc",
       "places": {
         "home": [

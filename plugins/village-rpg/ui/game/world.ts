@@ -221,7 +221,7 @@ export function buildVillage(): World {
     { kind: 'barn', x: 14, y: 26, w: 2, h: 2, id: 'pigsty' },
     { kind: 'coop', x: 14, y: 29, w: 2, h: 2, id: 'duckpen' },
     { kind: 'coop', x: 10, y: 26, w: 2, h: 2, id: 'hutch' },
-    // Herb bushes at the village edge (Thảo's patch).
+    // Herb bushes at the village edge (Thessa's patch).
     { kind: 'bush', x: 1, y: 14, w: 1, h: 1, id: 'herb-1' },
     { kind: 'bush', x: 3, y: 10, w: 1, h: 1, id: 'herb-2' },
     // ── The wilds ──
@@ -256,14 +256,14 @@ export function buildVillage(): World {
   // Start positions; the schedule moves them from the first frame on.
   const npcs: Npc[] = [
     { id: 'smith', name: 'Borra', x: 7, y: 7, body: '#7b4a2a', hair: '#c4532b' },
-    { id: 'baker', name: 'Bà Hạnh', x: 18, y: 8, body: '#e8d8b8', hair: '#8a5a3a' },
-    { id: 'nomad', name: 'Ông Sa', x: 70, y: 150, body: '#c8a870', hair: '#3b2a1e' },
-    { id: 'healer', name: 'Sơ Ilva', x: 13, y: 10, body: '#e8e4da', hair: '#e9c46a' },
+    { id: 'baker', name: 'Marta', x: 18, y: 8, body: '#e8d8b8', hair: '#8a5a3a' },
+    { id: 'nomad', name: 'Zahir', x: 70, y: 150, body: '#c8a870', hair: '#3b2a1e' },
+    { id: 'healer', name: 'Ilva', x: 13, y: 10, body: '#e8e4da', hair: '#e9c46a' },
     { id: 'merchant', name: 'Mira', x: 14, y: 13, body: '#7a3e6a', hair: '#2b1d14' },
-    { id: 'farmer', name: 'Già Pell', x: 20, y: 21, body: '#b39b72', hair: '#d9c28a' },
+    { id: 'farmer', name: 'Pell', x: 20, y: 21, body: '#b39b72', hair: '#d9c28a' },
     { id: 'guard', name: 'Kael', x: 24, y: 12, body: '#5a6b7d', hair: '#3b2a1e' },
-    { id: 'herbalist', name: 'Thảo', x: 2, y: 11, body: '#5f8a4a', hair: '#1f1a17' },
-    { id: 'hermit', name: 'Lão Rêu', x: 55, y: 63, body: '#4f6a4a', hair: '#cfd2c4' },
+    { id: 'herbalist', name: 'Thessa', x: 2, y: 11, body: '#5f8a4a', hair: '#1f1a17' },
+    { id: 'hermit', name: 'Orrin', x: 55, y: 63, body: '#4f6a4a', hair: '#cfd2c4' },
     { id: 'miner', name: 'Tor', x: 73, y: 22, body: '#7a5a3a', hair: '#8a3a1a' },
     { id: 'builder', name: 'Bram', x: 11, y: 12, body: '#8a6a3a', hair: '#6b4a2a' },
     { id: 'hunter', name: 'Sera', x: 23, y: 11, body: '#4f6a3a', hair: '#3b2a1e' },

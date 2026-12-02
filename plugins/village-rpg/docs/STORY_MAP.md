@@ -11,14 +11,14 @@
 
 ### Chương 1 · Ngọn lửa của làng  `arrival`
 
-> **Mở đầu:** Một lá thư không đề tên đưa bạn tới làng Ngọn Đèn. Giữa làng là ngọn đèn canh đã tắt từ mùa đông, và bà giữ đèn Sơ Ilva nhìn bạn như nhìn người bà đã đợi từ rất lâu.
+> **Mở đầu:** Một lá thư không đề tên đưa bạn tới làng Ngọn Đèn. Giữa làng là ngọn đèn canh đã tắt từ mùa đông, và bà giữ đèn Ilva nhìn bạn như nhìn người bà đã đợi từ rất lâu.
 
 | # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
 |---|---|---|---|---|---|
 | 1 | 📖 Làm quen | Hoàn thành ngày đầu tiên | · | hoàn thành ngày đầu tiên | · |
 | 2 | 🔥 Thắp đèn | Thắp lửa ngọn đèn canh (góp ván, đá, vàng ở ngọn đèn) | · | thắp ngọn đèn giai đoạn 1: Thắp lửa | · |
 
-**Kết chương:** Ngọn lửa cháy lại, yếu ớt nhưng bền. Dân làng đứng quanh đèn tới khuya, và lần đầu sau nhiều tháng, Kael mở rào chắn cây cầu đá. Sơ Ilva chỉ nói khẽ: "Lửa này sống nhờ những gì người ta góp vào. Đừng bao giờ quên điều đó."
+**Kết chương:** Ngọn lửa cháy lại, yếu ớt nhưng bền. Dân làng đứng quanh đèn tới khuya, và lần đầu sau nhiều tháng, Kael mở rào chắn cây cầu đá. Ilva chỉ nói khẽ: "Lửa này sống nhờ những gì người ta góp vào. Đừng bao giờ quên điều đó."
 
 **Thưởng chương:** 150 vàng, 3 Thuốc hồi máu
 
@@ -33,7 +33,7 @@ Cần xong trước: `arrival`
 | 2 | 🛡 Trang bị | Cầm vũ khí lên (C → Trang bị) | · | mặc trang bị (weapon) | · |
 | 3 | ⚔️ Chiến đấu | Đánh bại 3 Chất nhờn bóng bên kia cầu | Kael | hạ Chất nhờn bóng ×3 | 60 vàng |
 | 4 | 📍 Đến nơi | Tìm trại cũ của người đến trước trong rừng hoang | Kael | đến Trại cũ | 1 Lõi than hồng, 📜 Trang nhật ký của Han, kẹp dưới hòn đá ở trại cũ |
-| 5 | 🔥 Thắp đèn | Thắp Gương phản chiếu trên ngọn đèn để soi sáng rừng sâu | Sơ Ilva | thắp ngọn đèn giai đoạn 2: Gương phản chiếu | · |
+| 5 | 🔥 Thắp đèn | Thắp Gương phản chiếu trên ngọn đèn để soi sáng rừng sâu | Ilva | thắp ngọn đèn giai đoạn 2: Gương phản chiếu | · |
 | 6 | ⚔️ Chiến đấu | Hạ Kẻ Nuốt Lửa trong rừng sâu | Kael | hạ Kẻ Nuốt Lửa | 📜 Trang nhật ký của Han, viết vội bằng than |
 
 **Kết chương:** Kẻ Nuốt Lửa ngã xuống và rừng sâu thở ra một làn sương ấm. Trong trại cũ, bạn tìm thấy những trang nhật ký: người đến trước bạn đã đi tìm sáu ngọn lửa khác, và không ai về. Ngọn đèn của làng là ngọn thứ bảy.
@@ -47,12 +47,12 @@ Cần xong trước: `bridge`
 
 | # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
 |---|---|---|---|---|---|
-| 1 | 💬 Trò chuyện | Tìm Lão Rêu, ẩn sĩ ở sâu trong Đầm lầy Sương (phía nam, theo đường mòn) | · | chờ lựa chọn "swamp_hermit" trong hội thoại | 2 Thuốc hồi máu |
+| 1 | 💬 Trò chuyện | Tìm Orrin, ẩn sĩ ở sâu trong Đầm lầy Sương (phía nam, theo đường mòn) | · | chờ lựa chọn "swamp_hermit" trong hội thoại | 2 Thuốc hồi máu |
 | 2 | 📍 Đến nơi | Đến Lều ẩn sĩ giữa đầm để đọc những gì ông giữ | · | đến Lều ẩn sĩ | 📜 Trang nhật ký của Han, ướt ở mép |
-| 3 | ⚔️ Chiến đấu | Đánh bại 5 Chất nhờn đầm | Lão Rêu | hạ Chất nhờn đầm ×5 | 100 vàng |
-| 4 | ⚔️ Chiến đấu | Hạ Mẹ Đầm ở giữa đầm lầy | Lão Rêu | hạ Mẹ Đầm | 200 vàng, 📜 Trang nhật ký của Han, rách ở mép |
+| 3 | ⚔️ Chiến đấu | Đánh bại 5 Chất nhờn đầm | Orrin | hạ Chất nhờn đầm ×5 | 100 vàng |
+| 4 | ⚔️ Chiến đấu | Hạ Mẹ Đầm ở giữa đầm lầy | Orrin | hạ Mẹ Đầm | 200 vàng, 📜 Trang nhật ký của Han, rách ở mép |
 
-**Kết chương:** Mẹ Đầm ngã xuống, và mặt nước lặng đi như vừa thở ra. Lão Rêu nói đầm này từng là một con sông chảy qua làng, trước khi Đêm Dài nuốt mất nó. Ngọn lửa thứ hai đã cháy lại, nhỏ như đốm đóm trên bàn tay bạn.
+**Kết chương:** Mẹ Đầm ngã xuống, và mặt nước lặng đi như vừa thở ra. Orrin nói đầm này từng là một con sông chảy qua làng, trước khi Đêm Dài nuốt mất nó. Ngọn lửa thứ hai đã cháy lại, nhỏ như đốm đóm trên bàn tay bạn.
 
 **Thưởng chương:** 400 vàng, 1 Bùa thảo dược, 1 Lõi than hồng
 
@@ -81,8 +81,8 @@ Cần xong trước: `bridge`
 | # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
 |---|---|---|---|---|---|
 | 1 | 📍 Đến nơi | Đến Đền tro ở Đồng Tro, xa nhất về phía đông nam | · | đến Đền tro | 1 Lõi than hồng, 📜 Trang nhật ký của Han, khắc trên đá ở đền tro |
-| 2 | ⚔️ Chiến đấu | Đánh bại 4 Sói than hồng quanh đền | Sơ Ilva | hạ Sói than hồng ×4 | 150 vàng |
-| 3 | ⚔️ Chiến đấu | Hạ Chúa Tàn Tro trấn giữ đền | Sơ Ilva | hạ Chúa Tàn Tro | 250 vàng |
+| 2 | ⚔️ Chiến đấu | Đánh bại 4 Sói than hồng quanh đền | Ilva | hạ Sói than hồng ×4 | 150 vàng |
+| 3 | ⚔️ Chiến đấu | Hạ Chúa Tàn Tro trấn giữ đền | Ilva | hạ Chúa Tàn Tro | 250 vàng |
 
 **Kết chương:** Chúa Tàn Tro tan thành tro ấm, và trên đền, ngọn lửa đầu tiên cháy lại: không rực rỡ, nhưng thật. Từ đây bạn nghe rõ hơn tiếng gọi đã đưa bạn tới làng: không phải giọng ai, mà là hơi thở của ba ngọn lửa đang tìm nhau.
 
@@ -91,21 +91,21 @@ Cần xong trước: `bridge`
 ### Chương 6 · Ba ngọn lửa hợp nhất  `union`
 Cần xong trước: `swamp`, `crag`, `ash`
 
-> **Mở đầu:** Bạn trở về làng với ba tàn lửa trong túi. Sơ Ilva đứng bên ngọn đèn từ sáng sớm, như thể đã biết bạn sẽ về.
+> **Mở đầu:** Bạn trở về làng với ba tàn lửa trong túi. Ilva đứng bên ngọn đèn từ sáng sớm, như thể đã biết bạn sẽ về.
 
 | # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
 |---|---|---|---|---|---|
-| 1 | 💬 Trò chuyện | Nói chuyện với Sơ Ilva bên ngọn đèn | · | chờ lựa chọn "ilva_truth" trong hội thoại | 📜 Trang giấy gấp nhỏ của Sơ Ilva |
-| 2 | 🔥 Thắp đèn | Thắp Ngọn lửa hợp nhất: góp đủ cho ngọn đèn giai đoạn 3 | Sơ Ilva | thắp ngọn đèn giai đoạn 3: Ba ngọn lửa hợp nhất | · |
+| 1 | 💬 Trò chuyện | Nói chuyện với Ilva bên ngọn đèn | · | chờ lựa chọn "ilva_truth" trong hội thoại | 📜 Trang giấy gấp nhỏ của Ilva |
+| 2 | 🔥 Thắp đèn | Thắp Ngọn lửa hợp nhất: góp đủ cho ngọn đèn giai đoạn 3 | Ilva | thắp ngọn đèn giai đoạn 3: Ba ngọn lửa hợp nhất | · |
 
-**Kết chương:** Ba ngọn lửa xa hợp vào ngọn đèn của làng và ánh sáng chạm tới tận bìa đồng. Sơ Ilva lặng đi rất lâu rồi cười: lần đầu bạn thấy bà không còn mệt. "Bốn mươi năm," bà nói, "tôi giữ lửa một mình. Hoá ra không ai phải làm vậy."
+**Kết chương:** Ba ngọn lửa xa hợp vào ngọn đèn của làng và ánh sáng chạm tới tận bìa đồng. Ilva lặng đi rất lâu rồi cười: lần đầu bạn thấy bà không còn mệt. "Bốn mươi năm," bà nói, "tôi giữ lửa một mình. Hoá ra không ai phải làm vậy."
 
 **Thưởng chương:** 700 vàng, 4 Thuốc hồi máu
 
 ### Chương 7 · Dấu chân người đến trước  `trail`
 Cần xong trước: `union`
 
-> **Mở đầu:** Sơ Ilva kể: người đến trước bạn tên Han. Ông đi tìm hai ngọn lửa còn lại, ở phía nam. Một người đánh cá, một cái trại trong rừng sồi, và một con sói canh đường vẫn nhớ ông.
+> **Mở đầu:** Ilva kể: người đến trước bạn tên Han. Ông đi tìm hai ngọn lửa còn lại, ở phía nam. Một người đánh cá, một cái trại trong rừng sồi, và một con sói canh đường vẫn nhớ ông.
 
 | # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
 |---|---|---|---|---|---|
@@ -125,12 +125,12 @@ Cần xong trước: `trail`
 
 | # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
 |---|---|---|---|---|---|
-| 1 | 💬 Trò chuyện | Hỏi Ông Sa, lữ khách sa mạc, về con đường Han đã đi | · | chờ lựa chọn "nomad_answer" trong hội thoại | 150 vàng |
-| 2 | 📦 Nộp | Nộp 200 vàng cho Ông Sa để thuê người dẫn đường qua cát | Ông Sa | nộp 200 vàng cho Ông Sa | · |
-| 3 | 📍 Đến nơi | Đến Giếng cát giữa Sa mạc Cát Đỏ | Ông Sa | đến Giếng cát | 📜 Trang nhật ký của Han, dưới giếng cát |
+| 1 | 💬 Trò chuyện | Hỏi Zahir, lữ khách sa mạc, về con đường Han đã đi | · | chờ lựa chọn "nomad_answer" trong hội thoại | 150 vàng |
+| 2 | 📦 Nộp | Nộp 200 vàng cho Zahir để thuê người dẫn đường qua cát | Zahir | nộp 200 vàng cho Zahir | · |
+| 3 | 📍 Đến nơi | Đến Giếng cát giữa Sa mạc Cát Đỏ | Zahir | đến Giếng cát | 📜 Trang nhật ký của Han, dưới giếng cát |
 | 4 | 📍 Đến nơi | Đến Phế tích thung lũng ở Thung lũng Xanh | · | đến Phế tích thung lũng | · |
-| 5 | ⚔️ Chiến đấu | Hạ Vua Xương ở rừng sồi cực nam | Ông Sa | hạ Vua Xương | 300 vàng |
-| 6 | ⚔️ Chiến đấu | Hạ Nữ Hoàng Băng trên đỉnh Núi Đá Xám | Ông Sa | hạ Nữ Hoàng Băng | 300 vàng |
+| 5 | ⚔️ Chiến đấu | Hạ Vua Xương ở rừng sồi cực nam | Zahir | hạ Vua Xương | 300 vàng |
+| 6 | ⚔️ Chiến đấu | Hạ Nữ Hoàng Băng trên đỉnh Núi Đá Xám | Zahir | hạ Nữ Hoàng Băng | 300 vàng |
 
 **Kết chương:** Vua Xương và Nữ Hoàng Băng đã ngã xuống, và sáu ngọn lửa xa cháy trở lại, nhỏ nhưng đủ để thấy nhau từ đỉnh núi. Chỉ còn ngọn đèn của làng: ngọn thứ bảy, và là ngọn cuối cùng cần được thắp trọn vẹn.
 
@@ -143,7 +143,7 @@ Cần xong trước: `lost_lands`
 
 | # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
 |---|---|---|---|---|---|
-| 1 | 🔥 Thắp đèn | Thắp ngọn đèn trọn vẹn: góp đủ cho giai đoạn 4 | Sơ Ilva | thắp ngọn đèn giai đoạn 4: Bình minh | 📜 Trang giấy của Sơ Ilva, buổi sáng sau đêm dài |
+| 1 | 🔥 Thắp đèn | Thắp ngọn đèn trọn vẹn: góp đủ cho giai đoạn 4 | Ilva | thắp ngọn đèn giai đoạn 4: Bình minh | 📜 Trang giấy của Ilva, buổi sáng sau đêm dài |
 | 2 | ⚔️ Chiến đấu | Giữ làng qua đêm: đánh bại 12 Bóng ma đèn tắt | Kael | hạ Bóng ma đèn tắt ×12 | 300 vàng |
 | 3 | ⚔️ Chiến đấu | Hạ Vua Nhầy ở rìa đầm lầy phía đông | Kael | hạ Vua Nhầy | 400 vàng |
 
@@ -158,10 +158,10 @@ Cần xong trước: `long_night`
 
 | # | Loại | Bước | Người giao | Điều kiện hoàn thành | Thưởng |
 |---|---|---|---|---|---|
-| 1 | ⚔️ Chiến đấu | Hạ Rồng Tro ở Đồng Tro | Sơ Ilva | hạ Rồng Tro | 800 vàng |
-| 2 | 💬 Trò chuyện | Trở về làng, nói chuyện với Sơ Ilva | · | chờ lựa chọn "ending" trong hội thoại | 📜 Trang trắng cuối cùng |
+| 1 | ⚔️ Chiến đấu | Hạ Rồng Tro ở Đồng Tro | Ilva | hạ Rồng Tro | 800 vàng |
+| 2 | 💬 Trò chuyện | Trở về làng, nói chuyện với Ilva | · | chờ lựa chọn "ending" trong hội thoại | 📜 Trang trắng cuối cùng |
 
-**Kết chương:** Rồng Tro tan vào tro, và buổi sáng lên thật. Dân làng gọi bạn là người giữ lửa, nhưng bạn biết mình chỉ là người đầu tiên chịu góp củi. Sơ Ilva trao bạn chiếc đèn nhỏ của bà. Ngọn lửa bây giờ là của tất cả, và sẽ không bao giờ tắt chừng nào còn người góp vào. Cảm ơn bạn đã ở lại.
+**Kết chương:** Rồng Tro tan vào tro, và buổi sáng lên thật. Dân làng gọi bạn là người giữ lửa, nhưng bạn biết mình chỉ là người đầu tiên chịu góp củi. Ilva trao bạn chiếc đèn nhỏ của bà. Ngọn lửa bây giờ là của tất cả, và sẽ không bao giờ tắt chừng nào còn người góp vào. Cảm ơn bạn đã ở lại.
 
 **Thưởng chương:** 3000 vàng, 1 Bùa Long Hỏa, 10 Thuốc hồi máu
 
@@ -184,20 +184,20 @@ Mở khi truyện ở bước `bridge/kael`.
   1. “Tôi sẽ tìm ông ấy.” → [hello]
 
 
-### `hermit_river` · Lão Rêu
+### `hermit_river` · Orrin
 Mở khi truyện ở bước `swamp/hermit`.
 
-**[hello] (bắt đầu)** Lão Rêu: “Ngươi tới rồi. Đầm này đã đợi một người biết nhìn. Ngươi có muốn biết nó từng là gì không?”
+**[hello] (bắt đầu)** Orrin: “Ngươi tới rồi. Đầm này đã đợi một người biết nhìn. Ngươi có muốn biết nó từng là gì không?”
   1. “Nó từng là gì?” → [river]
   2. “Làm sao để giúp nó?” → [help]
   3. “Tôi chỉ ghé qua. Đầm này nguy hiểm.” ⏹ kết thúc _(đặt `swamp_hermit=yes`, `swamp_heart=brisk`)_
   4. “Để lúc khác.” ↩ đóng, mở lại được
 
-**[river]** _(sad)_ Lão Rêu: “Một con sông. Nước chảy từ núi qua làng, ngày trước trẻ con tắm ở đây. Khi lửa tắt, nước quên mất mình là sông. Giờ nó chỉ nhớ đau.”
+**[river]** _(sad)_ Orrin: “Một con sông. Nước chảy từ núi qua làng, ngày trước trẻ con tắm ở đây. Khi lửa tắt, nước quên mất mình là sông. Giờ nó chỉ nhớ đau.”
   1. “Tôi sẽ giúp nó nhớ lại.” ⏹ kết thúc _(đặt `swamp_hermit=yes`, `swamp_heart=kind`; +3 thân thiết)_
   2. “Hãy chỉ tôi cách.” → [help]
 
-**[help]** _(normal)_ Lão Rêu: “Hạ Mẹ Đầm, thứ giữ nỗi đau của đầm. Khi nó ngã xuống, nước sẽ chảy lại. Đừng căm nó: nó chỉ là đầm đang nhớ.”
+**[help]** _(normal)_ Orrin: “Hạ Mẹ Đầm, thứ giữ nỗi đau của đầm. Khi nó ngã xuống, nước sẽ chảy lại. Đừng căm nó: nó chỉ là đầm đang nhớ.”
   1. “Tôi sẽ làm.” ⏹ kết thúc _(đặt `swamp_hermit=yes`, `swamp_heart=kind`; +2 thân thiết)_
   2. “Nếu nó cản đường tôi, tôi sẽ không nương tay.” ⏹ kết thúc _(đặt `swamp_hermit=yes`, `swamp_heart=brisk`)_
 
@@ -215,26 +215,26 @@ Mở khi truyện ở bước `crag/miner`.
   2. “Tôi sẽ lấy nó. Nó cần cho cả làng.” ⏹ kết thúc _(đặt `crag_miner=yes`, `crag_pledge=take`)_
 
 
-### `keeper_secret` · Sơ Ilva
+### `keeper_secret` · Ilva
 Mở khi truyện ở bước `union/ilva`.
 
-**[hello] (bắt đầu)** _(normal)_ Sơ Ilva: “Bạn mang ba ngọn lửa về, tôi thấy chúng sáng trong túi bạn. Có điều tôi chưa nói với ai. Bạn có muốn nghe không?”
+**[hello] (bắt đầu)** _(normal)_ Ilva: “Bạn mang ba ngọn lửa về, tôi thấy chúng sáng trong túi bạn. Có điều tôi chưa nói với ai. Bạn có muốn nghe không?”
   1. “Tôi nghe.” → [confess]
   2. “Chưa phải lúc.” ↩ đóng, mở lại được
 
-**[confess]** _(sad)_ Sơ Ilva: “Ngọn đèn không sống nhờ dầu. Nó sống nhờ người giữ nó. Bốn mươi năm, mỗi đêm một chút, tôi cho nó những năm tháng của mình. Mùa đông năm ngoái tôi hết sức, và đèn tắt. Dân làng không biết.”
+**[confess]** _(sad)_ Ilva: “Ngọn đèn không sống nhờ dầu. Nó sống nhờ người giữ nó. Bốn mươi năm, mỗi đêm một chút, tôi cho nó những năm tháng của mình. Mùa đông năm ngoái tôi hết sức, và đèn tắt. Dân làng không biết.”
   1. “Từ giờ bà không phải giữ một mình. Cả làng sẽ cùng giữ.” ⏹ kết thúc _(đặt `ilva_truth=shared`; +4 thân thiết)_
   2. “Tôi sẽ giữ bí mật này cho bà.” ⏹ kết thúc _(đặt `ilva_truth=secret`; +2 thân thiết)_
   3. “Sao bà không nhờ ai giúp?” → [why]
 
-**[why]** _(sad)_ Sơ Ilva: “Tôi sợ. Nếu họ biết đèn cần người đốt mình, ai sẽ dám làm người giữ lửa? Tôi muốn họ ngủ ngon. Han cũng nghĩ vậy, và bạn thấy ông ấy ra sao.”
+**[why]** _(sad)_ Ilva: “Tôi sợ. Nếu họ biết đèn cần người đốt mình, ai sẽ dám làm người giữ lửa? Tôi muốn họ ngủ ngon. Han cũng nghĩ vậy, và bạn thấy ông ấy ra sao.”
   1. “Tôi hiểu.” → [confess]
 
 
-### `baker_gift` · Bà Hạnh
+### `baker_gift` · Marta
 Mở khi: {"flag":"ilva_truth","is":"shared"} (không gắn với bước nào).
 
-**[hello] (bắt đầu)** _(smile)_ Bà Hạnh: “Tôi nghe nói bạn nói với cả làng về ngọn đèn rồi. Bà con xôn xao cả buổi. Tôi nướng cho bạn ít bánh: đây là phần của tôi cho ngọn lửa.”
+**[hello] (bắt đầu)** _(smile)_ Marta: “Tôi nghe nói bạn nói với cả làng về ngọn đèn rồi. Bà con xôn xao cả buổi. Tôi nướng cho bạn ít bánh: đây là phần của tôi cho ngọn lửa.”
   1. “Cảm ơn bà. Tôi sẽ góp vào ngọn đèn.” ⏹ kết thúc _(+2 thân thiết; thưởng 5 Bánh mì)_
 
 
@@ -254,30 +254,30 @@ Mở khi truyện ở bước `trail/pip`.
   1. “Còn gì nữa không?” → [hello]
 
 
-### `nomad_riddle` · Ông Sa
+### `nomad_riddle` · Zahir
 Mở khi truyện ở bước `lost_lands/nomad`.
 
-**[hello] (bắt đầu)** Ông Sa: “Ngươi theo dấu Han. Ta đã hỏi ông ấy một câu mà ông ấy trả lời sai. Ngươi muốn nghe câu hỏi không?”
+**[hello] (bắt đầu)** Zahir: “Ngươi theo dấu Han. Ta đã hỏi ông ấy một câu mà ông ấy trả lời sai. Ngươi muốn nghe câu hỏi không?”
   1. “Hỏi đi.” → [riddle]
   2. “Han đã trả lời sao?” → [wrong]
   3. “Để sau.” ↩ đóng, mở lại được
 
-**[wrong]** _(sad)_ Ông Sa: “Ông ấy bảo: tôi sẽ là ngọn đèn cho tất cả. Rồi ông ấy đi một mình, và ta không thấy ông ấy nữa.”
+**[wrong]** _(sad)_ Zahir: “Ông ấy bảo: tôi sẽ là ngọn đèn cho tất cả. Rồi ông ấy đi một mình, và ta không thấy ông ấy nữa.”
   1. “Tôi sẽ nghe câu hỏi.” → [riddle]
 
-**[riddle]** Ông Sa: “Ngươi muốn là ngọn đèn, hay là người tra dầu?”
+**[riddle]** Zahir: “Ngươi muốn là ngọn đèn, hay là người tra dầu?”
   1. “Người tra dầu. Lửa cần nhiều tay.” ⏹ kết thúc _(đặt `nomad_answer=fuel`; +3 thân thiết)_
   2. “Ngọn đèn. Ai đó phải sáng.” ⏹ kết thúc _(đặt `nomad_answer=lamp`)_
   3. “Ông muốn nghe câu trả lời nào?” → [meaning]
 
-**[meaning]** Ông Sa: “Ta không muốn câu trả lời nào. Ta muốn xem ngươi chọn gì khi không ai chờ ngươi chọn đúng.”
+**[meaning]** Zahir: “Ta không muốn câu trả lời nào. Ta muốn xem ngươi chọn gì khi không ai chờ ngươi chọn đúng.”
   1. “Vậy thì tôi chọn.” → [riddle]
 
 
-### `keeper_farewell` · Sơ Ilva
+### `keeper_farewell` · Ilva
 Mở khi truyện ở bước `finale/farewell`.
 
-**[hello] (bắt đầu)** _(smile)_ Sơ Ilva: “Đêm Dài lùi rồi, và tôi vẫn đứng đây, không mệt. Bạn đã làm điều mà Han không làm được. Giờ bạn muốn làm gì?”
+**[hello] (bắt đầu)** _(smile)_ Ilva: “Đêm Dài lùi rồi, và tôi vẫn đứng đây, không mệt. Bạn đã làm điều mà Han không làm được. Giờ bạn muốn làm gì?”
   - nếu `{"flag":"ilva_truth","is":"shared"}`: “Cả làng đứng sau lưng bạn sáng nay, bạn thấy không? Tôi không còn phải giữ một mình, và đó là nhờ bạn đã nói thật. Giờ bạn muốn làm gì?”
   - nếu `{"flag":"nomad_answer","is":"lamp"}`: “Bạn đã chọn làm ngọn đèn, tôi nghe ông lữ khách kể. Tôi hiểu, tôi cũng từng chọn vậy. Nhưng bạn cũng thấy rồi: bạn không cần phải sáng một mình. Giờ bạn muốn làm gì?”
   - nếu `{"flag":"han_lantern","is":"left"}`: “Pip giữ lại chiếc đèn của Han là phải. Có những thứ nên ở yên chỗ cũ. Còn bạn, giờ bạn muốn làm gì?”
@@ -287,21 +287,21 @@ Mở khi truyện ở bước `finale/farewell`.
   3. “Cho tôi thêm chút thời gian.” ↩ đóng, mở lại được
 
 
-### `hermit_thanks` · Lão Rêu
+### `hermit_thanks` · Orrin
 Mở khi: {"flag":"swamp_heart","is":"kind"} (không gắn với bước nào).
 
-**[hello] (bắt đầu)** _(smile)_ Lão Rêu: “Ngươi nhớ đến đầm như nhớ một người bạn. Ta không có gì quý, chỉ có thảo dược mọc quanh lều. Nhận lấy.”
+**[hello] (bắt đầu)** _(smile)_ Orrin: “Ngươi nhớ đến đầm như nhớ một người bạn. Ta không có gì quý, chỉ có thảo dược mọc quanh lều. Nhận lấy.”
   1. “Cảm ơn ông. Tôi sẽ quay lại thăm.” ⏹ kết thúc _(+3 thân thiết; thưởng 6 Thảo dược)_
 
 
-### `hermit_scold` · Lão Rêu
+### `hermit_scold` · Orrin
 Mở khi: {"flag":"swamp_heart","is":"brisk"} (không gắn với bước nào).
 
-**[hello] (bắt đầu)** _(sad)_ Lão Rêu: “Ngươi đi vội quá. Đầm không oán ngươi, nhưng ta thì thấy tiếc. Nó chỉ cần một lời nhẹ nhàng.”
+**[hello] (bắt đầu)** _(sad)_ Orrin: “Ngươi đi vội quá. Đầm không oán ngươi, nhưng ta thì thấy tiếc. Nó chỉ cần một lời nhẹ nhàng.”
   1. “Ông nói đúng. Tôi xin lỗi vì đã vội.” → [hello_kind] _(đặt `swamp_heart=kind`; +2 thân thiết)_
   2. “Tôi có việc phải làm.” ↩ đóng, mở lại được
 
-**[hello_kind]** _(smile)_ Lão Rêu: “Vậy thì tốt. Ngươi biết cách nhận lỗi, thứ mà nhiều người đến sau Han không biết.”
+**[hello_kind]** _(smile)_ Orrin: “Vậy thì tốt. Ngươi biết cách nhận lỗi, thứ mà nhiều người đến sau Han không biết.”
   1. “Cảm ơn ông.” ⏹ kết thúc
 
 
@@ -327,10 +327,10 @@ Mở khi: {"flag":"ending","is":"stay"} (không gắn với bước nào).
   1. “Tôi sẽ luôn có mặt ở cầu.” ⏹ kết thúc _(+3 thân thiết; thưởng 200 vàng)_
 
 
-### `epilogue_wander` · Ông Sa
+### `epilogue_wander` · Zahir
 Mở khi: {"flag":"ending","is":"wander"} (không gắn với bước nào).
 
-**[hello] (bắt đầu)** Ông Sa: “Gió dẫn ngươi đi tiếp rồi. Ta đã thấy ánh sáng ở cực nam. Mang theo thuốc này, và nhớ: đừng đi một mình.”
+**[hello] (bắt đầu)** Zahir: “Gió dẫn ngươi đi tiếp rồi. Ta đã thấy ánh sáng ở cực nam. Mang theo thuốc này, và nhớ: đừng đi một mình.”
   1. “Tôi sẽ nhớ.” ⏹ kết thúc _(+3 thân thiết; thưởng 3 Thuốc hồi máu)_
 
 ## 4. Các cờ (lựa chọn) và nơi chúng được dùng
@@ -354,31 +354,31 @@ Mọi cờ đều có hệ quả.
 
 ## 6. Trang nhật ký
 
-- **Trang nhật ký của Han, ngày thứ ba** (`journal-1`, nhận ở: phần thưởng ngày đầu tiên): Ngày thứ ba ở làng Ngọn Đèn. Họ gọi tôi là 'người được gọi tới', như thể tôi tự chọn đến. Ngọn đèn giữa làng còn sáng nhưng nhỏ dần mỗi đêm. Cô gái giữ đèn, Sơ Ilva, còn trẻ mà mắt đã mệt như người già. Cô bảo lửa sống nhờ những gì người ta góp vào. Tôi góp tấm ván đầu tiên. Nghe thì ngớ ngẩn, nhưng đêm đó tôi ngủ ngon.
+- **Trang nhật ký của Han, ngày thứ ba** (`journal-1`, nhận ở: phần thưởng ngày đầu tiên): Ngày thứ ba ở làng Ngọn Đèn. Họ gọi tôi là 'người được gọi tới', như thể tôi tự chọn đến. Ngọn đèn giữa làng còn sáng nhưng nhỏ dần mỗi đêm. Cô gái giữ đèn, Ilva, còn trẻ mà mắt đã mệt như người già. Cô bảo lửa sống nhờ những gì người ta góp vào. Tôi góp tấm ván đầu tiên. Nghe thì ngớ ngẩn, nhưng đêm đó tôi ngủ ngon.
 - **Trang nhật ký của Han, chữ nghiêng** (`journal-2`, nhận ở: ngọn đèn giai đoạn 1): Lửa đã cháy lại. Dân làng đứng quanh đèn tới khuya. Nhưng bóng tối ngoài bìa rừng không lùi đi, nó chỉ đứng chờ. Có thứ gì đó đang học cách đi vòng qua ánh sáng. Nếu bạn đọc được trang này: đừng đi về phía cây cầu đá khi trời tối.
-- **Trang nhật ký của Han, mực đã nhoè** (`journal-3`, nhận ở: ngọn đèn giai đoạn 2): Tấm gương bắt ánh trăng và hắt nó ra tận đồng cỏ. Dưới ánh sáng ấy, vùng hoang không phải đất chết, mà là đất đang ngủ. Sơ Ilva kể ngọn đèn này là ngọn thứ bảy trong bảy ngọn lửa từng giữ Đêm Dài ngoài thế giới. Sáu ngọn kia đã tắt. Tôi sẽ đi tìm chúng.
+- **Trang nhật ký của Han, mực đã nhoè** (`journal-3`, nhận ở: ngọn đèn giai đoạn 2): Tấm gương bắt ánh trăng và hắt nó ra tận đồng cỏ. Dưới ánh sáng ấy, vùng hoang không phải đất chết, mà là đất đang ngủ. Ilva kể ngọn đèn này là ngọn thứ bảy trong bảy ngọn lửa từng giữ Đêm Dài ngoài thế giới. Sáu ngọn kia đã tắt. Tôi sẽ đi tìm chúng.
 - **Trang nhật ký của Han, kẹp dưới hòn đá ở trại cũ** (`journal-4`, nhận ở: bridge/camp): Tôi dựng trại ở đây để canh khu rừng sâu. Có một thứ sống trong bóng tối ấy: nó ăn ánh lửa, như người đói ăn bánh. Mỗi lần đèn làng yếu đi, nó tiến thêm một bước. Tôi để lại thanh kiếm gãy và ít than hồng. Muốn đi qua bụi gai đen phải có ánh sáng đủ mạnh: tấm gương trên ngọn đèn.
 - **Trang nhật ký của Han, viết vội bằng than** (`journal-5`, nhận ở: bridge/boss): Nếu bạn đọc được trang này thì Kẻ Nuốt Lửa đã ngã xuống, ít nhất cho tới khi bóng tối lại tụ về. Nó không phải chủ nhân của khu rừng, chỉ là con chó canh cửa. Thứ nuôi nó là Đêm Dài: một cơn đói, không có hình thù, chỉ có sức ăn. Tôi sẽ đi tìm sáu ngọn lửa kia. Hãy theo dấu những ngọn đèn cũ.
-- **Trang nhật ký của Han, ướt ở mép** (`journal-6`, nhận ở: swamp/hut): Lão Rêu sống giữa đầm như một cái cây. Ông bảo đầm này từng là một con sông chảy từ núi xuống làng, và ngọn lửa thứ hai cháy bên bờ nó. Khi lửa tắt, nước ngừng chảy, rồi quên mất mình từng là sông. Đầm lầy chỉ là một con sông đang nhớ.
+- **Trang nhật ký của Han, ướt ở mép** (`journal-6`, nhận ở: swamp/hut): Orrin sống giữa đầm như một cái cây. Ông bảo đầm này từng là một con sông chảy từ núi xuống làng, và ngọn lửa thứ hai cháy bên bờ nó. Khi lửa tắt, nước ngừng chảy, rồi quên mất mình từng là sông. Đầm lầy chỉ là một con sông đang nhớ.
 - **Trang nhật ký của Han, rách ở mép** (`journal-7`, nhận ở: swamp/matron): Mẹ Đầm chỉ là cái đầm nhớ lại mình từng là một con sông, và bà đau vì nhớ. Khi bà ngã xuống, nước lại chảy, tới tận chân núi. Tôi đi theo dòng nước. Nếu bạn đọc được trang này, hãy lên núi, nơi dòng nước bắt đầu. Có một thợ mỏ đang giữ một viên than chưa nguội.
 - **Trang nhật ký của Han, khắc trên thanh gỗ ở tiền đồn** (`journal-8`, nhận ở: crag/outpost): Tor nói lò rèn của ông tắt vì thiếu củi, nhưng củi chỉ là cái cớ. Lửa cần người nhóm, và người nhóm cần biết mình không nhóm một mình. Tôi thấy ông nhìn viên than rất lâu, như nhìn một người bạn. Cự thạch trên đỉnh núi không ăn lửa. Nó chỉ giữ cho lửa không bị đánh cắp.
 - **Trang nhật ký của Han, khắc trên đá ở đền tro** (`journal-9`, nhận ở: ash/shrine): Ngọn lửa đầu tiên của thế giới cháy ở đây, trước khi có làng, trước khi có tên gọi. Bảy người giữ lửa đã thắp bảy ngọn quanh vùng đất này, mỗi người một ngọn, và mỗi người đều tự đốt mình để giữ. Một người kiệt sức thì ngọn của họ tắt. Đó là cách Đêm Dài thắng: không phải bằng sức, mà bằng thời gian.
-- **Trang giấy gấp nhỏ của Sơ Ilva** (`journal-10`, nhận ở: union/ilva): Han hỏi tôi vì sao ngọn đèn tắt mùa đông năm ngoái. Tôi chưa từng trả lời ai. Tôi nói với ông ấy bây giờ: ngọn đèn sống nhờ người giữ nó. Bốn mươi năm, mỗi đêm một chút, tôi đã cho nó những năm tháng của mình, vì tôi sợ nếu ngừng, cả làng sẽ chìm vào bóng tối. Mùa đông năm ngoái tôi hết sức, và đèn tắt. Tôi đã nghĩ đó là hết. Rồi bạn tới.
+- **Trang giấy gấp nhỏ của Ilva** (`journal-10`, nhận ở: union/ilva): Han hỏi tôi vì sao ngọn đèn tắt mùa đông năm ngoái. Tôi chưa từng trả lời ai. Tôi nói với ông ấy bây giờ: ngọn đèn sống nhờ người giữ nó. Bốn mươi năm, mỗi đêm một chút, tôi đã cho nó những năm tháng của mình, vì tôi sợ nếu ngừng, cả làng sẽ chìm vào bóng tối. Mùa đông năm ngoái tôi hết sức, và đèn tắt. Tôi đã nghĩ đó là hết. Rồi bạn tới.
 - **Trang nhật ký của Han, ở chòi bên hồ** (`journal-11`, nhận ở: trail/cabin): Tôi nghĩ mình hiểu rồi: sáu ngọn lửa tắt vì sáu người giữ lửa tự đốt mình. Vậy tôi sẽ không như họ. Tôi sẽ thắp lại từng ngọn rồi tự đứng giữ, đủ mạnh cho tất cả. Pip bảo tôi điên. Ông ấy cho tôi một bữa cá nướng và một lời khuyên mà tôi đã không nghe: 'Ai cũng cần một bàn tay đưa củi.'
-- **Trang nhật ký của Han, trang cuối, ở trại rừng sồi** (`journal-12`, nhận ở: trail/grove): Tôi đã sai. Tôi thắp được thêm hai ngọn nhưng chúng tắt dần vì không ai góp củi: tôi đã quên mình đang làm đúng điều khiến sáu người giữ lửa trước tôi gục ngã. Lửa không cháy bằng sức một người. Nếu bạn đọc trang này: đừng đi một mình. Hãy gọi cả làng. Hãy để Sơ Ilva nghỉ. Tôi xin lỗi vì không đủ can đảm tin vào điều đó sớm hơn.
+- **Trang nhật ký của Han, trang cuối, ở trại rừng sồi** (`journal-12`, nhận ở: trail/grove): Tôi đã sai. Tôi thắp được thêm hai ngọn nhưng chúng tắt dần vì không ai góp củi: tôi đã quên mình đang làm đúng điều khiến sáu người giữ lửa trước tôi gục ngã. Lửa không cháy bằng sức một người. Nếu bạn đọc trang này: đừng đi một mình. Hãy gọi cả làng. Hãy để Ilva nghỉ. Tôi xin lỗi vì không đủ can đảm tin vào điều đó sớm hơn.
 - **Trang nhật ký của Han, dưới giếng cát** (`journal-13`, nhận ở: lost_lands/well): Giếng cát là nơi tôi nhận ra ngọn lửa không cần người hùng, nó cần người góp. Ông lữ khách già cho tôi nước và kể chuyện bảy người giữ lửa. Ông hỏi tôi: 'Ngươi muốn là ngọn đèn hay là người tra dầu?' Tôi đã trả lời sai.
-- **Trang giấy của Sơ Ilva, buổi sáng sau đêm dài** (`journal-14`, nhận ở: long_night/dawn): Sáng nay tôi thức dậy mà không thấy mệt. Lần đầu sau bốn mươi năm. Cả làng góp vào ngọn đèn: ván, đá, bánh, vàng, những thứ nhỏ bé mà tôi đã từng nghĩ không đáng gì. Hoá ra chính chúng nuôi lửa. Han ơi, ông đã đúng một nửa: ngọn lửa không cần một người giữ, nó cần cả làng.
+- **Trang giấy của Ilva, buổi sáng sau đêm dài** (`journal-14`, nhận ở: long_night/dawn): Sáng nay tôi thức dậy mà không thấy mệt. Lần đầu sau bốn mươi năm. Cả làng góp vào ngọn đèn: ván, đá, bánh, vàng, những thứ nhỏ bé mà tôi đã từng nghĩ không đáng gì. Hoá ra chính chúng nuôi lửa. Han ơi, ông đã đúng một nửa: ngọn lửa không cần một người giữ, nó cần cả làng.
 - **Trang trắng cuối cùng** (`journal-15`, nhận ở: hội thoại keeper_farewell): Trang này để lại cho người đến sau. Nếu bạn đọc được những dòng này, ngọn lửa vẫn cháy, và làng vẫn còn người góp. Đừng đi một mình. Đừng đốt mình. Hãy góp một tấm ván, một ổ bánh, một lời chào. Ngọn lửa sống nhờ những gì người ta góp vào.
 
 ## 7. Lời thoại thay đổi theo chương
 
-**Sơ Ilva**
+**Ilva**
 - từ chương `swamp`: “Rừng sâu đã thở lại, nhờ bạn. Han cũng từng đi con đường ấy, đừng đi quá xa một mình.”
 - từ chương `union`: “Ba tàn lửa trong túi bạn đang sáng lên. Tôi cảm thấy chúng từ đây.”
 - từ chương `long_night`: “Tôi đã giữ lửa bốn mươi năm một mình. Tôi sai: lẽ ra phải để cả làng cùng giữ.”
 - từ chương `finale`: “Cảm ơn, người đến sau. Cái đèn nhỏ này, tôi để dành cho bạn.”
 
-**Già Pell**
+**Pell**
 - từ chương `swamp`: “Ruộng yên ổn hơn từ khi cầu mở. Thóc năm nay chắc nhiều.”
 - từ chương `union`: “Nghe nói bạn ra tận Đồng Tro. Tôi sống ngần này tuổi mà chưa dám bước qua cầu đá.”
 - từ chương `long_night`: “Đêm nay chó sủa suốt. Bà con nên khoá cửa.”
@@ -402,13 +402,13 @@ Mọi cờ đều có hệ quả.
 - từ chương `long_night`: “Đêm nay bóng ma đông hơn. Giữ vững tay giáo, đừng để chúng lại gần đèn.”
 - từ chương `finale`: “Tôi chưa từng thấy bình minh đẹp thế này. Bạn đứng cạnh tôi, đó là vinh dự.”
 
-**Thảo**
+**Thessa**
 - từ chương `swamp`: “Rừng sâu có nhiều thảo dược hiếm. Nhưng nhớ mang lửa theo.”
 - từ chương `union`: “Trong đầm có loại nấm phát sáng. Han ngày xưa hay hái về pha thuốc ngủ.”
 - từ chương `long_night`: “Thuốc của tôi không chữa được cơn đói của Đêm Dài. Nhưng chữa được vết thương của bạn.”
 - từ chương `finale`: “Hoa nở trước hiên nhà tôi rồi, giữa mùa đông. Ánh đèn làm điều kỳ diệu.”
 
-**Lão Rêu**
+**Orrin**
 - từ chương `swamp`: “Rừng sâu thở lại thì sương đầm cũng ấm. Bạn sắp tới tìm tôi, phải không?”
 - từ chương `union`: “Đầm nhớ ra mình là sông rồi. Cảm ơn bạn đã nhắc nó.”
 - từ chương `long_night`: “Bảy ngọn lửa, ngươi đếm được mấy? Sáu rồi. Còn một, ngay trong làng ngươi.”
@@ -418,7 +418,7 @@ Mọi cờ đều có hệ quả.
 - từ chương `swamp`: “Núi đá tối quá. Bạn mang đèn lên đây, tôi cho bạn xem mạch quặng.”
 - từ chương `union`: “Viên than của tôi sáng lại rồi. Tôi cứ tưởng mình đã già quá để tin vào lửa.”
 - từ chương `long_night`: “Quặng ở Đồng Tro cháy cả lúc nguội. Đừng ham, nhớ mang đủ nước.”
-- từ chương `finale`: “Đêm qua tôi xuống làng. Lần đầu sau mười năm. Bánh của Bà Hạnh ngon ghê.”
+- từ chương `finale`: “Đêm qua tôi xuống làng. Lần đầu sau mười năm. Bánh của Marta ngon ghê.”
 
 **Bram**
 - từ chương `swamp`: “Cầu mở thì có thêm gỗ. Tôi dựng được thêm nhà.”
@@ -438,13 +438,13 @@ Mọi cờ đều có hệ quả.
 - từ chương `long_night`: “Han bảo tôi: ai cũng cần một bàn tay đưa củi. Tôi vẫn nhớ.”
 - từ chương `finale`: “Sáng nay mặt hồ phẳng như gương, cá bơi lên tận bờ. Làng sống lại rồi.”
 
-**Bà Hạnh**
+**Marta**
 - từ chương `swamp`: “Lò bánh của tôi cần củi khô. Bạn mang về giúp tôi ít gỗ nhé.”
 - từ chương `union`: “Bột mì mới rồi, tôi làm cho bạn ổ bánh còn ấm.”
 - từ chương `long_night`: “Bà con góp bánh vào đèn nhiều lắm. Tôi vui vì bánh mình thành ánh sáng.”
 - từ chương `finale`: “Hôm nay tôi nướng bánh cho cả làng ăn. Miễn phí, mừng bình minh.”
 
-**Ông Sa**
+**Zahir**
 - từ chương `swamp`: “Ngươi vừa nhóm lại một ngọn lửa. Gió sa mạc đã kể cho ta rồi.”
 - từ chương `union`: “Ta từng nghe tên Han. Ông ấy uống nước giếng cát của ta, rồi bỏ đi một mình.”
 - từ chương `long_night`: “Bảy ngọn, ta đã nói với ông ấy. Ông ấy nghe, nhưng không tin.”

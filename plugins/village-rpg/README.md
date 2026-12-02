@@ -125,7 +125,7 @@ bridge that opens when the first beacon stage is lit; beyond it lie the
 wilds (slimes, wolves, night wraiths, ore, herbs) and, behind black thorns that
 fall when the second stage is lit, the deep woods where the Ember Eater
 (a boss, once a game day) waits. Monsters flash red and show "!" before they
-hit: step away to dodge. Health regenerates, potions (Thảo, or cook them) heal
+hit: step away to dodge. Health regenerates, potions (Thessa, or cook them) heal
 mid-fight; fainting carries you home with half health and costs a little gold.
 Combat level raises attack and health; gear (weapon / armour / charm, from
 Borra, the forge, or drops) is worn from the character sheet (C). Kael teaches
@@ -227,7 +227,7 @@ into omelettes and milk pudding, and trade. Values in `animals.json`.
 
 **Trading.** Old Pell sells seeds and Mira buys everything at supply/demand
 prices. Residents also sell: Mira has materials and food, Borra tools (each
-makes one job cheaper in stamina), Sơ Ilva fertilizer (faster growth and
+makes one job cheaper in stamina), Ilva fertilizer (faster growth and
 better quality until harvest). Stock comes back every game morning, buying
 pushes a price up for a while, and each heart with the shopkeeper takes 1%
 off. Each resident also offers a few trades (some need hearts), a few times a
