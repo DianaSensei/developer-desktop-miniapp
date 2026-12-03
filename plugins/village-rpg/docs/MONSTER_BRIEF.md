@@ -47,14 +47,14 @@ Hiện cả bốn Thủ Hộ chỉ nói chuyện (chưa đánh được). Nhân 
 | 2 | Naiya (`naiya`) | Đã viết | Mẫu Thủy: người đàn bà khổng lồ nằm nửa chìm trong vũng nước, da xanh xám, tóc là rong rêu; mắt đục | rất lớn | Áo Nước Mẹ |
 | 3 | Ordun (`ordun`) | Đã viết | Cự thạch: tảng đá cao bằng nhà, khắc hình người ngồi, bị xích đá nối xuống cỗ máy; mắt vàng | rất lớn | Búa Ordun |
 | 4 | Kalrath (`kalrath`) | Đã viết | Rồng-người đỏ than, nằm quanh ngọn lửa đầu tiên, chuỗi ấn của Giáo hội quanh cổ | rất lớn | Vảy Kalrath |
-| 5 | Sahrem | Chưa viết | Thần Cát (thời gian): sa mạc cát đỏ, đồng hồ cát vỡ | lớn | Đồng Hồ Cát Vỡ |
-| 6 | Lilune | Chưa viết | Hoa thần (sinh sôi): hoa là đời người; thung lũng xanh | lớn | Vòng Lilune |
-| 7 | Mairo | Chưa viết | Hải long (gương): hồ phản chiếu | rất lớn | Ngọc Mairo |
-| 8 | Vorth | Chưa viết | Quỷ Tham (cái giá): vườn quả cấm | lớn | Giáp Tham |
-| 9 | Terrahn | Chưa viết | Thần Mùa: cánh đồng xa, cối đá | lớn | Liềm Terrahn |
-| 10 | Ossuar | Chưa viết | Vua Xương ngồi trên ngai, nói chậm; rừng sồi | lớn | Mão Xương |
-| 11 | Aelith | Chưa viết | Sứ giả gió, ẻo lả, nói như đọc thơ; giữ bản gốc lời tiên tri | trung | Sáo Aelith |
-| 12 | Mordhain | Chưa viết | Quỷ Vương: vua xưa mặc áo tối, giọng nhẹ; thân thật bị phong dưới Cổng Gốc | lớn | Vương miện tro |
+| 5 | Sahrem | Có kịch bản (`STORY_S5_S12.md`) | Thần Cát (thời gian): sa mạc cát đỏ, đồng hồ cát vỡ | lớn | Đồng Hồ Cát Vỡ |
+| 6 | Lilune | Có kịch bản (`STORY_S5_S12.md`) | Hoa thần (sinh sôi): hoa là đời người; thung lũng xanh | lớn | Vòng Lilune |
+| 7 | Mairo | Có kịch bản (`STORY_S5_S12.md`) | Hải long (gương): hồ phản chiếu | rất lớn | Ngọc Mairo |
+| 8 | Vorth | Có kịch bản (`STORY_S5_S12.md`) | Quỷ Tham (cái giá): vườn quả cấm | lớn | Giáp Tham |
+| 9 | Terrahn | Có kịch bản (`STORY_S5_S12.md`) | Thần Mùa: cánh đồng xa, cối đá | lớn | Liềm Terrahn |
+| 10 | Ossuar | Có kịch bản (`STORY_S5_S12.md`) | Vua Xương ngồi trên ngai, nói chậm; rừng sồi | lớn | Mão Xương |
+| 11 | Aelith | Có kịch bản (`STORY_S5_S12.md`) | Sứ giả gió, ẻo lả, nói như đọc thơ; giữ bản gốc lời tiên tri | trung | Sáo Aelith |
+| 12 | Mordhain | Có kịch bản (`STORY_S5_S12.md`) | Quỷ Vương: vua xưa mặc áo tối, giọng nhẹ; thân thật bị phong dưới Cổng Gốc | lớn | Vương miện tro |
 
 Nhân vật phản diện và thử thách cuối (cần mô hình, đánh theo ba mặt ở mùa 12): **Seramis** (Thần Trọng Tài, cao, đẹp, giọng như một người vừa phải), **Giáo Chủ Haldren** (boss ngắn tùy chọn ở mùa 11, hiền từ), **Yrenne** (quỷ Đói, nhắc tới ở mùa 7/8), **Kael** (Kẻ Đồ Tể ở mùa 6: tình huống cứu hoặc giết, cầm dao, run).
 
