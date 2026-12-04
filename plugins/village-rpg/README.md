@@ -1,5 +1,7 @@
 # Village RPG
 
+> **Moved.** Development of Village RPG continues in [DianaSensei/starlight-world](https://github.com/DianaSensei/starlight-world) (full history of this plugin preserved, split into `sim`, `content`, `runtime`, `ui` packages, plus a browser build). The plugin id `village-rpg` is unchanged. This copy is kept as the previous version and is no longer updated; new work and releases go to the new repository.
+
 A 2.5D isometric life-sim RPG that runs as a DevTool plugin. You are summoned
 to the village of Làng Rìa Sáng: farm, gather, cook and build, get to know the
 residents, and help the whole village relight its beacon.
