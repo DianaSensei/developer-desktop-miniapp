@@ -1,5 +1,7 @@
 # Dàn ý chi tiết 12 mùa (+ mùa 0)
 
+> Kịch bản chi tiết Mùa 5–12 (bước chơi, lời thoại, hậu quả theo cờ, hai đồng hành Brin và Ovan) nằm ở `STORY_S5_S12.md`; review tính nhất quán ở `STORY_REVIEW.md`.
+>
 > Dựa trên `STORY_BIBLE.md`. Mỗi mùa: tóm tắt, các chương, nhân vật, manh mối gài và hé lộ, câu đố, tình huống gay cấn, lựa chọn lớn, thưởng, chuyện ẩn, lời tiên tri, hệ thống mới mở, câu thoại mẫu, và móc nối sang mùa sau. Bạn review từng mùa; sau khi duyệt mới đưa vào game theo khung dữ liệu trong `STORY.md`.
 
 ## Quy ước chung
@@ -265,7 +267,7 @@ Tóm tắt. Lira cần Mạch, nên bạn tìm đến Sahrem, thần thời gian
 
 ### Chương 5.2 · Người đã thấy hết
 
-1. Sahrem là một cái đồng hồ cát khổng lồ nối với người. Ông nhìn mọi thời gian cùng lúc; nói nhanh, câu chữ rối.
+1. Sahrem là một pho tượng sa thạch đỏ cao gấp đôi người; mười viên đá cát bay quanh eo là mười giờ còn lại của sa mạc, vòng có chỗ cho mười hai viên (hai giờ đã mất). Ông nhìn mọi thời gian cùng lúc; nói nhanh, câu chữ rối.
 2. Hội thoại có nhánh dài: Sahrem kể bạn không phải lần đầu tới đây. Ông không nói bao nhiêu lần. *"Mỗi lần ngươi tới, ngươi hỏi cùng một câu."*
 3. Lựa chọn Thủ Hộ (G/T/K): Giết (*Đồng Hồ Cát Vỡ*: vũ khí làm chậm thời gian, nhưng cát chảy ngược và mùa rối); Tha (*Hạt Cát Vàng*); Kết giao (trả lại ông một "giờ đã mất": một nhiệm vụ nhỏ tìm lại một khoảnh khắc đã bị xóa khỏi lịch sử làng; ông thành đồng minh, cho bạn một lần quay lại một quyết định).
 4. Tiên tri (câu 4): *"Cát đếm giờ cho kẻ không có giờ."*
@@ -315,7 +317,7 @@ Tóm tắt. Hai tuyến gặp nhau ở Thung lũng Xanh. Hội Gãy Xích phát 
 
 ### Chương 6.2 · Hai dòng chảy
 
-1. Isolde và Thanh Vệ tới thung lũng để "đưa con bé về" (Lira theo bạn tới? Lira ở làng; họ tới để bắt bạn và lần ra Lira). Isolde và bạn đối đầu có đối thoại: đối thủ cùng mục tiêu, khác cách.
+1. Isolde và Thanh Vệ tới thung lũng để giữ chân bạn. Lira ở làng; cùng lúc Ngón Tay Thứ Mười Ba, do Rook dẫn đường, kéo về làng tìm Lira (xem `STORY_REVIEW.md` R6). Isolde và bạn đối đầu có đối thoại: đối thủ cùng mục tiêu, khác cách.
 2. Hội kín xuất hiện cả hai phe, và sự chia rẽ rõ: *Gãy Xích Thật* (muốn giải thoát), *Ngón Tay Thứ Mười Ba* (muốn hiến tế lục địa). Hé lộ: T4.
 3. Bạn nhận ra bom ở thung lũng có ký hiệu của Ngón Tay Thứ Mười Ba; Rook nhìn đi chỗ khác.
 4. Lựa chọn Thủ Hộ (G/T/K): Giết Lilune (*Vòng Lilune*; hoa tàn, Mạch xuống) / Tha (*Hạt Hoa Linh*) / Kết giao (giúp cô thả những đời đã hiến về lại người; mất thời gian nhưng lấy được thiện cảm lớn).
@@ -333,7 +335,7 @@ Tóm tắt. Hai tuyến gặp nhau ở Thung lũng Xanh. Hội Gãy Xích phát 
 2. Tình huống gay cấn lớn: *đêm tấn công làng* khi Vùng Hư tràn ra. Bạn giữ đèn, bảo vệ Lira, các cư dân. Có thể mất NPC vĩnh viễn (báo trước).
 3. Kael trên cầu: giữa trận, bạn thấy Kael cầm dao, trước một xác mới; Kael run: *"Tôi không muốn... Tôi nghe thấy tiếng nó."* Kael bị thao túng bằng thí nghiệm cấm ("kẻ lấy lửa").
 4. Hé lộ: Kẻ Đồ Tể = Kael. Lựa chọn: cứu (trả lại lửa của anh bằng một cống phẩm: tốn Mạch của chính bạn hoặc của Lira), giết (kết thúc ngay), để Giáo hội bắt.
-5. Ilva thú nhận cô đã đưa Kael thuốc "Thánh Dược" biết là thí nghiệm (vì bị ép), và xin lỗi.
+5. Ilva thú nhận bà đã đưa Kael thuốc "Thánh Dược" biết là thí nghiệm (vì bị ép), và xin lỗi.
 6. Trời không sáng nữa.
 
 Tiên tri (câu 5): *"Hoa nở bằng đời người."*
@@ -403,7 +405,7 @@ Tóm tắt. Vườn quả là nơi bạn đã làm lễ. Quỷ Tham Vorth đòi 
 
 ### Chương 8.2 · Quỷ hỏi giá
 
-1. Quỷ Tham Vorth: một người đàn ông ăn mặc lịch thiệp, mỉm cười, rất lễ độ. *"Quỷ hỏi giá, thần không hỏi."* (Tiên tri câu 7)
+1. Quỷ Tham Vorth: ở vườn là Ông Chủ Vườn, một người đàn ông ăn mặc lịch thiệp, mỉm cười, rất lễ độ; khi trả giá xong mới hiện dạng thật (quỷ béo da tím, sừng xoắn, bao tải đầy giấy khế ước). *"Quỷ hỏi giá, thần không hỏi."* (Tiên tri câu 7)
 2. Vorth giúp bạn nhớ ra (và để lộ mảnh giấy cũ của lá thư, cùng chất giấy với lá thư trong túi bạn: manh mối thứ hai về người viết thư: giấy từ Vườn quả, nơi diễn ra nghi lễ): ông đưa quả cấm; ăn, bạn thấy mình ở đúng cây này, đêm trăng, Lira nằm trên bàn đá, Giáo hội đứng quanh. Bạn cầm dao. Bạn làm lễ.
 3. Hé lộ: T12 (lớp đầu): Lira chết vì bạn, theo lệnh. Bạn ngã xuống khóc, chạy về làng, mở Cổng Gốc.
 4. Hội thoại cảm xúc với Lira (nếu đã ở bên): Lira nhìn bạn: *"Em nhớ cái bàn."* Lựa chọn của bạn: nói thật, nói dối, hay im lặng; ảnh hưởng giá trị Lira và độ mờ.
@@ -511,7 +513,7 @@ Tóm tắt. Lira mờ nhanh, và Ossuar, thần của ranh giới sống-chết,
 ### Chương 10.4 · Sau tiễn biệt
 
 1. Làng yên ắng. Ngày yên dài nhất truyện: ba ngày không sự kiện. Bạn làm vườn, nấu ăn, nhìn các ghế trống.
-2. Rook (nếu còn) ngồi cạnh bạn và nói một câu rất giản dị. Isolde gửi thư: cô đã tìm thấy thầy Mộc (Origin của Isolde tiến triển): ông là một người rỗng ở Lò Lọc.
+2. Rook (nếu còn) ngồi cạnh bạn và nói một câu rất giản dị. Isolde gửi thư: cô đã tìm thấy thầy Elric (Origin của Isolde tiến triển): ông là một người rỗng ở Lò Lọc.
 3. Skadira gọi: *"Ngươi sắp thấy bản gốc."*
 
 Chuyện Ẩn: mảnh khắc 28–30 (hầm xương, trong bóng tối, trong lòng bàn tay một người chết sống); mồi dẫn: Sổ điều tra nhắc *"Một mảnh chỉ hiện khi không có ánh sáng"*.
@@ -542,7 +544,7 @@ Tóm tắt. Bạn gặp Aelith, sứ giả mang bản gốc lời tiên tri; đ�
 2. Hội thoại: cô cho bạn nghe bản gốc; ba chỗ khác biệt giải ba bí ẩn (*"rồng không giữ"* trước đây là *"rồng không canh"*; *"quỷ hỏi giá"* là *"quỷ đòi giá"*; *"thần không hỏi"* là *"thần không trả"*).
 3. Tiên tri (câu 10): *"Gió nhắc lại điều chưa ai viết."* Aelith bảo: *"Ngươi đã viết, nhưng ngươi quên."*
 3b. Câu đố mật mã: bản gốc Thập Nhị Ngôn viết bằng bảng chữ ngược (giải bằng sổ ký hiệu bạn gom từ mùa 0): ghép mười hai câu theo đúng thứ tự cổng để biết câu nào bị sửa.
-4. Lựa chọn Thủ Hộ (G/T/K): Giết (*Sáo Aelith*; mất bản gốc; lời tiên tri thành tin đồn); Tha (*Hạt Gió*); Kết giao (cô hát cho bạn nghe bản gốc đủ mười hai câu; cần một "lời chưa ai viết" của bạn).
+4. Lựa chọn Thủ Hộ (G/T/K): Giết (*Tù Và Aelith*; mất bản gốc; lời tiên tri thành tin đồn); Tha (*Hạt Gió*); Kết giao (cô hát cho bạn nghe bản gốc đủ mười hai câu; cần một "lời chưa ai viết" của bạn).
 
 ### Chương 11.3 · Giáo Chủ
 
@@ -579,7 +581,7 @@ Tóm tắt. Mordhain, Quỷ Vương, hóa ra khác hẳn điều bạn đoán. B
 
 1. Đầm lầy Sâu là kinh đô chìm của Mordhain từ thời Chưa Khế, nơi ông còn lại như một tàn ảnh. Nó không có cổng. Dấu vết một nền văn minh trước khế ước. Thân thật của ông nằm dưới ngọn đèn của làng (bạn đã mở cổng nhốt ông).
 2. Câu đố tổng hợp: dùng tất cả các khả năng Găng Ấn đã học, các ký hiệu đã gom, các công thức giả kim, các mảnh khắc (tổng đã có bao nhiêu mảnh thì mở bấy nhiêu lối; ≥ 30/36 mở lối thật).
-3. Mordhain là một vị vua xưa mặc áo tối, giọng nhẹ, dùng từ chính xác. *"Quỷ Vương chỉ đòi lại phần của mình."* (Tiên tri câu 11.)
+3. Mordhain ở đây chỉ là tàn ảnh: một bóng tối mang dáng vị vua xưa (thấy viền sừng và vương miện, lửa tắt), giọng nhẹ, dùng từ chính xác. Thân thật dưới Cổng Gốc là phần đói của ông. *"Quỷ Vương chỉ đòi lại phần của mình."* (Tiên tri câu 11.)
 4. Hội thoại có nhánh dài nhất truyện: ông kể ông từ chối ký Điều Khoản Thứ Mười Ba nên bị giam. Ông không muốn diệt nhân loại; ông muốn mở cổng (kẻ bị nhốt muốn ra). Nhưng một phần của ông là đói, và ông biết nếu ra, đói đó sẽ không dừng.
 5. Lựa chọn Thủ Hộ (G/T/K): Giết (*Vương miện tro*, nhưng cổng nuốt người ở lại; một cái giá lớn); Tha (*Hạt Đêm*); Kết giao (cần đủ lời thật: về tội của bạn, về Lira, về cống phẩm; ông thành đồng minh và đưa bạn tới Cổng Gốc).
 
@@ -597,7 +599,7 @@ Tóm tắt. Mordhain, Quỷ Vương, hóa ra khác hẳn điều bạn đoán. B
 
 1. Về làng: Cổng Gốc mở dưới ngọn đèn. Mọi người ở đó: Ilva, Kael (nếu sống), Valdor (nếu sống), Rook, Isolde, Haldren (đến vì muốn đóng), Hội kín.
 1b. Mordhain thân thật nằm dưới Cổng Gốc, đã rạn phong ấn từ ngày bạn mở cổng. Ông nói qua tàn ảnh, giờ nói thẳng bằng miệng thật.
-2. Seramis hiện: Thần Trọng Tài, cao, đẹp, giọng như một người vừa phải. Ông thừa nhận mình không giữ cán cân. Ông giữ phần cống phẩm và sống nhờ nó. Hé lộ: T9 hoàn chỉnh.
+2. Seramis hiện: Thần Trọng Tài, cao, đẹp, không có giới, ai nhìn cũng thấy gương mặt người mình tin nhất, giọng như một người vừa phải, tay cầm cán cân lệch. Ngài thừa nhận mình không giữ cán cân. Ngài giữ phần cống phẩm và sống nhờ nó. Hé lộ: T9 hoàn chỉnh.
 3. Boss/thử thách cuối theo ba mặt: tranh luận (nếu nhiều K), chiến đấu (nếu nhiều G), hay giải câu đố cuối (nếu mảnh khắc ≥ 30).
 4. Hé lộ: T11 hoàn chỉnh: bạn đọc bản gốc bài tiên tri trên tường Cổng Gốc: *"Một người đã mở, một người sẽ khép, và hai người là một."* Nét chữ là của bạn. Skadira, Sahrem, Aelith lần lượt hiện hình ảnh: bạn đã đứng ở đây nhiều lần. Mỗi vòng bạn mở cổng để cứu Lira, và mỗi vòng thế giới sụp. Lần này bạn nhớ. Lần này bạn có thể khác.
 5. Hé lộ: T12 hoàn chỉnh: tội kép và vòng lặp. Seramis xác nhận: *"Mỗi lần ngươi mở, ta quay đồng hồ. Ta cần cống phẩm. Ngươi cần em ngươi. Chúng ta, hóa ra, cần nhau."* (Luật vòng lặp ở `STORY_BIBLE.md` B19.)

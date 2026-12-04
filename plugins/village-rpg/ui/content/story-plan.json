@@ -1076,17 +1076,17 @@
     {
       "id": "investigation-book",
       "introduced": 0,
-      "status": "missing"
+      "status": "done"
     },
     {
       "id": "interact-objects",
       "introduced": 0,
-      "status": "missing"
+      "status": "partial"
     },
     {
       "id": "seal-glove",
       "introduced": 0,
-      "status": "missing"
+      "status": "done"
     },
     {
       "id": "reputation",
@@ -1096,7 +1096,7 @@
     {
       "id": "teach-lira",
       "introduced": 0,
-      "status": "missing"
+      "status": "partial"
     },
     {
       "id": "side-stories",
@@ -1111,32 +1111,32 @@
     {
       "id": "underground-works-counter",
       "introduced": 2,
-      "status": "missing"
+      "status": "partial"
     },
     {
       "id": "balance-scale",
       "introduced": 3,
-      "status": "missing"
+      "status": "done"
     },
     {
       "id": "world-rules",
       "introduced": 3,
-      "status": "missing"
+      "status": "partial"
     },
     {
       "id": "memory-puzzle",
       "introduced": 4,
-      "status": "missing"
+      "status": "done"
     },
     {
       "id": "lira-fade-clock",
       "introduced": 4,
-      "status": "missing"
+      "status": "done"
     },
     {
       "id": "gate13-signs",
       "introduced": 4,
-      "status": "missing"
+      "status": "partial"
     },
     {
       "id": "time-puzzle",
