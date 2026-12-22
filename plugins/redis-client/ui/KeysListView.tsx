@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw, Plus, KeyRound, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,8 @@ import { SearchInput } from '@/components/ui/search-input';
 import type { RedisConnection, KeySummary } from './types';
 import { useRedisApi } from './api';
 import { MathConfirmDialog } from './MathConfirmDialog';
+import { scanUntilShown } from './scan';
+import { visibleText } from './text';
 
 type NewKeyType = 'string' | 'hash' | 'list' | 'set' | 'zset' | 'stream';
 
@@ -81,6 +83,12 @@ export function KeysListView({ conn, db, refreshKey, onRefresh, onSelectKey }: K
   const [cursor, setCursor] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [scanned, setScanned] = useState(0);
+  // The newest load; an older one must neither go on nor write its result.
+  const run = useRef(0);
+  const stop = useRef(false);
+  // What `rows` belongs to: a refresh keeps them on screen, a new search does not.
+  const shownQuery = useRef('');
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
@@ -88,23 +96,46 @@ export function KeysListView({ conn, db, refreshKey, onRefresh, onSelectKey }: K
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
   const loadPage = async (fromCursor: number, replace: boolean) => {
-    (replace ? setLoading : setLoadingMore)(true);
+    const id = ++run.current;
+    stop.current = false;
+    const isCurrent = () => run.current === id;
+    setLoading(replace);
+    setLoadingMore(!replace);
     setError(null);
+    setScanned(0);
+    const query = `${conn.id}:${db}:${pattern}`;
+    if (shownQuery.current !== query) {
+      shownQuery.current = query;
+      setRows([]);
+      setCursor(0);
+    }
     try {
-      const page = await redisApi.scanKeys(conn.id, db, fromCursor, pattern, PAGE_COUNT);
-      const summaries = await redisApi.keySummary(conn.id, db, page.keys);
-      setRows((prev) => (replace ? summaries : [...prev, ...summaries]));
-      setCursor(page.cursor);
+      const result = await scanUntilShown(redisApi, {
+        configId: conn.id, db, cursor: fromCursor, pattern, count: PAGE_COUNT,
+        known: new Set(replace ? [] : rows.map((r) => r.key)),
+        isShown: (r) => typeFilter === 'all' || r.type === typeFilter,
+        onProgress: (n) => {
+          if (isCurrent()) setScanned(n);
+          return isCurrent() && !stop.current;
+        },
+      });
+      if (!isCurrent()) return;
+      setRows((prev) => (replace ? result.rows : [...prev, ...result.rows]));
+      setCursor(result.cursor);
     } catch (e) {
-      setError(String(e instanceof Error ? e.message : e));
+      if (isCurrent()) setError(String(e instanceof Error ? e.message : e));
     } finally {
-      (replace ? setLoading : setLoadingMore)(false);
+      if (isCurrent()) {
+        setLoading(false);
+        setLoadingMore(false);
+      }
     }
   };
 
   useEffect(() => {
     void loadPage(0, true);
     setSelected(new Set());
+    return () => { run.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conn.id, db, pattern, refreshKey]);
 
@@ -191,58 +222,66 @@ export function KeysListView({ conn, db, refreshKey, onRefresh, onSelectKey }: K
       )}
 
       <div className="tool-scrollable px-5 py-4">
-        {loading && <LoadingRow />}
+        {loading && <LoadingRow label={scanned > 0 ? `Searching… ${scanned.toLocaleString()} keys checked` : undefined} />}
         {error && <Callout tone="error" className="mb-3">{error}</Callout>}
         {!loading && filteredRows.length === 0 && !error && (
-          <p className="text-sm text-fg-mute">{rows.length === 0 ? 'No keys match this pattern.' : 'No keys match this type filter.'}</p>
+          <p className="text-sm text-fg-mute">
+            {cursor !== 0
+              ? 'No match so far, but not every key has been checked.'
+              : rows.length === 0 ? 'No keys match this pattern.' : 'No keys match this type filter.'}
+          </p>
         )}
         {filteredRows.length > 0 && (
-          <>
-            <DataTable>
-              <Thead>
-                <Tr>
-                  <Th className="w-8">
-                    <RowCheckbox checked={allVisibleSelected} onClick={toggleSelectAllVisible} title="Select all shown" />
-                  </Th>
-                  <Th sub="key" subTone="string">Key</Th>
-                  <Th sub="redis type" subTone="object">Type</Th>
-                  {/* TTL không có đơn vị thì `-1` với `300` đọc ra như nhau —
-                      một cái là "không hết hạn", một cái là "5 phút nữa". */}
-                  <Th align="right" sub="time left" subTone="date">TTL</Th>
-                  <Th className="w-8" />
+          <DataTable>
+            <Thead>
+              <Tr>
+                <Th className="w-8">
+                  <RowCheckbox checked={allVisibleSelected} onClick={toggleSelectAllVisible} title="Select all shown" />
+                </Th>
+                <Th sub="key" subTone="string">Key</Th>
+                <Th sub="redis type" subTone="object">Type</Th>
+                {/* TTL không có đơn vị thì `-1` với `300` đọc ra như nhau —
+                    một cái là "không hết hạn", một cái là "5 phút nữa". */}
+                <Th align="right" sub="time left" subTone="date">TTL</Th>
+                <Th className="w-8" />
+              </Tr>
+            </Thead>
+            <Tbody>
+              {filteredRows.map((r) => (
+                <Tr key={r.key} interactive className="group" onClick={() => onSelectKey(r.key)}>
+                  <Td onClick={(e) => e.stopPropagation()}>
+                    <RowCheckbox checked={selected.has(r.key)} onClick={() => toggleSelected(r.key)} title="Select key" />
+                  </Td>
+                  <Td mono tone="string">{visibleText(r.key)}</Td>
+                  <Td><Badge tone={TYPE_TONE[r.type] ?? 'neutral'}>{r.type}</Badge></Td>
+                  <Td align="right" tone="date" className="tabular-nums">{ttlLabel(r.ttlMs)}</Td>
+                  <Td align="right">
+                    <button
+                      className="text-fg-mute hover:text-bad opacity-0 group-hover:opacity-100 transition-opacity"
+                      title="Delete key"
+                      onClick={(e) => { e.stopPropagation(); setPendingDelete(r.key); }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </Td>
                 </Tr>
-              </Thead>
-              <Tbody>
-                {filteredRows.map((r) => (
-                  <Tr key={r.key} interactive className="group" onClick={() => onSelectKey(r.key)}>
-                    <Td onClick={(e) => e.stopPropagation()}>
-                      <RowCheckbox checked={selected.has(r.key)} onClick={() => toggleSelected(r.key)} title="Select key" />
-                    </Td>
-                    <Td mono tone="string">{r.key}</Td>
-                    <Td><Badge tone={TYPE_TONE[r.type] ?? 'neutral'}>{r.type}</Badge></Td>
-                    <Td align="right" tone="date" className="tabular-nums">{ttlLabel(r.ttlMs)}</Td>
-                    <Td align="right">
-                      <button
-                        className="text-fg-mute hover:text-bad opacity-0 group-hover:opacity-100 transition-opacity"
-                        title="Delete key"
-                        onClick={(e) => { e.stopPropagation(); setPendingDelete(r.key); }}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </Td>
-                  </Tr>
-                ))}
-              </Tbody>
-            </DataTable>
-            {cursor !== 0 && (
-              <div className="mt-3 flex justify-center">
-                <Button variant="outline" size="sm" onClick={() => loadPage(cursor, false)} disabled={loadingMore}>
-                  {loadingMore ? <Spinner size="sm" className="mr-1.5" /> : null}
-                  {loadingMore ? 'Loading…' : 'Load more'}
-                </Button>
-              </div>
+              ))}
+            </Tbody>
+          </DataTable>
+        )}
+        {/* Outside the table: without a row to show, this is the way on. */}
+        {(cursor !== 0 || loading) && (
+          <div className="mt-3 flex justify-center gap-2">
+            {!loading && (
+              <Button variant="outline" size="sm" onClick={() => loadPage(cursor, false)} disabled={loadingMore}>
+                {loadingMore ? <Spinner size="sm" className="mr-1.5" /> : null}
+                {loadingMore ? (scanned > 0 ? `${scanned.toLocaleString()} keys checked…` : 'Loading…') : filteredRows.length > 0 ? 'Load more' : 'Keep searching'}
+              </Button>
             )}
-          </>
+            {(loading || loadingMore) && scanned > 0 && (
+              <Button variant="outline" size="sm" onClick={() => { stop.current = true; }}>Stop</Button>
+            )}
+          </div>
         )}
       </div>
 
@@ -258,7 +297,7 @@ export function KeysListView({ conn, db, refreshKey, onRefresh, onSelectKey }: K
         open={pendingDelete != null}
         onOpenChange={(o) => { if (!o) setPendingDelete(null); }}
         title="Delete key?"
-        description={`Permanently remove "${pendingDelete}" from db${db}. This cannot be undone.`}
+        description={`Permanently remove "${visibleText(pendingDelete ?? '')}" from db${db}. This cannot be undone.`}
         confirmLabel="Delete"
         onConfirm={deletePending}
       />

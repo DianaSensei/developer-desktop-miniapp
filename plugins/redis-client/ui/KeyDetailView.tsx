@@ -16,6 +16,7 @@ import type { RedisConnection, KeyValue, StreamEntry } from './types';
 import { useRedisApi } from './api';
 import { MathConfirmDialog } from './MathConfirmDialog';
 import { formatBytes } from './format';
+import { hasRawBytes, visibleText } from './text';
 
 interface KeyDetailViewProps {
   conn: RedisConnection;
@@ -85,12 +86,12 @@ export function KeyDetailView({ conn, db, keyName, onBack, onDeleted, onRenamed 
     <div className="tool-full-height">
       <ViewHeader
         icon={KeyRound}
-        title={keyName}
+        title={visibleText(keyName)}
         subtitle={value && value.type !== 'none' ? value.type : undefined}
         onBack={onBack}
         actions={(
           <>
-            <CopyButton value={keyName} label="Copy key" variant="outline" size="sm" />
+            <CopyButton value={visibleText(keyName)} label="Copy key" variant="outline" size="sm" />
             <Button variant="outline" size="sm" onClick={() => setRenameOpen(true)}><Pencil className="h-3.5 w-3.5 mr-1.5" /> Rename</Button>
             <Button variant="outline" size="sm" onClick={() => setDeleteOpen(true)}><Trash2 className="h-3.5 w-3.5 mr-1.5" /> Delete</Button>
             <Button variant="outline" size="sm" busy={loading} onClick={load}><RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Refresh</Button>
@@ -122,7 +123,7 @@ export function KeyDetailView({ conn, db, keyName, onBack, onDeleted, onRenamed 
               <StringEditor
                 initial={value.value}
                 onSave={(v) => runMutation(async () => {
-                  await redisApi.setString(conn.id, db, keyName, v, ttlToSeconds(ttlMs));
+                  await redisApi.replaceString(conn.id, db, keyName, v);
                   setValue((prev) => (prev && prev.type === 'string' ? { ...prev, value: v } : prev));
                 })}
               />
@@ -237,7 +238,7 @@ export function KeyDetailView({ conn, db, keyName, onBack, onDeleted, onRenamed 
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Delete key?"
-        description={`Permanently remove "${keyName}" from db${db}. This cannot be undone.`}
+        description={`Permanently remove "${visibleText(keyName)}" from db${db}. This cannot be undone.`}
         confirmLabel="Delete"
         onConfirm={deleteKey}
       />
@@ -264,16 +265,12 @@ function TtlRow({ seconds, onSet }: { seconds: number | null; onSet: (seconds: n
 
   useEffect(() => { setInput(seconds != null ? String(seconds) : ''); }, [seconds]);
 
-  // Blank input means "no expiry" (PERSIST); anything else — including "0" —
-  // is a real TTL in seconds. `Number(input) || null` used to treat "0" the
-  // same as blank because 0 is falsy, so typing 0 silently persisted the key
-  // instead of expiring it immediately.
-  const parseInput = (): number | null => {
-    const trimmed = input.trim();
-    if (trimmed === '') return null;
-    const n = Number(trimmed);
-    return Number.isFinite(n) ? n : null;
-  };
+  // Blank means "no expiry" (PERSIST). Anything that is not a time to live
+  // cannot be set: taking it for "no expiry" would keep the key for good, and
+  // 0 would delete it (there is a Delete button that asks first).
+  const trimmed = input.trim();
+  const valid = trimmed === '' || (/^\d+$/.test(trimmed) && Number(trimmed) >= 1 && Number.isSafeInteger(Number(trimmed)));
+  const applyInput = () => { if (valid) void apply(trimmed === '' ? null : Number(trimmed)); };
 
   const apply = async (next: number | null) => {
     setBusy(true);
@@ -290,10 +287,11 @@ function TtlRow({ seconds, onSet }: { seconds: number | null; onSet: (seconds: n
             onChange={(e) => setInput(e.target.value)}
             placeholder="seconds"
             className="h-ctl w-32 font-mono text-xs"
+            aria-invalid={!valid}
             autoFocus
-            onKeyDown={(e) => { if (e.key === 'Enter') apply(parseInput()); if (e.key === 'Escape') setEditing(false); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') applyInput(); if (e.key === 'Escape') setEditing(false); }}
           />
-          <Button size="sm" className="h-ctl" disabled={busy} onClick={() => apply(parseInput())}>Set</Button>
+          <Button size="sm" className="h-ctl" disabled={busy || !valid} title={valid ? undefined : 'A whole number of seconds, 1 or more. Leave it blank for no expiry.'} onClick={applyInput}>Set</Button>
           <Button size="sm" variant="outline" className="h-ctl" disabled={busy} onClick={() => setEditing(false)}>Cancel</Button>
         </>
       ) : (
@@ -344,6 +342,9 @@ function StringEditor({ initial, onSave }: { initial: string; onSave: (v: string
           </Button>
         </div>
       </div>
+      {hasRawBytes(initial) && (
+        <Callout tone="info" size="sm">This value is not plain text. Each byte that is not text shows as one box, and saving keeps it as it is.</Callout>
+      )}
       <Textarea
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -372,7 +373,7 @@ function HashEditor({ fields, truncated, onSetField, onDeleteField }: {
         <Tbody>
           {fields.map(([f, v]) => (
             <Tr key={f} className="group">
-              <Td mono>{f}</Td>
+              <Td mono>{visibleText(f)}</Td>
               <Td mono>
                 <Input
                   defaultValue={v}
@@ -424,7 +425,7 @@ function ListEditor({ items, truncated, onPush, onRemove }: {
           {items.map((v, i) => (
             <Tr key={i} className="group">
               <Td numeric className="text-fg-mute">{i}</Td>
-              <Td mono>{v}</Td>
+              <Td mono>{visibleText(v)}</Td>
               <Td align="right">
                 <button className="text-fg-mute hover:text-bad opacity-0 group-hover:opacity-100 transition-opacity" title="Remove" onClick={() => void onRemove(v)}>
                   <X className="h-3.5 w-3.5" />
@@ -461,7 +462,7 @@ function SetEditor({ members, truncated, onAdd, onRemove }: {
         <Tbody>
           {members.map((m) => (
             <Tr key={m} className="group">
-              <Td mono>{m}</Td>
+              <Td mono>{visibleText(m)}</Td>
               <Td align="right">
                 <button className="text-fg-mute hover:text-bad opacity-0 group-hover:opacity-100 transition-opacity" title="Remove" onClick={() => void onRemove(m)}>
                   <X className="h-3.5 w-3.5" />
@@ -500,7 +501,7 @@ function ZsetEditor({ members, truncated, onSet, onRemove }: {
         <Tbody>
           {members.map(([m, s]) => (
             <Tr key={m} className="group">
-              <Td mono>{m}</Td>
+              <Td mono>{visibleText(m)}</Td>
               <Td align="right">
                 <Input
                   defaultValue={s}
@@ -577,7 +578,7 @@ function StreamEditor({ entries, truncated, onAdd, onDelete }: {
               <Td mono>
                 <div className="space-y-0.5">
                   {fields.map(([f, v]) => (
-                    <div key={f} className="truncate"><span className="text-fg-mute">{f}</span> = {v}</div>
+                    <div key={f} className="truncate"><span className="text-fg-mute">{visibleText(f)}</span> = {visibleText(v)}</div>
                   ))}
                 </div>
               </Td>
