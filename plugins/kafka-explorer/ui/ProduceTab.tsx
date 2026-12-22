@@ -12,33 +12,9 @@ import { useKafkaApi } from './api_sdk';
 import { JsonEditor, TextEditor } from '@/design-system';
 import { produceDraft, type ProduceHeader as Header } from './produceDraft';
 import { kafkaInputHistory } from './kafkaInputHistoryStore';
+import { nextPartition, partitionForKey, splitBatch } from './partitioner';
 
 interface RecentSend { key: string; value: string; headers: Header[]; at: number }
-
-// Kafka's default partitioner: murmur2(keyBytes) → toPositive → % numPartitions.
-// Lets us preview which partition a keyed message will land in (auto mode).
-function murmur2(data: Uint8Array): number {
-  const length = data.length;
-  const m = 0x5bd1e995;
-  const r = 24;
-  let h = (0x9747b28c ^ length) | 0;
-  const len4 = length & ~3;
-  for (let i = 0; i < len4; i += 4) {
-    let k = (data[i] & 0xff) | ((data[i + 1] & 0xff) << 8) | ((data[i + 2] & 0xff) << 16) | ((data[i + 3] & 0xff) << 24);
-    k = Math.imul(k, m); k ^= k >>> r; k = Math.imul(k, m);
-    h = Math.imul(h, m); h ^= k;
-  }
-  const left = length & 3;
-  if (left >= 3) h ^= (data[len4 + 2] & 0xff) << 16;
-  if (left >= 2) h ^= (data[len4 + 1] & 0xff) << 8;
-  if (left >= 1) { h ^= (data[len4] & 0xff); h = Math.imul(h, m); }
-  h ^= h >>> 13; h = Math.imul(h, m); h ^= h >>> 15;
-  return h | 0;
-}
-function partitionForKey(key: string, numPartitions: number): number {
-  if (numPartitions <= 0) return 0;
-  return (murmur2(new TextEncoder().encode(key)) & 0x7fffffff) % numPartitions;
-}
 
 interface ProduceTabProps {
   brokerId: string;
@@ -68,7 +44,7 @@ export function ProduceTab({ brokerId, topic, partitions }: ProduceTabProps) {
 
   // Preview which partition a keyed message routes to in auto mode.
   const previewPartition = (!batch && partitionMode === 'auto' && key.trim() && partitions.length > 0)
-    ? partitionForKey(key, partitions.length)
+    ? partitionForKey(key.trim(), partitions.length)
     : null;
 
   // Clear status after 5 s
@@ -113,11 +89,11 @@ export function ProduceTab({ brokerId, topic, partitions }: ProduceTabProps) {
 
   const handleSend = async () => {
     if (!value.trim()) { setError('Value is required'); return; }
+    if (partitions.length === 0) { setError('This topic has no partitions'); return; }
     setSending(true);
     setResult(null);
     setBatchResult(null);
     setError('');
-    const targetPartition = partitionMode === 'manual' ? partition : null;
     try {
       if (batch) {
         // Value must be a JSON array of records: ["raw", {value, key?, headers?}, …]
@@ -138,14 +114,25 @@ export function ProduceTab({ brokerId, topic, partitions }: ProduceTabProps) {
           }
           throw new Error(`Item ${i} must be a string or an object with a "value"`);
         });
-        const offsets = await kafkaApi.produceBatch(brokerId, topic, targetPartition, records);
-        setBatchResult(offsets.length);
+        if (records.length === 0) throw new Error('Batch is empty');
+        const split = partitionMode === 'manual' ? new Map([[partition, records]]) : splitBatch(records, partitions.length);
+        let sent = 0;
+        for (const [target, group] of split) {
+          try {
+            sent += (await kafkaApi.produceBatch(brokerId, topic, target, group)).length;
+          } catch (e) {
+            const reason = e instanceof Error ? e.message : String(e);
+            throw new Error(sent === 0 ? reason : `Sent ${sent} of ${records.length}, then partition ${target} failed: ${reason}`);
+          }
+        }
+        setBatchResult(sent);
         kafkaInputHistory.add(brokerId, 'topic', topic);
       } else {
         const headersMap = Object.fromEntries(
           headers.filter((h) => h.key.trim()).map((h) => [h.key.trim(), h.value])
         );
-        const r = await kafkaApi.produce(brokerId, topic, targetPartition, key.trim() || null, value, headersMap);
+        const target = partitionMode === 'manual' ? partition : previewPartition ?? nextPartition(partitions.length);
+        const r = await kafkaApi.produce(brokerId, topic, target, key.trim() || null, value, headersMap);
         setResult(r);
         rememberSend();
         kafkaInputHistory.add(brokerId, 'topic', topic);
@@ -318,7 +305,7 @@ export function ProduceTab({ brokerId, topic, partitions }: ProduceTabProps) {
           </div>
           {batch && (
             <p className="mb-1 text-[11px] text-fg-mute">
-              An array of strings or <span className="font-mono">{'{ value, key?, headers? }'}</span> objects — produced to one partition.
+              An array of strings or <span className="font-mono">{'{ value, key?, headers? }'}</span> objects. {partitionMode === 'auto' ? 'Records with the same key go to the same partition; the rest are spread out.' : 'All go to the chosen partition.'}
             </p>
           )}
           {valueFormat === 'json' ? (

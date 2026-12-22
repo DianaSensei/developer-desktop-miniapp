@@ -2,7 +2,7 @@
 // developer-desktop-utils (bản built-in cũ, "Tier A") — Tier A đã bị xoá hẳn
 // khỏi repo đó; repo này giờ là bản triển khai duy nhất còn tồn tại. Giữ
 // nguyên toàn bộ logic rskafka + wire-protocol thô (metadata/offsets/groups/
-// configs — rskafka không expose các API này) và HÌNH DẠNG dữ liệu JSON
+// configs — rskafka không expose các API này, xem cluster.rs) và HÌNH DẠNG dữ liệu JSON
 // (camelCase). Khác với bản Tier A cũ đúng những chỗ là hệ quả của việc chạy
 // như tiến trình riêng —
 // xem redis-client/sidecar/src/main.rs's file-level comment cho giải thích
@@ -22,6 +22,10 @@
 // stream mang `error` ở tầng khung tin bị `service_host.rs::dispatch()` coi
 // là "kết thúc" và bỏ qua, không bao giờ tới được `onMessage` phía client.
 
+mod cluster;
+
+use cluster::{Cluster, TopicPartition, EARLIEST, LATEST};
+use rskafka::client::error::{Error as ClientError, ProtocolError};
 use rskafka::client::{ClientBuilder, partition::{Compression, OffsetAt, UnknownTopicHandling}};
 use rskafka::record::Record;
 use serde::{Deserialize, Serialize};
@@ -29,9 +33,9 @@ use chrono::Utc;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
-use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
-use tokio::net::TcpStream;
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::mpsc;
+use tokio::task::JoinSet;
 use base64::Engine;
 use uuid::Uuid;
 
@@ -130,6 +134,16 @@ pub struct TopicDetails {
     pub name: String,
     pub partitions: Vec<PartitionInfo>,
     pub replication_factor: i32,
+    /// What could not be read, e.g. offsets of a broker that is down.
+    pub warnings: Vec<String>,
+}
+
+/// Groups found, and why some may be missing.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupList<T> {
+    pub groups: Vec<T>,
+    pub warnings: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -177,6 +191,7 @@ pub struct GroupDetails {
     pub member_count: i32,
     pub members: Vec<GroupMember>,
     pub assignments: Vec<Assignment>,
+    pub warnings: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -240,12 +255,16 @@ fn configs_path() -> Result<PathBuf, String> {
     Ok(app_data_dir()?.join("brokers.json"))
 }
 
-fn load_configs() -> Vec<BrokerConfig> {
-    let Ok(path) = configs_path() else { return Vec::new(); };
-    std::fs::read_to_string(&path)
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+/// The saved connections. A file that cannot be read is an error, not an empty
+/// list: the next save would replace it.
+fn load_configs() -> Result<Vec<BrokerConfig>, String> {
+    let path = configs_path()?;
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    serde_json::from_str(&text).map_err(|e| format!("{} is damaged: {e}", path.display()))
 }
 
 fn save_configs(configs: &[BrokerConfig]) -> Result<(), String> {
@@ -254,11 +273,14 @@ fn save_configs(configs: &[BrokerConfig]) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let json = serde_json::to_string_pretty(configs).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| e.to_string())
+    // Written next to it and renamed, so a crash leaves the old file.
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())
 }
 
 fn find_config(config_id: &str) -> Result<BrokerConfig, String> {
-    load_configs()
+    load_configs()?
         .into_iter()
         .find(|c| c.id == config_id)
         .ok_or_else(|| format!("Broker config '{}' not found", config_id))
@@ -301,474 +323,19 @@ async fn make_client(config: &BrokerConfig) -> Result<rskafka::client::Client, S
         .map_err(|e| e.to_string())
 }
 
-// ── Kafka wire protocol ───────────────────────────────────────────────────────
-// Used for operations not covered by rskafka: metadata, offsets, consumer groups, create topic.
-
-async fn connect_broker(addr: &str) -> Result<TcpStream, String> {
-    tokio::time::timeout(
-        std::time::Duration::from_secs(5),
-        TcpStream::connect(addr),
-    )
-    .await
-    .map_err(|_| format!("Timeout connecting to {}", addr))?
-    .map_err(|e| format!("Failed to connect to {}: {}", addr, e))
+async fn open_cluster(config: &BrokerConfig) -> Result<Cluster, String> {
+    Cluster::open(&parse_brokers(&config.bootstrap_servers)).await
 }
 
-/// Opens a TcpStream to the first address in bootstrap_servers that speaks Kafka protocol.
-/// Probes each address with a MetadataRequest so that non-Kafka ports (e.g. ZooKeeper)
-/// are skipped automatically instead of returning "early eof".
-async fn open_kafka_stream(config: &BrokerConfig) -> Result<TcpStream, String> {
-    let brokers = parse_brokers(&config.bootstrap_servers);
-    if brokers.is_empty() {
-        return Err("No broker addresses specified".to_string());
-    }
-    let mut errors: Vec<String> = Vec::new();
-    for addr in &brokers {
-        match connect_broker(addr).await {
-            Err(e) => { errors.push(format!("{addr}: {e}")); }
-            Ok(mut probe) => {
-                match wire_metadata(&mut probe, &[]).await {
-                    Ok(_) => {
-                        // Confirmed Kafka. Reuse this very connection for the command:
-                        // send_request read the probe's full framed response, so the
-                        // stream is at a clean message boundary. Reusing it (instead of
-                        // opening a second connection) halves the TCP connections every
-                        // read operation makes against the broker.
-                        return Ok(probe);
-                    }
-                    Err(e) => {
-                        errors.push(format!("{addr}: {e} (not a Kafka broker?)"));
-                    }
-                }
-            }
-        }
-    }
-    Err(format!(
-        "Could not reach any Kafka broker. Tried: {}. \
-         Make sure bootstrap servers contains only Kafka broker ports, not ZooKeeper.",
-        errors.join("; ")
-    ))
+fn lag(latest: i64, committed: i64) -> i64 {
+    if latest >= 0 && committed >= 0 { latest - committed } else { -1 }
 }
 
-async fn send_request(
-    stream: &mut TcpStream,
-    api_key: i16,
-    api_version: i16,
-    correlation_id: i32,
-    body: &[u8],
-) -> Result<Vec<u8>, String> {
-    let client_id = b"devtool";
-    let mut msg = Vec::new();
-    msg.extend_from_slice(&api_key.to_be_bytes());
-    msg.extend_from_slice(&api_version.to_be_bytes());
-    msg.extend_from_slice(&correlation_id.to_be_bytes());
-    msg.extend_from_slice(&(client_id.len() as i16).to_be_bytes());
-    msg.extend_from_slice(client_id);
-    msg.extend_from_slice(body);
-
-    const WRITE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
-    const READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
-
-    // Wrap writes in a timeout too — a half-open / wedged socket would otherwise
-    // let write_all block indefinitely and hang the command.
-    let size = msg.len() as i32;
-    tokio::time::timeout(WRITE_TIMEOUT, stream.write_all(&size.to_be_bytes()))
-        .await
-        .map_err(|_| "Kafka write timed out (30 s)".to_string())?
-        .map_err(|e| e.to_string())?;
-    tokio::time::timeout(WRITE_TIMEOUT, stream.write_all(&msg))
-        .await
-        .map_err(|_| "Kafka write timed out (30 s)".to_string())?
-        .map_err(|e| e.to_string())?;
-
-    let mut size_buf = [0u8; 4];
-    tokio::time::timeout(READ_TIMEOUT, stream.read_exact(&mut size_buf))
-        .await
-        .map_err(|_| "Kafka read timed out (30 s)".to_string())?
-        .map_err(|e| e.to_string())?;
-    let rlen = i32::from_be_bytes(size_buf);
-    // The length comes straight off the socket. Validate it before allocating:
-    // a non-Kafka server (e.g. an HTTP/TLS port reached by a typo in
-    // bootstrap_servers) or a malicious peer could otherwise send a huge or
-    // negative size and trigger a multi-GB allocation → OOM crash. A response
-    // must also be at least 4 bytes to contain the correlation id we skip below.
-    const MAX_RESPONSE_BYTES: i32 = 64 * 1024 * 1024; // 64 MB — ample for metadata/offsets/groups/configs
-    if rlen < 4 || rlen > MAX_RESPONSE_BYTES {
-        return Err(format!(
-            "Invalid Kafka response size ({rlen} bytes) — is this a Kafka broker port?"
-        ));
-    }
-    let mut resp = vec![0u8; rlen as usize];
-    tokio::time::timeout(READ_TIMEOUT, stream.read_exact(&mut resp))
-        .await
-        .map_err(|_| "Kafka read timed out (30 s)".to_string())?
-        .map_err(|e| e.to_string())?;
-    // skip correlation_id (4 bytes)
-    Ok(resp[4..].to_vec())
-}
-
-struct Dec<'a> {
-    data: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> Dec<'a> {
-    fn new(data: &'a [u8]) -> Self {
-        Self { data, pos: 0 }
-    }
-
-    fn i16(&mut self) -> Result<i16, String> {
-        self.ensure(2)?;
-        let v = i16::from_be_bytes(self.data[self.pos..self.pos + 2].try_into().unwrap());
-        self.pos += 2;
-        Ok(v)
-    }
-
-    fn i32(&mut self) -> Result<i32, String> {
-        self.ensure(4)?;
-        let v = i32::from_be_bytes(self.data[self.pos..self.pos + 4].try_into().unwrap());
-        self.pos += 4;
-        Ok(v)
-    }
-
-    fn i64(&mut self) -> Result<i64, String> {
-        self.ensure(8)?;
-        let v = i64::from_be_bytes(self.data[self.pos..self.pos + 8].try_into().unwrap());
-        self.pos += 8;
-        Ok(v)
-    }
-
-    fn str(&mut self) -> Result<String, String> {
-        let len = self.i16()?;
-        if len < 0 {
-            return Ok(String::new());
-        }
-        let len = len as usize;
-        self.ensure(len)?;
-        let s = String::from_utf8_lossy(&self.data[self.pos..self.pos + len]).to_string();
-        self.pos += len;
-        Ok(s)
-    }
-
-    fn bytes(&mut self) -> Result<Vec<u8>, String> {
-        let len = self.i32()?;
-        if len < 0 {
-            return Ok(vec![]);
-        }
-        let len = len as usize;
-        self.ensure(len)?;
-        let b = self.data[self.pos..self.pos + len].to_vec();
-        self.pos += len;
-        Ok(b)
-    }
-
-    fn array<T, F: FnMut(&mut Dec) -> Result<T, String>>(&mut self, mut f: F) -> Result<Vec<T>, String> {
-        let count = self.i32()?;
-        if count < 0 {
-            return Ok(vec![]);
-        }
-        // Reject impossible counts before iterating. Every array element occupies
-        // at least one byte on the wire, so a count larger than the bytes left in
-        // the buffer is malformed — bail instead of spinning the loop (and
-        // pre-sizing a huge Vec) on a bogus/hostile length.
-        let count = count as usize;
-        if count > self.data.len() - self.pos {
-            return Err(format!(
-                "Decode array count ({}) exceeds remaining buffer ({} bytes)",
-                count,
-                self.data.len() - self.pos
-            ));
-        }
-        let mut out = Vec::with_capacity(count);
-        for _ in 0..count {
-            out.push(f(self)?);
-        }
-        Ok(out)
-    }
-
-    fn nullable_str(&mut self) -> Result<Option<String>, String> {
-        let len = self.i16()?;
-        if len < 0 { return Ok(None); }
-        let len = len as usize;
-        self.ensure(len)?;
-        let s = String::from_utf8_lossy(&self.data[self.pos..self.pos + len]).to_string();
-        self.pos += len;
-        Ok(Some(s))
-    }
-
-    fn bool_val(&mut self) -> Result<bool, String> {
-        self.ensure(1)?;
-        let v = self.data[self.pos] != 0;
-        self.pos += 1;
-        Ok(v)
-    }
-
-    fn skip(&mut self, n: usize) -> Result<(), String> {
-        self.ensure(n)?;
-        self.pos += n;
-        Ok(())
-    }
-
-    fn ensure(&self, n: usize) -> Result<(), String> {
-        if self.pos + n > self.data.len() {
-            Err(format!("Decode buffer too short (need {} at pos {})", n, self.pos))
-        } else {
-            Ok(())
-        }
-    }
-}
-
-fn enc_str(buf: &mut Vec<u8>, s: &str) {
-    buf.extend_from_slice(&(s.len() as i16).to_be_bytes());
-    buf.extend_from_slice(s.as_bytes());
-}
-
-fn enc_i32(buf: &mut Vec<u8>, v: i32) {
-    buf.extend_from_slice(&v.to_be_bytes());
-}
-
-fn enc_i64(buf: &mut Vec<u8>, v: i64) {
-    buf.extend_from_slice(&v.to_be_bytes());
-}
-
-// MetadataRequest v0 (API 3) — returns topics with partition/replica info
-async fn wire_metadata(
-    stream: &mut TcpStream,
-    topics: &[&str],
-) -> Result<Vec<TopicSummary>, String> {
-    let mut body = Vec::new();
-    enc_i32(&mut body, topics.len() as i32);
-    for t in topics {
-        enc_str(&mut body, t);
-    }
-    let resp = send_request(stream, 3, 0, 1, &body).await?;
-    let mut d = Dec::new(&resp);
-    // skip brokers array
-    let broker_count = d.i32()?;
-    for _ in 0..broker_count {
-        d.i32()?; // node_id
-        d.str()?; // host
-        d.i32()?; // port
-    }
-    // topic metadata
-    d.array(|d| {
-        let _err = d.i16()?;
-        let name = d.str()?;
-        let partitions = d.array(|d| {
-            d.i16()?; // partition error
-            let _pid = d.i32()?;
-            let _leader = d.i32()?;
-            let replicas = d.array(|d| d.i32())?;
-            d.array(|d| d.i32())?; // isr
-            Ok(replicas.len() as i32)
-        })?;
-        let partition_count = partitions.len() as i32;
-        let replication_factor = partitions.first().copied().unwrap_or(0);
-        Ok(TopicSummary { name, partition_count, replication_factor })
-    })
-}
-
-// ListOffsetsRequest v0 (API 2) — earliest (-2) or latest (-1)
-async fn wire_list_offsets(
-    stream: &mut TcpStream,
-    topic: &str,
-    partition_ids: &[i32],
-    timestamp: i64, // -1 = latest, -2 = earliest
-) -> Result<Vec<(i32, i64)>, String> {
-    let mut body = Vec::new();
-    enc_i32(&mut body, -1); // replica_id
-    enc_i32(&mut body, 1);  // topic count
-    enc_str(&mut body, topic);
-    enc_i32(&mut body, partition_ids.len() as i32);
-    for &pid in partition_ids {
-        enc_i32(&mut body, pid);
-        enc_i64(&mut body, timestamp);
-        enc_i32(&mut body, 1); // max_num_offsets (v0 only)
-    }
-    let resp = send_request(stream, 2, 0, 2, &body).await?;
-    let mut d = Dec::new(&resp);
-    let mut result = Vec::new();
-    d.array(|d| {
-        let _topic = d.str()?;
-        d.array(|d| {
-            let pid = d.i32()?;
-            let _err = d.i16()?;
-            let offsets = d.array(|d| d.i64())?;
-            let offset = offsets.into_iter().next().unwrap_or(-1);
-            result.push((pid, offset));
-            Ok(())
-        })
-    })?;
-    Ok(result)
-}
-
-// ListGroupsRequest v0 (API 16)
-async fn wire_list_groups(stream: &mut TcpStream) -> Result<Vec<GroupSummary>, String> {
-    let resp = send_request(stream, 16, 0, 3, &[]).await?;
-    let mut d = Dec::new(&resp);
-    let _err = d.i16()?;
-    d.array(|d| {
-        let group_id = d.str()?;
-        let protocol_type = d.str()?;
-        Ok(GroupSummary { group_id, state: String::new(), protocol_type })
-    })
-}
-
-// A group member plus the topic/partitions it currently owns, decoded from
-// the member_assignment blob in the DescribeGroups response.
-struct MemberWithAssignment {
-    member: GroupMember,
-    owned: Vec<(String, i32)>,
-}
-
-// Decode the consumer-protocol member_assignment blob:
-//   Version: int16
-//   Assignment: [ Topic: string, Partitions: [int32] ]
-//   UserData: bytes
-// Returns the (topic, partition) pairs owned by the member. Tolerant of
-// non-consumer protocols / malformed data — returns what it could parse.
-fn parse_member_assignment(bytes: &[u8]) -> Vec<(String, i32)> {
-    if bytes.is_empty() {
-        return Vec::new();
-    }
-    let mut d = Dec::new(bytes);
-    if d.i16().is_err() {
-        return Vec::new();
-    }
-    let mut owned = Vec::new();
-    let topics = d.array(|d| {
-        let topic = d.str()?;
-        let parts = d.array(|d| d.i32())?;
-        Ok((topic, parts))
-    });
-    if let Ok(topics) = topics {
-        for (topic, parts) in topics {
-            for p in parts {
-                owned.push((topic.clone(), p));
-            }
-        }
-    }
-    owned
-}
-
-// DescribeGroupsRequest v0 (API 15)
-async fn wire_describe_groups(
-    stream: &mut TcpStream,
-    group_ids: &[&str],
-) -> Result<Vec<(String, String, Vec<MemberWithAssignment>)>, String> {
-    // returns (group_id, state, members)
-    let mut body = Vec::new();
-    enc_i32(&mut body, group_ids.len() as i32);
-    for gid in group_ids {
-        enc_str(&mut body, gid);
-    }
-    let resp = send_request(stream, 15, 0, 4, &body).await?;
-    let mut d = Dec::new(&resp);
-    d.array(|d| {
-        let _err = d.i16()?;
-        let group_id = d.str()?;
-        let state = d.str()?;
-        let _protocol_type = d.str()?;
-        let _protocol = d.str()?;
-        let members = d.array(|d| {
-            let member_id = d.str()?;
-            let client_id = d.str()?;
-            let client_host = d.str()?;
-            d.bytes()?; // member_metadata
-            let assignment = d.bytes()?; // member_assignment
-            let owned = parse_member_assignment(&assignment);
-            Ok(MemberWithAssignment {
-                member: GroupMember { member_id, client_id, client_host },
-                owned,
-            })
-        })?;
-        Ok((group_id, state, members))
-    })
-}
-
-// OffsetFetchRequest v2 (API 9) — committed offsets for a group.
-//
-// `topics = Some(&[...])` fetches the listed topic/partitions; `topics = None`
-// uses v2's null-topics form to return *all* committed offsets for the group in
-// a single request — no need to enumerate cluster topics first. v2 adds a
-// trailing top-level error_code (consumed and ignored below).
-async fn wire_offset_fetch(
-    stream: &mut TcpStream,
-    group_id: &str,
-    topics: Option<&[(&str, Vec<i32>)]>,
-) -> Result<Vec<(String, i32, i64)>, String> {
-    // returns (topic, partition, committed_offset)
-    let mut body = Vec::new();
-    enc_str(&mut body, group_id);
-    match topics {
-        None => enc_i32(&mut body, -1), // null array = all topics for the group
-        Some(topics) => {
-            enc_i32(&mut body, topics.len() as i32);
-            for (topic, parts) in topics {
-                enc_str(&mut body, topic);
-                enc_i32(&mut body, parts.len() as i32);
-                for &p in parts {
-                    enc_i32(&mut body, p);
-                }
-            }
-        }
-    }
-    let resp = send_request(stream, 9, 2, 5, &body).await?;
-    let mut d = Dec::new(&resp);
-    let mut result = Vec::new();
-    d.array(|d| {
-        let topic = d.str()?;
-        d.array(|d| {
-            let partition = d.i32()?;
-            let offset = d.i64()?;
-            d.str()?; // metadata
-            let _err = d.i16()?;
-            if offset >= 0 {
-                result.push((topic.clone(), partition, offset));
-            }
-            Ok(())
-        })
-    })?;
-    let _top_level_err = d.i16(); // v2 trailing error_code; ignore (may be absent on error)
-    Ok(result)
-}
-
-// DescribeConfigs v0 (API 32) — topic config entries (retention.ms, cleanup.policy, etc.)
-async fn wire_describe_configs(
-    stream: &mut TcpStream,
-    topic: &str,
-) -> Result<Vec<TopicConfig>, String> {
-    let mut body = Vec::new();
-    enc_i32(&mut body, 1);     // 1 resource
-    body.push(2u8);            // resource_type = TOPIC
-    enc_str(&mut body, topic);
-    enc_i32(&mut body, 0);     // config_names: empty array = all configs
-
-    let resp = send_request(stream, 32, 0, 6, &body).await?;
-    let mut d = Dec::new(&resp);
-
-    d.i32()?; // throttle_time_ms
-
-    let mut result = Vec::new();
-    d.array(|d| {
-        let _err = d.i16()?;
-        let _msg = d.nullable_str()?;
-        d.skip(1)?;      // resource_type (i8)
-        let _rname = d.str()?;
-        d.array(|d| {
-            let name = d.str()?;
-            let value = d.nullable_str()?;
-            d.bool_val()?; // read_only
-            d.bool_val()?; // is_default
-            d.bool_val()?; // is_sensitive
-            result.push(TopicConfig { name, value });
-            Ok(())
-        })?;
-        Ok(())
-    })?;
-
-    result.sort_by(|a, b| a.name.cmp(&b.name));
-    Ok(result)
+/// Where to start reading so that the last `limit` records are included.
+/// Offsets below `earliest` have been deleted; asking for them is an error.
+fn first_offset(requested: i64, limit: i64, earliest: i64, latest: i64) -> i64 {
+    let start = if requested < 0 { latest - limit } else { requested };
+    start.max(earliest)
 }
 
 // ── Realtime consumer registry — Notify-based, same idiom as
@@ -805,14 +372,14 @@ fn opt_param<T: serde::de::DeserializeOwned>(params: &serde_json::Value, field: 
 
 async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::Value, String> {
     match method {
-        "list-configs" => Ok(serde_json::to_value(load_configs()).unwrap()),
+        "list-configs" => Ok(serde_json::to_value(load_configs()?).unwrap()),
 
         "save-config" => {
             let mut config: BrokerConfig = param(&params, "config")?;
             if config.id.is_empty() {
                 config.id = Uuid::new_v4().to_string();
             }
-            let mut configs = load_configs();
+            let mut configs = load_configs()?;
             if let Some(pos) = configs.iter().position(|c| c.id == config.id) {
                 configs[pos] = config.clone();
             } else {
@@ -824,7 +391,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
 
         "delete-config" => {
             let config_id: String = param(&params, "configId")?;
-            let mut configs = load_configs();
+            let mut configs = load_configs()?;
             configs.retain(|c| c.id != config_id);
             save_configs(&configs)?;
             Ok(serde_json::Value::Null)
@@ -833,16 +400,22 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "test-connection" => {
             let config_id: String = param(&params, "configId")?;
             let config = find_config(&config_id)?;
-            // open_kafka_stream already probes with a MetadataRequest, so success == connected
-            open_kafka_stream(&config).await?;
+            // Opening it asks for the cluster's brokers, so success == connected.
+            open_cluster(&config).await?;
             Ok(serde_json::Value::Null)
         }
 
         "list-topics" => {
             let config_id: String = param(&params, "configId")?;
             let config = find_config(&config_id)?;
-            let mut stream = open_kafka_stream(&config).await?;
-            let mut topics = wire_metadata(&mut stream, &[]).await?;
+            let mut topics: Vec<TopicSummary> = open_cluster(&config).await?.topics(None).await?
+                .into_iter()
+                .map(|t| TopicSummary {
+                    partition_count: t.partitions.len() as i32,
+                    replication_factor: t.replication_factor(),
+                    name: t.name,
+                })
+                .collect();
             topics.sort_by(|a, b| a.name.cmp(&b.name));
             Ok(serde_json::to_value(topics).unwrap())
         }
@@ -851,33 +424,29 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config_id: String = param(&params, "configId")?;
             let topic: String = param(&params, "topic")?;
             let config = find_config(&config_id)?;
-            let mut stream = open_kafka_stream(&config).await?;
+            let mut cluster = open_cluster(&config).await?;
+            let meta = cluster.topic(&topic).await?;
 
-            let meta = wire_metadata(&mut stream, &[topic.as_str()]).await?;
-            let summary = meta.into_iter().find(|t| t.name == topic)
-                .ok_or_else(|| format!("Topic '{}' not found", topic))?;
+            let wanted: Vec<(TopicPartition, i32)> =
+                meta.partitions.iter().map(|p| ((topic.clone(), p.id), p.leader)).collect();
+            let earliest = cluster.offsets(&wanted, EARLIEST).await;
+            let latest = cluster.offsets(&wanted, LATEST).await;
 
-            let partition_ids: Vec<i32> = (0..summary.partition_count).collect();
-
-            let earliest = wire_list_offsets(&mut stream, &topic, &partition_ids, -2).await
-                .unwrap_or_default();
-            let latest = wire_list_offsets(&mut stream, &topic, &partition_ids, -1).await
-                .unwrap_or_default();
-
-            let earliest_map: HashMap<i32, i64> = earliest.into_iter().collect();
-            let latest_map: HashMap<i32, i64> = latest.into_iter().collect();
-
-            let partitions: Vec<PartitionInfo> = partition_ids.iter().map(|&id| PartitionInfo {
-                id,
-                leader: 0,
-                earliest_offset: earliest_map.get(&id).copied().unwrap_or(-1),
-                latest_offset: latest_map.get(&id).copied().unwrap_or(-1),
+            let partitions = meta.partitions.iter().map(|p| {
+                let key = (topic.clone(), p.id);
+                PartitionInfo {
+                    id: p.id,
+                    leader: p.leader,
+                    earliest_offset: *earliest[&key].as_ref().unwrap_or(&-1),
+                    latest_offset: *latest[&key].as_ref().unwrap_or(&-1),
+                }
             }).collect();
 
             Ok(serde_json::to_value(TopicDetails {
-                name: topic,
                 partitions,
-                replication_factor: summary.replication_factor,
+                replication_factor: meta.replication_factor(),
+                warnings: cluster::describe_failures(&latest),
+                name: topic,
             }).unwrap())
         }
 
@@ -885,49 +454,45 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config_id: String = param(&params, "configId")?;
             let topic: String = param(&params, "topic")?;
             let config = find_config(&config_id)?;
-            let mut stream = open_kafka_stream(&config).await?;
+            let mut cluster = open_cluster(&config).await?;
+            let meta = cluster.topic(&topic).await?;
 
-            let meta = wire_metadata(&mut stream, &[topic.as_str()]).await?;
-            let summary = meta.into_iter().find(|t| t.name == topic)
-                .ok_or_else(|| format!("Topic '{}' not found", topic))?;
-            let partition_ids: Vec<i32> = (0..summary.partition_count).collect();
+            let wanted: Vec<(TopicPartition, i32)> =
+                meta.partitions.iter().map(|p| ((topic.clone(), p.id), p.leader)).collect();
+            let latest = cluster.offsets(&wanted, LATEST).await;
+            let partition_ids: Vec<i32> = meta.partitions.iter().map(|p| p.id).collect();
 
-            let latest: HashMap<i32, i64> =
-                wire_list_offsets(&mut stream, &topic, &partition_ids, -1).await
-                    .unwrap_or_default()
-                    .into_iter()
-                    .collect();
-
-            let groups = wire_list_groups(&mut stream).await?;
+            let (groups, mut warnings) = cluster.groups().await?;
+            warnings.extend(cluster::describe_failures(&latest));
             const MAX_GROUPS_SCANNED: usize = 500;
-            let topics_arg = [(topic.as_str(), partition_ids)];
+            if groups.len() > MAX_GROUPS_SCANNED {
+                warnings.push(format!("Only the first {MAX_GROUPS_SCANNED} of {} groups were checked.", groups.len()));
+            }
             let mut result: Vec<GroupLag> = Vec::new();
             for g in groups.iter().take(MAX_GROUPS_SCANNED) {
-                match wire_offset_fetch(&mut stream, &g.group_id, Some(&topics_arg)).await {
-                    Ok(offsets) => {
-                        for (_t, partition, committed_offset) in offsets {
-                            let latest_off = latest.get(&partition).copied().unwrap_or(-1);
-                            let lag = if latest_off >= 0 && committed_offset >= 0 {
-                                latest_off - committed_offset
-                            } else {
-                                -1
-                            };
-                            result.push(GroupLag { group_id: g.group_id.clone(), partition, committed_offset, lag });
-                        }
-                    }
-                    Err(_) => break,
+                match cluster.committed(g.coordinator, &g.id, Some((&topic, &partition_ids))).await {
+                    Ok(committed) => result.extend(committed.into_iter().map(|(key, committed_offset)| GroupLag {
+                        group_id: g.id.clone(),
+                        partition: key.1,
+                        committed_offset,
+                        lag: lag(latest.get(&key).and_then(|o| o.as_ref().ok()).copied().unwrap_or(-1), committed_offset),
+                    })),
+                    Err(e) => warnings.push(e),
                 }
             }
             result.sort_by(|a, b| a.group_id.cmp(&b.group_id).then(a.partition.cmp(&b.partition)));
-            Ok(serde_json::to_value(result).unwrap())
+            Ok(serde_json::to_value(GroupList { groups: result, warnings }).unwrap())
         }
 
         "topic-configs" => {
             let config_id: String = param(&params, "configId")?;
             let topic: String = param(&params, "topic")?;
             let config = find_config(&config_id)?;
-            let mut stream = open_kafka_stream(&config).await?;
-            Ok(serde_json::to_value(wire_describe_configs(&mut stream, &topic).await?).unwrap())
+            let configs: Vec<TopicConfig> = open_cluster(&config).await?.topic_configs(&topic).await?
+                .into_iter()
+                .map(|(name, value)| TopicConfig { name, value })
+                .collect();
+            Ok(serde_json::to_value(configs).unwrap())
         }
 
         "create-topic" => {
@@ -962,105 +527,88 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "list-groups" => {
             let config_id: String = param(&params, "configId")?;
             let config = find_config(&config_id)?;
-            let mut stream = open_kafka_stream(&config).await?;
-            let mut groups = wire_list_groups(&mut stream).await?;
-
-            if !groups.is_empty() {
-                let gids: Vec<&str> = groups.iter().map(|g| g.group_id.as_str()).collect();
-                if let Ok(details) = wire_describe_groups(&mut stream, &gids).await {
-                    let state_map: HashMap<String, String> =
-                        details.into_iter().map(|(id, state, _members)| (id, state)).collect();
-                    for g in &mut groups {
-                        if let Some(state) = state_map.get(&g.group_id) {
-                            g.state = state.clone();
-                        }
-                    }
-                }
-            }
-
-            groups.sort_by(|a, b| a.group_id.cmp(&b.group_id));
-            Ok(serde_json::to_value(groups).unwrap())
+            let mut cluster = open_cluster(&config).await?;
+            let (mut groups, mut warnings) = cluster.groups().await?;
+            cluster.load_states(&mut groups, &mut warnings).await;
+            let groups: Vec<GroupSummary> = groups
+                .into_iter()
+                .map(|g| GroupSummary { group_id: g.id, state: g.state, protocol_type: g.protocol_type })
+                .collect();
+            Ok(serde_json::to_value(GroupList { groups, warnings }).unwrap())
         }
 
         "group-details" => {
             let config_id: String = param(&params, "configId")?;
             let group_id: String = param(&params, "groupId")?;
             let config = find_config(&config_id)?;
-            let mut stream = open_kafka_stream(&config).await?;
+            let mut cluster = open_cluster(&config).await?;
+            let coordinator = cluster.coordinator(&group_id).await?;
+            let group = cluster.describe_group(coordinator, &group_id).await?;
+            let committed = cluster.committed(coordinator, &group_id, None).await?;
 
-            let desc = wire_describe_groups(&mut stream, &[group_id.as_str()]).await?;
-            let (state, members_raw) = desc
+            let mut topics: Vec<&str> = committed.iter().map(|((t, _), _)| t.as_str()).collect();
+            topics.sort_unstable();
+            topics.dedup();
+            let leaders: HashMap<TopicPartition, i32> = cluster.topics(Some(&topics)).await?
                 .into_iter()
-                .find(|(id, _, _)| id == &group_id)
-                .map(|(_, s, m)| (s, m))
-                .unwrap_or_else(|| (String::from("Unknown"), Vec::new()));
-            let member_count = members_raw.len() as i32;
-
-            let owner_map: HashMap<(String, i32), GroupMember> = members_raw
-                .iter()
-                .flat_map(|mw| {
-                    let member = mw.member.clone();
-                    mw.owned
-                        .iter()
-                        .map(move |(t, p)| ((t.clone(), *p), member.clone()))
+                .flat_map(|t| {
+                    let name = t.name;
+                    t.partitions.into_iter().map(move |p| ((name.clone(), p.id), p.leader))
                 })
                 .collect();
-            let members: Vec<GroupMember> = members_raw.into_iter().map(|mw| mw.member).collect();
+            let wanted: Vec<(TopicPartition, i32)> = committed
+                .iter()
+                .map(|(key, _)| (key.clone(), leaders.get(key).copied().unwrap_or(-1)))
+                .collect();
+            let latest = cluster.offsets(&wanted, LATEST).await;
 
-            let committed = wire_offset_fetch(&mut stream, &group_id, None).await
-                .unwrap_or_default();
-
-            let mut by_topic: HashMap<String, Vec<(i32, i64)>> = HashMap::new();
-            for (topic, partition, committed_offset) in committed {
-                by_topic.entry(topic).or_default().push((partition, committed_offset));
-            }
-
-            let mut assignments = Vec::new();
-            for (topic, parts) in by_topic {
-                let pids: Vec<i32> = parts.iter().map(|(p, _)| *p).collect();
-                let latest_map: HashMap<i32, i64> =
-                    wire_list_offsets(&mut stream, &topic, &pids, -1).await
-                        .unwrap_or_default()
-                        .into_iter()
-                        .collect();
-                for (partition, committed_offset) in parts {
-                    let latest = latest_map.get(&partition).copied().unwrap_or(-1);
-                    let lag = if latest >= 0 && committed_offset >= 0 {
-                        latest - committed_offset
-                    } else {
-                        -1
-                    };
-                    let owner = owner_map.get(&(topic.clone(), partition));
-                    assignments.push(Assignment {
-                        topic: topic.clone(),
-                        partition,
+            let owners: HashMap<&TopicPartition, &cluster::Member> =
+                group.members.iter().flat_map(|m| m.owned.iter().map(move |key| (key, m))).collect();
+            let mut assignments: Vec<Assignment> = committed
+                .into_iter()
+                .map(|(key, committed_offset)| {
+                    let owner = owners.get(&key);
+                    Assignment {
+                        lag: lag(*latest[&key].as_ref().unwrap_or(&-1), committed_offset),
                         committed_offset,
-                        lag,
                         client_id: owner.map(|m| m.client_id.clone()),
                         client_host: owner.map(|m| m.client_host.clone()),
                         member_id: owner.map(|m| m.member_id.clone()),
-                    });
-                }
-            }
-
+                        topic: key.0,
+                        partition: key.1,
+                    }
+                })
+                .collect();
             assignments.sort_by(|a, b| a.topic.cmp(&b.topic).then(a.partition.cmp(&b.partition)));
 
-            Ok(serde_json::to_value(GroupDetails { group_id, state, member_count, members, assignments }).unwrap())
+            let warnings = cluster::describe_failures(&latest);
+            let members: Vec<GroupMember> = group.members
+                .into_iter()
+                .map(|m| GroupMember { member_id: m.member_id, client_id: m.client_id, client_host: m.client_host })
+                .collect();
+            Ok(serde_json::to_value(GroupDetails {
+                group_id,
+                state: group.state,
+                member_count: members.len() as i32,
+                members,
+                assignments,
+                warnings,
+            }).unwrap())
         }
 
         "produce" => {
             let config_id: String = param(&params, "configId")?;
             let topic: String = param(&params, "topic")?;
-            let partition: Option<i32> = opt_param(&params, "partition");
+            // Chosen by the UI (partitioner.ts), which shows it before sending.
+            let partition: i32 = param(&params, "partition")?;
             let key: Option<String> = opt_param(&params, "key");
             let value: String = param(&params, "value")?;
             let headers: Option<HashMap<String, String>> = opt_param(&params, "headers");
 
             let config = find_config(&config_id)?;
             let client = make_client(&config).await?;
-            let part = partition.unwrap_or(0);
             let pc = client
-                .partition_client(topic.as_str(), part, UnknownTopicHandling::Retry)
+                .partition_client(topic.as_str(), partition, UnknownTopicHandling::Retry)
                 .await
                 .map_err(|e| e.to_string())?;
 
@@ -1082,13 +630,14 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
                 .map_err(|e| e.to_string())?;
 
             let offset = offsets.into_iter().next().unwrap_or(-1);
-            Ok(serde_json::to_value(ProduceResult { partition: part, offset }).unwrap())
+            Ok(serde_json::to_value(ProduceResult { partition, offset }).unwrap())
         }
 
         "produce-batch" => {
             let config_id: String = param(&params, "configId")?;
             let topic: String = param(&params, "topic")?;
-            let partition: Option<i32> = opt_param(&params, "partition");
+            // Chosen by the UI (partitioner.ts), which shows it before sending.
+            let partition: i32 = param(&params, "partition")?;
             let records: Vec<BatchRecord> = param(&params, "records")?;
 
             if records.is_empty() {
@@ -1103,9 +652,8 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             }
             let config = find_config(&config_id)?;
             let client = make_client(&config).await?;
-            let part = partition.unwrap_or(0);
             let pc = client
-                .partition_client(topic.as_str(), part, UnknownTopicHandling::Retry)
+                .partition_client(topic.as_str(), partition, UnknownTopicHandling::Retry)
                 .await
                 .map_err(|e| e.to_string())?;
 
@@ -1139,12 +687,18 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config = find_config(&config_id)?;
 
             let resolved_from_ts = if let Some(ts_ms) = start_timestamp {
-                let mut stream = open_kafka_stream(&config).await?;
-                let offs = wire_list_offsets(&mut stream, &topic, &[partition], ts_ms)
-                    .await
-                    .unwrap_or_default();
-                match offs.into_iter().next().map(|(_, o)| o) {
-                    Some(o) if o >= 0 => Some(o),
+                let mut cluster = open_cluster(&config).await?;
+                let key: TopicPartition = (topic.clone(), partition);
+                let leader = cluster.topic(&topic).await?
+                    .partitions
+                    .iter()
+                    .find(|p| p.id == partition)
+                    .map(|p| p.leader)
+                    .ok_or_else(|| format!("Topic '{topic}' has no partition {partition}"))?;
+                match cluster.offsets(&[(key.clone(), leader)], ts_ms).await.remove(&key) {
+                    Some(Err(e)) => return Err(e),
+                    Some(Ok(o)) if o >= 0 => Some(o),
+                    // Nothing that recent.
                     _ => return Ok(serde_json::to_value(Vec::<KafkaMessage>::new()).unwrap()),
                 }
             } else {
@@ -1157,16 +711,13 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
                 .await
                 .map_err(|e| e.to_string())?;
 
-            let start_offset = if let Some(o) = resolved_from_ts {
-                o
-            } else if offset < 0 {
-                let (_, high) = pc.get_offset(OffsetAt::Latest)
-                    .await
-                    .map(|o| (0i64, o))
-                    .unwrap_or((0, 0));
-                (high - limit as i64).max(0)
-            } else {
-                offset
+            let start_offset = match resolved_from_ts {
+                Some(o) => o,
+                None => {
+                    let earliest = pc.get_offset(OffsetAt::Earliest).await.map_err(|e| e.to_string())?;
+                    let latest = pc.get_offset(OffsetAt::Latest).await.map_err(|e| e.to_string())?;
+                    first_offset(offset, limit as i64, earliest, latest)
+                }
             };
 
             let bytes_range = 1..10 * 1024 * 1024;
@@ -1241,21 +792,15 @@ async fn handle_consume_start(id: String, params: serde_json::Value, tx: mpsc::U
         Err(e) => { send_consume_error(&tx, &id, e); return; }
     };
 
-    let mut stream = match open_kafka_stream(&config).await {
-        Ok(s) => s,
+    let meta = match open_cluster(&config).await {
+        Ok(mut cluster) => cluster.topic(&topic).await,
+        Err(e) => Err(e),
+    };
+    let partitions: Vec<i32> = match meta {
+        Ok(m) => m.partitions.iter().map(|p| p.id).collect(),
         Err(e) => { send_consume_error(&tx, &id, e); return; }
     };
-    let meta = match wire_metadata(&mut stream, &[topic.as_str()]).await {
-        Ok(m) => m,
-        Err(e) => { send_consume_error(&tx, &id, e); return; }
-    };
-    let summary = match meta.into_iter().find(|t| t.name == topic) {
-        Some(s) => s,
-        None => { send_consume_error(&tx, &id, format!("Topic '{}' not found", topic)); return; }
-    };
-    drop(stream);
-    let partition_count = summary.partition_count;
-    if partition_count <= 0 {
+    if partitions.is_empty() {
         send_consume_error(&tx, &id, format!("Topic '{}' has no partitions", topic));
         return;
     }
@@ -1279,87 +824,99 @@ async fn handle_consume_start(id: String, params: serde_json::Value, tx: mpsc::U
     }
 
     tokio::spawn(async move {
-        let client = client;
-        let mut handles = Vec::new();
-
-        for p in 0..partition_count {
-            let pc = match client
-                .partition_client(topic.as_str(), p, UnknownTopicHandling::Retry)
-                .await
-            {
-                Ok(pc) => pc,
-                Err(_) => continue,
-            };
-            let start = if from_latest {
-                pc.get_offset(OffsetAt::Latest).await.unwrap_or(0)
-            } else {
-                pc.get_offset(OffsetAt::Earliest).await.unwrap_or(0)
-            };
-
-            let notify = notify.clone();
-            let tx = tx.clone();
-            let call_id = id.clone();
-            handles.push(tokio::spawn(async move {
-                let mut offset = start.max(0);
-                loop {
-                    tokio::select! {
-                        _ = notify.notified() => break,
-                        res = pc.fetch_records(offset, 1..(8 * 1024 * 1024), 1000) => match res {
-                            Ok((records, _high)) => {
-                                for ro in records {
-                                    offset = ro.offset + 1;
-                                    let (value, value_b64) = match ro.record.value {
-                                        Some(b) => (
-                                            String::from_utf8(b.clone()).ok(),
-                                            Some(base64::engine::general_purpose::STANDARD.encode(&b)),
-                                        ),
-                                        None => (None, None),
-                                    };
-                                    let key = ro.record.key.map(|b| {
-                                        String::from_utf8(b.clone())
-                                            .unwrap_or_else(|_| format!("<binary {} bytes>", b.len()))
-                                    });
-                                    let headers = ro
-                                        .record
-                                        .headers
-                                        .into_iter()
-                                        .map(|(k, v)| {
-                                            (
-                                                k,
-                                                String::from_utf8(v.clone())
-                                                    .unwrap_or_else(|_| format!("<binary {} bytes>", v.len())),
-                                            )
-                                        })
-                                        .collect();
-                                    let msg = KafkaConsumedMessage {
-                                        partition: p,
-                                        offset: ro.offset,
-                                        timestamp: ro.record.timestamp.to_rfc3339(),
-                                        key,
-                                        value,
-                                        value_b64,
-                                        headers,
-                                    };
-                                    if tx.send(Response::event(call_id.clone(), serde_json::json!({ "type": "message", "message": msg }))).is_err() {
-                                        return; // writer task đã thoát — không còn ai đọc phản hồi
-                                    }
-                                }
-                            }
-                            Err(_) => {
-                                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-                            }
-                        }
-                    }
-                }
-            }));
+        // Dropping `partitions` ends every partition's loop, so one signal
+        // stops them all, also while they are still being set up.
+        let mut loops = JoinSet::new();
+        let client = Arc::new(client);
+        for partition in partitions {
+            let (client, topic, id, tx) = (client.clone(), topic.clone(), id.clone(), tx.clone());
+            loops.spawn(async move { consume_partition(&client, &topic, partition, from_latest, &id, &tx).await });
         }
-
-        notify.notified().await;
-        for h in handles {
-            h.abort();
+        tokio::select! {
+            _ = notify.notified() => {}
+            _ = async { while loops.join_next().await.is_some() {} } => {}
         }
         registry().inner.lock().unwrap().remove(&consumer_id);
     });
+}
+
+/// Sends every record of one partition until the task is dropped or nobody
+/// reads the output any more. Connection errors are retried.
+async fn consume_partition(
+    client: &rskafka::client::Client,
+    topic: &str,
+    partition: i32,
+    from_latest: bool,
+    id: &str,
+    tx: &mpsc::UnboundedSender<Response>,
+) {
+    const RETRY: std::time::Duration = std::time::Duration::from_millis(500);
+    let pc = loop {
+        match client.partition_client(topic, partition, UnknownTopicHandling::Retry).await {
+            Ok(pc) => break pc,
+            Err(_) => tokio::time::sleep(RETRY).await,
+        }
+    };
+    let start = if from_latest { OffsetAt::Latest } else { OffsetAt::Earliest };
+    let mut offset = loop {
+        match pc.get_offset(start).await {
+            Ok(offset) => break offset,
+            Err(_) => tokio::time::sleep(RETRY).await,
+        }
+    };
+    loop {
+        match pc.fetch_records(offset, 1..(8 * 1024 * 1024), 1000).await {
+            Ok((records, _high)) => {
+                for ro in records {
+                    offset = ro.offset + 1;
+                    let (value, value_b64) = match ro.record.value {
+                        Some(b) => (
+                            String::from_utf8(b.clone()).ok(),
+                            Some(base64::engine::general_purpose::STANDARD.encode(&b)),
+                        ),
+                        None => (None, None),
+                    };
+                    let key = ro.record.key.map(|b| {
+                        String::from_utf8(b.clone())
+                            .unwrap_or_else(|_| format!("<binary {} bytes>", b.len()))
+                    });
+                    let headers = ro
+                        .record
+                        .headers
+                        .into_iter()
+                        .map(|(k, v)| {
+                            (
+                                k,
+                                String::from_utf8(v.clone())
+                                    .unwrap_or_else(|_| format!("<binary {} bytes>", v.len())),
+                            )
+                        })
+                        .collect();
+                    let msg = KafkaConsumedMessage {
+                        partition,
+                        offset: ro.offset,
+                        timestamp: ro.record.timestamp.to_rfc3339(),
+                        key,
+                        value,
+                        value_b64,
+                        headers,
+                    };
+                    if tx.send(Response::event(id.to_string(), serde_json::json!({ "type": "message", "message": msg }))).is_err() {
+                        return; // writer task đã thoát — không còn ai đọc phản hồi
+                    }
+                }
+            }
+            // The records were deleted before they could be read, or the topic
+            // was made anew: go on with what is there.
+            Err(ClientError::ServerError { protocol_error: ProtocolError::OffsetOutOfRange, .. }) => {
+                match pc.get_offset(OffsetAt::Earliest).await {
+                    Ok(earliest) => offset = earliest,
+                    Err(_) => tokio::time::sleep(RETRY).await,
+                }
+            }
+            Err(_) => tokio::time::sleep(RETRY).await,
+        }
+    }
 }
 
 // ── main: đọc stdin, spawn một task async cho mỗi dòng, một task khác sở hữu
@@ -1453,123 +1010,22 @@ mod tests {
         assert!(validate_create_topic("t", 3, -1).is_err());
     }
 
-    // ── encode/decode round-trips ──────────────────────────────────────────
+    // ── offsets ────────────────────────────────────────────────────────────
     #[test]
-    fn enc_str_round_trips_through_dec() {
-        let mut buf = Vec::new();
-        enc_str(&mut buf, "demo-events");
-        let mut d = Dec::new(&buf);
-        assert_eq!(d.str().unwrap(), "demo-events");
+    fn reading_starts_at_records_that_still_exist() {
+        // The last 50 of a topic that has kept only its last 10.
+        assert_eq!(first_offset(-1, 50, 990, 1000), 990);
+        assert_eq!(first_offset(-1, 50, 0, 1000), 950);
+        assert_eq!(first_offset(-1, 50, 0, 20), 0);
+        // From an offset that is gone.
+        assert_eq!(first_offset(0, 50, 990, 1000), 990);
+        assert_eq!(first_offset(995, 50, 990, 1000), 995);
     }
 
     #[test]
-    fn enc_i32_i64_round_trip() {
-        let mut buf = Vec::new();
-        enc_i32(&mut buf, -123);
-        enc_i64(&mut buf, 9_000_000_000);
-        let mut d = Dec::new(&buf);
-        assert_eq!(d.i32().unwrap(), -123);
-        assert_eq!(d.i64().unwrap(), 9_000_000_000);
-    }
-
-    // ── Dec primitives ─────────────────────────────────────────────────────
-    #[test]
-    fn dec_reads_fixed_width_big_endian() {
-        let mut d = Dec::new(&[0x12, 0x34, 0x00, 0x00, 0x00, 0x2A]);
-        assert_eq!(d.i16().unwrap(), 0x1234);
-        assert_eq!(d.i32().unwrap(), 42);
-    }
-
-    #[test]
-    fn dec_ensure_guards_short_buffers() {
-        assert!(Dec::new(&[0x00]).i32().is_err());
-        assert!(Dec::new(&[]).i16().is_err());
-        // bytes() with a length longer than the remaining buffer must error.
-        assert!(Dec::new(&[0, 0, 0, 5, b'a']).bytes().is_err());
-    }
-
-    #[test]
-    fn dec_string_and_bytes() {
-        // string: i16 len=3 then "abc"
-        let mut d = Dec::new(&[0, 3, b'a', b'b', b'c']);
-        assert_eq!(d.str().unwrap(), "abc");
-        // bytes: i32 len=2 then 0xDE 0xAD
-        let mut d = Dec::new(&[0, 0, 0, 2, 0xDE, 0xAD]);
-        assert_eq!(d.bytes().unwrap(), vec![0xDE, 0xAD]);
-    }
-
-    #[test]
-    fn dec_negative_lengths_are_null_like() {
-        // i16 = -1 → empty string
-        assert_eq!(Dec::new(&[0xFF, 0xFF]).str().unwrap(), "");
-        // i16 = -1 → None for nullable_str
-        assert_eq!(Dec::new(&[0xFF, 0xFF]).nullable_str().unwrap(), None);
-        // i32 = -1 → empty Vec for bytes
-        assert_eq!(Dec::new(&[0xFF, 0xFF, 0xFF, 0xFF]).bytes().unwrap(), Vec::<u8>::new());
-    }
-
-    #[test]
-    fn dec_array_reads_each_element() {
-        // count=2 then two i32 values 10, 20
-        let bytes = [0, 0, 0, 2, 0, 0, 0, 10, 0, 0, 0, 20];
-        let mut d = Dec::new(&bytes);
-        let out = d.array(|d| d.i32()).unwrap();
-        assert_eq!(out, vec![10, 20]);
-    }
-
-    #[test]
-    fn dec_array_negative_count_is_empty() {
-        let mut d = Dec::new(&[0xFF, 0xFF, 0xFF, 0xFF]);
-        let out: Vec<i32> = d.array(|d| d.i32()).unwrap();
-        assert!(out.is_empty());
-    }
-
-    #[test]
-    fn dec_array_count_exceeding_buffer_is_rejected() {
-        // count = 1000 but no element bytes follow → must error early, not spin.
-        let mut d = Dec::new(&[0, 0, 0x03, 0xE8]);
-        let res = d.array(|d| d.i32());
-        assert!(res.is_err());
-        assert!(res.unwrap_err().contains("exceeds remaining buffer"));
-    }
-
-    // ── parse_member_assignment ────────────────────────────────────────────
-    fn build_assignment(topics: &[(&str, &[i32])]) -> Vec<u8> {
-        let mut b = Vec::new();
-        b.extend_from_slice(&0i16.to_be_bytes()); // version
-        b.extend_from_slice(&(topics.len() as i32).to_be_bytes());
-        for (topic, parts) in topics {
-            enc_str(&mut b, topic);
-            b.extend_from_slice(&(parts.len() as i32).to_be_bytes());
-            for &p in *parts {
-                b.extend_from_slice(&p.to_be_bytes());
-            }
-        }
-        b.extend_from_slice(&0i32.to_be_bytes()); // userdata: empty bytes
-        b
-    }
-
-    #[test]
-    fn parse_member_assignment_decodes_owned_partitions() {
-        let blob = build_assignment(&[("demo-events", &[0, 2]), ("orders", &[5])]);
-        let owned = parse_member_assignment(&blob);
-        assert_eq!(
-            owned,
-            vec![
-                ("demo-events".to_string(), 0),
-                ("demo-events".to_string(), 2),
-                ("orders".to_string(), 5),
-            ]
-        );
-    }
-
-    #[test]
-    fn parse_member_assignment_is_tolerant_of_empty_and_garbage() {
-        assert!(parse_member_assignment(&[]).is_empty());
-        // Only a version, no topic array → tolerated as empty, never panics.
-        assert!(parse_member_assignment(&[0, 0]).is_empty());
-        // Truncated topic array length → tolerated.
-        assert!(parse_member_assignment(&[0, 0, 0, 0, 0, 5]).is_empty());
+    fn lag_is_unknown_without_both_offsets() {
+        assert_eq!(lag(10, 7), 3);
+        assert_eq!(lag(-1, 7), -1);
     }
 
     // ── Test riêng cho phần hạ tầng chỉ có ở sidecar (không có trong kafka.rs) ─

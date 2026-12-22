@@ -9,6 +9,7 @@ import { StatusDot, type StatusDotTone } from '@/components/ui/status-dot';
 import { DataTable, Thead, Tbody, Tr, Th, Td, DataTableStatus } from '@/components/ui/data-table';
 import { type GroupSummary } from './types';
 import { useKafkaApi } from './api_sdk';
+import { Warnings } from './Warnings';
 
 const STATE_TONE: Record<string, StatusDotTone> = {
   Stable: 'live',
@@ -29,6 +30,7 @@ export function GroupListView({ brokerId, refreshKey, onRefresh, onSelectGroup }
   const kafkaApi = useKafkaApi();
   const [filter, setFilter] = useState('');
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +38,10 @@ export function GroupListView({ brokerId, refreshKey, onRefresh, onSelectGroup }
     setLoading(true);
     setError(null);
     kafkaApi.listGroups(brokerId)
-      .then((g) => setGroups(g.sort((a, b) => a.groupId.localeCompare(b.groupId))))
+      .then((r) => {
+        setGroups(r.groups.sort((a, b) => a.groupId.localeCompare(b.groupId)));
+        setWarnings(r.warnings);
+      })
       .catch((e) => { setGroups([]); setError(String(e instanceof Error ? e.message : e)); })
       .finally(() => setLoading(false));
   }, [brokerId, refreshKey]);
@@ -57,9 +62,10 @@ export function GroupListView({ brokerId, refreshKey, onRefresh, onSelectGroup }
         <SearchInput value={filter} onChange={setFilter} placeholder="Search groups…" className="h-ctl text-sm" containerClassName="max-w-sm" />
       </div>
 
-      <div className="tool-scrollable px-5 py-4">
+      <div className="tool-scrollable px-5 py-4 space-y-3">
         {loading && !groups && <LoadingRow />}
         {error && <Callout tone="error">{error}</Callout>}
+        {!error && <Warnings warnings={warnings} />}
         {groups && !error && (
           rows.length === 0
             ? <p className="text-sm text-fg-mute">{f ? 'No matching groups.' : 'No consumer groups.'}</p>
