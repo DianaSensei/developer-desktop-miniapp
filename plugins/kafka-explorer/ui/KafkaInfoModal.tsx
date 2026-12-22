@@ -76,9 +76,10 @@ export function KafkaInfoModal({ onClose, onDismissPermanently }: KafkaInfoModal
       {/* Connection model */}
       <p className="text-[11px] text-fg-mute leading-relaxed mb-3">
         <span className="font-semibold text-fg">No persistent connection.</span>{' '}
-        Each action opens one TCP connection to your broker and closes it when done.
-        The connection starts with a short probe (MetadataRequest, to confirm this is a Kafka port)
-        and is then reused for the command. The app identifies itself to brokers as
+        Each action connects to one of your brokers and closes the connection when done.
+        It starts with a short probe (MetadataRequest, to confirm this is a Kafka port and find the
+        other brokers), then opens one more connection to each broker that holds what was asked for:
+        a partition's leader, a group's coordinator, or every broker for the list of groups. The app identifies itself to brokers as
         client ID <span className="font-mono">devtool</span>. There is no background polling —
         data loads when you open a view and refreshes only when you navigate or click Refresh.
       </p>
@@ -98,25 +99,25 @@ export function KafkaInfoModal({ onClose, onDismissPermanently }: KafkaInfoModal
           <Row
             action="Select broker / Test connection"
             when="on broker select or Refresh"
-            calls="MetadataRequest v0 (API 3)"
+            calls="MetadataRequest v4 (API 3)"
             badge={{ label: 'Read', variant: 'read' }}
           />
           <Row
             action="Topic list"
             when="on broker select or Refresh"
-            calls="MetadataRequest v0 (all topics)"
+            calls="MetadataRequest v4 (all topics)"
             badge={{ label: 'Read', variant: 'read' }}
           />
           <Row
             action="Open topic"
             when="on topic click"
-            calls="MetadataRequest + 2× ListOffsets v0 (earliest & latest)"
+            calls="MetadataRequest + 2× ListOffsets v1 per leader (earliest & latest)"
             badge={{ label: 'Read', variant: 'read' }}
           />
           <Row
             action="Config tab"
             when="on tab open"
-            calls="DescribeConfigs v0 (API 32) — all config keys"
+            calls="ApiVersions + DescribeConfigs v1 (v0 on Kafka 1.0 and older) — all config keys"
             badge={{ label: 'Read', variant: 'read' }}
           />
           <Row
@@ -136,22 +137,22 @@ export function KafkaInfoModal({ onClose, onDismissPermanently }: KafkaInfoModal
           <Row
             action="Consumer groups list"
             when="on broker select or Refresh"
-            calls="ListGroups v0 + DescribeGroups v0 (all groups)"
+            calls="ListGroups v0 on every broker + 1× DescribeGroups v0 per broker (its groups)"
             badge={{ label: 'Read', variant: 'read' }}
           />
           <Row
             action="Topic → Consumers tab"
             when="auto on tab open, or Refresh"
-            calls="ListGroups + 1× OffsetFetch v2 per group (capped at 500 groups)"
+            calls="ListOffsets + ListGroups on every broker + 1× OffsetFetch v2 per group (capped at 500 groups)"
             badge={{ label: 'Read', variant: 'read' }}
             note="Scans groups for committed offsets on this topic. Bounded to the first 500 groups so large clusters aren't hammered."
           />
           <Row
             action="Consumer group details"
             when="on group click"
-            calls="DescribeGroups + 1× OffsetFetch v2 (all committed offsets) + 1× ListOffsets per committed topic"
+            calls="FindCoordinator + DescribeGroups + 1× OffsetFetch v2 (all committed offsets) + ListOffsets on the partitions' leaders"
             badge={{ label: 'Read', variant: 'read' }}
-            note="A single OffsetFetch returns the group's committed offsets; ListOffsets is then batched once per topic (not per partition)."
+            note="A single OffsetFetch returns the group's committed offsets; ListOffsets is then batched once per broker (not per partition)."
           />
           <Row
             action="Produce message"
