@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { ViewHeader } from '@/components/ui/view-header';
 import { type GroupDetails, type Assignment } from './types';
 import { useKafkaApi } from './api_sdk';
+import { Warnings } from './Warnings';
 
 /* Sizes/offsets here are inline, not Tailwind classes: a plugin bundle ships no
  * CSS and is styled by the host app's compiled Tailwind sheet, which Tailwind
@@ -103,6 +104,8 @@ export function GroupView({ brokerId, groupId, refreshKey, onRefresh, onSelectTo
 
         {!loading && !error && data && (
           <>
+            {data.warnings.length > 0 && <div className="px-4 py-2"><Warnings warnings={data.warnings} /></div>}
+
             {/* Members */}
             {data.members.length > 0 && (
               <div className="border-b border-line">

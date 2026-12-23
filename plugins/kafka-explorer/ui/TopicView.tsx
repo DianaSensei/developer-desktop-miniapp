@@ -5,6 +5,7 @@ import { LoadingRow, Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { type TopicDetails } from './types';
 import { useKafkaApi } from './api_sdk';
+import { Warnings } from './Warnings';
 import { PropertiesTab } from './PropertiesTab';
 import { MessagesTab } from './MessagesTab';
 import { ConfigTab } from './ConfigTab';
@@ -115,6 +116,10 @@ export function TopicView({
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
           <span className="break-all">{error}</span>
         </div>
+      )}
+
+      {!error && data && data.warnings.length > 0 && (
+        <div className="px-4 py-2 shrink-0"><Warnings warnings={data.warnings} /></div>
       )}
 
       {/* Tab bar */}

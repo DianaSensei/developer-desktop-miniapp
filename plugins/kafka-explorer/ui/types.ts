@@ -34,6 +34,14 @@ export interface TopicDetails {
   name: string;
   partitions: PartitionInfo[];
   replicationFactor: number;
+  /** What could not be read, e.g. offsets held by a broker that is down. */
+  warnings: string[];
+}
+
+/** Groups found, and why some may be missing. */
+export interface GroupList<T> {
+  groups: T[];
+  warnings: string[];
 }
 
 export interface TopicConfig {
@@ -70,6 +78,7 @@ export interface GroupDetails {
   memberCount: number;
   members: GroupMember[];
   assignments: Assignment[];
+  warnings: string[];
 }
 
 export interface BatchRecord {
@@ -135,20 +144,20 @@ export function createKafkaApi(sdk: PluginSdk) {
 
     // On-demand only (Consumers tab) — scans groups, so never call on topic open.
     topicConsumerGroups: (configId: string, topic: string) =>
-      call<GroupLag[]>('topic-consumer-groups', { configId, topic }),
+      call<GroupList<GroupLag>>('topic-consumer-groups', { configId, topic }),
 
     createTopic: (configId: string, name: string, numPartitions: number, replicationFactor: number) =>
       call<void>('create-topic', { configId, name, numPartitions, replicationFactor }),
 
-    listGroups: (configId: string) => call<GroupSummary[]>('list-groups', { configId }),
+    listGroups: (configId: string) => call<GroupList<GroupSummary>>('list-groups', { configId }),
 
     groupDetails: (configId: string, groupId: string) =>
       call<GroupDetails>('group-details', { configId, groupId }),
 
-    produce: (configId: string, topic: string, partition: number | null, key: string | null, value: string, headers: Record<string, string>) =>
+    produce: (configId: string, topic: string, partition: number, key: string | null, value: string, headers: Record<string, string>) =>
       call<ProduceResult>('produce', { configId, topic, partition, key, value, headers }),
 
-    produceBatch: (configId: string, topic: string, partition: number | null, records: BatchRecord[]) =>
+    produceBatch: (configId: string, topic: string, partition: number, records: BatchRecord[]) =>
       call<number[]>('produce-batch', { configId, topic, partition, records }),
 
     fetchMessages: (configId: string, topic: string, partition: number, offset: number, limit: number, startTimestamp?: number | null) =>

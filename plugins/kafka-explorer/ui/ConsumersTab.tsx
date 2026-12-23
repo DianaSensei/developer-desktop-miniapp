@@ -4,6 +4,7 @@ import { LoadingRow } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { type GroupLag } from './types';
 import { useKafkaApi } from './api_sdk';
+import { Warnings } from './Warnings';
 
 interface ConsumersTabProps {
   brokerId: string;
@@ -28,6 +29,7 @@ function groupByGroup(rows: GroupLag[]): [string, GroupLag[]][] {
 export function ConsumersTab({ brokerId, topic, onSelectGroup }: ConsumersTabProps) {
   const kafkaApi = useKafkaApi();
   const [groups, setGroups] = useState<GroupLag[] | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   // Consumer groups expanded in the list. Collapsed by default.
@@ -37,8 +39,9 @@ export function ConsumersTab({ brokerId, topic, onSelectGroup }: ConsumersTabPro
     setLoading(true);
     setError('');
     kafkaApi.topicConsumerGroups(brokerId, topic)
-      .then((g) => {
-        setGroups(g);
+      .then((r) => {
+        setGroups(r.groups);
+        setWarnings(r.warnings);
         setExpanded(new Set());
       })
       .catch((e) => setError(String(e)))
@@ -81,6 +84,7 @@ export function ConsumersTab({ brokerId, topic, onSelectGroup }: ConsumersTabPro
   if (!groups || groups.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
+        <Warnings warnings={warnings} />
         <p className="text-sm text-fg-mute">No consumer groups committed to this topic</p>
         <Button variant="outline" size="sm" className="h-ctl gap-1.5 text-xs" onClick={load} disabled={loading}>
           <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} /> Refresh
@@ -101,6 +105,8 @@ export function ConsumersTab({ brokerId, topic, onSelectGroup }: ConsumersTabPro
           <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} /> Refresh
         </Button>
       </div>
+
+      {warnings.length > 0 && <div className="px-4 py-2"><Warnings warnings={warnings} /></div>}
 
       {grouped.map(([groupId, parts]) => {
         const open = expanded.has(groupId);
