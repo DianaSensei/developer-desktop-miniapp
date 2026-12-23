@@ -65,6 +65,9 @@ describe('createRedisApi — one-shot methods map to the sidecar kebab-case meth
     await api.setString('c1', 0, 'a', 'v', 60);
     expect(call).toHaveBeenCalledWith('set-string', { configId: 'c1', db: 0, key: 'a', value: 'v', ttlSeconds: 60 });
 
+    await api.replaceString('c1', 0, 'a', 'v');
+    expect(call).toHaveBeenCalledWith('set-string', { configId: 'c1', db: 0, key: 'a', value: 'v', keepTtl: true });
+
     await api.setTtl('c1', 0, 'a', null);
     expect(call).toHaveBeenCalledWith('set-ttl', { configId: 'c1', db: 0, key: 'a', ttlSeconds: null });
 

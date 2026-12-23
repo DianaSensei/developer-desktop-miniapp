@@ -34,6 +34,8 @@ export interface RedisOverview {
 export interface ScanPage {
   cursor: number;
   keys: string[];
+  /** About how many keys were looked at to get this page. */
+  scanned: number;
 }
 
 export interface KeySummary {
@@ -125,6 +127,10 @@ export function createRedisApi(sdk: PluginSdk) {
 
     setString: (configId: string, db: number, key: string, value: string, ttlSeconds: number | null) =>
       call<void>('set-string', { configId, db, key, value, ttlSeconds }),
+
+    /** Replaces the value of an existing key and leaves its TTL alone. */
+    replaceString: (configId: string, db: number, key: string, value: string) =>
+      call<void>('set-string', { configId, db, key, value, keepTtl: true }),
 
     setTtl: (configId: string, db: number, key: string, ttlSeconds: number | null) =>
       call<void>('set-ttl', { configId, db, key, ttlSeconds }),

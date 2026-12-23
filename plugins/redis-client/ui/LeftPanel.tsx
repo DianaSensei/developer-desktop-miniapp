@@ -119,7 +119,7 @@ export function LeftPanel(props: LeftPanelProps) {
                   </SelectTrigger>
                   <SelectContent>
                     {Array.from({ length: DB_COUNT }, (_, i) => (
-                      <SelectItem key={i} value={String(i)} className="text-xs font-mono">{i}</SelectItem>
+                      <SelectItem key={i} value={String(i)} className="text-xs font-mono">{String(i)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

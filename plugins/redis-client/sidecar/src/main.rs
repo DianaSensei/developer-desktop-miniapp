@@ -46,6 +46,8 @@
 // trả lỗi — đó là tín hiệu THẬT duy nhất để tự dừng, không phải một "unsubscribe"
 // nào gọi tới. Gọi `unsubscribe` là cách CHỦ ĐỘNG dừng sạch trước khi đóng app.
 
+mod text;
+
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -148,9 +150,16 @@ fn configs_path() -> Result<PathBuf, String> {
     Ok(app_data_dir()?.join("connections.json"))
 }
 
-fn load_configs() -> Vec<RedisConnection> {
-    let Ok(path) = configs_path() else { return Vec::new() };
-    std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+/// The saved connections. A file that cannot be read is an error, not an empty
+/// list: the next save would replace it.
+fn load_configs() -> Result<Vec<RedisConnection>, String> {
+    let path = configs_path()?;
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    serde_json::from_str(&text).map_err(|e| format!("{} is damaged: {e}", path.display()))
 }
 
 fn save_configs(configs: &[RedisConnection]) -> Result<(), String> {
@@ -159,11 +168,14 @@ fn save_configs(configs: &[RedisConnection]) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let json = serde_json::to_string_pretty(configs).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| e.to_string())
+    // Written next to it and renamed, so a crash leaves the old file.
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())
 }
 
 fn find_config(config_id: &str) -> Result<RedisConnection, String> {
-    load_configs().into_iter().find(|c| c.id == config_id).ok_or_else(|| format!("Connection '{}' not found", config_id))
+    load_configs()?.into_iter().find(|c| c.id == config_id).ok_or_else(|| format!("Connection '{}' not found", config_id))
 }
 
 // ── Connection ────────────────────────────────────────────────────────────
@@ -207,7 +219,11 @@ struct RedisOverview {
 struct ScanPage {
     cursor: u64,
     keys: Vec<String>,
+    /// About how many keys were looked at.
+    scanned: i64,
 }
+
+const SCAN_BUDGET: std::time::Duration = std::time::Duration::from_secs(1);
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -342,18 +358,75 @@ fn opt_param<T: serde::de::DeserializeOwned>(params: &serde_json::Value, field: 
     params.get(field).cloned().and_then(|v| serde_json::from_value(v).ok())
 }
 
+/// A key as the bytes Redis has (see text.rs).
+fn key_param(params: &serde_json::Value, field: &str) -> Result<Vec<u8>, String> {
+    param::<String>(params, field).map(|key| text::to_bytes(&key))
+}
+
+fn keys_param(params: &serde_json::Value) -> Result<Vec<Vec<u8>>, String> {
+    param::<Vec<String>>(params, "keys").map(|keys| keys.iter().map(|key| text::to_bytes(key)).collect())
+}
+
+/// The seconds to live asked for, `None` for no expiry. Anything else is an
+/// error: taking it for "no expiry" would keep the key for good.
+fn ttl_param(params: &serde_json::Value) -> Result<Option<i64>, String> {
+    match params.get("ttlSeconds") {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(v) => match v.as_i64() {
+            Some(t) if t >= 1 => Ok(Some(t)),
+            _ => Err("TTL must be a whole number of seconds, 1 or more".to_string()),
+        },
+    }
+}
+
+fn texts(items: Vec<Vec<u8>>) -> Vec<String> {
+    items.iter().map(|item| text::to_text(item)).collect()
+}
+
+/// Field, value, field, value... as pairs.
+fn text_pairs(flat: Vec<Vec<u8>>) -> Vec<(String, String)> {
+    flat.chunks_exact(2).map(|c| (text::to_text(&c[0]), text::to_text(&c[1]))).collect()
+}
+
+/// Replaces a string's value and leaves its time to live alone. Fails when the
+/// key is gone: writing it again would bring back an expired key for good.
+async fn replace_string(con: &mut redis::aio::MultiplexedConnection, key: &[u8], value: &[u8]) -> Result<(), String> {
+    let set = |options: &[&str], ttl_ms: Option<i64>| {
+        let mut cmd = redis::cmd("SET");
+        cmd.arg(key).arg(value).arg("XX");
+        for option in options {
+            cmd.arg(*option);
+        }
+        if let Some(ttl) = ttl_ms {
+            cmd.arg(ttl);
+        }
+        cmd
+    };
+    let mut reply = set(&["KEEPTTL"], None).query_async::<Value>(con).await;
+    if reply.as_ref().is_err_and(|e| e.to_string().contains("syntax error")) {
+        // Before Redis 6.
+        let ttl: i64 = redis::cmd("PTTL").arg(key).query_async(con).await.map_err(|e| e.to_string())?;
+        let cmd = if ttl > 0 { set(&["PX"], Some(ttl)) } else { set(&[], None) };
+        reply = cmd.query_async::<Value>(con).await;
+    }
+    match reply.map_err(|e| e.to_string())? {
+        Value::Nil => Err("This key no longer exists. It was deleted or has expired.".to_string()),
+        _ => Ok(()),
+    }
+}
+
 // ── Method dispatch ───────────────────────────────────────────────────────────
 
 async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::Value, String> {
     match method {
-        "list-configs" => Ok(serde_json::to_value(load_configs()).unwrap()),
+        "list-configs" => Ok(serde_json::to_value(load_configs()?).unwrap()),
 
         "save-config" => {
             let mut config: RedisConnection = param(&params, "config")?;
             if config.id.is_empty() {
                 config.id = Uuid::new_v4().to_string();
             }
-            let mut configs = load_configs();
+            let mut configs = load_configs()?;
             if let Some(pos) = configs.iter().position(|c| c.id == config.id) {
                 configs[pos] = config.clone();
             } else {
@@ -365,7 +438,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
 
         "delete-config" => {
             let config_id: String = param(&params, "configId")?;
-            let mut configs = load_configs();
+            let mut configs = load_configs()?;
             configs.retain(|c| c.id != config_id);
             save_configs(&configs)?;
             Ok(serde_json::Value::Null)
@@ -401,22 +474,34 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config = find_config(&config_id)?;
             let mut con = connect(&config, db).await?;
             let pattern = if pattern.trim().is_empty() { "*".to_string() } else { pattern };
-            let (next, keys): (u64, Vec<String>) = redis::cmd("SCAN")
-                .arg(cursor)
-                .arg("MATCH")
-                .arg(pattern)
-                .arg("COUNT")
-                .arg(count)
-                .query_async(&mut con)
-                .await
-                .map_err(|e| e.to_string())?;
-            Ok(serde_json::to_value(ScanPage { cursor: next, keys }).unwrap())
+            // SCAN looks at `count` keys at a time and returns those that match,
+            // often none in a large database. Go on until there is something to
+            // show, for a second at most so that the caller can stop.
+            let started = std::time::Instant::now();
+            let (mut cursor, mut count, mut scanned) = (cursor, count, 0);
+            loop {
+                let (next, keys): (u64, Vec<Vec<u8>>) = redis::cmd("SCAN")
+                    .arg(cursor)
+                    .arg("MATCH")
+                    .arg(&pattern)
+                    .arg("COUNT")
+                    .arg(count)
+                    .query_async(&mut con)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                cursor = next;
+                scanned += count;
+                if cursor == 0 || !keys.is_empty() || started.elapsed() > SCAN_BUDGET {
+                    return Ok(serde_json::to_value(ScanPage { cursor, keys: texts(keys), scanned }).unwrap());
+                }
+                count = count.max(1000);
+            }
         }
 
         "key-summary" => {
             let config_id: String = param(&params, "configId")?;
             let db: u8 = param(&params, "db")?;
-            let keys: Vec<String> = param(&params, "keys")?;
+            let keys = keys_param(&params)?;
             if keys.is_empty() {
                 return Ok(serde_json::to_value(Vec::<KeySummary>::new()).unwrap());
             }
@@ -432,7 +517,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             for (i, key) in keys.into_iter().enumerate() {
                 let kind = value_to_status_string(results.get(i * 2).cloned().unwrap_or(Value::Nil));
                 let ttl_ms = value_to_i64(results.get(i * 2 + 1).cloned().unwrap_or(Value::Nil)).unwrap_or(-1);
-                out.push(KeySummary { key, kind, ttl_ms });
+                out.push(KeySummary { key: text::to_text(&key), kind, ttl_ms });
             }
             Ok(serde_json::to_value(out).unwrap())
         }
@@ -440,7 +525,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "get-key" => {
             let config_id: String = param(&params, "configId")?;
             let db: u8 = param(&params, "db")?;
-            let key: String = param(&params, "key")?;
+            let key = key_param(&params, "key")?;
             let config = find_config(&config_id)?;
             let mut con = connect(&config, db).await?;
 
@@ -452,11 +537,15 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
 
             let value = match kind.as_str() {
                 "string" => {
-                    let value: String = redis::cmd("GET").arg(&key).query_async(&mut con).await.map_err(|e| e.to_string())?;
-                    KeyValue::String { value, ttl_ms }
+                    let value: Option<Vec<u8>> = redis::cmd("GET").arg(&key).query_async(&mut con).await.map_err(|e| e.to_string())?;
+                    match value {
+                        Some(value) => KeyValue::String { value: text::to_text(&value), ttl_ms },
+                        // Expired since the TYPE above.
+                        None => KeyValue::None,
+                    }
                 }
                 "hash" => {
-                    let (next, flat): (u64, Vec<String>) = redis::cmd("HSCAN")
+                    let (next, flat): (u64, Vec<Vec<u8>>) = redis::cmd("HSCAN")
                         .arg(&key)
                         .arg(0)
                         .arg("COUNT")
@@ -464,22 +553,21 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
                         .query_async(&mut con)
                         .await
                         .map_err(|e| e.to_string())?;
-                    let fields = flat.chunks(2).filter(|c| c.len() == 2).map(|c| (c[0].clone(), c[1].clone())).collect();
-                    KeyValue::Hash { fields, ttl_ms, truncated: next != 0 }
+                    KeyValue::Hash { fields: text_pairs(flat), ttl_ms, truncated: next != 0 }
                 }
                 "list" => {
                     let len: i64 = redis::cmd("LLEN").arg(&key).query_async(&mut con).await.map_err(|e| e.to_string())?;
-                    let items: Vec<String> = redis::cmd("LRANGE")
+                    let items: Vec<Vec<u8>> = redis::cmd("LRANGE")
                         .arg(&key)
                         .arg(0)
                         .arg(VALUE_CAP - 1)
                         .query_async(&mut con)
                         .await
                         .map_err(|e| e.to_string())?;
-                    KeyValue::List { truncated: len > VALUE_CAP, items, ttl_ms }
+                    KeyValue::List { truncated: len > VALUE_CAP, items: texts(items), ttl_ms }
                 }
                 "set" => {
-                    let (next, members): (u64, Vec<String>) = redis::cmd("SSCAN")
+                    let (next, members): (u64, Vec<Vec<u8>>) = redis::cmd("SSCAN")
                         .arg(&key)
                         .arg(0)
                         .arg("COUNT")
@@ -487,10 +575,10 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
                         .query_async(&mut con)
                         .await
                         .map_err(|e| e.to_string())?;
-                    KeyValue::Set { truncated: next != 0, members, ttl_ms }
+                    KeyValue::Set { truncated: next != 0, members: texts(members), ttl_ms }
                 }
                 "zset" => {
-                    let (next, flat): (u64, Vec<String>) = redis::cmd("ZSCAN")
+                    let (next, flat): (u64, Vec<Vec<u8>>) = redis::cmd("ZSCAN")
                         .arg(&key)
                         .arg(0)
                         .arg("COUNT")
@@ -498,16 +586,15 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
                         .query_async(&mut con)
                         .await
                         .map_err(|e| e.to_string())?;
-                    let members = flat
-                        .chunks(2)
-                        .filter(|c| c.len() == 2)
-                        .map(|c| (c[0].clone(), c[1].parse::<f64>().unwrap_or(0.0)))
+                    let members = text_pairs(flat)
+                        .into_iter()
+                        .map(|(member, score)| (member, score.parse::<f64>().unwrap_or(0.0)))
                         .collect();
                     KeyValue::Zset { truncated: next != 0, members, ttl_ms }
                 }
                 "stream" => {
                     let len: i64 = redis::cmd("XLEN").arg(&key).query_async(&mut con).await.map_err(|e| e.to_string())?;
-                    let raw: Vec<(String, Vec<String>)> = redis::cmd("XRANGE")
+                    let raw: Vec<(String, Vec<Vec<u8>>)> = redis::cmd("XRANGE")
                         .arg(&key)
                         .arg("-")
                         .arg("+")
@@ -518,10 +605,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
                         .map_err(|e| e.to_string())?;
                     let entries = raw
                         .into_iter()
-                        .map(|(id, flat)| {
-                            let fields = flat.chunks(2).filter(|c| c.len() == 2).map(|c| (c[0].clone(), c[1].clone())).collect();
-                            (id, fields)
-                        })
+                        .map(|(id, flat)| (id, text_pairs(flat)))
                         .collect();
                     KeyValue::Stream { entries, ttl_ms, truncated: len > VALUE_CAP }
                 }
@@ -533,7 +617,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "memory-usage" => {
             let config_id: String = param(&params, "configId")?;
             let db: u8 = param(&params, "db")?;
-            let key: String = param(&params, "key")?;
+            let key = key_param(&params, "key")?;
             let config = find_config(&config_id)?;
             let mut con = connect(&config, db).await?;
             let usage: Option<i64> =
@@ -544,17 +628,21 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "set-string" => {
             let config_id: String = param(&params, "configId")?;
             let db: u8 = param(&params, "db")?;
-            let key: String = param(&params, "key")?;
-            let value: String = param(&params, "value")?;
-            let ttl_seconds: Option<i64> = opt_param(&params, "ttlSeconds");
+            let key = key_param(&params, "key")?;
+            let value = key_param(&params, "value")?;
+            // An edit of an existing key, as opposed to a new one.
+            let keep_ttl: bool = opt_param(&params, "keepTtl").unwrap_or(false);
+            let ttl_seconds = ttl_param(&params)?;
             let config = find_config(&config_id)?;
             let mut con = connect(&config, db).await?;
+            if keep_ttl {
+                replace_string(&mut con, &key, &value).await?;
+                return Ok(serde_json::Value::Null);
+            }
             let mut cmd = redis::cmd("SET");
             cmd.arg(&key).arg(&value);
             if let Some(t) = ttl_seconds {
-                if t > 0 {
-                    cmd.arg("EX").arg(t);
-                }
+                cmd.arg("EX").arg(t);
             }
             cmd.query_async::<()>(&mut con).await.map_err(|e| e.to_string())?;
             Ok(serde_json::Value::Null)
@@ -563,13 +651,13 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "set-ttl" => {
             let config_id: String = param(&params, "configId")?;
             let db: u8 = param(&params, "db")?;
-            let key: String = param(&params, "key")?;
-            let ttl_seconds: Option<i64> = opt_param(&params, "ttlSeconds");
+            let key = key_param(&params, "key")?;
+            let ttl_seconds = ttl_param(&params)?;
             let config = find_config(&config_id)?;
             let mut con = connect(&config, db).await?;
             match ttl_seconds {
-                Some(t) if t > 0 => redis::cmd("EXPIRE").arg(&key).arg(t).query_async::<()>(&mut con).await,
-                _ => redis::cmd("PERSIST").arg(&key).query_async::<()>(&mut con).await,
+                Some(t) => redis::cmd("EXPIRE").arg(&key).arg(t).query_async::<()>(&mut con).await,
+                None => redis::cmd("PERSIST").arg(&key).query_async::<()>(&mut con).await,
             }
             .map_err(|e| e.to_string())?;
             Ok(serde_json::Value::Null)
@@ -578,7 +666,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "delete-keys" => {
             let config_id: String = param(&params, "configId")?;
             let db: u8 = param(&params, "db")?;
-            let keys: Vec<String> = param(&params, "keys")?;
+            let keys = keys_param(&params)?;
             if keys.is_empty() {
                 return Ok(serde_json::json!(0));
             }
@@ -595,8 +683,8 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "rename-key" => {
             let config_id: String = param(&params, "configId")?;
             let db: u8 = param(&params, "db")?;
-            let old_key: String = param(&params, "oldKey")?;
-            let new_key: String = param(&params, "newKey")?;
+            let old_key = key_param(&params, "oldKey")?;
+            let new_key = key_param(&params, "newKey")?;
             let config = find_config(&config_id)?;
             let mut con = connect(&config, db).await?;
             let renamed: i64 = redis::cmd("RENAMENX")
@@ -608,7 +696,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             if renamed == 1 {
                 Ok(serde_json::Value::Null)
             } else {
-                Err(format!("A key named '{new_key}' already exists"))
+                Err(format!("A key named '{}' already exists", String::from_utf8_lossy(&new_key)))
             }
         }
 
@@ -625,7 +713,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let mut con = connect(&config, db).await?;
             let mut cmd = redis::cmd(&args[0]);
             for a in &args[1..] {
-                cmd.arg(a);
+                cmd.arg(text::to_bytes(a));
             }
             let value: Value = cmd.query_async(&mut con).await.map_err(|e| e.to_string())?;
             Ok(serde_json::to_value(value_to_reply(value)).unwrap())
@@ -1070,6 +1158,69 @@ mod tests {
     async fn json_hong_khong_panic_tra_ve_loi() {
         let response = call_handle_line("{khong-phai-json").await;
         assert!(response.error.unwrap().contains("JSON không hợp lệ"));
+    }
+
+    #[test]
+    fn a_ttl_is_a_positive_number_or_none() {
+        let ttl = |v: serde_json::Value| ttl_param(&serde_json::json!({ "ttlSeconds": v }));
+        assert_eq!(ttl(serde_json::json!(60)), Ok(Some(60)));
+        assert_eq!(ttl(serde_json::Value::Null), Ok(None));
+        assert_eq!(ttl_param(&serde_json::json!({})), Ok(None));
+        for bad in [serde_json::json!(0), serde_json::json!(-5), serde_json::json!(1.5), serde_json::json!("60")] {
+            assert!(ttl(bad.clone()).is_err(), "{bad}");
+        }
+    }
+
+    /// Against a real server: `REDIS_PORT=6379 cargo test -- --ignored`. Uses
+    /// database 9 of that server and empties it.
+    #[tokio::test]
+    #[ignore]
+    async fn on_a_real_server() {
+        let port = std::env::var("REDIS_PORT").expect("REDIS_PORT").parse().unwrap();
+        let dir = std::env::temp_dir().join(format!("devtool-redis-{}", Uuid::new_v4()));
+        std::env::set_var("DEVTOOL_SERVICE_DATA_DIR", &dir);
+        let config = conn("127.0.0.1", port, None, None, false);
+        save_configs(&[config.clone()]).unwrap();
+        let mut con = connect(&config, 9).await.unwrap();
+        redis::cmd("FLUSHDB").query_async::<()>(&mut con).await.unwrap();
+        let call = |method: &'static str, extra: serde_json::Value| async move {
+            let mut params = serde_json::json!({ "configId": "id", "db": 9 });
+            params.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            handle(method, params).await
+        };
+
+        // One match among many keys is found in one call.
+        let mut pipe = redis::pipe();
+        for i in 0..50_000 {
+            pipe.cmd("SET").arg(format!("other:{i}")).arg(1).ignore();
+        }
+        pipe.cmd("SET").arg("needle:1").arg(1).ignore();
+        pipe.query_async::<()>(&mut con).await.unwrap();
+        let page = call("scan-keys", serde_json::json!({ "cursor": 0, "pattern": "needle:*", "count": 200 })).await.unwrap();
+        assert_eq!(page["keys"], serde_json::json!(["needle:1"]));
+
+        // A binary key is listed, read and deleted.
+        redis::cmd("FLUSHDB").query_async::<()>(&mut con).await.unwrap();
+        let raw = b"\xac\xed\x00\x05key".to_vec();
+        redis::cmd("HSET").arg(&raw).arg(b"\xff".to_vec()).arg("v").query_async::<()>(&mut con).await.unwrap();
+        let page = call("scan-keys", serde_json::json!({ "cursor": 0, "pattern": "*", "count": 200 })).await.unwrap();
+        let shown = page["keys"][0].clone();
+        assert_eq!(text::to_bytes(shown.as_str().unwrap()), raw);
+        let value = call("get-key", serde_json::json!({ "key": shown })).await.unwrap();
+        assert_eq!(value["fields"], serde_json::json!([["\u{F7FF}", "v"]]));
+        assert_eq!(call("delete-keys", serde_json::json!({ "keys": [shown] })).await.unwrap(), 1);
+
+        // Saving a value keeps the time left, and does not bring a key back.
+        redis::cmd("SET").arg("s").arg("old").arg("EX").arg(500).query_async::<()>(&mut con).await.unwrap();
+        call("set-string", serde_json::json!({ "key": "s", "value": "new", "keepTtl": true })).await.unwrap();
+        let ttl: i64 = redis::cmd("TTL").arg("s").query_async(&mut con).await.unwrap();
+        assert!((490..=500).contains(&ttl), "{ttl}");
+        assert!(call("set-ttl", serde_json::json!({ "key": "s", "ttlSeconds": 0 })).await.is_err());
+        call("delete-keys", serde_json::json!({ "keys": ["s"] })).await.unwrap();
+        let gone = call("set-string", serde_json::json!({ "key": "s", "value": "new", "keepTtl": true })).await;
+        assert!(gone.unwrap_err().contains("no longer exists"));
+
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     // ── Bước 2: value_to_reply / RedisReply — port test từ redis_tool.rs ──────
