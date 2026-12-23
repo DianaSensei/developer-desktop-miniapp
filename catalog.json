@@ -1,6 +1,6 @@
 {
-  "version": "0.0.6",
-  "generatedAt": "2026-12-23T03:18:25.316Z",
+  "version": "1.0.5",
+  "generatedAt": "2026-12-23T03:32:06.386Z",
   "plugins": [
     {
       "id": "container-manager",
@@ -114,9 +114,9 @@
         "cli",
         "in-memory"
       ],
-      "version": "1.0.4",
-      "pluginManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/redis-client-v1.0.4/redis-client-plugin.manifest.json",
-      "serviceManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/redis-client-v1.0.4/redis-client-service.manifest.json",
+      "version": "1.0.5",
+      "pluginManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/redis-client-v1.0.5/redis-client-plugin.manifest.json",
+      "serviceManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/redis-client-v1.0.5/redis-client-service.manifest.json",
       "targets": [
         "aarch64-apple-darwin",
         "x86_64-pc-windows-msvc",
