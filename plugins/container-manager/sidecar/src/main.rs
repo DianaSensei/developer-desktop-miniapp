@@ -150,9 +150,16 @@ fn configs_path() -> Result<PathBuf, String> {
     Ok(app_data_dir()?.join("connections.json"))
 }
 
-fn load_configs() -> Vec<ContainerConnection> {
-    let Ok(path) = configs_path() else { return Vec::new() };
-    std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+/// The saved connections. A file that cannot be read is an error, not an empty
+/// list: the next save would replace it.
+fn load_configs() -> Result<Vec<ContainerConnection>, String> {
+    let path = configs_path()?;
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    serde_json::from_str(&text).map_err(|e| format!("{} is damaged: {e}", path.display()))
 }
 
 fn save_configs(configs: &[ContainerConnection]) -> Result<(), String> {
@@ -161,11 +168,14 @@ fn save_configs(configs: &[ContainerConnection]) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let json = serde_json::to_string_pretty(configs).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| e.to_string())
+    // Written next to it and renamed, so a crash leaves the old file.
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())
 }
 
 fn find_config(config_id: &str) -> Result<ContainerConnection, String> {
-    load_configs().into_iter().find(|c| c.id == config_id).ok_or_else(|| format!("Connection '{}' not found", config_id))
+    load_configs()?.into_iter().find(|c| c.id == config_id).ok_or_else(|| format!("Connection '{}' not found", config_id))
 }
 
 // ── Socket auto-detect — port nguyên vẹn từ container_tool.rs ──────────────
@@ -276,19 +286,51 @@ fn expand_socket_path(path: &str) -> String {
 
 // ── Connect — port nguyên vẹn từ container_tool.rs ──────────────────────────
 
-const CONNECT_TIMEOUT_SECS: u64 = 6;
+// bollard's timeout is for each whole request, up to the start of the answer,
+// not for connecting.
+
+/// For what the daemon answers from memory.
+const QUICK_SECS: u64 = 6;
+/// For work the daemon does before it answers. `docker stop` waits 10 s by
+/// default and as long as the container asks for; removing a large image or
+/// pruning takes what the disk takes. The Docker CLI has no limit here.
+const WORK_SECS: u64 = 15 * 60;
+/// The host gives up on a call after 30 s (`CALL_TIMEOUT` in service_host.rs),
+/// so answer before that. The work itself goes on, see `answer_in_time`.
+const ANSWER_WITHIN: std::time::Duration = std::time::Duration::from_secs(25);
 
 #[cfg(unix)]
-fn connect(c: &ContainerConnection) -> Result<Docker, String> {
+fn connect_with(c: &ContainerConnection, timeout_secs: u64) -> Result<Docker, String> {
     let path = expand_socket_path(&c.socket_path);
-    Docker::connect_with_unix(&path, CONNECT_TIMEOUT_SECS, bollard::API_DEFAULT_VERSION)
+    Docker::connect_with_unix(&path, timeout_secs, bollard::API_DEFAULT_VERSION)
         .map_err(|e| e.to_string())
 }
 
 #[cfg(windows)]
-fn connect(c: &ContainerConnection) -> Result<Docker, String> {
-    Docker::connect_with_named_pipe(&c.socket_path, CONNECT_TIMEOUT_SECS, bollard::API_DEFAULT_VERSION)
+fn connect_with(c: &ContainerConnection, timeout_secs: u64) -> Result<Docker, String> {
+    Docker::connect_with_named_pipe(&c.socket_path, timeout_secs, bollard::API_DEFAULT_VERSION)
         .map_err(|e| e.to_string())
+}
+
+fn connect(c: &ContainerConnection) -> Result<Docker, String> {
+    connect_with(c, QUICK_SECS)
+}
+
+fn connect_for_work(c: &ContainerConnection) -> Result<Docker, String> {
+    connect_with(c, WORK_SECS)
+}
+
+/// Runs one call and answers within `limit`. A call that takes longer is not
+/// dropped: closing its connection could make the daemon give up half way.
+async fn answer_in_time(
+    limit: std::time::Duration,
+    call: impl std::future::Future<Output = Result<serde_json::Value, String>> + Send + 'static,
+) -> Result<serde_json::Value, String> {
+    match tokio::time::timeout(limit, tokio::spawn(call)).await {
+        Ok(Ok(result)) => result,
+        Ok(Err(e)) => Err(format!("The call stopped unexpectedly: {e}")),
+        Err(_) => Err("Docker is still working on this and goes on in the background. Refresh in a moment to see the result.".to_string()),
+    }
 }
 
 // ── Params helpers — giống devtool-svc-redis.rs ─────────────────────────────
@@ -738,7 +780,7 @@ async fn handle_image_pull(id: String, params: serde_json::Value, tx: mpsc::Unbo
         Ok(c) => c,
         Err(e) => return send_stream_error(&tx, &id, e),
     };
-    let docker = match connect(&config) {
+    let docker = match connect_for_work(&config) {
         Ok(d) => d,
         Err(e) => return send_stream_error(&tx, &id, e),
     };
@@ -1003,14 +1045,14 @@ async fn handle_stats_start(id: String, params: serde_json::Value, tx: mpsc::Unb
 
 async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::Value, String> {
     match method {
-        "list-configs" => Ok(serde_json::to_value(load_configs()).unwrap()),
+        "list-configs" => Ok(serde_json::to_value(load_configs()?).unwrap()),
 
         "save-config" => {
             let mut config: ContainerConnection = param(&params, "config")?;
             if config.id.is_empty() {
                 config.id = Uuid::new_v4().to_string();
             }
-            let mut configs = load_configs();
+            let mut configs = load_configs()?;
             if let Some(pos) = configs.iter().position(|c| c.id == config.id) {
                 configs[pos] = config.clone();
             } else {
@@ -1022,7 +1064,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
 
         "delete-config" => {
             let config_id: String = param(&params, "configId")?;
-            let mut configs = load_configs();
+            let mut configs = load_configs()?;
             configs.retain(|c| c.id != config_id);
             save_configs(&configs)?;
             Ok(serde_json::Value::Null)
@@ -1060,7 +1102,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config_id: String = param(&params, "configId")?;
             let container_id: String = param(&params, "containerId")?;
             let config = find_config(&config_id)?;
-            let docker = connect(&config)?;
+            let docker = connect_for_work(&config)?;
             docker.start_container(&container_id, None).await.map_err(|e| e.to_string())?;
             Ok(serde_json::Value::Null)
         }
@@ -1069,7 +1111,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config_id: String = param(&params, "configId")?;
             let container_id: String = param(&params, "containerId")?;
             let config = find_config(&config_id)?;
-            let docker = connect(&config)?;
+            let docker = connect_for_work(&config)?;
             docker.stop_container(&container_id, None).await.map_err(|e| e.to_string())?;
             Ok(serde_json::Value::Null)
         }
@@ -1078,7 +1120,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config_id: String = param(&params, "configId")?;
             let container_id: String = param(&params, "containerId")?;
             let config = find_config(&config_id)?;
-            let docker = connect(&config)?;
+            let docker = connect_for_work(&config)?;
             docker.restart_container(&container_id, None).await.map_err(|e| e.to_string())?;
             Ok(serde_json::Value::Null)
         }
@@ -1106,7 +1148,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let container_id: String = param(&params, "containerId")?;
             let force: bool = opt_param(&params, "force").unwrap_or(false);
             let config = find_config(&config_id)?;
-            let docker = connect(&config)?;
+            let docker = connect_for_work(&config)?;
             let opts = bollard::query_parameters::RemoveContainerOptions { force, ..Default::default() };
             docker.remove_container(&container_id, Some(opts)).await.map_err(|e| e.to_string())?;
             Ok(serde_json::Value::Null)
@@ -1184,7 +1226,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let image_id: String = param(&params, "imageId")?;
             let force: bool = opt_param(&params, "force").unwrap_or(false);
             let config = find_config(&config_id)?;
-            let docker = connect(&config)?;
+            let docker = connect_for_work(&config)?;
             let opts = bollard::query_parameters::RemoveImageOptions { force, ..Default::default() };
             docker.remove_image(&image_id, Some(opts), None).await.map_err(|e| e.to_string())?;
             Ok(serde_json::Value::Null)
@@ -1250,7 +1292,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let name: String = param(&params, "name")?;
             let force: bool = opt_param(&params, "force").unwrap_or(false);
             let config = find_config(&config_id)?;
-            let docker = connect(&config)?;
+            let docker = connect_for_work(&config)?;
             let opts = bollard::query_parameters::RemoveVolumeOptions { force, ..Default::default() };
             docker.remove_volume(&name, Some(opts)).await.map_err(|e| e.to_string())?;
             Ok(serde_json::Value::Null)
@@ -1311,7 +1353,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config_id: String = param(&params, "configId")?;
             let name: String = param(&params, "name")?;
             let config = find_config(&config_id)?;
-            let docker = connect(&config)?;
+            let docker = connect_for_work(&config)?;
             docker.remove_network(&name).await.map_err(|e| e.to_string())?;
             Ok(serde_json::Value::Null)
         }
@@ -1365,7 +1407,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "container-prune" => {
             let config_id: String = param(&params, "configId")?;
             let config = find_config(&config_id)?;
-            let docker = connect(&config)?;
+            let docker = connect_for_work(&config)?;
             let resp = docker
                 .prune_containers(None::<bollard::query_parameters::PruneContainersOptions>)
                 .await
@@ -1381,7 +1423,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config_id: String = param(&params, "configId")?;
             let dangling_only: bool = param(&params, "danglingOnly")?;
             let config = find_config(&config_id)?;
-            let docker = connect(&config)?;
+            let docker = connect_for_work(&config)?;
             let mut filters: HashMap<String, Vec<String>> = HashMap::new();
             filters.insert("dangling".to_string(), vec![if dangling_only { "true" } else { "false" }.to_string()]);
             let opts = bollard::query_parameters::PruneImagesOptions { filters: Some(filters) };
@@ -1396,7 +1438,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "volume-prune" => {
             let config_id: String = param(&params, "configId")?;
             let config = find_config(&config_id)?;
-            let docker = connect(&config)?;
+            let docker = connect_for_work(&config)?;
             let resp = docker
                 .prune_volumes(None::<bollard::query_parameters::PruneVolumesOptions>)
                 .await
@@ -1411,7 +1453,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "network-prune" => {
             let config_id: String = param(&params, "configId")?;
             let config = find_config(&config_id)?;
-            let docker = connect(&config)?;
+            let docker = connect_for_work(&config)?;
             let resp = docker
                 .prune_networks(None::<bollard::query_parameters::PruneNetworksOptions>)
                 .await
@@ -1436,7 +1478,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "system-df" => {
             let config_id: String = param(&params, "configId")?;
             let config = find_config(&config_id)?;
-            let docker = connect(&config)?;
+            let docker = connect_for_work(&config)?;
             let df = docker.df(None).await.map_err(|e| e.to_string())?;
             Ok(serde_json::to_value(df).unwrap())
         }
@@ -1553,10 +1595,11 @@ async fn handle_line(line: &str, tx: &mpsc::UnboundedSender<Response>) {
         handle_image_pull(req.id, req.params, tx.clone()).await;
         return;
     }
-    let response = match handle(&req.method, req.params).await {
-        Ok(value) if value.is_null() => Response::ok(req.id),
-        Ok(value) => Response::once(req.id, value),
-        Err(e) => Response::err(req.id, e),
+    let Request { id, method, params, .. } = req;
+    let response = match answer_in_time(ANSWER_WITHIN, async move { handle(&method, params).await }).await {
+        Ok(value) if value.is_null() => Response::ok(id),
+        Ok(value) => Response::once(id, value),
+        Err(e) => Response::err(id, e),
     };
     let _ = tx.send(response);
 }
@@ -1564,6 +1607,22 @@ async fn handle_line(line: &str, tx: &mpsc::UnboundedSender<Response>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_slow_call_is_answered_in_time_and_goes_on() {
+        let ms = std::time::Duration::from_millis;
+        let (done, finished) = tokio::sync::oneshot::channel();
+        let slow = async move {
+            tokio::time::sleep(ms(100)).await;
+            let _ = done.send(());
+            Ok(serde_json::Value::Null)
+        };
+        assert!(answer_in_time(ms(10), slow).await.unwrap_err().contains("still working"));
+        finished.await.expect("the call must not be dropped");
+
+        assert_eq!(answer_in_time(ms(1000), async { Ok(serde_json::json!(1)) }).await, Ok(serde_json::json!(1)));
+        assert_eq!(answer_in_time(ms(1000), async { Err("no".to_string()) }).await, Err("no".to_string()));
+    }
 
     // ── Test riêng cho phần hạ tầng chỉ có ở sidecar (không có trong container_tool.rs) ─
 
