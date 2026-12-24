@@ -369,7 +369,7 @@ export function ConnectionForm({ initial, passwordsEncrypted, onSave, onCancel }
           </div>
         </CollapsibleSection>
 
-        <Callout tone="warning" size="sm" icon={Info}>
+        <Callout tone={passwordsEncrypted ? 'info' : 'warning'} size="sm" icon={Info}>
           {passwordsEncrypted
             ? 'Passwords and the client identity are encrypted in DevTool’s secret vault on this device.'
             : 'Credentials are stored on this device.'}{' '}
