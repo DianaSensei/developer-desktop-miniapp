@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { createElement } from 'react';
+import { render, renderHook, waitFor } from '@testing-library/react';
 import type { KafkaState } from './useKafkaState';
 import type { BrokerConfig } from './types';
 
@@ -17,6 +18,18 @@ const listConfigsMock = vi.fn();
 const saveConfigMock = vi.fn();
 const deleteConfigMock = vi.fn();
 const testConnectionMock = vi.fn();
+const data = {
+  listTopics: vi.fn(),
+  topicDetails: vi.fn(),
+  topicConfigs: vi.fn(),
+  topicConsumerGroups: vi.fn(),
+  produce: vi.fn(),
+  fetchMessages: vi.fn(),
+  deleteTopic: vi.fn(),
+  createTopic: vi.fn(),
+  listGroups: vi.fn(),
+  groupDetails: vi.fn(),
+};
 const stopForBrokerMock = vi.fn();
 
 vi.mock('@tauri-apps/api/event', () => ({ listen: (...args: unknown[]) => listenMock(...args) }));
@@ -30,6 +43,7 @@ vi.mock('./api_sdk', () => ({
     saveConfig: (...a: unknown[]) => saveConfigMock(...a),
     deleteConfig: (...a: unknown[]) => deleteConfigMock(...a),
     testConnection: (...a: unknown[]) => testConnectionMock(...a),
+    ...data,
   }),
 }));
 vi.mock('./kafkaConsumerStore', () => ({
@@ -71,6 +85,15 @@ beforeEach(() => {
   deleteConfigMock.mockReset().mockResolvedValue(undefined);
   testConnectionMock.mockReset().mockResolvedValue(undefined);
   stopForBrokerMock.mockReset();
+  Object.values(data).forEach((m) => m.mockReset().mockResolvedValue({ groups: [], warnings: [] }));
+  data.listTopics.mockResolvedValue([{ name: 'orders', partitionCount: 3, replicationFactor: 1 }, { name: 'users', partitionCount: 1, replicationFactor: 1 }]);
+  data.topicDetails.mockResolvedValue({
+    name: 'orders', replicationFactor: 1, warnings: [],
+    partitions: [0, 1, 2].map((id) => ({ id, leader: 1, earliestOffset: 0, latestOffset: id })),
+  });
+  data.topicConfigs.mockResolvedValue([{ name: 'retention.ms', value: '1000' }]);
+  data.fetchMessages.mockResolvedValue([]);
+  data.produce.mockResolvedValue({ partition: 1, offset: 7 });
 });
 afterEach(() => {
   delete (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
@@ -214,4 +237,56 @@ describe('useMcpBridge (Kafka) — Tauri desktop', () => {
     const res = await call(state, 'kafka_connection_status', {});
     expect(res.result).toEqual({ selectedBrokerId: 'b1', connectedBrokerId: 'b1' });
   });
+
+  it('listens before it registers, and unregisters once', async () => {
+    const { unmount } = await renderBridge(makeState());
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('mcp_register_tools', expect.objectContaining({ pluginId: 'kafka-explorer' })));
+    expect(listenMock.mock.invocationCallOrder[0]).toBeLessThan(invokeMock.mock.invocationCallOrder[0]);
+    unmount();
+    expect(unlisten).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(invokeMock.mock.calls.filter((c) => c[0] === 'mcp_unregister_tools')).toHaveLength(1));
+  });
+
+  it('answers every tool it lists', async () => {
+    const { KAFKA_MCP_TOOLS } = await import('./mcpTools');
+    for (const { name } of KAFKA_MCP_TOOLS) await call(makeState(), name, {}); // times out on one without a handler
+  });
+
+  it('works on the connection named, else the open one, else the only one', async () => {
+    listConfigsMock.mockResolvedValue([makeConn(), makeConn({ id: 'b2', name: 'Other' })]);
+    await call(makeState({ connectedBrokerId: 'b2' }), 'kafka_list_topics', {});
+    expect(data.listTopics).toHaveBeenLastCalledWith('b2');
+    await call(makeState({ connectedBrokerId: 'b2' }), 'kafka_list_topics', { connectionId: 'b1' });
+    expect(data.listTopics).toHaveBeenLastCalledWith('b1');
+    expect((await call(makeState(), 'kafka_list_topics', {})).error).toMatch(/b1 \(Local\), b2 \(Other\)/);
+    listConfigsMock.mockResolvedValue([makeConn()]);
+    expect((await call(makeState(), 'kafka_list_topics', { query: 'ORD' })).result).toEqual([{ name: 'orders', partitionCount: 3, replicationFactor: 1 }]);
+  });
+
+  it('kafka_topic_details scans groups only when asked', async () => {
+    const plain = await call(makeState(), 'kafka_topic_details', { topic: 'orders' });
+    expect(plain.result).toMatchObject({ messages: 3 });
+    expect(data.topicConsumerGroups).not.toHaveBeenCalled();
+    const full = await call(makeState(), 'kafka_topic_details', { topic: 'orders', includeConfig: true, includeGroups: true });
+    expect(full.result).toMatchObject({ config: { 'retention.ms': '1000' }, consumers: { groups: [] } });
+  });
+
+  it('kafka_produce picks the partition as the Produce screen does', async () => {
+    const { partitionForKey } = await import('./partitioner');
+    await call(makeState(), 'kafka_produce', { topic: 'orders', key: 'user-1', value: 'v', headers: { a: 1 } });
+    expect(data.produce).toHaveBeenLastCalledWith('b1', 'orders', partitionForKey('user-1', 3), 'user-1', 'v', { a: '1' });
+    await call(makeState(), 'kafka_produce', { topic: 'orders', value: '', partition: 2 });
+    expect(data.produce).toHaveBeenLastCalledWith('b1', 'orders', 2, null, '', {});
+  });
+
+  it('kafka_fetch_messages explains an offset without a partition, and one that is not there', async () => {
+    expect((await call(makeState(), 'kafka_fetch_messages', { topic: 'orders', offset: 3 })).error).toMatch(/needs "partition"/);
+    expect((await call(makeState(), 'kafka_fetch_messages', { topic: 'orders', partition: 9 })).error).toMatch(/no partition 9/);
+    expect(data.fetchMessages).not.toHaveBeenCalled();
+  });
+});
+
+it('entry.tsx exports the bridge the app mounts, which shows nothing', async () => {
+  const { McpBridge } = await import('../entry');
+  expect(render(createElement(McpBridge)).container.innerHTML).toBe('');
 });
