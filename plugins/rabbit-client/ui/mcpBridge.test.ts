@@ -135,11 +135,23 @@ describe('useMcpBridge (RabbitMQ) — Tauri desktop', () => {
     expect(invokeMock).not.toHaveBeenCalled();
   });
 
-  it('rabbit_list_connections returns whatever rabbitApi.listConfigs resolves, unmasked', async () => {
-    listConfigsMock.mockResolvedValue([makeConn({ password: 'secret' })]);
-    const res = await call(makeState(), 'rabbit_list_connections', {});
-    expect(res.error).toBeNull();
-    expect(res.result).toEqual([makeConn({ password: 'secret' })]);
+  it('never answers with a password or a client identity, only whether there is one', async () => {
+    listConfigsMock.mockResolvedValue([
+      makeConn({ password: 'secret', clientPkcs12B64: 'a2V5', clientPkcs12Password: 'p12pw', secretsInVault: true }),
+    ]);
+    for (const [tool, args] of [
+      ['rabbit_list_connections', {}],
+      ['rabbit_get_connection', { connectionId: 'c1' }],
+      ['rabbit_update_connection', { connectionId: 'c1', patch: { port: 1 } }],
+    ] as const) {
+      const res = await call(makeState(), tool, args);
+      expect(res.error).toBeNull();
+      const text = JSON.stringify(res.result);
+      for (const secret of ['"secret"', 'a2V5', 'p12pw']) expect(text).not.toContain(secret);
+      expect(text).toContain('"hasPassword":true,"hasClientIdentity":true');
+    }
+    // Patching another field keeps them.
+    expect(saveConfigMock).toHaveBeenLastCalledWith(expect.objectContaining({ port: 1, password: 'secret', clientPkcs12B64: 'a2V5' }));
   });
 
   it('rabbit_get_connection finds by id and errors on an unknown one', async () => {

@@ -39,6 +39,8 @@ function baseUrl(conn: RabbitConnection): string {
 }
 
 function authHeader(conn: RabbitConnection): string {
+  // Better than the 401 that an empty password would get.
+  if (conn.secretsProblem && !conn.password) throw new Error(conn.secretsProblem);
   // btoa handles the base64; credentials are sent on every request as Basic auth.
   return 'Basic ' + btoa(`${conn.username}:${conn.password}`);
 }
@@ -83,12 +85,13 @@ async function request<T>(
   init?: RequestInit,
 ): Promise<T> {
   const url = `${baseUrl(conn)}${path}`;
+  const authorization = authHeader(conn);
   let res: Response;
   try {
     res = await httpFetch(url, {
       ...init,
       headers: {
-        Authorization: authHeader(conn),
+        Authorization: authorization,
         'Content-Type': 'application/json',
         ...(init?.headers ?? {}),
       },

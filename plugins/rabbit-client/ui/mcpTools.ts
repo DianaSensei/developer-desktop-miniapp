@@ -15,7 +15,7 @@ export interface McpToolDef {
 export const RABBIT_MCP_TOOLS: McpToolDef[] = [
   {
             "name": "rabbit_list_connections",
-            "description": "List every saved RabbitMQ connection profile (id, name, host, port, vhost, username, password, useTls, amqpPort, amqpOnly, and optional TLS/heartbeat/extraHosts fields). Values are returned as stored, unmasked, same as the app's own connection form.",
+            "description": "List every saved RabbitMQ connection profile (id, name, host, port, vhost, username, useTls, amqpPort, amqpOnly, and optional TLS/heartbeat/extraHosts fields). Passwords and the client identity are never returned; hasPassword and hasClientIdentity say whether they are saved.",
             "inputSchema": { "type": "object", "properties": {} }
         },
         {
@@ -44,7 +44,7 @@ export const RABBIT_MCP_TOOLS: McpToolDef[] = [
         },
         {
             "name": "rabbit_update_connection",
-            "description": "Patch a saved RabbitMQ connection profile. `patch` is a partial object — only included fields change.",
+            "description": "Patch a saved RabbitMQ connection profile. `patch` is a partial object — only included fields change. Include `password` only to replace it.",
             "inputSchema": {
                 "type": "object",
                 "properties": { "connectionId": { "type": "string" }, "patch": { "type": "object" } },

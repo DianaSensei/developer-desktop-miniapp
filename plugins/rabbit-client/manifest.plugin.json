@@ -25,6 +25,7 @@
   "route": "/rabbit-client",
   "permissions": [
     "storage",
+    "secrets",
     "clipboard:read",
     "clipboard:write",
     "native",
@@ -32,7 +33,8 @@
     "service"
   ],
   "commands": [
-    "mcp_"
+    "mcp_",
+    "secret_vault_status"
   ],
   "hosts": [
     "*"
@@ -43,6 +45,8 @@
       "list-configs",
       "save-config",
       "delete-config",
+      "capabilities",
+      "clear-secrets",
       "amqp-test",
       "rpc-call",
       "publish",

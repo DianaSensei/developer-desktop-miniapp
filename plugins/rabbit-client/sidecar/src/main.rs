@@ -46,6 +46,8 @@
 // hai sidecar kia — subscriptionId do chính sidecar sinh (`Uuid::new_v4()`)
 // nên một registry chung là đủ dù sau này có thêm method stream khác.
 
+mod private_file;
+
 use base64::Engine;
 use futures_util::StreamExt;
 use lapin::options::{
@@ -159,6 +161,38 @@ pub struct RabbitConnection {
     /// declares/binds over AMQP instead of the REST API.
     #[serde(default)]
     pub amqp_only: bool,
+    /// The secrets are in the app's secret vault, not here. Only the app can
+    /// read the vault, so they come with each call that needs them.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub secrets_in_vault: bool,
+}
+
+/// What must not stay in the file. A field without a value is not set.
+#[derive(Clone, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Secrets {
+    password: Option<String>,
+    client_pkcs12_b64: Option<String>,
+    client_pkcs12_password: Option<String>,
+}
+
+impl RabbitConnection {
+    fn secrets(&self) -> Secrets {
+        let set = |value: &str| Some(value.to_string()).filter(|v| !v.is_empty());
+        Secrets {
+            password: set(&self.password),
+            client_pkcs12_b64: self.client_pkcs12_b64.as_deref().and_then(set),
+            client_pkcs12_password: self.client_pkcs12_password.as_deref().and_then(set),
+        }
+    }
+
+    fn set_secrets(&mut self, secrets: Secrets) {
+        // Written as "" rather than left out: earlier versions of this service
+        // can't read a connection without a password, and would drop them all.
+        self.password = secrets.password.unwrap_or_default();
+        self.client_pkcs12_b64 = secrets.client_pkcs12_b64;
+        self.client_pkcs12_password = secrets.client_pkcs12_password;
+    }
 }
 
 fn default_amqp_port() -> u16 {
@@ -247,7 +281,17 @@ pub struct ReplyOptions {
 // không phải bằng tên file — xem module doc comment ở trên và ADR mục "Cách
 // ly dữ liệu".
 
+#[cfg(test)]
+thread_local! {
+    /// The data folder of the test running on this thread.
+    static TEST_DATA_DIR: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
 fn app_data_dir() -> Result<PathBuf, String> {
+    #[cfg(test)]
+    if let Some(dir) = TEST_DATA_DIR.with(|d| d.borrow().clone()) {
+        return Ok(dir);
+    }
     std::env::var("DEVTOOL_SERVICE_DATA_DIR")
         .map(PathBuf::from)
         .map_err(|_| "DEVTOOL_SERVICE_DATA_DIR không được set — sidecar phải chạy qua service_host.rs".to_string())
@@ -257,9 +301,16 @@ fn configs_path() -> Result<PathBuf, String> {
     Ok(app_data_dir()?.join("connections.json"))
 }
 
-fn load_configs() -> Vec<RabbitConnection> {
-    let Ok(path) = configs_path() else { return Vec::new() };
-    std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+/// The saved connections. A file that cannot be read is an error, not an empty
+/// list: the next save would replace it.
+fn load_configs() -> Result<Vec<RabbitConnection>, String> {
+    let path = configs_path()?;
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    serde_json::from_str(&text).map_err(|e| format!("{} is damaged: {e}", path.display()))
 }
 
 fn save_configs(configs: &[RabbitConnection]) -> Result<(), String> {
@@ -268,11 +319,58 @@ fn save_configs(configs: &[RabbitConnection]) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let json = serde_json::to_string_pretty(configs).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| e.to_string())
+    private_file::replace(&path, &json).map_err(|e| e.to_string())
 }
 
 fn find_config(config_id: &str) -> Result<RabbitConnection, String> {
-    load_configs().into_iter().find(|c| c.id == config_id).ok_or_else(|| format!("Connection '{}' not found", config_id))
+    load_configs()?.into_iter().find(|c| c.id == config_id).ok_or_else(|| format!("Connection '{}' not found", config_id))
+}
+
+/// Held while the file is read, changed and written back: calls run at the same
+/// time, and two of them could otherwise undo each other's change.
+static CONFIGS_LOCK: Mutex<()> = Mutex::new(());
+
+/// Changes the saved connections. An error from `change` leaves the file alone.
+fn update_configs<T>(change: impl FnOnce(&mut Vec<RabbitConnection>) -> Result<T, String>) -> Result<T, String> {
+    let _guard = CONFIGS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut configs = load_configs()?;
+    let result = change(&mut configs)?;
+    save_configs(&configs)?;
+    Ok(result)
+}
+
+/// Takes secrets out of the file once the app's vault has them. Only when the
+/// file still holds exactly those: `false` means that it holds others by now,
+/// which the vault does not have.
+fn clear_secrets(configs: &mut [RabbitConnection], config_id: &str, in_vault: &Secrets) -> bool {
+    let Some(config) = configs.iter_mut().find(|c| c.id == config_id) else { return false };
+    if config.secrets() != *in_vault {
+        return false;
+    }
+    config.set_secrets(Secrets::default());
+    config.secrets_in_vault = true;
+    true
+}
+
+/// The connection a call is about. Its secrets come with the call when they
+/// are in the app's vault, and from the file otherwise.
+fn config_for(params: &serde_json::Value, config_id: &str) -> Result<RabbitConnection, String> {
+    with_secrets(find_config(config_id)?, opt_param(params, "secrets"))
+}
+
+fn with_secrets(mut config: RabbitConnection, given: Option<Secrets>) -> Result<RabbitConnection, String> {
+    match given {
+        Some(secrets) => config.set_secrets(secrets),
+        // A plugin from before the vault: say so rather than fail the login.
+        None if config.secrets_in_vault && config.secrets() == Secrets::default() => {
+            return Err(format!(
+                "The password of \"{}\" is in DevTool's secret vault, which this version of the plugin can't read. Update the plugin.",
+                config.name
+            ))
+        }
+        None => {}
+    }
+    Ok(config)
 }
 
 // ── Params helpers — giống devtool-svc-redis.rs / devtool-svc-container.rs ──
@@ -580,7 +678,7 @@ async fn handle_consume_start(id: String, params: serde_json::Value, tx: mpsc::U
     };
     let reply: Option<ReplyOptions> = opt_param(&params, "reply");
 
-    let config = match find_config(&config_id) {
+    let config = match config_for(&params, &config_id) {
         Ok(c) => c,
         Err(e) => return send_stream_error(&tx, &id, e),
     };
@@ -689,33 +787,47 @@ async fn handle_consume_start(id: String, params: serde_json::Value, tx: mpsc::U
 
 async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::Value, String> {
     match method {
-        "list-configs" => Ok(serde_json::to_value(load_configs()).unwrap()),
+        "list-configs" => Ok(serde_json::to_value(load_configs()?).unwrap()),
 
         "save-config" => {
             let mut config: RabbitConnection = param(&params, "config")?;
             if config.id.is_empty() {
                 config.id = Uuid::new_v4().to_string();
             }
-            let mut configs = load_configs();
-            if let Some(pos) = configs.iter().position(|c| c.id == config.id) {
-                configs[pos] = config.clone();
-            } else {
-                configs.push(config.clone());
+            if config.secrets() != Secrets::default() {
+                config.secrets_in_vault = false;
             }
-            save_configs(&configs)?;
+            update_configs(|configs| {
+                match configs.iter_mut().find(|c| c.id == config.id) {
+                    Some(saved) => *saved = config.clone(),
+                    None => configs.push(config.clone()),
+                }
+                Ok(())
+            })?;
             Ok(serde_json::to_value(config).unwrap())
         }
 
         "delete-config" => {
             let config_id: String = param(&params, "configId")?;
-            let mut configs = load_configs();
-            configs.retain(|c| c.id != config_id);
-            save_configs(&configs)?;
+            update_configs(|configs| {
+                configs.retain(|c| c.id != config_id);
+                Ok(())
+            })?;
             Ok(serde_json::Value::Null)
         }
 
+        // Asked by the plugin before it moves any password into the app's vault.
+        "capabilities" => Ok(serde_json::json!({ "vaultSecrets": true })),
+
+        "clear-secrets" => {
+            let config_id: String = param(&params, "configId")?;
+            let in_vault: Secrets = param(&params, "secrets")?;
+            let cleared = update_configs(|configs| Ok(clear_secrets(configs, &config_id, &in_vault)))?;
+            Ok(serde_json::json!(cleared))
+        }
+
         "amqp-test" => {
-            let config: RabbitConnection = param(&params, "config")?;
+            let config = with_secrets(param(&params, "config")?, None)?;
             let conn = connect_amqp(&config).await?;
             // A channel open confirms the connection is usable, not just the TCP/TLS handshake.
             conn.create_channel().await.map_err(|e| e.to_string())?;
@@ -732,7 +844,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let headers: Option<BTreeMap<String, String>> = opt_param(&params, "headers");
             let timeout_ms: u64 = param(&params, "timeoutMs")?;
 
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let conn = connect_amqp(&config).await?;
             let channel = conn.create_channel().await.map_err(|e| e.to_string())?;
 
@@ -800,7 +912,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let mandatory: bool = opt_param(&params, "mandatory").unwrap_or(false);
             let confirm: bool = opt_param(&params, "confirm").unwrap_or(false);
 
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let conn = connect_amqp(&config).await?;
             let channel = conn.create_channel().await.map_err(|e| e.to_string())?;
 
@@ -848,7 +960,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "amqp-queues-info" => {
             let config_id: String = param(&params, "configId")?;
             let names: Vec<String> = param(&params, "names")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let conn = connect_amqp(&config).await?;
             let mut out = Vec::with_capacity(names.len());
             for name in names {
@@ -897,7 +1009,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "amqp-exchanges-info" => {
             let config_id: String = param(&params, "configId")?;
             let names: Vec<String> = param(&params, "names")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let conn = connect_amqp(&config).await?;
             let mut out = Vec::with_capacity(names.len());
             for name in names {
@@ -937,7 +1049,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let name: String = param(&params, "name")?;
             let durable: bool = param(&params, "durable")?;
             let auto_delete: bool = param(&params, "autoDelete")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let conn = connect_amqp(&config).await?;
             let channel = conn.create_channel().await.map_err(|e| e.to_string())?;
             channel
@@ -958,7 +1070,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let durable: bool = param(&params, "durable")?;
             let auto_delete: bool = param(&params, "autoDelete")?;
             let internal: bool = param(&params, "internal")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let conn = connect_amqp(&config).await?;
             let channel = conn.create_channel().await.map_err(|e| e.to_string())?;
             let ek = match kind.as_str() {
@@ -985,7 +1097,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let queue: String = param(&params, "queue")?;
             let exchange: String = param(&params, "exchange")?;
             let routing_key: String = param(&params, "routingKey")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let conn = connect_amqp(&config).await?;
             let channel = conn.create_channel().await.map_err(|e| e.to_string())?;
             channel
@@ -1103,6 +1215,7 @@ mod tests {
             heartbeat: None,
             connection_name: None,
             amqp_only: false,
+            secrets_in_vault: false,
         }
     }
 
@@ -1237,11 +1350,18 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn list_configs_khong_co_du_lieu_tra_ve_vec_rong() {
-        // Không set DEVTOOL_SERVICE_DATA_DIR trong test này → load_configs()
-        // phải rơi về rỗng, không panic.
-        let res = handle("list-configs", serde_json::Value::Null).await;
-        assert!(res.is_ok());
+    async fn no_file_is_an_empty_list_and_a_damaged_one_is_an_error() {
+        with_saved(serde_json::json!([]), |path| async move {
+            std::fs::remove_file(&path).unwrap();
+            assert_eq!(handle("list-configs", serde_json::Value::Null).await.unwrap(), serde_json::json!([]));
+
+            // It used to count as empty, and the next save replaced it.
+            std::fs::write(&path, "[{ \"id\": ").unwrap();
+            assert!(handle("list-configs", serde_json::Value::Null).await.unwrap_err().contains("damaged"));
+            assert!(handle("delete-config", serde_json::json!({ "configId": "x" })).await.is_err());
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "[{ \"id\": ");
+        })
+        .await;
     }
 
     #[tokio::test]
@@ -1556,5 +1676,91 @@ mod tests {
         let line = serde_json::json!({ "protocol": SERVICE_PROTOCOL, "id": "9", "method": "khong-ton-tai", "params": null }).to_string();
         let response = call_handle_line(&line).await;
         assert!(response.error.unwrap().contains("khong-ton-tai"));
+    }
+
+    // ── Passwords and the app's vault ────────────────────────────────────────
+
+    /// Runs `test` with a data folder of its own holding `file`.
+    async fn with_saved<F: std::future::Future<Output = ()>>(file: serde_json::Value, test: impl FnOnce(PathBuf) -> F) {
+        let dir = std::env::temp_dir().join(format!("devtool-rabbit-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("connections.json");
+        std::fs::write(&path, file.to_string()).unwrap();
+        TEST_DATA_DIR.with(|d| *d.borrow_mut() = Some(dir.clone()));
+        test(path).await;
+        TEST_DATA_DIR.with(|d| *d.borrow_mut() = None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn a_password_leaves_the_file_only_when_the_vault_has_that_one() {
+        with_saved(serde_json::json!([{ "id": "a", "name": "Prod", "host": "h", "port": 15672, "vhost": "/", "username": "u", "password": "s3cret", "useTls": true, "clientPkcs12B64": "a2V5", "clientPkcs12Password": "p12pw" }]), |path| async move {
+            let clear = |secrets: serde_json::Value| handle("clear-secrets", serde_json::json!({ "configId": "a", "secrets": secrets }));
+            assert_eq!(clear(serde_json::json!({ "password": "another" })).await.unwrap(), false);
+            assert!(std::fs::read_to_string(&path).unwrap().contains("s3cret"));
+
+            assert_eq!(clear(serde_json::json!({ "password": "s3cret", "clientPkcs12B64": "a2V5", "clientPkcs12Password": "p12pw" })).await.unwrap(), true);
+            let text = std::fs::read_to_string(&path).unwrap();
+            for secret in ["s3cret", "a2V5", "p12pw"] {
+                assert!(!text.contains(secret), "{text}");
+            }
+            let list = handle("list-configs", serde_json::Value::Null).await.unwrap();
+            assert_eq!(list[0]["name"], "Prod");
+            assert_eq!(list[0]["secretsInVault"], true);
+            assert_eq!(list[0]["password"], "");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn a_call_uses_the_password_that_comes_with_it() {
+        with_saved(serde_json::json!([{ "id": "v", "name": "Moved", "host": "h", "port": 15672, "vhost": "/", "username": "u", "password": "", "useTls": false, "secretsInVault": true }, { "id": "a", "name": "Prod", "host": "h", "port": 15672, "vhost": "/", "username": "u", "password": "s3cret", "useTls": true, "clientPkcs12B64": "a2V5", "clientPkcs12Password": "p12pw" }]), |_| async move {
+            let given = config_for(&serde_json::json!({ "secrets": { "password": "s3cret" } }), "v").unwrap();
+            assert_eq!(given.password, "s3cret");
+            // Not moved yet: the one in the file still works.
+            assert_eq!(config_for(&serde_json::json!({}), "a").unwrap().password, "s3cret");
+            // From a plugin that knows nothing of the vault.
+            let err = config_for(&serde_json::json!({}), "v").unwrap_err();
+            assert!(err.contains("Moved") && err.contains("Update the plugin"), "{err}");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn a_password_saved_by_an_older_plugin_unmarks_the_connection() {
+        with_saved(serde_json::json!([{ "id": "v", "name": "Moved", "host": "h", "port": 15672, "vhost": "/", "username": "u", "password": "", "useTls": false, "secretsInVault": true }]), |path| async move {
+            let mut config = serde_json::json!({ "id": "v", "name": "Moved", "host": "h", "port": 15672, "vhost": "/", "username": "u", "password": "", "useTls": false, "secretsInVault": true });
+            config["password"] = "typed".into();
+            let saved = handle("save-config", serde_json::json!({ "config": config })).await.unwrap();
+            assert_eq!(saved.get("secretsInVault"), None);
+            assert!(std::fs::read_to_string(&path).unwrap().contains("typed"));
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn saves_at_the_same_time_all_stay() {
+        with_saved(serde_json::json!([]), |_| async move {
+            let base = load_configs().unwrap();
+            assert!(base.is_empty());
+            let dir = TEST_DATA_DIR.with(|d| d.borrow().clone());
+            std::thread::scope(|s| {
+                for i in 0..8 {
+                    let dir = dir.clone();
+                    s.spawn(move || {
+                        TEST_DATA_DIR.with(|d| *d.borrow_mut() = dir);
+                        let mut config: RabbitConnection = serde_json::from_value(serde_json::json!({ "id": "v", "name": "Moved", "host": "h", "port": 15672, "vhost": "/", "username": "u", "password": "", "useTls": false, "secretsInVault": true })).unwrap();
+                        config.id = i.to_string();
+                        update_configs(|configs| {
+                            configs.push(config);
+                            Ok(())
+                        })
+                        .unwrap();
+                    });
+                }
+            });
+            assert_eq!(load_configs().unwrap().len(), 8);
+        })
+        .await;
     }
 }

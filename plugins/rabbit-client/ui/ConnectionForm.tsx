@@ -22,6 +22,8 @@ import { rabbitMgmt } from './api';
 
 interface ConnectionFormProps {
   initial?: RabbitConnection | null;
+  /** Secrets go to the app's vault, which is so unless a notice says otherwise. */
+  passwordsEncrypted: boolean;
   onSave: (config: RabbitConnection) => Promise<void>;
   onCancel: () => void;
 }
@@ -58,7 +60,7 @@ function hostsToText(c: { host: string; amqpPort: number; extraHosts?: string[] 
   return [c.host ? `${c.host}:${c.amqpPort}` : '', ...(c.extraHosts ?? [])].filter(Boolean).join(', ');
 }
 
-export function ConnectionForm({ initial, onSave, onCancel }: ConnectionFormProps) {
+export function ConnectionForm({ initial, passwordsEncrypted, onSave, onCancel }: ConnectionFormProps) {
   const rabbitApi = useRabbitApi();
   const [form, setForm] = useState<RabbitConnection>(initial ?? EMPTY_CONNECTION);
   const [saving, setSaving] = useState(false);
@@ -161,7 +163,7 @@ export function ConnectionForm({ initial, onSave, onCancel }: ConnectionFormProp
     try {
       await onSave(form);
     } catch (e) {
-      setError(String(e));
+      setError(String(e instanceof Error ? e.message : e));
     } finally {
       setSaving(false);
     }
@@ -256,7 +258,7 @@ export function ConnectionForm({ initial, onSave, onCancel }: ConnectionFormProp
               type="password"
               value={form.password}
               onChange={(e) => set('password', e.target.value)}
-              placeholder="guest"
+              placeholder={form.secretsProblem ? 'Can’t be read right now' : 'guest'}
               className="mt-1 font-mono text-sm"
             />
           </div>
@@ -368,7 +370,10 @@ export function ConnectionForm({ initial, onSave, onCancel }: ConnectionFormProp
         </CollapsibleSection>
 
         <Callout tone="warning" size="sm" icon={Info}>
-          Credentials are stored on this device. {amqpOnly
+          {passwordsEncrypted
+            ? 'Passwords and the client identity are encrypted in DevTool’s secret vault on this device.'
+            : 'Credentials are stored on this device.'}{' '}
+          {amqpOnly
             ? <>They're used only over AMQP ({form.useTls ? 'amqps' : 'amqp'}); no management API is contacted.</>
             : <>They're used over AMQP and also sent as HTTP Basic auth to the management API.</>}
         </Callout>
