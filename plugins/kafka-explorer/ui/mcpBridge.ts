@@ -1,115 +1,155 @@
-// MCP bridge — frontend half, Kafka Explorer tool. Connection management
-// only (list/add/update/delete/test/connect/disconnect) — no topic/consumer
-// group/produce/consume operations, unlike the API Client and Mock Server
-// bridges. Same shape as those: the Rust sidecar
-// (src-tauri/src/bin/devtool-mcp-server.rs) forwards each tool call to the
-// loopback control server (src-tauri/src/mcp_bridge.rs) as an `mcp:call`
-// Tauri event; `useMcpBridge` answers it by running the matching handler
-// below, then reports back via `mcp_respond`.
+// Answers the MCP tools in ./mcpTools.ts. Mounted twice, never at once: by
+// KafkaExplorer.tsx while this tool is on screen, and as `McpBridge` by the
+// app while it is not (docs/plugin-sdk/05-external-install.md in the app's repo).
 //
-// Connection CRUD (list/add/update/delete/test) needs no React state at
-// all — `kafkaApi` is a thin wrapper over `sdk.service.call` to the sidecar
-// (this repo's `sidecar/`, shipped as `devtool-svc-kafka`), which reads/writes
-// a JSON file in its own service-data dir, so it can be
-// called directly from here regardless of whether KafkaExplorer.tsx is
-// mounted. Only connect/disconnect (which selects/connects a *saved*
-// broker) touches persisted UI state (`connectedBrokerId`), which is why
-// those go through the same `KafkaState` instance `KafkaExplorer.tsx` itself
-// holds, passed in as an argument, instead of a second independent
-// `usePersistentState` instance.
-//
-// Only one mount point calls this hook: `KafkaExplorer.tsx`, while the tool
-// is on screen. Kafka Explorer is a route-scoped installable plugin (see
-// docs/decisions/architecture/optional-broker-plugins.md in the host repo),
-// so unlike API Client/Mock Server there is no app-root background bridge —
-// MCP calls simply go unanswered while this route isn't open. `enabled`
-// still exists so the per-tool MCP toggle (Settings → MCP) can gate the
-// listener without changing the hooks called on every render.
+// Tools that work on a cluster take the connection as an argument and go
+// straight to `kafkaApi`. Only kafka_connect and kafka_disconnect touch what
+// the screen shows, through the same persisted state it uses.
 
-import { useEffect, useRef } from 'react';
 import { usePluginSdkFor } from '@/platform';
-import { isTauri } from '@/lib/platform';
+import { optionalString, pickConnection, requireString, useMcpTools, wholeNumber, type McpArgs, type McpHandlers } from '@/lib/mcp';
 import { useKafkaApi } from './api_sdk';
-import type { KafkaApi, BrokerConfig } from './types';
-import { KAFKA_MCP_TOOLS } from './mcpTools';
 import { kafkaConsumerStore } from './kafkaConsumerStore';
-import type { KafkaState } from './useKafkaState';
+import { fetchMessages } from './mcpData';
+import { KAFKA_MCP_TOOLS } from './mcpTools';
+import { nextPartition, partitionForKey } from './partitioner';
+import type { BrokerConfig, KafkaApi } from './types';
+import { useKafkaState, type KafkaState } from './useKafkaState';
 
-interface McpCallEvent {
-  id: string;
-  tool: string;
-  args: Record<string, unknown>;
+async function requireConnection(kafkaApi: KafkaApi, id: unknown): Promise<BrokerConfig> {
+  return pickConnection(await kafkaApi.listConfigs(), requireString(id, 'connectionId'), '', 'Kafka');
 }
 
-type ToolHandler = (args: Record<string, unknown>) => Promise<unknown>;
-
-function requireString(v: unknown, name: string): string {
-  if (typeof v !== 'string' || !v) throw new Error(`"${name}" is required and must be a string`);
-  return v;
+function headersOf(v: unknown): Record<string, string> {
+  if (v === undefined || v === null) return {};
+  if (typeof v !== 'object' || Array.isArray(v)) throw new Error('"headers" must be an object of text values');
+  return Object.fromEntries(Object.entries(v).map(([name, value]) => [name, String(value)]));
 }
 
-async function requireConnection(kafkaApi: KafkaApi, id: string): Promise<BrokerConfig> {
-  const all = await kafkaApi.listConfigs();
-  const conn = all.find((c) => c.id === id);
-  if (!conn) throw new Error(`No Kafka connection with id "${id}"`);
-  return conn;
-}
+const matching = <T,>(all: T[], name: (item: T) => string, query: unknown): T[] => {
+  const q = optionalString(query)?.toLowerCase();
+  return q ? all.filter((item) => name(item).toLowerCase().includes(q)) : all;
+};
 
-function buildHandlers(kafkaApi: KafkaApi, state: KafkaState): Record<string, ToolHandler> {
+function buildHandlers(kafkaApi: KafkaApi, state: KafkaState): McpHandlers {
+  const target = async (args: McpArgs) =>
+    pickConnection(await kafkaApi.listConfigs(), args.connectionId, state.connectedBrokerId, 'Kafka').id;
+
   return {
+    kafka_list_topics: async (args) => matching(await kafkaApi.listTopics(await target(args)), (t) => t.name, args.query),
+
+    kafka_topic_details: async (args) => {
+      const topic = requireString(args.topic, 'topic');
+      const id = await target(args);
+      const [details, config, consumers] = await Promise.all([
+        kafkaApi.topicDetails(id, topic),
+        args.includeConfig === true ? kafkaApi.topicConfigs(id, topic) : undefined,
+        args.includeGroups === true ? kafkaApi.topicConsumerGroups(id, topic) : undefined,
+      ]);
+      return {
+        ...details,
+        // Offsets are -1 where they could not be read; `warnings` says why.
+        messages: details.partitions.reduce((sum, p) => sum + Math.max(0, p.latestOffset - p.earliestOffset), 0),
+        ...(config && { config: Object.fromEntries(config.map((c) => [c.name, c.value])) }),
+        ...(consumers && { consumers }),
+      };
+    },
+
+    kafka_list_groups: async (args) => {
+      const { groups, warnings } = await kafkaApi.listGroups(await target(args));
+      return { groups: matching(groups, (g) => g.groupId, args.query), warnings };
+    },
+
+    kafka_group_details: async (args) => {
+      const groupId = requireString(args.groupId, 'groupId');
+      return kafkaApi.groupDetails(await target(args), groupId);
+    },
+
+    kafka_fetch_messages: async (args) => {
+      const topic = requireString(args.topic, 'topic');
+      const offset = typeof args.offset === 'number' ? args.offset : undefined;
+      const partition = typeof args.partition === 'number' ? args.partition : undefined;
+      if (offset !== undefined && partition === undefined) throw new Error('"offset" needs "partition": each partition counts its own offsets');
+      const configId = await target(args);
+      const { partitions, warnings } = await kafkaApi.topicDetails(configId, topic);
+      const wanted = partition === undefined ? partitions : partitions.filter((p) => p.id === partition);
+      if (partition !== undefined && wanted.length === 0) throw new Error(`"${topic}" has no partition ${partition}: it has ${partitions.length}, from 0`);
+      const result = await fetchMessages(kafkaApi, {
+        configId,
+        topic,
+        partitions: wanted,
+        offset,
+        limit: wholeNumber(args.limit, 20, 1, 500),
+        from: args.from === 'earliest' ? 'earliest' : 'latest',
+        sinceMinutes: typeof args.sinceMinutes === 'number' ? args.sinceMinutes : undefined,
+        contains: optionalString(args.contains),
+      });
+      return { ...result, ...(warnings.length > 0 && { warnings }) };
+    },
+
+    kafka_produce: async (args) => {
+      const topic = requireString(args.topic, 'topic');
+      if (typeof args.value !== 'string') throw new Error('"value" is required and must be a string');
+      const key = typeof args.key === 'string' ? args.key : null;
+      const headers = headersOf(args.headers);
+      const id = await target(args);
+      const count = (await kafkaApi.topicDetails(id, topic)).partitions.length;
+      if (count === 0) throw new Error(`There is no topic "${topic}"`);
+      const partition = typeof args.partition === 'number' ? args.partition : key === null ? nextPartition(count) : partitionForKey(key, count);
+      return kafkaApi.produce(id, topic, partition, key, args.value, headers);
+    },
+
+    kafka_create_topic: async (args) => {
+      const topic = requireString(args.topic, 'topic');
+      const partitions = wholeNumber(args.partitions, 1, 1, 10_000);
+      await kafkaApi.createTopic(await target(args), topic, partitions, wholeNumber(args.replicationFactor, 1, 1, 100));
+      return { ok: true };
+    },
+
+    kafka_delete_topic: async (args) => {
+      const topic = requireString(args.topic, 'topic');
+      await kafkaApi.deleteTopic(await target(args), topic);
+      return { ok: true };
+    },
+
     kafka_list_connections: async () => kafkaApi.listConfigs(),
 
-    kafka_get_connection: async (args) => requireConnection(kafkaApi, requireString(args.connectionId, 'connectionId')),
+    kafka_get_connection: async (args) => requireConnection(kafkaApi, args.connectionId),
 
-    kafka_add_connection: async (args) => {
-      const conn: BrokerConfig = {
+    kafka_add_connection: async (args) =>
+      kafkaApi.saveConfig({
         id: '',
         name: requireString(args.name, 'name'),
         bootstrapServers: requireString(args.bootstrapServers, 'bootstrapServers'),
-        saslMechanism: typeof args.saslMechanism === 'string' ? args.saslMechanism : undefined,
-        saslUsername: typeof args.saslUsername === 'string' ? args.saslUsername : undefined,
-        sslEnabled: typeof args.sslEnabled === 'boolean' ? args.sslEnabled : false,
-      };
-      return kafkaApi.saveConfig(conn);
-    },
+        saslMechanism: optionalString(args.saslMechanism),
+        saslUsername: optionalString(args.saslUsername),
+        sslEnabled: args.sslEnabled === true,
+      }),
 
-    // `patch` is a partial BrokerConfig — only included fields change. No
-    // nested objects on this type, so a plain shallow merge is correct
-    // (unlike update_request's script/auth/body — see apiclient/mcpBridge.ts).
     kafka_update_connection: async (args) => {
-      const id = requireString(args.connectionId, 'connectionId');
-      const current = await requireConnection(kafkaApi, id);
+      const current = await requireConnection(kafkaApi, args.connectionId);
       const patch = (args.patch ?? {}) as Partial<BrokerConfig>;
-      return kafkaApi.saveConfig({ ...current, ...patch, id });
+      return kafkaApi.saveConfig({ ...current, ...patch, id: current.id });
     },
 
     kafka_delete_connection: async (args) => {
-      const id = requireString(args.connectionId, 'connectionId');
-      await requireConnection(kafkaApi, id);
+      const { id } = await requireConnection(kafkaApi, args.connectionId);
       await kafkaApi.deleteConfig(id);
       return { ok: true };
     },
 
-    // Verifies reachability without changing the connected/selected state —
-    // same as the UI's own "Connect" button before it marks the broker live.
     kafka_test_connection: async (args) => {
-      const id = requireString(args.connectionId, 'connectionId');
-      await requireConnection(kafkaApi, id);
+      const { id } = await requireConnection(kafkaApi, args.connectionId);
       await kafkaApi.testConnection(id);
       return { ok: true };
     },
 
-    // Tests reachability, then marks the broker live (mirrors
-    // KafkaExplorer.tsx's handleConnect) — stopping any realtime consumers
-    // still running against a previously-connected broker, since only one
-    // broker is live at a time.
+    // What pressing Connect in KafkaExplorer.tsx does. One broker is open at a
+    // time, so live consumers of the one before are stopped.
     kafka_connect: async (args) => {
-      const id = requireString(args.connectionId, 'connectionId');
-      await requireConnection(kafkaApi, id);
+      const { id } = await requireConnection(kafkaApi, args.connectionId);
       await kafkaApi.testConnection(id);
-      if (state.connectedBrokerId && state.connectedBrokerId !== id) {
-        kafkaConsumerStore.stopForBroker(state.connectedBrokerId);
-      }
+      if (state.connectedBrokerId && state.connectedBrokerId !== id) kafkaConsumerStore.stopForBroker(state.connectedBrokerId);
       state.setConnectedBrokerId(id);
       state.setSelectedBrokerId(id);
       return { ok: true, connectedBrokerId: id };
@@ -128,56 +168,13 @@ function buildHandlers(kafkaApi: KafkaApi, state: KafkaState): Record<string, To
   };
 }
 
-// Registers the single `mcp:call` listener once and keeps it answering with
-// the *latest* Kafka state via a ref, matching this repo's convention for
-// long-lived event listeners that read changing React state (see
-// docs/ai/CLAUDE.md's "Stable refs for long-lived event listeners") — same
-// pattern as the API Client's/Mock Server's/Redis's `useMcpBridge`.
 export function useMcpBridge(state: KafkaState, enabled = true): void {
   const sdk = usePluginSdkFor('kafka-explorer');
-  const kafkaApi = useKafkaApi();
-  const handlersRef = useRef<Record<string, ToolHandler>>({});
-  handlersRef.current = buildHandlers(kafkaApi, state);
+  useMcpTools(sdk, KAFKA_MCP_TOOLS, buildHandlers(useKafkaApi(), state), enabled);
+}
 
-  useEffect(() => {
-    if (!isTauri || !enabled) return;
-    let cancelled = false;
-    let unlisten: (() => void) | null = null;
-
-    (async () => {
-      // Bundled with THIS plugin, not the platform — devtool-mcp-server.rs has
-      // no compiled-in tool list of its own (see that file), so registering
-      // here is what makes its tools show up in `list_tools` at all. Same
-      // 'native' + allowlist gate as `mcp_respond` below.
-      await sdk.native.invoke('mcp_register_tools', { pluginId: sdk.id, tools: KAFKA_MCP_TOOLS });
-      // Qua SDK: sự kiện `mcp:call` và lệnh `mcp_respond` đều nằm trong quyền
-      // 'native' + allowlist của plugin, nên cầu nối này cũng hiện trong nhật ký
-      // như mọi lời gọi khác thay vì là một đường đi vòng.
-      const fn = await sdk.native.listen<McpCallEvent>('mcp:call', async (payload) => {
-        const { id, tool, args } = payload;
-        const handler = handlersRef.current[tool];
-        // Not one of this bridge's tools — leave it alone rather than
-        // answering "unknown tool", since several bridges may be listening
-        // on the shared mcp:call event at once (see McpBackgroundBridge.tsx).
-        if (!handler) return;
-        try {
-          const result = await handler(args ?? {});
-          await sdk.native.invoke('mcp_respond', { id, result: result ?? null, error: null });
-        } catch (e) {
-          await sdk.native.invoke('mcp_respond', { id, result: null, error: (e as Error).message ?? String(e) });
-        }
-      });
-      if (cancelled) fn();
-      else unlisten = fn;
-    })();
-
-    return () => {
-      cancelled = true;
-      unlisten?.();
-      // Best-effort — this plugin's tools stop answering the moment
-      // `mcp:call` is unlistened anyway; unregistering just keeps
-      // `list_tools` honest about what will actually answer right now.
-      sdk.native.invoke('mcp_unregister_tools', { pluginId: sdk.id }).catch(() => {});
-    };
-  }, [enabled, sdk]);
+/** Mounted by the app while this tool is not on screen. Shows nothing. */
+export function McpBridge(): null {
+  useMcpBridge(useKafkaState());
+  return null;
 }
