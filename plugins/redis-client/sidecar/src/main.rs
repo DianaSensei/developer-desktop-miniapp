@@ -46,6 +46,7 @@
 // trả lỗi — đó là tín hiệu THẬT duy nhất để tự dừng, không phải một "unsubscribe"
 // nào gọi tới. Gọi `unsubscribe` là cách CHỦ ĐỘNG dừng sạch trước khi đóng app.
 
+mod private_file;
 mod text;
 
 use std::collections::{BTreeMap, HashMap};
@@ -126,6 +127,27 @@ pub struct RedisConnection {
     pub password: Option<String>,
     #[serde(default)]
     pub use_tls: bool,
+    /// The password is in the app's secret vault, not here. Only the app can
+    /// read the vault, so the password comes with each call that needs it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub secrets_in_vault: bool,
+}
+
+/// What must not stay in the file. A field without a value is not set.
+#[derive(Clone, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct Secrets {
+    password: Option<String>,
+}
+
+impl RedisConnection {
+    fn secrets(&self) -> Secrets {
+        Secrets { password: self.password.clone().filter(|p| !p.is_empty()) }
+    }
+
+    fn set_secrets(&mut self, secrets: Secrets) {
+        self.password = secrets.password;
+    }
 }
 
 // ── Config persistence ───────────────────────────────────────────────────────
@@ -140,7 +162,17 @@ pub struct RedisConnection {
 // dùng nâng cấp từ bản built-in cũ cần tự nhập lại connection sau khi cài
 // plugin; xem CHANGELOG.md của repo đó cho ghi chú dành cho người dùng.
 
+#[cfg(test)]
+thread_local! {
+    /// The data folder of the test running on this thread.
+    static TEST_DATA_DIR: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
 fn app_data_dir() -> Result<PathBuf, String> {
+    #[cfg(test)]
+    if let Some(dir) = TEST_DATA_DIR.with(|d| d.borrow().clone()) {
+        return Ok(dir);
+    }
     std::env::var("DEVTOOL_SERVICE_DATA_DIR")
         .map(PathBuf::from)
         .map_err(|_| "DEVTOOL_SERVICE_DATA_DIR không được set — sidecar phải chạy qua service_host.rs".to_string())
@@ -168,14 +200,58 @@ fn save_configs(configs: &[RedisConnection]) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let json = serde_json::to_string_pretty(configs).map_err(|e| e.to_string())?;
-    // Written next to it and renamed, so a crash leaves the old file.
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
-    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())
+    private_file::replace(&path, &json).map_err(|e| e.to_string())
 }
 
 fn find_config(config_id: &str) -> Result<RedisConnection, String> {
     load_configs()?.into_iter().find(|c| c.id == config_id).ok_or_else(|| format!("Connection '{}' not found", config_id))
+}
+
+/// Held while the file is read, changed and written back: calls run at the same
+/// time, and two of them could otherwise undo each other's change.
+static CONFIGS_LOCK: Mutex<()> = Mutex::new(());
+
+/// Changes the saved connections. An error from `change` leaves the file alone.
+fn update_configs<T>(change: impl FnOnce(&mut Vec<RedisConnection>) -> Result<T, String>) -> Result<T, String> {
+    let _guard = CONFIGS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut configs = load_configs()?;
+    let result = change(&mut configs)?;
+    save_configs(&configs)?;
+    Ok(result)
+}
+
+/// Takes secrets out of the file once the app's vault has them. Only when the
+/// file still holds exactly those: `false` means that it holds others by now,
+/// which the vault does not have.
+fn clear_secrets(configs: &mut [RedisConnection], config_id: &str, in_vault: &Secrets) -> bool {
+    let Some(config) = configs.iter_mut().find(|c| c.id == config_id) else { return false };
+    if config.secrets() != *in_vault {
+        return false;
+    }
+    config.set_secrets(Secrets::default());
+    config.secrets_in_vault = true;
+    true
+}
+
+/// The connection a call is about. Its secrets come with the call when they
+/// are in the app's vault, and from the file otherwise.
+fn config_for(params: &serde_json::Value, config_id: &str) -> Result<RedisConnection, String> {
+    with_secrets(find_config(config_id)?, opt_param(params, "secrets"))
+}
+
+fn with_secrets(mut config: RedisConnection, given: Option<Secrets>) -> Result<RedisConnection, String> {
+    match given {
+        Some(secrets) => config.set_secrets(secrets),
+        // A plugin from before the vault: say so rather than fail the login.
+        None if config.secrets_in_vault && config.secrets() == Secrets::default() => {
+            return Err(format!(
+                "The password of \"{}\" is in DevTool's secret vault, which this version of the plugin can't read. Update the plugin.",
+                config.name
+            ))
+        }
+        None => {}
+    }
+    Ok(config)
 }
 
 // ── Connection ────────────────────────────────────────────────────────────
@@ -426,26 +502,40 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             if config.id.is_empty() {
                 config.id = Uuid::new_v4().to_string();
             }
-            let mut configs = load_configs()?;
-            if let Some(pos) = configs.iter().position(|c| c.id == config.id) {
-                configs[pos] = config.clone();
-            } else {
-                configs.push(config.clone());
+            if config.secrets() != Secrets::default() {
+                config.secrets_in_vault = false;
             }
-            save_configs(&configs)?;
+            update_configs(|configs| {
+                match configs.iter_mut().find(|c| c.id == config.id) {
+                    Some(saved) => *saved = config.clone(),
+                    None => configs.push(config.clone()),
+                }
+                Ok(())
+            })?;
             Ok(serde_json::to_value(config).unwrap())
         }
 
         "delete-config" => {
             let config_id: String = param(&params, "configId")?;
-            let mut configs = load_configs()?;
-            configs.retain(|c| c.id != config_id);
-            save_configs(&configs)?;
+            update_configs(|configs| {
+                configs.retain(|c| c.id != config_id);
+                Ok(())
+            })?;
             Ok(serde_json::Value::Null)
         }
 
+        // Asked by the plugin before it moves any password into the app's vault.
+        "capabilities" => Ok(serde_json::json!({ "vaultSecrets": true })),
+
+        "clear-secrets" => {
+            let config_id: String = param(&params, "configId")?;
+            let in_vault: Secrets = param(&params, "secrets")?;
+            let cleared = update_configs(|configs| Ok(clear_secrets(configs, &config_id, &in_vault)))?;
+            Ok(serde_json::json!(cleared))
+        }
+
         "test-connection" => {
-            let config: RedisConnection = param(&params, "config")?;
+            let config = with_secrets(param(&params, "config")?, None)?;
             let mut con = connect(&config, 0).await?;
             let pong: String = redis::cmd("PING").query_async(&mut con).await.map_err(|e| e.to_string())?;
             if pong.eq_ignore_ascii_case("PONG") {
@@ -458,7 +548,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "overview" => {
             let config_id: String = param(&params, "configId")?;
             let db: u8 = param(&params, "db")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, db).await?;
             let info: String = redis::cmd("INFO").query_async(&mut con).await.map_err(|e| e.to_string())?;
             let dbsize: i64 = redis::cmd("DBSIZE").query_async(&mut con).await.map_err(|e| e.to_string())?;
@@ -471,7 +561,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let cursor: u64 = param(&params, "cursor")?;
             let pattern: String = param(&params, "pattern")?;
             let count: i64 = param(&params, "count")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, db).await?;
             let pattern = if pattern.trim().is_empty() { "*".to_string() } else { pattern };
             // SCAN looks at `count` keys at a time and returns those that match,
@@ -505,7 +595,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             if keys.is_empty() {
                 return Ok(serde_json::to_value(Vec::<KeySummary>::new()).unwrap());
             }
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, db).await?;
             let mut pipe = redis::pipe();
             for k in &keys {
@@ -526,7 +616,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config_id: String = param(&params, "configId")?;
             let db: u8 = param(&params, "db")?;
             let key = key_param(&params, "key")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, db).await?;
 
             let kind: String = redis::cmd("TYPE").arg(&key).query_async(&mut con).await.map_err(|e| e.to_string())?;
@@ -618,7 +708,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config_id: String = param(&params, "configId")?;
             let db: u8 = param(&params, "db")?;
             let key = key_param(&params, "key")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, db).await?;
             let usage: Option<i64> =
                 redis::cmd("MEMORY").arg("USAGE").arg(&key).query_async(&mut con).await.map_err(|e| e.to_string())?;
@@ -633,7 +723,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             // An edit of an existing key, as opposed to a new one.
             let keep_ttl: bool = opt_param(&params, "keepTtl").unwrap_or(false);
             let ttl_seconds = ttl_param(&params)?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, db).await?;
             if keep_ttl {
                 replace_string(&mut con, &key, &value).await?;
@@ -653,7 +743,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let db: u8 = param(&params, "db")?;
             let key = key_param(&params, "key")?;
             let ttl_seconds = ttl_param(&params)?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, db).await?;
             match ttl_seconds {
                 Some(t) => redis::cmd("EXPIRE").arg(&key).arg(t).query_async::<()>(&mut con).await,
@@ -670,7 +760,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             if keys.is_empty() {
                 return Ok(serde_json::json!(0));
             }
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, db).await?;
             let mut cmd = redis::cmd("DEL");
             for k in &keys {
@@ -685,7 +775,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let db: u8 = param(&params, "db")?;
             let old_key = key_param(&params, "oldKey")?;
             let new_key = key_param(&params, "newKey")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, db).await?;
             let renamed: i64 = redis::cmd("RENAMENX")
                 .arg(&old_key)
@@ -709,7 +799,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             if args.is_empty() {
                 return Err("Empty command".to_string());
             }
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, db).await?;
             let mut cmd = redis::cmd(&args[0]);
             for a in &args[1..] {
@@ -721,7 +811,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
 
         "client-list" => {
             let config_id: String = param(&params, "configId")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, 0).await?;
             let raw: String = redis::cmd("CLIENT").arg("LIST").query_async(&mut con).await.map_err(|e| e.to_string())?;
             let mut out = Vec::new();
@@ -745,7 +835,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "slowlog" => {
             let config_id: String = param(&params, "configId")?;
             let count: i64 = param(&params, "count")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, 0).await?;
             let value: Value = redis::cmd("SLOWLOG").arg("GET").arg(count).query_async(&mut con).await.map_err(|e| e.to_string())?;
             let Value::Array(entries) = value else { return Ok(serde_json::to_value(Vec::<SlowLogEntry>::new()).unwrap()) };
@@ -769,7 +859,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "config-get" => {
             let config_id: String = param(&params, "configId")?;
             let pattern: String = param(&params, "pattern")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, 0).await?;
             let pattern = if pattern.trim().is_empty() { "*".to_string() } else { pattern };
             let flat: Vec<String> = redis::cmd("CONFIG").arg("GET").arg(pattern).query_async(&mut con).await.map_err(|e| e.to_string())?;
@@ -781,7 +871,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config_id: String = param(&params, "configId")?;
             let param_name: String = param(&params, "param")?;
             let value: String = param(&params, "value")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, 0).await?;
             redis::cmd("CONFIG").arg("SET").arg(&param_name).arg(&value).query_async::<()>(&mut con).await.map_err(|e| e.to_string())?;
             Ok(serde_json::Value::Null)
@@ -802,7 +892,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
             let config_id: String = param(&params, "configId")?;
             let channel: String = param(&params, "channel")?;
             let message: String = param(&params, "message")?;
-            let config = find_config(&config_id)?;
+            let config = config_for(&params, &config_id)?;
             let mut con = connect(&config, 0).await?;
             let n: i64 = redis::cmd("PUBLISH").arg(&channel).arg(&message).query_async(&mut con).await.map_err(|e| e.to_string())?;
             Ok(serde_json::json!(n))
@@ -851,7 +941,7 @@ async fn handle_pubsub_subscribe(id: String, params: serde_json::Value, tx: mpsc
             return;
         }
     };
-    let config = match find_config(&config_id) {
+    let config = match config_for(&params, &config_id) {
         Ok(c) => c,
         Err(e) => {
             send_pubsub_error(&tx, &id, e);
@@ -1011,6 +1101,7 @@ mod tests {
             username: username.map(str::to_string),
             password: password.map(str::to_string),
             use_tls,
+            secrets_in_vault: false,
         }
     }
 
@@ -1381,4 +1472,87 @@ mod tests {
         assert_eq!(response.result.unwrap()["type"], "error");
     }
 
+    // ── Passwords and the app's vault ────────────────────────────────────────
+
+    /// Runs `test` with a data folder of its own holding `file`.
+    async fn with_saved<F: std::future::Future<Output = ()>>(file: serde_json::Value, test: impl FnOnce(PathBuf) -> F) {
+        let dir = std::env::temp_dir().join(format!("devtool-redis-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("connections.json");
+        std::fs::write(&path, file.to_string()).unwrap();
+        TEST_DATA_DIR.with(|d| *d.borrow_mut() = Some(dir.clone()));
+        test(path).await;
+        TEST_DATA_DIR.with(|d| *d.borrow_mut() = None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn a_password_leaves_the_file_only_when_the_vault_has_that_one() {
+        with_saved(serde_json::json!([{ "id": "a", "name": "Prod", "host": "h", "port": 6379, "username": "u", "password": "s3cret", "useTls": true }]), |path| async move {
+            let clear = |secrets: serde_json::Value| handle("clear-secrets", serde_json::json!({ "configId": "a", "secrets": secrets }));
+            assert_eq!(clear(serde_json::json!({ "password": "another" })).await.unwrap(), false);
+            assert!(std::fs::read_to_string(&path).unwrap().contains("s3cret"));
+
+            assert_eq!(clear(serde_json::json!({ "password": "s3cret" })).await.unwrap(), true);
+            let text = std::fs::read_to_string(&path).unwrap();
+            assert!(!text.contains("s3cret"), "{text}");
+            let list = handle("list-configs", serde_json::Value::Null).await.unwrap();
+            assert_eq!(list[0]["name"], "Prod");
+            assert_eq!(list[0]["secretsInVault"], true);
+            assert_eq!(list[0]["password"], serde_json::Value::Null);
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn a_call_uses_the_password_that_comes_with_it() {
+        with_saved(serde_json::json!([{ "id": "v", "name": "Moved", "host": "h", "port": 6379, "useTls": false, "secretsInVault": true }, { "id": "a", "name": "Prod", "host": "h", "port": 6379, "username": "u", "password": "s3cret", "useTls": true }]), |_| async move {
+            let given = config_for(&serde_json::json!({ "secrets": { "password": "s3cret" } }), "v").unwrap();
+            assert_eq!(given.password, Some("s3cret".to_string()));
+            // Not moved yet: the one in the file still works.
+            assert_eq!(config_for(&serde_json::json!({}), "a").unwrap().password, Some("s3cret".to_string()));
+            // From a plugin that knows nothing of the vault.
+            let err = config_for(&serde_json::json!({}), "v").unwrap_err();
+            assert!(err.contains("Moved") && err.contains("Update the plugin"), "{err}");
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn a_password_saved_by_an_older_plugin_unmarks_the_connection() {
+        with_saved(serde_json::json!([{ "id": "v", "name": "Moved", "host": "h", "port": 6379, "useTls": false, "secretsInVault": true }]), |path| async move {
+            let mut config = serde_json::json!({ "id": "v", "name": "Moved", "host": "h", "port": 6379, "useTls": false, "secretsInVault": true });
+            config["password"] = "typed".into();
+            let saved = handle("save-config", serde_json::json!({ "config": config })).await.unwrap();
+            assert_eq!(saved.get("secretsInVault"), None);
+            assert!(std::fs::read_to_string(&path).unwrap().contains("typed"));
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn saves_at_the_same_time_all_stay() {
+        with_saved(serde_json::json!([]), |_| async move {
+            let base = load_configs().unwrap();
+            assert!(base.is_empty());
+            let dir = TEST_DATA_DIR.with(|d| d.borrow().clone());
+            std::thread::scope(|s| {
+                for i in 0..8 {
+                    let dir = dir.clone();
+                    s.spawn(move || {
+                        TEST_DATA_DIR.with(|d| *d.borrow_mut() = dir);
+                        let mut config: RedisConnection = serde_json::from_value(serde_json::json!({ "id": "v", "name": "Moved", "host": "h", "port": 6379, "useTls": false, "secretsInVault": true })).unwrap();
+                        config.id = i.to_string();
+                        update_configs(|configs| {
+                            configs.push(config);
+                            Ok(())
+                        })
+                        .unwrap();
+                    });
+                }
+            });
+            assert_eq!(load_configs().unwrap().len(), 8);
+        })
+        .await;
+    }
 }

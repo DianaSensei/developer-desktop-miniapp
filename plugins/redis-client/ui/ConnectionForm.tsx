@@ -12,11 +12,13 @@ import { useRedisApi } from './api';
 
 interface ConnectionFormProps {
   initial?: RedisConnection | null;
+  /** Passwords go to the app's vault, which is so unless a notice says otherwise. */
+  passwordsEncrypted: boolean;
   onSave: (config: RedisConnection) => Promise<void>;
   onCancel: () => void;
 }
 
-export function ConnectionForm({ initial, onSave, onCancel }: ConnectionFormProps) {
+export function ConnectionForm({ initial, passwordsEncrypted, onSave, onCancel }: ConnectionFormProps) {
   const redisApi = useRedisApi();
   const [form, setForm] = useState<RedisConnection>(initial ?? EMPTY_CONNECTION);
   const [saving, setSaving] = useState(false);
@@ -66,7 +68,7 @@ export function ConnectionForm({ initial, onSave, onCancel }: ConnectionFormProp
     try {
       await onSave(form);
     } catch (e) {
-      setError(String(e));
+      setError(String(e instanceof Error ? e.message : e));
     } finally {
       setSaving(false);
     }
@@ -143,6 +145,7 @@ export function ConnectionForm({ initial, onSave, onCancel }: ConnectionFormProp
               type="password"
               value={form.password ?? ''}
               onChange={(e) => set('password', e.target.value || null)}
+              placeholder={form.secretsProblem ? 'Can’t be read right now' : undefined}
               className="mt-1 font-mono text-sm"
             />
           </div>
@@ -158,8 +161,10 @@ export function ConnectionForm({ initial, onSave, onCancel }: ConnectionFormProp
           <Switch checked={form.useTls} onCheckedChange={(v) => set('useTls', v)} aria-label="Use TLS" />
         </div>
 
-        <Callout tone="warning" size="sm" icon={Info}>
-          Credentials are stored on this device and used only to connect to this Redis server.
+        <Callout tone={passwordsEncrypted ? 'info' : 'warning'} size="sm" icon={Info}>
+          {passwordsEncrypted
+            ? 'The password is encrypted in DevTool’s secret vault on this device and used only to connect to this Redis server.'
+            : 'Credentials are stored on this device and used only to connect to this Redis server.'}
         </Callout>
 
         {error && <Callout tone="error" size="sm">{error}</Callout>}

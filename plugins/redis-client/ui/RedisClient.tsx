@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { type RedisConnection } from './types';
 import { useRedisApi } from './api';
+import type { StoreNotice } from './connectionStore';
 import { useRedisState } from './useRedisState';
 import { useMcpBridge } from './mcpBridge';
 import { LeftPanel } from './LeftPanel';
@@ -25,6 +26,7 @@ const LEFT_DEFAULT = 240;
 // every tab switch) renders instantly instead of flashing an empty state while
 // the connection list reloads — same pattern as RabbitMQ/Kafka.
 let cachedConnections: RedisConnection[] | null = null;
+let cachedNotice: StoreNotice | null = null;
 
 export function RedisClient() {
   const redisApi = useRedisApi();
@@ -55,18 +57,35 @@ export function RedisClient() {
   useMcpBridge(redisState, mcpBridgeActive);
 
   const [connections, setConnections] = useState<RedisConnection[]>(cachedConnections ?? []);
+  const [storageNotice, setStorageNotice] = useState<StoreNotice | null>(cachedNotice);
   const [connLoading, setConnLoading] = useState(cachedConnections === null);
   const [connecting, setConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
 
   const loadConnections = useCallback(() => {
-    redisApi.listConfigs()
-      .then((c) => { cachedConnections = c; setConnections(c); })
-      .catch(() => { cachedConnections = cachedConnections ?? []; })
+    return redisApi.listConfigs()
+      .then(async (c) => {
+        cachedConnections = c;
+        setConnections(c);
+        cachedNotice = await redisApi.storageNotice();
+        setStorageNotice(cachedNotice);
+      })
+      .catch((e) => {
+        cachedConnections = cachedConnections ?? [];
+        // Without this, a file that can't be read looks like no connections.
+        setStorageNotice({ message: `The saved connections can't be read. ${e instanceof Error ? e.message : String(e)}`, canRetry: true });
+      })
       .finally(() => setConnLoading(false));
   }, []);
 
   useEffect(() => { loadConnections(); }, [loadConnections]);
+
+  const retryStorage = () => {
+    redisApi.retryStorage();
+    setConnectError(null);
+    // What is on screen may be the error from before.
+    void loadConnections().then(refresh);
+  };
 
   const conn = connections.find((c) => c.id === selectedConnId) ?? null;
   const isConnected = !!conn && connectedConnId === conn.id;
@@ -121,6 +140,8 @@ export function RedisClient() {
           selectedConnId={selectedConnId}
           onSelectConn={setSelectedConnId}
           onConnectionsChanged={loadConnections}
+          storageNotice={storageNotice}
+          onRetryStorage={retryStorage}
           connected={isConnected}
           connecting={connecting}
           onConnect={handleConnect}

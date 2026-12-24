@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils';
 import type { RedisConnection } from './types';
 import { useRedisApi } from './api';
 import { ConnectionForm } from './ConnectionForm';
+import { StorageNotice } from './StorageNotice';
+import type { StoreNotice } from './connectionStore';
 import { ConfirmDialog } from './ConfirmDialog';
 import type { RedisView } from './useRedisState';
 
@@ -22,6 +24,8 @@ interface LeftPanelProps {
   selectedConnId: string;
   onSelectConn: (id: string) => void;
   onConnectionsChanged: () => void;
+  storageNotice: StoreNotice | null;
+  onRetryStorage: () => void;
   connected: boolean;
   connecting: boolean;
   onConnect: () => void;
@@ -40,6 +44,7 @@ export function LeftPanel(props: LeftPanelProps) {
   const redisApi = useRedisApi();
   const {
     connections, connectionsLoading, selectedConnId, onSelectConn, onConnectionsChanged,
+    storageNotice, onRetryStorage,
     connected, connecting, onConnect, onDisconnect,
     db, onSelectDb,
     view, onShowOverview, onShowKeys, onShowCli, onShowPubSub, onShowAdmin,
@@ -127,6 +132,7 @@ export function LeftPanel(props: LeftPanelProps) {
             )}
           </>
         )}
+        <StorageNotice notice={storageNotice} onRetry={onRetryStorage} />
       </div>
 
       {!conn ? (
@@ -148,6 +154,7 @@ export function LeftPanel(props: LeftPanelProps) {
       {formOpen && (
         <ConnectionForm
           initial={editing}
+          passwordsEncrypted={!storageNotice}
           onSave={handleSave}
           onCancel={() => { setFormOpen(false); setEditing(null); }}
         />

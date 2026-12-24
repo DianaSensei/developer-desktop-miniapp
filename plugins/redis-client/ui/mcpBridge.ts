@@ -53,11 +53,21 @@ async function requireConnection(redisApi: RedisApi, id: string): Promise<RedisC
   return conn;
 }
 
+/**
+ * A connection as MCP clients see it. The password stays in the app: what is
+ * answered here ends up in the client's own logs and model context.
+ */
+function withoutPassword(conn: RedisConnection) {
+  const { password, secretsInVault: _mark, ...rest } = conn;
+  return { ...rest, hasPassword: !!password };
+}
+
 function buildHandlers(redisApi: RedisApi, state: RedisState): Record<string, ToolHandler> {
   return {
-    redis_list_connections: async () => redisApi.listConfigs(),
+    redis_list_connections: async () => (await redisApi.listConfigs()).map(withoutPassword),
 
-    redis_get_connection: async (args) => requireConnection(redisApi, requireString(args.connectionId, 'connectionId')),
+    redis_get_connection: async (args) =>
+      withoutPassword(await requireConnection(redisApi, requireString(args.connectionId, 'connectionId'))),
 
     redis_add_connection: async (args) => {
       const conn: RedisConnection = {
@@ -69,7 +79,7 @@ function buildHandlers(redisApi: RedisApi, state: RedisState): Record<string, To
         password: typeof args.password === 'string' ? args.password : null,
         useTls: typeof args.useTls === 'boolean' ? args.useTls : false,
       };
-      return redisApi.saveConfig(conn);
+      return withoutPassword(await redisApi.saveConfig(conn));
     },
 
     // `patch` is a partial RedisConnection — only included fields change.
@@ -79,7 +89,7 @@ function buildHandlers(redisApi: RedisApi, state: RedisState): Record<string, To
       const id = requireString(args.connectionId, 'connectionId');
       const current = await requireConnection(redisApi, id);
       const patch = (args.patch ?? {}) as Partial<RedisConnection>;
-      return redisApi.saveConfig({ ...current, ...patch, id });
+      return withoutPassword(await redisApi.saveConfig({ ...current, ...patch, id }));
     },
 
     redis_delete_connection: async (args) => {

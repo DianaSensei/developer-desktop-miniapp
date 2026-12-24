@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PluginSdk } from '@/platform';
+import { resetConnectionStores } from './connectionStore';
 import { createRedisApi } from './types';
 
 /**
@@ -19,14 +20,63 @@ function makeSdk(overrides: { call?: ReturnType<typeof vi.fn>; stream?: ReturnTy
   return { sdk, call, stream };
 }
 
+beforeEach(() => resetConnectionStores());
+
+describe('createRedisApi — a password in the app’s vault', () => {
+  /** An app and a service that both know the vault, with one connection in it. */
+  function makeVaultSdk(stored: string | null) {
+    const call = vi.fn().mockImplementation(async (method: string) => {
+      if (method === 'list-configs') return [{ id: 'c1', name: 'Prod', host: 'h', port: 6379, password: null, useTls: false, secretsInVault: true }];
+      if (method === 'capabilities') return { vaultSecrets: true };
+      return undefined;
+    });
+    const made = makeSdk({ call, stream: vi.fn().mockImplementation((_method, onMessage) => {
+      onMessage({ type: 'subscribed', subscriptionId: 'sub-1' });
+      return Promise.resolve({ stop: vi.fn().mockResolvedValue(undefined) });
+    }) });
+    Object.assign(made.sdk, {
+      secrets: { get: vi.fn().mockResolvedValue(stored) },
+      native: { invoke: vi.fn().mockResolvedValue({ readable: true, error: null }) },
+    });
+    return made;
+  }
+
+  it('goes along with every call about that connection', async () => {
+    const { sdk, call, stream } = makeVaultSdk('{"password":"s3cret"}');
+    const api = createRedisApi(sdk);
+    await api.overview('c1', 0);
+    expect(call).toHaveBeenCalledWith('overview', { configId: 'c1', db: 0, secrets: { password: 's3cret' } });
+    await api.pubsubSubscribe('c1', ['news'], [], () => {});
+    expect(stream.mock.calls[0][2]).toEqual({ configId: 'c1', channels: ['news'], patterns: [], secrets: { password: 's3cret' } });
+  });
+
+  it('is asked for again, without a login attempt, when the vault no longer has it', async () => {
+    const { sdk, call } = makeVaultSdk(null);
+    const api = createRedisApi(sdk);
+    await expect(api.overview('c1', 0)).rejects.toThrow('enter it again');
+    const [conn] = await api.listConfigs();
+    await expect(api.testConnection(conn)).rejects.toThrow('enter it again');
+    expect(call).not.toHaveBeenCalledWith('overview', expect.anything());
+    expect(call).not.toHaveBeenCalledWith('test-connection', expect.anything());
+
+    await api.testConnection({ ...conn, password: 'typed' });
+    expect(call).toHaveBeenCalledWith('test-connection', {
+      config: { id: 'c1', name: 'Prod', host: 'h', port: 6379, password: 'typed', useTls: false },
+    });
+  });
+});
+
 describe('createRedisApi — one-shot methods map to the sidecar kebab-case method names', () => {
   it('listConfigs / saveConfig / deleteConfig / testConnection', async () => {
-    const { sdk, call } = makeSdk();
+    const { sdk, call } = makeSdk({
+      // The sidecar answers with the connection as saved.
+      call: vi.fn().mockImplementation(async (_method, params) => params?.config),
+    });
     const api = createRedisApi(sdk);
     const conn = { id: 'c1', name: 'Local', host: 'localhost', port: 6379, useTls: false };
 
     await api.listConfigs();
-    expect(call).toHaveBeenCalledWith('list-configs', undefined);
+    expect(call).toHaveBeenCalledWith('list-configs');
 
     await api.saveConfig(conn);
     expect(call).toHaveBeenCalledWith('save-config', { config: conn });
@@ -188,7 +238,7 @@ describe('createRedisApi — pubsubSubscribe', () => {
     await sub.stop();
 
     expect(call).toHaveBeenCalledWith('unsubscribe', { subscriptionId: 'sub-1' });
-    expect(order).toEqual(['call:unsubscribe', 'hostStop']);
+    expect(order.slice(-2)).toEqual(['call:unsubscribe', 'hostStop']);
   });
 
   it('stop() still stops the host-side stream even if the sidecar unsubscribe call rejects', async () => {
