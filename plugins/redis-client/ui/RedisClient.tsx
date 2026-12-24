@@ -63,7 +63,7 @@ export function RedisClient() {
   const [connectError, setConnectError] = useState<string | null>(null);
 
   const loadConnections = useCallback(() => {
-    redisApi.listConfigs()
+    return redisApi.listConfigs()
       .then(async (c) => {
         cachedConnections = c;
         setConnections(c);
@@ -80,11 +80,12 @@ export function RedisClient() {
 
   useEffect(() => { loadConnections(); }, [loadConnections]);
 
-  const retryStorage = useCallback(() => {
+  const retryStorage = () => {
     redisApi.retryStorage();
     setConnectError(null);
-    loadConnections();
-  }, [redisApi, loadConnections]);
+    // What is on screen may be the error from before.
+    void loadConnections().then(refresh);
+  };
 
   const conn = connections.find((c) => c.id === selectedConnId) ?? null;
   const isConnected = !!conn && connectedConnId === conn.id;
