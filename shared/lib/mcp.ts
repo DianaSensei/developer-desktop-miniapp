@@ -55,6 +55,8 @@ export function useMcpTools(sdk: PluginSdk, tools: McpToolDef[], handlers: McpHa
         } catch (e) {
           answer = { result: null, error: e instanceof Error ? e.message : String(e) };
         }
+        // So that the next call sees what this one changed in the state.
+        await rendered();
         await sdk.native.invoke('mcp_respond', { id, ...answer });
       });
       if (stopped) {
@@ -74,6 +76,26 @@ export function useMcpTools(sdk: PluginSdk, tools: McpToolDef[], handlers: McpHa
       if (registered) sdk.native.invoke('mcp_unregister_tools', { pluginId: sdk.id }).catch(() => {});
     };
   }, [enabled, sdk, tools]);
+}
+
+/** Lets React render: it does so in a task of its own, queued by the update,
+ *  so that one is over two turns later. */
+async function rendered(): Promise<void> {
+  await nextTurn();
+  await nextTurn();
+}
+
+/** Not `setTimeout`: timers slow down to one a second while the window is
+ *  hidden. */
+function nextTurn(): Promise<void> {
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
 }
 
 // ── Arguments ───────────────────────────────────────────────────────────────
