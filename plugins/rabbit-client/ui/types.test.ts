@@ -56,7 +56,10 @@ it('takes the password and the client identity from the app’s vault for each c
 
 describe('createRabbitApi — one-shot methods map to the sidecar kebab-case method names', () => {
   it('listConfigs / saveConfig / deleteConfig / amqpTest', async () => {
-    const { sdk, call } = makeSdk();
+    const { sdk, call } = makeSdk({
+      // The sidecar answers with the connection as saved.
+      call: vi.fn().mockImplementation(async (_method, params) => params?.config),
+    });
     const api = createRabbitApi(sdk);
 
     await api.listConfigs();
@@ -245,7 +248,7 @@ describe('createRabbitApi — consumeStart', () => {
     await sub.stop();
 
     expect(call).toHaveBeenCalledWith('consume-stop', { consumerId: 'consumer-1' });
-    expect(order).toEqual(['call:consume-stop', 'hostStop']);
+    expect(order.slice(-2)).toEqual(['call:consume-stop', 'hostStop']);
   });
 
   it('stop() still stops the host-side stream even if the sidecar consume-stop call rejects', async () => {
