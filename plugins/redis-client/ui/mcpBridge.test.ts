@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { createElement } from 'react';
+import { render, renderHook, waitFor } from '@testing-library/react';
 import type { RedisState } from './useRedisState';
 import type { RedisConnection } from './types';
 
@@ -17,6 +18,13 @@ const listConfigsMock = vi.fn();
 const saveConfigMock = vi.fn();
 const deleteConfigMock = vi.fn();
 const testConnectionMock = vi.fn();
+const getKeyMock = vi.fn();
+const keySummaryMock = vi.fn();
+const memoryUsageMock = vi.fn();
+const setStringMock = vi.fn();
+const replaceStringMock = vi.fn();
+const deleteKeysMock = vi.fn();
+const execMock = vi.fn();
 
 vi.mock('@tauri-apps/api/event', () => ({ listen: (...args: unknown[]) => listenMock(...args) }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: (...args: unknown[]) => invokeMock(...args) }));
@@ -29,6 +37,13 @@ vi.mock('./api', () => ({
     saveConfig: (...a: unknown[]) => saveConfigMock(...a),
     deleteConfig: (...a: unknown[]) => deleteConfigMock(...a),
     testConnection: (...a: unknown[]) => testConnectionMock(...a),
+    keySummary: (...a: unknown[]) => keySummaryMock(...a),
+    getKey: (...a: unknown[]) => getKeyMock(...a),
+    memoryUsage: (...a: unknown[]) => memoryUsageMock(...a),
+    setString: (...a: unknown[]) => setStringMock(...a),
+    replaceString: (...a: unknown[]) => replaceStringMock(...a),
+    deleteKeys: (...a: unknown[]) => deleteKeysMock(...a),
+    exec: (...a: unknown[]) => execMock(...a),
   }),
 }));
 
@@ -64,6 +79,13 @@ beforeEach(() => {
   saveConfigMock.mockReset().mockImplementation((c: RedisConnection) => Promise.resolve({ ...c, id: c.id || 'new-conn-id' }));
   deleteConfigMock.mockReset().mockResolvedValue(undefined);
   testConnectionMock.mockReset().mockResolvedValue(undefined);
+  getKeyMock.mockReset().mockResolvedValue({ type: 'string', value: 'v', ttlMs: -1 });
+  keySummaryMock.mockReset().mockResolvedValue([{ key: 'k', type: 'string', ttlMs: 5 }]);
+  memoryUsageMock.mockReset().mockResolvedValue(56);
+  setStringMock.mockReset().mockResolvedValue(undefined);
+  replaceStringMock.mockReset().mockResolvedValue(undefined);
+  deleteKeysMock.mockReset().mockResolvedValue(1);
+  execMock.mockReset().mockResolvedValue({ kind: 'Int', data: 1 });
 });
 afterEach(() => {
   delete (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
@@ -208,4 +230,53 @@ describe('useMcpBridge (Redis) — Tauri desktop', () => {
     const res = await call(state, 'redis_connection_status', {});
     expect(res.result).toEqual({ selectedConnId: 'c1', connectedConnId: 'c1', db: 2 });
   });
+
+  it('listens before it registers, and unregisters once', async () => {
+    const { unmount } = await renderBridge(makeState());
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('mcp_register_tools', expect.objectContaining({ pluginId: 'redis-client' })));
+    expect(listenMock.mock.invocationCallOrder[0]).toBeLessThan(invokeMock.mock.invocationCallOrder[0]);
+    unmount();
+    expect(unlisten).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(invokeMock.mock.calls.filter((c) => c[0] === 'mcp_unregister_tools')).toHaveLength(1));
+  });
+
+  it('answers every tool it lists', async () => {
+    const { REDIS_MCP_TOOLS } = await import('./mcpTools');
+    for (const { name } of REDIS_MCP_TOOLS) await call(makeState(), name, {}); // times out on one without a handler
+  });
+
+  it('works on the connection named, else the open one with its db, else the only one', async () => {
+    listConfigsMock.mockResolvedValue([makeConn(), makeConn({ id: 'c2', name: 'Other' })]);
+    const open = makeState({ connectedConnId: 'c2', db: 4 });
+    await call(open, 'redis_get_key', { key: 'k' });
+    expect(getKeyMock).toHaveBeenLastCalledWith('c2', 4, 'k');
+    await call(open, 'redis_get_key', { key: 'k', connectionId: 'c1' });
+    expect(getKeyMock).toHaveBeenLastCalledWith('c1', 0, 'k');
+    expect((await call(makeState(), 'redis_get_key', { key: 'k' })).error).toMatch(/c1 \(Local\), c2 \(Other\)/);
+    listConfigsMock.mockResolvedValue([makeConn()]);
+    expect((await call(makeState(), 'redis_get_key', { key: 'k' })).result).toEqual({ key: 'k', type: 'string', value: 'v', ttlMs: -1, memoryBytes: 56 });
+  });
+
+  it('redis_set_string keeps the TTL unless one is given', async () => {
+    await call(makeState(), 'redis_set_string', { key: 'k', value: '' });
+    expect(replaceStringMock).toHaveBeenCalledWith('c1', 0, 'k', '');
+    await call(makeState(), 'redis_set_string', { key: 'k', value: 'x', ttlSeconds: 0 });
+    expect(setStringMock).toHaveBeenLastCalledWith('c1', 0, 'k', 'x', null);
+    await call(makeState(), 'redis_set_string', { key: 'k', value: 'x', ttlSeconds: 60 });
+    expect(setStringMock).toHaveBeenLastCalledWith('c1', 0, 'k', 'x', 60);
+    keySummaryMock.mockResolvedValue([{ key: 'k', type: 'none', ttlMs: -2 }]);
+    await call(makeState(), 'redis_set_string', { key: 'k', value: 'new' });
+    expect(setStringMock).toHaveBeenLastCalledWith('c1', 0, 'k', 'new', null);
+  });
+
+  it('refuses a whole-server command without sending it', async () => {
+    expect((await call(makeState(), 'redis_command', { command: ['FLUSHALL'] })).error).toMatch(/not available over MCP/);
+    expect(execMock).not.toHaveBeenCalled();
+    expect((await call(makeState(), 'redis_command', { command: ['HLEN', 'h'] })).result).toEqual({ reply: 1 });
+  });
+});
+
+it('entry.tsx exports the bridge the app mounts, which shows nothing', async () => {
+  const { McpBridge } = await import('../entry');
+  expect(render(createElement(McpBridge)).container.innerHTML).toBe('');
 });
