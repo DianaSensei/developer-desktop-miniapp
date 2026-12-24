@@ -6,7 +6,6 @@ export interface BrokerConfig {
   bootstrapServers: string;
   saslMechanism?: string;
   saslUsername?: string;
-  saslPassword?: string;
   sslEnabled: boolean;
 }
 

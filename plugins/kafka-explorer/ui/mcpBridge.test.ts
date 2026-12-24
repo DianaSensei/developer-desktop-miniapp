@@ -126,11 +126,11 @@ describe('useMcpBridge (Kafka) — Tauri desktop', () => {
     expect(invokeMock).not.toHaveBeenCalled();
   });
 
-  it('kafka_list_connections returns whatever kafkaApi.listConfigs resolves, unmasked', async () => {
-    listConfigsMock.mockResolvedValue([makeConn({ saslPassword: 'secret' })]);
+  it('kafka_list_connections returns whatever kafkaApi.listConfigs resolves', async () => {
+    listConfigsMock.mockResolvedValue([makeConn({ saslUsername: 'me' })]);
     const res = await call(makeState(), 'kafka_list_connections', {});
     expect(res.error).toBeNull();
-    expect(res.result).toEqual([makeConn({ saslPassword: 'secret' })]);
+    expect(res.result).toEqual([makeConn({ saslUsername: 'me' })]);
   });
 
   it('kafka_get_connection finds by id and errors on an unknown one', async () => {
@@ -142,11 +142,13 @@ describe('useMcpBridge (Kafka) — Tauri desktop', () => {
     expect(bad.error).toMatch(/No Kafka connection with id/);
   });
 
-  it('kafka_add_connection defaults sslEnabled and saves with an empty id', async () => {
-    const res = await call(makeState(), 'kafka_add_connection', { name: 'Staging', bootstrapServers: 'staging:9092' });
+  it('kafka_add_connection defaults sslEnabled, saves with an empty id and leaves out a password', async () => {
+    const res = await call(makeState(), 'kafka_add_connection', {
+      name: 'Staging', bootstrapServers: 'staging:9092', saslPassword: 'secret',
+    });
     expect(saveConfigMock).toHaveBeenCalledWith({
       id: '', name: 'Staging', bootstrapServers: 'staging:9092',
-      saslMechanism: undefined, saslUsername: undefined, saslPassword: undefined, sslEnabled: false,
+      saslMechanism: undefined, saslUsername: undefined, sslEnabled: false,
     });
     expect((res.result as BrokerConfig).id).toBe('new-conn-id');
   });
