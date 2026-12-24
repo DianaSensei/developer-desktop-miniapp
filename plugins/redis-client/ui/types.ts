@@ -1,8 +1,10 @@
 import type { PluginSdk } from '@/platform';
+import { createConnectionStore, type StoredConnection } from './connectionStore';
 
-// ── Connection profile (persisted via Rust to the app-data dir) ───────────────
+// ── Connection profile (saved by the sidecar; the password by the app's vault,
+//    see connectionStore.ts) ───────────────────────────────────────────────────
 
-export interface RedisConnection {
+export interface RedisConnection extends StoredConnection {
   id: string;
   name: string;
   host: string;
@@ -104,14 +106,29 @@ export type RedisReply =
  * cho code không phải React.
  */
 export function createRedisApi(sdk: PluginSdk) {
-  const call = <T,>(method: string, params?: Record<string, unknown>) =>
-    sdk.service.call<T>(method, params);
+  const store = createConnectionStore<RedisConnection>(sdk, { password: null });
+
+  /** Params about a saved connection, with its password if the sidecar needs it. */
+  const withSecrets = async (configId: string, params: Record<string, unknown>) => {
+    const secrets = await store.secretsFor(configId);
+    return secrets ? { configId, ...params, secrets } : { configId, ...params };
+  };
+  const call = async <T,>(method: string, params: Record<string, unknown> & { configId: string }) =>
+    sdk.service.call<T>(method, await withSecrets(params.configId, params));
 
   return {
-    listConfigs: () => call<RedisConnection[]>('list-configs'),
-    saveConfig: (config: RedisConnection) => call<RedisConnection>('save-config', { config }),
-    deleteConfig: (configId: string) => call<void>('delete-config', { configId }),
-    testConnection: (config: RedisConnection) => call<void>('test-connection', { config }),
+    listConfigs: () => store.list(),
+    saveConfig: (config: RedisConnection) => store.save(config),
+    deleteConfig: (configId: string) => store.remove(configId),
+    /** What the user should know about where the passwords are, if anything. */
+    storageNotice: () => store.notice(),
+    retryStorage: () => store.retry(),
+    testConnection: async (config: RedisConnection) => {
+      if (config.secretsProblem && !config.password) throw new Error(config.secretsProblem);
+      // As it is in the form: where the saved password is does not matter here.
+      const { secretsProblem: _problem, secretsInVault: _mark, ...typed } = config;
+      await sdk.service.call<void>('test-connection', { config: typed });
+    },
 
     overview: (configId: string, db: number) =>
       call<RedisOverview>('overview', { configId, db }),
@@ -213,7 +230,7 @@ export function createRedisApi(sdk: PluginSdk) {
             onMessage({ channel: event.channel ?? '', pattern: event.pattern ?? null, payload: event.payload ?? '' });
           }
         },
-        { configId, channels, patterns },
+        await withSecrets(configId, { channels, patterns }),
       );
 
       try {
@@ -229,7 +246,7 @@ export function createRedisApi(sdk: PluginSdk) {
       return {
         async stop() {
           if (subscriptionId) {
-            await call<void>('unsubscribe', { subscriptionId }).catch(() => {});
+            await sdk.service.call<void>('unsubscribe', { subscriptionId }).catch(() => {});
           }
           await subscription.stop();
         },

@@ -119,11 +119,23 @@ describe('useMcpBridge (Redis) — Tauri desktop', () => {
     expect(invokeMock).not.toHaveBeenCalled();
   });
 
-  it('redis_list_connections returns whatever redisApi.listConfigs resolves, unmasked', async () => {
-    listConfigsMock.mockResolvedValue([makeConn({ password: 'secret' })]);
+  it('never answers with a password, only whether there is one', async () => {
+    listConfigsMock.mockResolvedValue([makeConn({ password: 'secret', secretsInVault: true }), makeConn({ id: 'c2' })]);
+    for (const [tool, args] of [
+      ['redis_list_connections', {}],
+      ['redis_get_connection', { connectionId: 'c1' }],
+      ['redis_add_connection', { name: 'New', password: 'secret' }],
+      ['redis_update_connection', { connectionId: 'c1', patch: { port: 1 } }],
+    ] as const) {
+      const res = await call(makeState(), tool, args);
+      expect(res.error).toBeNull();
+      expect(JSON.stringify(res.result)).not.toContain('"secret"');
+      expect(JSON.stringify(res.result)).toContain('"hasPassword":true');
+    }
+    // Patching another field keeps the password.
+    expect(saveConfigMock).toHaveBeenLastCalledWith(expect.objectContaining({ port: 1, password: 'secret' }));
     const res = await call(makeState(), 'redis_list_connections', {});
-    expect(res.error).toBeNull();
-    expect(res.result).toEqual([makeConn({ password: 'secret' })]);
+    expect((res.result as { hasPassword: boolean }[]).map((c) => c.hasPassword)).toEqual([true, false]);
   });
 
   it('redis_get_connection finds by id and errors on an unknown one', async () => {

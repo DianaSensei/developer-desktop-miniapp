@@ -15,7 +15,7 @@ export interface McpToolDef {
 export const REDIS_MCP_TOOLS: McpToolDef[] = [
   {
             "name": "redis_list_connections",
-            "description": "List every saved Redis connection profile (id, name, host, port, username, password, useTls). Values are returned as stored, unmasked, same as the app's own connection form.",
+            "description": "List every saved Redis connection profile (id, name, host, port, username, useTls). The password is never returned; hasPassword says whether one is saved.",
             "inputSchema": { "type": "object", "properties": {} }
         },
         {
@@ -41,7 +41,7 @@ export const REDIS_MCP_TOOLS: McpToolDef[] = [
         },
         {
             "name": "redis_update_connection",
-            "description": "Patch a saved Redis connection profile. `patch` is a partial object — only included fields change.",
+            "description": "Patch a saved Redis connection profile. `patch` is a partial object — only included fields change. Include `password` only to replace it.",
             "inputSchema": {
                 "type": "object",
                 "properties": { "connectionId": { "type": "string" }, "patch": { "type": "object" } },
