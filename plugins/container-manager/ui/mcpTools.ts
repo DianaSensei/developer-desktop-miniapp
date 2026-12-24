@@ -1,152 +1,102 @@
-// MCP tool catalogue for this plugin — bundled with it, not with the
-// platform. Registered once (mcp_register_tools) when this plugin's own
-// mcpBridge.ts mounts its `mcp:call` listener, so devtool-mcp-server.rs's
-// dynamic `list_tools()` (no compiled-in tool list of its own — see that
-// file's own comment) can advertise these to an MCP client without knowing
-// this plugin exists at compile time. Kept in sync BY HAND with the
-// `container_*` handlers in ./mcpBridge.ts — one JSON-Schema entry per tool
-// name that file's `buildHandlers()` answers.
-export interface McpToolDef {
-  name: string;
-  description: string;
-  inputSchema: Record<string, unknown>;
-}
+// MCP tools of this plugin. Each name here has a handler in ./mcpBridge.ts
+// (mcpBridge.test.ts fails when they differ). Written for an LLM to read.
 
-export const CONTAINER_MCP_TOOLS: McpToolDef[] = [
+import { withHints, type McpToolDef } from '@/lib/mcp';
+
+const connectionId = {
+  type: 'string',
+  description: 'Id from container_list_connections. Default: the connection open in the app, or the only saved one.',
+};
+const onConnection = (properties: Record<string, unknown>, required: string[] = []) =>
+  ({ type: 'object', properties: { ...properties, connectionId }, required });
+const containerId = { type: 'string', description: 'Id or name.' };
+const onContainer = onConnection({ containerId }, ['containerId']);
+const byId = { type: 'object', properties: { connectionId: { type: 'string' } }, required: ['connectionId'] };
+
+const TOOLS: McpToolDef[] = [
   {
-            "name": "container_list_connections",
-            "description": "List every saved container-runtime connection profile (id, name, socketPath — a Unix socket or Windows named pipe path for a Docker-compatible daemon: Docker Desktop, colima, Rancher Desktop, OrbStack, Podman, …).",
-            "inputSchema": { "type": "object", "properties": {} }
-        },
-        {
-            "name": "container_get_connection",
-            "description": "Get one saved container connection profile by id.",
-            "inputSchema": { "type": "object", "properties": { "connectionId": { "type": "string" } }, "required": ["connectionId"] }
-        },
-        {
-            "name": "container_add_connection",
-            "description": "Save a new container connection profile and return it (with its generated id). Both `name` and `socketPath` are required — there's no default socket path since it varies by runtime/OS.",
-            "inputSchema": {
-                "type": "object",
-                "properties": { "name": { "type": "string" }, "socketPath": { "type": "string" } },
-                "required": ["name", "socketPath"]
-            }
-        },
-        {
-            "name": "container_update_connection",
-            "description": "Patch a saved container connection profile. `patch` is a partial object — only included fields change.",
-            "inputSchema": {
-                "type": "object",
-                "properties": { "connectionId": { "type": "string" }, "patch": { "type": "object" } },
-                "required": ["connectionId", "patch"]
-            }
-        },
-        {
-            "name": "container_delete_connection",
-            "description": "Delete a saved container connection profile by id. The daemon itself is unaffected — only the local saved profile.",
-            "inputSchema": { "type": "object", "properties": { "connectionId": { "type": "string" } }, "required": ["connectionId"] }
-        },
-        {
-            "name": "container_test_connection",
-            "description": "Verify a saved connection can reach the daemon, without marking it as the connected one.",
-            "inputSchema": { "type": "object", "properties": { "connectionId": { "type": "string" } }, "required": ["connectionId"] }
-        },
-        {
-            "name": "container_connect",
-            "description": "Test and mark a saved connection as the active one (same as pressing Connect in the Containers UI). Every container_list/inspect/start/stop/…/image_* tool operates on this active connection.",
-            "inputSchema": { "type": "object", "properties": { "connectionId": { "type": "string" } }, "required": ["connectionId"] }
-        },
-        {
-            "name": "container_disconnect",
-            "description": "Clear the active container connection (same as pressing Disconnect).",
-            "inputSchema": { "type": "object", "properties": {} }
-        },
-        {
-            "name": "container_connection_status",
-            "description": "Get the currently selected/connected container connection id.",
-            "inputSchema": { "type": "object", "properties": {} }
-        },
-        {
-            "name": "container_list",
-            "description": "List containers on the active connection. `all=false` (default) shows running containers only; `all=true` includes stopped ones too.",
-            "inputSchema": { "type": "object", "properties": { "all": { "type": "boolean" } } }
-        },
-        {
-            "name": "container_inspect",
-            "description": "Get one container's curated details: image, status, health, command, entrypoint, restart policy, env, labels, mounts, ports, networks, and cgroup resource limits.",
-            "inputSchema": { "type": "object", "properties": { "containerId": { "type": "string" } }, "required": ["containerId"] }
-        },
-        {
-            "name": "container_start",
-            "description": "Start a stopped container.",
-            "inputSchema": { "type": "object", "properties": { "containerId": { "type": "string" } }, "required": ["containerId"] }
-        },
-        {
-            "name": "container_stop",
-            "description": "Stop a running container.",
-            "inputSchema": { "type": "object", "properties": { "containerId": { "type": "string" } }, "required": ["containerId"] }
-        },
-        {
-            "name": "container_restart",
-            "description": "Restart a container.",
-            "inputSchema": { "type": "object", "properties": { "containerId": { "type": "string" } }, "required": ["containerId"] }
-        },
-        {
-            "name": "container_pause",
-            "description": "Pause a running container's processes (SIGSTOP-equivalent, freezes without stopping).",
-            "inputSchema": { "type": "object", "properties": { "containerId": { "type": "string" } }, "required": ["containerId"] }
-        },
-        {
-            "name": "container_unpause",
-            "description": "Resume a paused container.",
-            "inputSchema": { "type": "object", "properties": { "containerId": { "type": "string" } }, "required": ["containerId"] }
-        },
-        {
-            "name": "container_remove",
-            "description": "Remove a container. `force=true` removes it even if running (same as `docker rm -f`).",
-            "inputSchema": {
-                "type": "object",
-                "properties": { "containerId": { "type": "string" }, "force": { "type": "boolean" } },
-                "required": ["containerId"]
-            }
-        },
-        {
-            "name": "container_logs",
-            "description": "Get a container's recent log output. This collects whatever the daemon streams back within about 1.5s, not a live tail — call again for newer output. `tail` (default \"100\") is a line count or \"all\"; `since`/`until` are Unix seconds (0 = no bound); `timestamps` prefixes each line with when the daemon logged it.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "containerId": { "type": "string" },
-                    "tail": { "type": "string" },
-                    "since": { "type": "number" },
-                    "until": { "type": "number" },
-                    "timestamps": { "type": "boolean" }
-                },
-                "required": ["containerId"]
-            }
-        },
-        {
-            "name": "container_stats",
-            "description": "Get one CPU/memory/network usage sample for a running container (not a live stream — call again for a fresh sample).",
-            "inputSchema": { "type": "object", "properties": { "containerId": { "type": "string" } }, "required": ["containerId"] }
-        },
-        {
-            "name": "container_list_images",
-            "description": "List images on the active connection (id, repo tags, created, size).",
-            "inputSchema": { "type": "object", "properties": {} }
-        },
-        {
-            "name": "container_image_details",
-            "description": "Get one image's curated details: repo tags/digests, size, architecture/os, cmd, entrypoint, env, working dir, exposed ports, labels, layer count.",
-            "inputSchema": { "type": "object", "properties": { "imageId": { "type": "string" } }, "required": ["imageId"] }
-        },
-        {
-            "name": "container_remove_image",
-            "description": "Remove an image. `force=true` removes it even if a stopped container still references it.",
-            "inputSchema": {
-                "type": "object",
-                "properties": { "imageId": { "type": "string" }, "force": { "type": "boolean" } },
-                "required": ["imageId"]
-            }
-        },
+    name: 'container_list',
+    description: 'Containers with image, state, ports, networks and Compose project. Only running ones unless `all` is true.',
+    inputSchema: onConnection({ all: { type: 'boolean' }, query: { type: 'string', description: 'Only names, images or Compose projects that contain this.' } }),
+  },
+  {
+    name: 'container_inspect',
+    description: 'One container: image, status, health, exit code, command, restart policy, env, labels, mounts, ports, networks and resource limits. Env values that look like credentials are shown as dots.',
+    inputSchema: onContainer,
+  },
+  {
+    name: 'container_logs',
+    description: 'Recent log output of a container, as it is now (not a live tail); lines from stderr start with "stderr| ".',
+    inputSchema: onConnection({
+      containerId,
+      tail: { type: 'string', description: 'A number of lines, or "all". Default "100".' },
+      contains: { type: 'string', description: 'Only lines of that tail that contain this text (any case).' },
+      since: { type: 'number', description: 'Unix seconds.' },
+      until: { type: 'number', description: 'Unix seconds.' },
+      timestamps: { type: 'boolean' },
+    }, ['containerId']),
+  },
+  { name: 'container_stats', description: 'CPU, memory and network use of a running container right now.', inputSchema: onContainer },
+  { name: 'container_start', description: 'Start a stopped container.', inputSchema: onContainer },
+  { name: 'container_stop', description: 'Stop a running container.', inputSchema: onContainer },
+  { name: 'container_restart', description: 'Restart a container.', inputSchema: onContainer },
+  { name: 'container_pause', description: 'Freeze a running container without stopping it.', inputSchema: onContainer },
+  { name: 'container_unpause', description: 'Let a paused container go on.', inputSchema: onContainer },
+  {
+    name: 'container_remove',
+    description: 'Remove a container and what is written inside it. `force` true removes it even while running.',
+    inputSchema: onConnection({ containerId, force: { type: 'boolean' } }, ['containerId']),
+  },
+  { name: 'container_list_images', description: 'Images with their tags, creation time and size.', inputSchema: onConnection({}) },
+  {
+    name: 'container_image_details',
+    description: 'One image: tags, digests, size, platform, command, entrypoint, env, working dir, exposed ports, labels and layer count.',
+    inputSchema: onConnection({ imageId: { type: 'string' } }, ['imageId']),
+  },
+  {
+    name: 'container_remove_image',
+    description: 'Remove an image. `force` true removes it even if a stopped container uses it.',
+    inputSchema: onConnection({ imageId: { type: 'string' }, force: { type: 'boolean' } }, ['imageId']),
+  },
+  { name: 'container_list_volumes', description: 'Volumes with driver and mount point.', inputSchema: onConnection({}) },
+  { name: 'container_list_networks', description: 'Networks with driver and scope.', inputSchema: onConnection({}) },
+  {
+    name: 'container_detect_sockets',
+    description: 'Container runtimes found on this computer (Docker Desktop, colima, OrbStack, Podman, …) with the socket path container_add_connection needs.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  { name: 'container_list_connections', description: 'Saved container connections (id, name, socketPath).', inputSchema: { type: 'object', properties: {} } },
+  { name: 'container_get_connection', description: 'One saved container connection by id.', inputSchema: byId },
+  {
+    name: 'container_add_connection',
+    description: 'Save a new container connection and return it with its id. `socketPath` is a Unix socket or Windows named pipe; container_detect_sockets finds it.',
+    inputSchema: { type: 'object', properties: { name: { type: 'string' }, socketPath: { type: 'string' } }, required: ['name', 'socketPath'] },
+  },
+  {
+    name: 'container_update_connection',
+    description: 'Change a saved container connection. Only the fields in `patch` change.',
+    inputSchema: {
+      type: 'object',
+      properties: { connectionId: { type: 'string' }, patch: { type: 'object' } },
+      required: ['connectionId', 'patch'],
+    },
+  },
+  { name: 'container_delete_connection', description: 'Delete a saved container connection. Containers are not touched.', inputSchema: byId },
+  { name: 'container_test_connection', description: 'Check that a saved container connection can be reached.', inputSchema: byId },
+  {
+    name: 'container_connect',
+    description: 'Open a saved connection in the app\'s Containers screen, for the user to see. The other tools do not need it: they take `connectionId`.',
+    inputSchema: byId,
+  },
+  { name: 'container_disconnect', description: 'Close the connection open in the app\'s Containers screen.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'container_connection_status', description: 'Which connection is open in the app\'s Containers screen.', inputSchema: { type: 'object', properties: {} } },
 ];
+
+export const CONTAINER_MCP_TOOLS = withHints(TOOLS, {
+  reads: [
+    'container_list', 'container_inspect', 'container_logs', 'container_stats', 'container_list_images', 'container_image_details',
+    'container_list_volumes', 'container_list_networks', 'container_detect_sockets', 'container_list_connections',
+    'container_get_connection', 'container_test_connection', 'container_connection_status',
+  ],
+  adds: ['container_start', 'container_unpause', 'container_add_connection', 'container_connect', 'container_disconnect'],
+});
