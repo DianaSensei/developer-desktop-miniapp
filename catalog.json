@@ -1,6 +1,6 @@
 {
-  "version": "0.0.8",
-  "generatedAt": "2026-12-24T17:56:12.752Z",
+  "version": "0.0.7",
+  "generatedAt": "2026-12-24T17:57:25.832Z",
   "plugins": [
     {
       "id": "container-manager",
@@ -33,9 +33,9 @@
         "subnet",
         "ipam"
       ],
-      "version": "0.0.6",
-      "pluginManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/container-manager-v0.0.6/container-manager-plugin.manifest.json",
-      "serviceManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/container-manager-v0.0.6/container-manager-service.manifest.json",
+      "version": "0.0.7",
+      "pluginManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/container-manager-v0.0.7/container-manager-plugin.manifest.json",
+      "serviceManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/container-manager-v0.0.7/container-manager-service.manifest.json",
       "targets": [
         "aarch64-apple-darwin",
         "x86_64-pc-windows-msvc",
