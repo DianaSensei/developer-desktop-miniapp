@@ -69,7 +69,7 @@ export function RabbitClient() {
   const [connectError, setConnectError] = useState<string | null>(null);
 
   const loadConnections = useCallback(() => {
-    rabbitApi.listConfigs()
+    return rabbitApi.listConfigs()
       .then(async (c) => {
         cachedConnections = c;
         setConnections(c);
@@ -86,11 +86,12 @@ export function RabbitClient() {
 
   useEffect(() => { loadConnections(); }, [loadConnections]);
 
-  const retryStorage = useCallback(() => {
+  const retryStorage = () => {
     rabbitApi.retryStorage();
     setConnectError(null);
-    loadConnections();
-  }, [rabbitApi, loadConnections]);
+    // What is on screen may be the error from before.
+    void loadConnections().then(refresh);
+  };
 
   // Stop any live consumers when leaving the tool so nothing keeps running in the
   // background. They persist across tab/view switches within the tool (the store
