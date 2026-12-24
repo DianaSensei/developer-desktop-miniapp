@@ -41,16 +41,7 @@ export function ContainerManager() {
 
   const sdk = usePluginSdkFor('container-manager');
   const mcpBridgeActive = usePluginMcpBridgeActive(sdk);
-  // NOTE: `usePluginMcpBridgeActive` also returns false when the user has
-  // the app-wide "answer in background" setting on, on the assumption that
-  // an app-root background bridge covers this tool while it's off screen —
-  // true for API Client/Mock Server, but there is no such background bridge
-  // for this route-scoped installable plugin (see mcpBridge.ts's header
-  // comment). So with that setting on, `container_*` MCP calls go
-  // unanswered even while this tool IS on screen. Left as-is here since
-  // fixing it means changing `usePluginMcpBridgeActive` itself, in the host
-  // app, for all four moved plugins at once — not a per-plugin fix.
-  // Also skipped outright when the per-tool MCP toggle is off for Containers.
+  // While this screen is closed, `McpBridge` (entry.tsx) answers instead.
   useMcpBridge(containerState, mcpBridgeActive);
 
   const [connections, setConnections] = useState<ContainerConnection[]>(cachedConnections ?? []);

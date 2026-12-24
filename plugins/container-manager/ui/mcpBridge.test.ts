@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { createElement } from 'react';
+import { render, renderHook, waitFor } from '@testing-library/react';
 import type { ContainerToolState } from './useContainerState';
 import type { ContainerConnection, LogLine, StatsFrame } from './types';
 
@@ -31,6 +32,7 @@ const statsSnapshotMock = vi.fn();
 const imageListMock = vi.fn();
 const imageDetailsMock = vi.fn();
 const imageRemoveMock = vi.fn();
+const emptyList = vi.fn(async () => []);
 
 vi.mock('@tauri-apps/api/event', () => ({ listen: (...args: unknown[]) => listenMock(...args) }));
 vi.mock('@tauri-apps/api/core', () => ({
@@ -58,6 +60,9 @@ vi.mock('./api_sdk', () => ({
       imageList: (...a: unknown[]) => imageListMock(...a),
       imageDetails: (...a: unknown[]) => imageDetailsMock(...a),
       imageRemove: (...a: unknown[]) => imageRemoveMock(...a),
+      volumeList: emptyList,
+      networkList: emptyList,
+      detectSockets: emptyList,
     }),
 }));
 
@@ -94,7 +99,7 @@ beforeEach(() => {
   deleteConfigMock.mockReset().mockResolvedValue(undefined);
   testConnectionMock.mockReset().mockResolvedValue(undefined);
   listMock.mockReset().mockResolvedValue([]);
-  detailsMock.mockReset().mockResolvedValue({ id: 'ctr1', name: 'web', running: true });
+  detailsMock.mockReset().mockResolvedValue({ id: 'ctr1', name: 'web', running: true, env: ['DB_PASSWORD=pw', 'A=1'] });
   startMock.mockReset().mockResolvedValue(undefined);
   stopMock.mockReset().mockResolvedValue(undefined);
   restartMock.mockReset().mockResolvedValue(undefined);
@@ -143,7 +148,7 @@ describe('useMcpBridge (Container) — Tauri desktop', () => {
     const id = `call-${++callSeq}`;
     invokeMock.mockClear();
     capturedCb!({ payload: { id, tool, args } });
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('mcp_respond', expect.objectContaining({ id })));
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('mcp_respond', expect.objectContaining({ id })), { timeout: 3000 });
     return invokeMock.mock.calls.find((c) => c[0] === 'mcp_respond' && (c[1] as { id: string }).id === id)?.[1] as { id: string; result: unknown; error: unknown };
   }
 
@@ -233,23 +238,30 @@ describe('useMcpBridge (Container) — Tauri desktop', () => {
 
   // ── Lifecycle (require an active connection) ──────────────────────────
 
-  it('container_list errors when no connection is active', async () => {
-    const res = await call(makeState({ connectedConnId: '' }), 'container_list', {});
-    expect(res.error).toMatch(/No active container connection/);
-    expect(listMock).not.toHaveBeenCalled();
+  it('works on the connection named, else the open one, else the only one', async () => {
+    const other = makeConn({ id: 'c2', name: 'Other' });
+    listConfigsMock.mockResolvedValue([makeConn(), other]);
+    await call(makeState({ connectedConnId: 'c2' }), 'container_list', {});
+    expect(listMock).toHaveBeenLastCalledWith(other, false);
+    await call(makeState({ connectedConnId: 'c2' }), 'container_list', { connectionId: 'c1' });
+    expect(listMock).toHaveBeenLastCalledWith(makeConn(), false);
+    expect((await call(makeState(), 'container_list', {})).error).toMatch(/c1 \(Local\), c2 \(Other\)/);
+    listConfigsMock.mockResolvedValue([]);
+    expect((await call(makeState(), 'container_list', {})).error).toMatch(/container_detect_sockets/);
+    expect(listMock).toHaveBeenCalledTimes(2);
   });
 
   it('container_list resolves the active connection and forwards `all`', async () => {
-    listMock.mockResolvedValue([{ Id: 'ctr1' }]);
-    const res = await call(makeState({ connectedConnId: 'c1' }), 'container_list', { all: true });
+    listMock.mockResolvedValue([{ Id: 'ctr1', Names: ['/web'] }, { Id: 'ctr2', Names: ['/db'] }]);
+    const res = await call(makeState({ connectedConnId: 'c1' }), 'container_list', { all: true, query: 'WEB' });
     expect(listMock).toHaveBeenCalledWith(makeConn(), true);
-    expect(res.result).toEqual([{ Id: 'ctr1' }]);
+    expect(res.result).toEqual([expect.objectContaining({ id: 'ctr1' })]);
   });
 
-  it('container_inspect returns curated details', async () => {
+  it('container_inspect returns curated details without credentials', async () => {
     const res = await call(makeState({ connectedConnId: 'c1' }), 'container_inspect', { containerId: 'ctr1' });
     expect(detailsMock).toHaveBeenCalledWith(makeConn(), 'ctr1');
-    expect(res.result).toEqual({ id: 'ctr1', name: 'web', running: true });
+    expect(res.result).toEqual({ id: 'ctr1', name: 'web', running: true, env: ['DB_PASSWORD=••••••••', 'A=1'] });
   });
 
   it('container_start/stop/restart/pause/unpause forward to the matching containerApi call', async () => {
@@ -296,10 +308,7 @@ describe('useMcpBridge (Container) — Tauri desktop', () => {
     invokeMock.mockClear();
     capturedCb!({ payload: { id, tool: 'container_logs', args: { containerId: 'ctr1' } } });
 
-    // Give logsStart's promise a tick to resolve and hand back onLine before
-    // feeding it messages — the real 1.5s collection window then elapses for
-    // real (COLLECT_WINDOW_MS isn't exported to fake-time it).
-    await new Promise((r) => setTimeout(r, 10));
+    await waitFor(() => expect(capturedOnLine).toBeDefined());
     capturedOnLine?.({ stream: 'stdout', message: 'hello' });
     capturedOnLine?.({ stream: 'stdout', message: 'world' });
 
@@ -311,7 +320,14 @@ describe('useMcpBridge (Container) — Tauri desktop', () => {
 
     expect(logsStartMock).toHaveBeenCalledWith(makeConn(), 'ctr1', '100', 0, 0, false, expect.anything());
     expect(logsStopMock).toHaveBeenCalled();
-    expect(res.result).toEqual({ lines: [{ stream: 'stdout', message: 'hello' }, { stream: 'stdout', message: 'world' }] });
+    expect(res.result).toEqual({ log: 'hello\nworld', lines: 2 });
+  }, 10000);
+
+  it('container_logs tells an empty log from a container that is not there', async () => {
+    const state = makeState({ connectedConnId: 'c1' });
+    expect((await call(state, 'container_logs', { containerId: 'ctr1' })).result).toEqual({ log: '', lines: 0 });
+    detailsMock.mockRejectedValue(new Error('No such container: nope'));
+    expect((await call(state, 'container_logs', { containerId: 'nope' })).error).toBe('No such container: nope');
   }, 10000);
 
   // ── Images ─────────────────────────────────────────────────────────────
@@ -321,14 +337,33 @@ describe('useMcpBridge (Container) — Tauri desktop', () => {
     imageListMock.mockResolvedValue([{ Id: 'img1' }]);
     const list = await call(state, 'container_list_images', {});
     expect(imageListMock).toHaveBeenCalledWith(makeConn());
-    expect(list.result).toEqual([{ Id: 'img1' }]);
+    expect(list.result).toEqual([{ id: 'img1', tags: [] }]);
 
     const details = await call(state, 'container_image_details', { imageId: 'img1' });
     expect(imageDetailsMock).toHaveBeenCalledWith(makeConn(), 'img1');
-    expect(details.result).toEqual({ id: 'img1' });
+    expect(details.result).toEqual({ id: 'img1', env: [] });
 
     const removed = await call(state, 'container_remove_image', { imageId: 'img1', force: true });
     expect(imageRemoveMock).toHaveBeenCalledWith(makeConn(), 'img1', true);
     expect(removed.result).toEqual({ ok: true });
   });
+
+  it('listens before it registers, and unregisters once', async () => {
+    const { unmount } = await renderBridge(makeState());
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('mcp_register_tools', expect.objectContaining({ pluginId: 'container-manager' })));
+    expect(listenMock.mock.invocationCallOrder[0]).toBeLessThan(invokeMock.mock.invocationCallOrder[0]);
+    unmount();
+    expect(unlisten).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(invokeMock.mock.calls.filter((c) => c[0] === 'mcp_unregister_tools')).toHaveLength(1));
+  });
+
+  it('answers every tool it lists', async () => {
+    const { CONTAINER_MCP_TOOLS } = await import('./mcpTools');
+    for (const { name } of CONTAINER_MCP_TOOLS) await call(makeState(), name, {}); // times out on one without a handler
+  });
+});
+
+it('entry.tsx exports the bridge the app mounts, which shows nothing', async () => {
+  const { McpBridge } = await import('../entry');
+  expect(render(createElement(McpBridge)).container.innerHTML).toBe('');
 });
