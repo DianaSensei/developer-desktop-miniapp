@@ -161,7 +161,7 @@ export function ConnectionForm({ initial, passwordsEncrypted, onSave, onCancel }
           <Switch checked={form.useTls} onCheckedChange={(v) => set('useTls', v)} aria-label="Use TLS" />
         </div>
 
-        <Callout tone="warning" size="sm" icon={Info}>
+        <Callout tone={passwordsEncrypted ? 'info' : 'warning'} size="sm" icon={Info}>
           {passwordsEncrypted
             ? 'The password is encrypted in DevTool’s secret vault on this device and used only to connect to this Redis server.'
             : 'Credentials are stored on this device and used only to connect to this Redis server.'}
