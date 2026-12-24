@@ -89,8 +89,8 @@ export function RabbitInfoModal({ onClose, onDismissPermanently }: RabbitInfoMod
       </p>
 
       <Callout tone="warning" size="sm" title="Credential storage" className="mb-4">
-        Connection profiles (including the password) are saved on this device in
-        <span className="font-mono"> rabbit-connections.json</span> in the app data directory.
+        Connection profiles are saved on this device. Passwords and client identities are kept
+        apart from them, encrypted in DevTool’s secret vault.
         Use TLS (HTTPS) for any non-local broker.
       </Callout>
 

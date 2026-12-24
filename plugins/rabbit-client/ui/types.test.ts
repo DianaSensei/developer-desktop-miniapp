@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PluginSdk } from '@/platform';
+import { resetConnectionStores } from './connectionStore';
 import { createRabbitApi, type ConsumedMessage, type PublishArgs, type RpcCallArgs } from './types';
 
 /**
@@ -32,13 +33,37 @@ const conn = {
   amqpOnly: true,
 };
 
+beforeEach(() => resetConnectionStores());
+
+it('takes the password and the client identity from the app’s vault for each call', async () => {
+  const call = vi.fn().mockImplementation(async (method: string) => {
+    if (method === 'list-configs') return [{ ...conn, password: '', secretsInVault: true }];
+    if (method === 'capabilities') return { vaultSecrets: true };
+    return undefined;
+  });
+  const secrets = { password: 's3cret', clientPkcs12B64: 'a2V5', clientPkcs12Password: 'p12pw' };
+  const { sdk } = makeSdk({ call });
+  Object.assign(sdk, {
+    secrets: { get: vi.fn().mockResolvedValue(JSON.stringify(secrets)) },
+    native: { invoke: vi.fn().mockResolvedValue({ readable: true, error: null }) },
+  });
+  const api = createRabbitApi(sdk);
+  await api.amqpQueuesInfo('c1', ['q']);
+  expect(call).toHaveBeenCalledWith('amqp-queues-info', { configId: 'c1', names: ['q'], secrets });
+  // The screens and the management API get the whole connection.
+  expect((await api.listConfigs())[0]).toMatchObject(secrets);
+});
+
 describe('createRabbitApi — one-shot methods map to the sidecar kebab-case method names', () => {
   it('listConfigs / saveConfig / deleteConfig / amqpTest', async () => {
-    const { sdk, call } = makeSdk();
+    const { sdk, call } = makeSdk({
+      // The sidecar answers with the connection as saved.
+      call: vi.fn().mockImplementation(async (_method, params) => params?.config),
+    });
     const api = createRabbitApi(sdk);
 
     await api.listConfigs();
-    expect(call).toHaveBeenCalledWith('list-configs', undefined);
+    expect(call).toHaveBeenCalledWith('list-configs');
 
     await api.saveConfig(conn);
     expect(call).toHaveBeenCalledWith('save-config', { config: conn });
@@ -223,7 +248,7 @@ describe('createRabbitApi — consumeStart', () => {
     await sub.stop();
 
     expect(call).toHaveBeenCalledWith('consume-stop', { consumerId: 'consumer-1' });
-    expect(order).toEqual(['call:consume-stop', 'hostStop']);
+    expect(order.slice(-2)).toEqual(['call:consume-stop', 'hostStop']);
   });
 
   it('stop() still stops the host-side stream even if the sidecar consume-stop call rejects', async () => {

@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils';
 import type { RabbitConnection } from './types';
 import { useRabbitApi } from './api_sdk';
 import { ConnectionForm } from './ConnectionForm';
+import { StorageNotice } from './StorageNotice';
+import type { StoreNotice } from './connectionStore';
 import { ConfirmDialog } from './ConfirmDialog';
 import { consumerStore, useConsumers } from './consumerStore';
 import type { RabbitView } from './useRabbitState';
@@ -21,6 +23,8 @@ interface LeftPanelProps {
   selectedConnId: string;
   onSelectConn: (id: string) => void;
   onConnectionsChanged: () => void;
+  storageNotice: StoreNotice | null;
+  onRetryStorage: () => void;
   connected: boolean;
   connecting: boolean;
   onConnect: () => void;
@@ -39,6 +43,7 @@ export function LeftPanel(props: LeftPanelProps) {
   const rabbitApi = useRabbitApi();
   const {
     connections, connectionsLoading, selectedConnId, onSelectConn, onConnectionsChanged,
+    storageNotice, onRetryStorage,
     connected, connecting, onConnect, onDisconnect,
     view, onShowOverview, onShowConnections, onShowRpc, onShowConsumers, onOpenConsumer, onShowQueues, onShowExchanges,
   } = props;
@@ -114,6 +119,7 @@ export function LeftPanel(props: LeftPanelProps) {
             )}
           </>
         )}
+        <StorageNotice notice={storageNotice} onRetry={onRetryStorage} />
       </div>
 
       {!conn ? (
@@ -187,6 +193,7 @@ export function LeftPanel(props: LeftPanelProps) {
       {formOpen && (
         <ConnectionForm
           initial={editing}
+          passwordsEncrypted={!storageNotice}
           onSave={handleSave}
           onCancel={() => { setFormOpen(false); setEditing(null); }}
         />

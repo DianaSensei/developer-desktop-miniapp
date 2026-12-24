@@ -66,11 +66,21 @@ async function testConnection(rabbitApi: RabbitApi, conn: RabbitConnection): Pro
   if (!conn.amqpOnly) await rabbitMgmt.testConnection(conn);
 }
 
+/**
+ * A connection as MCP clients see it. Its secrets stay in the app: what is
+ * answered here ends up in the client's own logs and model context.
+ */
+function withoutSecrets(conn: RabbitConnection) {
+  const { password, clientPkcs12B64, clientPkcs12Password: _pkcs12Password, secretsInVault: _mark, ...rest } = conn;
+  return { ...rest, hasPassword: !!password, hasClientIdentity: !!clientPkcs12B64 };
+}
+
 function buildHandlers(rabbitApi: RabbitApi, state: RabbitState): Record<string, ToolHandler> {
   return {
-    rabbit_list_connections: async () => rabbitApi.listConfigs(),
+    rabbit_list_connections: async () => (await rabbitApi.listConfigs()).map(withoutSecrets),
 
-    rabbit_get_connection: async (args) => requireConnection(rabbitApi, requireString(args.connectionId, 'connectionId')),
+    rabbit_get_connection: async (args) =>
+      withoutSecrets(await requireConnection(rabbitApi, requireString(args.connectionId, 'connectionId'))),
 
     rabbit_add_connection: async (args) => {
       const conn: RabbitConnection = {
@@ -85,7 +95,7 @@ function buildHandlers(rabbitApi: RabbitApi, state: RabbitState): Record<string,
         amqpPort: typeof args.amqpPort === 'number' ? args.amqpPort : 5672,
         amqpOnly: typeof args.amqpOnly === 'boolean' ? args.amqpOnly : true,
       };
-      return rabbitApi.saveConfig(conn);
+      return withoutSecrets(await rabbitApi.saveConfig(conn));
     },
 
     // `patch` is a partial RabbitConnection — only included fields change.
@@ -95,7 +105,7 @@ function buildHandlers(rabbitApi: RabbitApi, state: RabbitState): Record<string,
       const id = requireString(args.connectionId, 'connectionId');
       const current = await requireConnection(rabbitApi, id);
       const patch = (args.patch ?? {}) as Partial<RabbitConnection>;
-      return rabbitApi.saveConfig({ ...current, ...patch, id });
+      return withoutSecrets(await rabbitApi.saveConfig({ ...current, ...patch, id }));
     },
 
     rabbit_delete_connection: async (args) => {

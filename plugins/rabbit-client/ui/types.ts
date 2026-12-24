@@ -1,8 +1,10 @@
 import type { PluginSdk } from '@/platform';
+import { createConnectionStore, type StoredConnection } from './connectionStore';
 
-// ── Connection profile (persisted via Rust to the app-data dir) ───────────────
+// ── Connection profile (saved by the sidecar; its secrets by the app's vault,
+//    see connectionStore.ts) ───────────────────────────────────────────────────
 
-export interface RabbitConnection {
+export interface RabbitConnection extends StoredConnection {
   id: string;
   name: string;
   host: string;
@@ -296,13 +298,28 @@ export interface RabbitConsumeSubscription {
  * cho code không phải React.
  */
 export function createRabbitApi(sdk: PluginSdk) {
-  const call = <T,>(method: string, params?: Record<string, unknown>) =>
-    sdk.service.call<T>(method, params);
+  const store = createConnectionStore<RabbitConnection>(sdk, {
+    // Not null: earlier versions of the service can't read a file without it.
+    password: '',
+    clientPkcs12B64: null,
+    clientPkcs12Password: null,
+  });
+
+  /** Params about a saved connection, with its secrets if the sidecar needs them. */
+  const withSecrets = async (configId: string, params: Record<string, unknown>) => {
+    const secrets = await store.secretsFor(configId);
+    return secrets ? { configId, ...params, secrets } : { configId, ...params };
+  };
+  const call = async <T,>(method: string, params: Record<string, unknown> & { configId: string }) =>
+    sdk.service.call<T>(method, await withSecrets(params.configId, params));
 
   return {
-    listConfigs: () => call<RabbitConnection[]>('list-configs'),
-    saveConfig: (config: RabbitConnection) => call<RabbitConnection>('save-config', { config }),
-    deleteConfig: (configId: string) => call<void>('delete-config', { configId }),
+    listConfigs: () => store.list(),
+    saveConfig: (config: RabbitConnection) => store.save(config),
+    deleteConfig: (configId: string) => store.remove(configId),
+    /** What the user should know about where the passwords are, if anything. */
+    storageNotice: () => store.notice(),
+    retryStorage: () => store.retry(),
 
     /** Publish over AMQP with full properties, optional mandatory flag and publisher confirms. */
     publish: (args: PublishArgs) =>
@@ -388,13 +405,12 @@ export function createRabbitApi(sdk: PluginSdk) {
             });
           }
         },
-        {
-          configId: args.configId,
+        await withSecrets(args.configId, {
           queue: args.queue,
           ackMode: args.ackMode,
           prefetch: args.prefetch,
           reply: args.reply ?? null,
-        },
+        }),
       );
 
       try {
@@ -410,7 +426,7 @@ export function createRabbitApi(sdk: PluginSdk) {
       return {
         async stop() {
           if (subscriptionId) {
-            await call<void>('consume-stop', { consumerId: subscriptionId }).catch(() => {});
+            await sdk.service.call<void>('consume-stop', { consumerId: subscriptionId }).catch(() => {});
           }
           await subscription.stop();
         },
@@ -420,7 +436,12 @@ export function createRabbitApi(sdk: PluginSdk) {
     // ── AMQP-only topology (brokers without the management HTTP API) ────────────
 
     /** Open + close an AMQP connection to verify a (possibly unsaved) profile. */
-    amqpTest: (config: RabbitConnection) => call<void>('amqp-test', { config }),
+    amqpTest: async (config: RabbitConnection) => {
+      if (config.secretsProblem && !config.password) throw new Error(config.secretsProblem);
+      // As it is in the form: where the saved password is does not matter here.
+      const { secretsProblem: _problem, secretsInVault: _mark, ...typed } = config;
+      await sdk.service.call<void>('amqp-test', { config: typed });
+    },
 
     /** Passive-declare each named queue → existence + live message/consumer counts. */
     amqpQueuesInfo: (configId: string, names: string[]) =>

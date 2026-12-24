@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { type RabbitConnection } from './types';
 import { useRabbitApi } from './api_sdk';
+import type { StoreNotice } from './connectionStore';
 import { rabbitMgmt } from './api';
 import { useRabbitState } from './useRabbitState';
 import { useMcpBridge } from './mcpBridge';
@@ -31,6 +32,7 @@ const LEFT_DEFAULT = 264;
 // connection list at module scope so a remount renders instantly (no empty-state
 // flash) while a fresh list loads in the background.
 let cachedConnections: RabbitConnection[] | null = null;
+let cachedNotice: StoreNotice | null = null;
 
 export function RabbitClient() {
   const rabbitApi = useRabbitApi();
@@ -61,18 +63,35 @@ export function RabbitClient() {
   useMcpBridge(rabbitState, mcpBridgeActive);
 
   const [connections, setConnections] = useState<RabbitConnection[]>(cachedConnections ?? []);
+  const [storageNotice, setStorageNotice] = useState<StoreNotice | null>(cachedNotice);
   const [connLoading, setConnLoading] = useState(cachedConnections === null);
   const [connecting, setConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
 
   const loadConnections = useCallback(() => {
-    rabbitApi.listConfigs()
-      .then((c) => { cachedConnections = c; setConnections(c); })
-      .catch(() => { cachedConnections = cachedConnections ?? []; })
+    return rabbitApi.listConfigs()
+      .then(async (c) => {
+        cachedConnections = c;
+        setConnections(c);
+        cachedNotice = await rabbitApi.storageNotice();
+        setStorageNotice(cachedNotice);
+      })
+      .catch((e) => {
+        cachedConnections = cachedConnections ?? [];
+        // Without this, a file that can't be read looks like no connections.
+        setStorageNotice({ message: `The saved connections can't be read. ${e instanceof Error ? e.message : String(e)}`, canRetry: true });
+      })
       .finally(() => setConnLoading(false));
   }, []);
 
   useEffect(() => { loadConnections(); }, [loadConnections]);
+
+  const retryStorage = () => {
+    rabbitApi.retryStorage();
+    setConnectError(null);
+    // What is on screen may be the error from before.
+    void loadConnections().then(refresh);
+  };
 
   // Stop any live consumers when leaving the tool so nothing keeps running in the
   // background. They persist across tab/view switches within the tool (the store
@@ -157,6 +176,8 @@ export function RabbitClient() {
           selectedConnId={selectedConnId}
           onSelectConn={setSelectedConnId}
           onConnectionsChanged={loadConnections}
+          storageNotice={storageNotice}
+          onRetryStorage={retryStorage}
           connected={isConnected}
           connecting={connecting}
           onConnect={handleConnect}
