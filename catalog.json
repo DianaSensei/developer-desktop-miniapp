@@ -1,6 +1,6 @@
 {
-  "version": "1.0.6",
-  "generatedAt": "2026-12-24T17:53:07.326Z",
+  "version": "0.0.8",
+  "generatedAt": "2026-12-24T17:56:12.752Z",
   "plugins": [
     {
       "id": "container-manager",
@@ -58,9 +58,9 @@
         "broker",
         "stream"
       ],
-      "version": "0.0.7",
-      "pluginManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/kafka-explorer-v0.0.7/kafka-explorer-plugin.manifest.json",
-      "serviceManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/kafka-explorer-v0.0.7/kafka-explorer-service.manifest.json",
+      "version": "0.0.8",
+      "pluginManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/kafka-explorer-v0.0.8/kafka-explorer-plugin.manifest.json",
+      "serviceManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/kafka-explorer-v0.0.8/kafka-explorer-service.manifest.json",
       "targets": [
         "aarch64-apple-darwin",
         "x86_64-pc-windows-msvc",
