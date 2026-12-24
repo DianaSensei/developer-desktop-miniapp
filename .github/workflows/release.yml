@@ -30,6 +30,12 @@ on:
         description: 'Release tag to create (e.g. kafka-explorer-v0.1.0)'
         required: true
         type: string
+      macos-runner:
+        description: 'Where to build the macOS sidecar'
+        required: false
+        type: choice
+        default: hosted
+        options: [hosted, self-hosted]
 
 permissions:
   contents: read
@@ -73,7 +79,12 @@ jobs:
             rust-target: aarch64-apple-darwin
           - platform: windows-latest
             rust-target: x86_64-pc-windows-msvc
-    runs-on: ${{ matrix.platform }}
+    # macOS only: GitHub cancels a job that no hosted runner picks up within 15
+    # minutes, and `runs-on` has no fallback, so the self-hosted Mac is picked by
+    # hand when starting the run (labels are ANDed). A tag push always uses the
+    # hosted runner. Same choice as developer-desktop-utils' release.yml.
+    runs-on: ${{ matrix.platform == 'macos-latest' && inputs.macos-runner == 'self-hosted' && fromJSON('["self-hosted","macOS","ARM64"]') || matrix.platform }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -83,7 +94,10 @@ jobs:
           toolchain: stable
           targets: ${{ matrix.rust-target }}
 
+      # Hosted runners only: on a self-hosted machine it would prune that
+      # machine's own ~/.cargo before saving the cache.
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        if: runner.environment == 'github-hosted'
         with:
           workspaces: |
             plugins/kafka-explorer/sidecar -> target
