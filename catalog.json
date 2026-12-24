@@ -1,6 +1,6 @@
 {
-  "version": "1.0.7",
-  "generatedAt": "2026-12-24T17:58:05.308Z",
+  "version": "0.0.7",
+  "generatedAt": "2026-12-24T18:04:21.356Z",
   "plugins": [
     {
       "id": "container-manager",
@@ -86,9 +86,9 @@
         "consume",
         "broker"
       ],
-      "version": "0.0.6",
-      "pluginManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/rabbit-client-v0.0.6/rabbit-client-plugin.manifest.json",
-      "serviceManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/rabbit-client-v0.0.6/rabbit-client-service.manifest.json",
+      "version": "0.0.7",
+      "pluginManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/rabbit-client-v0.0.7/rabbit-client-plugin.manifest.json",
+      "serviceManifestUrl": "https://github.com/DianaSensei/developer-desktop-miniapp/releases/download/rabbit-client-v0.0.7/rabbit-client-service.manifest.json",
       "targets": [
         "aarch64-apple-darwin",
         "x86_64-pc-windows-msvc",
