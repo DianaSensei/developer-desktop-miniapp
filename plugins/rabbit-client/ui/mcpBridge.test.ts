@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { createElement } from 'react';
+import { render, renderHook, waitFor } from '@testing-library/react';
 import type { RabbitState } from './useRabbitState';
 import type { RabbitConnection } from './types';
 
@@ -18,6 +19,14 @@ const saveConfigMock = vi.fn();
 const deleteConfigMock = vi.fn();
 const amqpTestMock = vi.fn();
 const mgmtTestConnectionMock = vi.fn();
+const amqp = {
+  publish: vi.fn(), amqpQueuesInfo: vi.fn(), amqpExchangesInfo: vi.fn(),
+  amqpDeclareQueue: vi.fn(), amqpDeclareExchange: vi.fn(), amqpBindQueue: vi.fn(), consumeStart: vi.fn(),
+};
+const mgmt = {
+  overview: vi.fn(), listQueuesPaged: vi.fn(), queue: vi.fn(), queueBindings: vi.fn(), createQueue: vi.fn(),
+  listExchanges: vi.fn(), exchange: vi.fn(), exchangeBindings: vi.fn(), createExchange: vi.fn(), createBinding: vi.fn(),
+};
 const stopForConnMock = vi.fn();
 
 vi.mock('@tauri-apps/api/event', () => ({ listen: (...args: unknown[]) => listenMock(...args) }));
@@ -31,10 +40,11 @@ vi.mock('./api_sdk', () => ({
     saveConfig: (...a: unknown[]) => saveConfigMock(...a),
     deleteConfig: (...a: unknown[]) => deleteConfigMock(...a),
     amqpTest: (...a: unknown[]) => amqpTestMock(...a),
+    ...amqp,
   }),
 }));
 vi.mock('./api', () => ({
-  rabbitMgmt: { testConnection: (...a: unknown[]) => mgmtTestConnectionMock(...a) },
+  rabbitMgmt: { testConnection: (...a: unknown[]) => mgmtTestConnectionMock(...a), ...mgmt },
 }));
 vi.mock('./consumerStore', () => ({
   consumerStore: { stopForConn: (...a: unknown[]) => stopForConnMock(...a) },
@@ -73,6 +83,9 @@ function makeState(overrides: Partial<RabbitState> = {}): RabbitState {
 
 beforeEach(() => {
   listenMock.mockReset();
+  [...Object.values(amqp), ...Object.values(mgmt)].forEach((m) => m.mockReset().mockResolvedValue([]));
+  amqp.publish.mockResolvedValue({ confirmed: true, routed: true, returnReason: null });
+  mgmt.listQueuesPaged.mockResolvedValue({ items: [{ name: 'orders', vhost: '/', messages: 3 }], page: 1, pageCount: 1, totalCount: 1, filteredCount: 1 });
   invokeMock.mockReset().mockResolvedValue(undefined);
   listConfigsMock.mockReset().mockResolvedValue([makeConn()]);
   saveConfigMock.mockReset().mockImplementation((c: RabbitConnection) => Promise.resolve({ ...c, id: c.id || 'new-conn-id' }));
@@ -241,4 +254,53 @@ describe('useMcpBridge (RabbitMQ) — Tauri desktop', () => {
     const res = await call(state, 'rabbit_connection_status', {});
     expect(res.result).toEqual({ selectedConnId: 'c1', connectedConnId: 'c1' });
   });
+
+  it('listens before it registers, and unregisters once', async () => {
+    const { unmount } = await renderBridge(makeState());
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('mcp_register_tools', expect.objectContaining({ pluginId: 'rabbit-client' })));
+    expect(listenMock.mock.invocationCallOrder[0]).toBeLessThan(invokeMock.mock.invocationCallOrder[0]);
+    unmount();
+    expect(unlisten).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(invokeMock.mock.calls.filter((c) => c[0] === 'mcp_unregister_tools')).toHaveLength(1));
+  });
+
+  it('answers every tool it lists', async () => {
+    const { RABBIT_MCP_TOOLS } = await import('./mcpTools');
+    for (const { name } of RABBIT_MCP_TOOLS) await call(makeState(), name, {}); // times out on one without a handler
+  });
+
+  it('works on the connection named, else the open one, else the only one', async () => {
+    listConfigsMock.mockResolvedValue([makeConn({ amqpOnly: false }), makeConn({ id: 'c2', name: 'Other', amqpOnly: false })]);
+    const open = makeState({ connectedConnId: 'c2' });
+    await call(open, 'rabbit_list_queues', { query: 'ord' });
+    expect(mgmt.listQueuesPaged).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'c2' }), { page: 1, pageSize: 100, name: 'ord' });
+    await call(open, 'rabbit_list_queues', { connectionId: 'c1' });
+    expect(mgmt.listQueuesPaged).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'c1' }), expect.anything());
+    expect((await call(makeState(), 'rabbit_list_queues', {})).error).toMatch(/c1 \(Local\), c2 \(Other\)/);
+  });
+
+  it('an AMQP-only connection asks for names, and says why it cannot list', async () => {
+    expect((await call(makeState(), 'rabbit_list_queues', {})).error).toMatch(/AMQP cannot list queues/);
+    expect((await call(makeState(), 'rabbit_overview', {})).error).toMatch(/management API/);
+    await call(makeState(), 'rabbit_list_queues', { names: ['orders'] });
+    expect(amqp.amqpQueuesInfo).toHaveBeenLastCalledWith('c1', ['orders']);
+    expect(mgmt.listQueuesPaged).not.toHaveBeenCalled();
+    // A queue made here is known from then on, as in the app.
+    await call(makeState(), 'rabbit_create_queue', { queue: 'made-here' });
+    expect(amqp.amqpDeclareQueue).toHaveBeenLastCalledWith('c1', 'made-here', true, false);
+  });
+
+  it('rabbit_publish waits for the confirm and asks to be told when nothing got it', async () => {
+    const res = await call(makeState(), 'rabbit_publish', { routingKey: 'orders', payload: '{}', properties: { contentType: 'application/json', headers: { n: 1 } } });
+    expect(amqp.publish).toHaveBeenCalledWith({
+      configId: 'c1', exchange: '', routingKey: 'orders', payload: '{}', mandatory: true, confirm: true,
+      properties: { persistent: true, contentType: 'application/json', headers: { n: '1' } },
+    });
+    expect(res.result).toMatchObject({ routed: true });
+  });
+});
+
+it('entry.tsx exports the bridge the app mounts, which shows nothing', async () => {
+  const { McpBridge } = await import('../entry');
+  expect(render(createElement(McpBridge)).container.innerHTML).toBe('');
 });

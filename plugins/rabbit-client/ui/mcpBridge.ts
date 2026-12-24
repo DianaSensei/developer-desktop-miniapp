@@ -1,66 +1,30 @@
-// MCP bridge — frontend half, RabbitMQ Client tool. Connection management
-// only (list/add/update/delete/test/connect/disconnect) — no queue/exchange/
-// publish/consume/RPC operations, unlike the API Client and Mock Server
-// bridges. Same shape as those (and as redis/mcpBridge.ts, kafka/mcpBridge.ts):
-// the Rust sidecar (src-tauri/src/bin/devtool-mcp-server.rs) forwards each
-// tool call to the loopback control server (src-tauri/src/mcp_bridge.rs) as
-// an `mcp:call` Tauri event; `useMcpBridge` answers it by running the
-// matching handler below, then reports back via `mcp_respond`.
+// Answers the MCP tools in ./mcpTools.ts. Mounted twice, never at once: by
+// RabbitClient.tsx while this tool is on screen, and as `McpBridge` by the app
+// while it is not (docs/plugin-sdk/05-external-install.md in the app's repo).
 //
-// Connection CRUD (list/add/update/delete) needs no React state at all —
-// `rabbitApi` is a thin wrapper over `sdk.service.call` to the sidecar
-// (this repo's `sidecar/`, shipped as `devtool-svc-rabbit`), which reads/writes
-// a JSON file in its own service-data dir, so it can be called
-// directly from here regardless of whether RabbitClient.tsx is mounted.
-// Test/connect additionally call `rabbitMgmt.testConnection` (a plain HTTP
-// request to the broker's management API) when the profile isn't
-// AMQP-only — same two-step check as RabbitClient.tsx's own handleConnect.
-// Only connect/disconnect touches persisted UI state (`connectedConnId`),
-// which is why those go through the same `RabbitState` instance
-// `RabbitClient.tsx` itself holds, passed in as an argument, instead of a
-// second independent `usePersistentState` instance.
-//
-// Only one mount point calls this hook: `RabbitClient.tsx`, while the tool
-// is on screen. RabbitMQ Client is a route-scoped installable plugin (see
-// docs/decisions/architecture/optional-broker-plugins.md in the host repo),
-// so unlike API Client/Mock Server there is no app-root background bridge —
-// MCP calls simply go unanswered while this route isn't open. `enabled`
-// still exists so the per-tool MCP toggle (Settings → MCP) can gate the
-// listener without changing the hooks called on every render.
+// Tools that work on a broker take the connection as an argument and go
+// straight to `rabbitApi` (AMQP) or `rabbitMgmt` (the management API, which an
+// `amqpOnly` connection does not have). Only rabbit_connect and
+// rabbit_disconnect touch what the screen shows, through the same persisted
+// state it uses.
 
-import { useEffect, useRef } from 'react';
 import { usePluginSdkFor } from '@/platform';
-import { isTauri } from '@/lib/platform';
-import { useRabbitApi } from './api_sdk';
-import type { RabbitApi, RabbitConnection } from './types';
+import { optionalString, pickConnection, requireString, useMcpTools, wholeNumber, type McpArgs, type McpHandlers } from '@/lib/mcp';
 import { rabbitMgmt } from './api';
+import { useRabbitApi } from './api_sdk';
 import { consumerStore } from './consumerStore';
-import type { RabbitState } from './useRabbitState';
+import { knownNamesStore } from './knownNamesStore';
+import { peek } from './mcpPeek';
 import { RABBIT_MCP_TOOLS } from './mcpTools';
+import type { MessageProperties, RabbitApi, RabbitConnection } from './types';
+import { useRabbitState, type RabbitState } from './useRabbitState';
 
-interface McpCallEvent {
-  id: string;
-  tool: string;
-  args: Record<string, unknown>;
+async function requireConnection(rabbitApi: RabbitApi, id: unknown): Promise<RabbitConnection> {
+  return pickConnection(await rabbitApi.listConfigs(), requireString(id, 'connectionId'), '', 'RabbitMQ');
 }
 
-type ToolHandler = (args: Record<string, unknown>) => Promise<unknown>;
-
-function requireString(v: unknown, name: string): string {
-  if (typeof v !== 'string' || !v) throw new Error(`"${name}" is required and must be a string`);
-  return v;
-}
-
-async function requireConnection(rabbitApi: RabbitApi, id: string): Promise<RabbitConnection> {
-  const all = await rabbitApi.listConfigs();
-  const conn = all.find((c) => c.id === id);
-  if (!conn) throw new Error(`No RabbitMQ connection with id "${id}"`);
-  return conn;
-}
-
-// Same two-step check RabbitClient.tsx's handleConnect runs: AMQP is always
-// tested; the management API is only tested when the profile isn't
-// AMQP-only (an AMQP-only broker may not expose it at all).
+// As RabbitClient.tsx's handleConnect: AMQP always, the management API only
+// when the connection says that the broker has it.
 async function testConnection(rabbitApi: RabbitApi, conn: RabbitConnection): Promise<void> {
   await rabbitApi.amqpTest(conn);
   if (!conn.amqpOnly) await rabbitMgmt.testConnection(conn);
@@ -75,68 +39,203 @@ function withoutSecrets(conn: RabbitConnection) {
   return { ...rest, hasPassword: !!password, hasClientIdentity: !!clientPkcs12B64 };
 }
 
-function buildHandlers(rabbitApi: RabbitApi, state: RabbitState): Record<string, ToolHandler> {
+const matching = <T extends { name: string }>(all: T[], query: unknown): T[] => {
+  const q = optionalString(query)?.toLowerCase();
+  return q ? all.filter((item) => item.name.toLowerCase().includes(q)) : all;
+};
+
+/** What an amqpOnly connection is asked about: the names given, or known. */
+function namesToAsk(given: unknown, known: string[], what: string): string[] {
+  const names = Array.isArray(given) ? given.filter((n): n is string => typeof n === 'string' && n !== '') : known;
+  if (names.length === 0) {
+    throw new Error(`This connection is AMQP only, and AMQP cannot list ${what}. Pass "names", or set amqpOnly to false if the broker has the management API.`);
+  }
+  return names;
+}
+
+function propertiesOf(v: unknown): MessageProperties {
+  const given = (v ?? {}) as MessageProperties;
+  const headers = given.headers && Object.fromEntries(Object.entries(given.headers).map(([name, value]) => [name, String(value)]));
+  return { persistent: true, ...given, ...(headers && { headers }) };
+}
+
+function buildHandlers(rabbitApi: RabbitApi, state: RabbitState): McpHandlers {
+  const target = async (args: McpArgs) =>
+    pickConnection(await rabbitApi.listConfigs(), args.connectionId, state.connectedConnId, 'RabbitMQ');
+
   return {
+    rabbit_overview: async (args) => {
+      const conn = await target(args);
+      if (conn.amqpOnly) throw new Error('This connection is AMQP only: an overview needs the management API. Set amqpOnly to false if the broker has it.');
+      const o = await rabbitMgmt.overview(conn);
+      return {
+        version: o.rabbitmq_version,
+        cluster: o.cluster_name,
+        objects: o.object_totals,
+        messages: o.queue_totals,
+        rates: {
+          publish: o.message_stats?.publish_details?.rate ?? 0,
+          deliverGet: o.message_stats?.deliver_get_details?.rate ?? 0,
+          ack: o.message_stats?.ack_details?.rate ?? 0,
+        },
+      };
+    },
+
+    rabbit_list_queues: async (args) => {
+      const conn = await target(args);
+      if (conn.amqpOnly) {
+        const names = namesToAsk(args.names, knownNamesStore.getQueues(conn.id), 'queues');
+        return { queues: matching(await rabbitApi.amqpQueuesInfo(conn.id, names), args.query) };
+      }
+      const { items, page, pageCount, filteredCount } = await rabbitMgmt.listQueuesPaged(conn, {
+        page: wholeNumber(args.page, 1, 1, 1_000_000), pageSize: 100, name: optionalString(args.query),
+      });
+      return {
+        queues: items.map((q) => ({
+          name: q.name, state: q.state, messages: q.messages, ready: q.messages_ready, unacked: q.messages_unacknowledged, consumers: q.consumers,
+        })),
+        page,
+        pageCount,
+        total: filteredCount,
+      };
+    },
+
+    rabbit_queue_details: async (args) => {
+      const queue = requireString(args.queue, 'queue');
+      const conn = await target(args);
+      if (conn.amqpOnly) return (await rabbitApi.amqpQueuesInfo(conn.id, [queue]))[0];
+      const [q, bindings] = await Promise.all([rabbitMgmt.queue(conn, queue), rabbitMgmt.queueBindings(conn, queue)]);
+      return {
+        name: q.name, vhost: q.vhost, state: q.state, durable: q.durable, autoDelete: q.auto_delete, exclusive: q.exclusive, arguments: q.arguments,
+        messages: q.messages, ready: q.messages_ready, unacked: q.messages_unacknowledged, consumers: q.consumers, memoryBytes: q.memory,
+        publishRate: q.message_stats?.publish_details?.rate, deliverGetRate: q.message_stats?.deliver_get_details?.rate,
+        bindings: bindings.map((b) => ({ exchange: b.source, routingKey: b.routing_key })),
+      };
+    },
+
+    rabbit_list_exchanges: async (args) => {
+      const conn = await target(args);
+      if (!conn.amqpOnly) return { exchanges: matching(await rabbitMgmt.listExchanges(conn), args.query) };
+      const names = namesToAsk(args.names, knownNamesStore.getExchanges(conn.id), 'exchanges');
+      return { exchanges: matching(await rabbitApi.amqpExchangesInfo(conn.id, names), args.query) };
+    },
+
+    rabbit_exchange_details: async (args) => {
+      const exchange = requireString(args.exchange, 'exchange');
+      const conn = await target(args);
+      if (conn.amqpOnly) return (await rabbitApi.amqpExchangesInfo(conn.id, [exchange]))[0];
+      const [e, bindings] = await Promise.all([rabbitMgmt.exchange(conn, exchange), rabbitMgmt.exchangeBindings(conn, exchange)]);
+      return {
+        name: e.name, vhost: e.vhost, type: e.type, durable: e.durable, autoDelete: e.auto_delete, internal: e.internal, arguments: e.arguments,
+        bindings: bindings.map((b) => ({ to: b.destination, kind: b.destination_type, routingKey: b.routing_key })),
+      };
+    },
+
+    rabbit_peek_messages: async (args) => {
+      const queue = requireString(args.queue, 'queue');
+      const conn = await target(args);
+      return { messages: await peek(rabbitApi, conn.id, queue, wholeNumber(args.limit, 10, 1, 100)) };
+    },
+
+    rabbit_publish: async (args) => {
+      if (typeof args.payload !== 'string') throw new Error('"payload" is required and must be a string');
+      if (typeof args.routingKey !== 'string') throw new Error('"routingKey" is required and must be a string');
+      const conn = await target(args);
+      return rabbitApi.publish({
+        configId: conn.id,
+        exchange: optionalString(args.exchange) ?? '',
+        routingKey: args.routingKey,
+        payload: args.payload,
+        properties: propertiesOf(args.properties),
+        // So that the answer says whether a queue got it.
+        mandatory: true,
+        confirm: true,
+      });
+    },
+
+    rabbit_create_queue: async (args) => {
+      const queue = requireString(args.queue, 'queue');
+      const conn = await target(args);
+      const durable = args.durable !== false;
+      if (conn.amqpOnly) {
+        await rabbitApi.amqpDeclareQueue(conn.id, queue, durable, false);
+        knownNamesStore.addQueue(conn.id, queue);
+      } else {
+        await rabbitMgmt.createQueue(conn, queue, durable);
+      }
+      return { ok: true };
+    },
+
+    rabbit_create_exchange: async (args) => {
+      const exchange = requireString(args.exchange, 'exchange');
+      const conn = await target(args);
+      const type = optionalString(args.type) ?? 'direct';
+      const durable = args.durable !== false;
+      if (conn.amqpOnly) {
+        await rabbitApi.amqpDeclareExchange(conn.id, exchange, type, durable, false, false);
+        knownNamesStore.addExchange(conn.id, exchange);
+      } else {
+        await rabbitMgmt.createExchange(conn, exchange, type, durable);
+      }
+      return { ok: true };
+    },
+
+    rabbit_bind_queue: async (args) => {
+      const queue = requireString(args.queue, 'queue');
+      const exchange = requireString(args.exchange, 'exchange');
+      const conn = await target(args);
+      const routingKey = optionalString(args.routingKey) ?? '';
+      if (conn.amqpOnly) await rabbitApi.amqpBindQueue(conn.id, queue, exchange, routingKey);
+      else await rabbitMgmt.createBinding(conn, exchange, 'q', queue, routingKey);
+      return { ok: true };
+    },
+
     rabbit_list_connections: async () => (await rabbitApi.listConfigs()).map(withoutSecrets),
 
-    rabbit_get_connection: async (args) =>
-      withoutSecrets(await requireConnection(rabbitApi, requireString(args.connectionId, 'connectionId'))),
+    rabbit_get_connection: async (args) => withoutSecrets(await requireConnection(rabbitApi, args.connectionId)),
 
     rabbit_add_connection: async (args) => {
       const conn: RabbitConnection = {
         id: '',
         name: requireString(args.name, 'name'),
-        host: typeof args.host === 'string' && args.host ? args.host : 'localhost',
+        host: optionalString(args.host) ?? 'localhost',
         port: typeof args.port === 'number' ? args.port : 15672,
-        vhost: typeof args.vhost === 'string' && args.vhost ? args.vhost : '/',
+        vhost: optionalString(args.vhost) ?? '/',
         username: typeof args.username === 'string' ? args.username : 'guest',
         password: typeof args.password === 'string' ? args.password : 'guest',
-        useTls: typeof args.useTls === 'boolean' ? args.useTls : false,
+        useTls: args.useTls === true,
         amqpPort: typeof args.amqpPort === 'number' ? args.amqpPort : 5672,
-        amqpOnly: typeof args.amqpOnly === 'boolean' ? args.amqpOnly : true,
+        amqpOnly: args.amqpOnly !== false,
       };
       return withoutSecrets(await rabbitApi.saveConfig(conn));
     },
 
-    // `patch` is a partial RabbitConnection — only included fields change.
-    // No nested objects on this type, so a plain shallow merge is correct
-    // (unlike update_request's script/auth/body — see apiclient/mcpBridge.ts).
     rabbit_update_connection: async (args) => {
-      const id = requireString(args.connectionId, 'connectionId');
-      const current = await requireConnection(rabbitApi, id);
+      const current = await requireConnection(rabbitApi, args.connectionId);
       const patch = (args.patch ?? {}) as Partial<RabbitConnection>;
-      return withoutSecrets(await rabbitApi.saveConfig({ ...current, ...patch, id }));
+      return withoutSecrets(await rabbitApi.saveConfig({ ...current, ...patch, id: current.id }));
     },
 
     rabbit_delete_connection: async (args) => {
-      const id = requireString(args.connectionId, 'connectionId');
-      await requireConnection(rabbitApi, id);
+      const { id } = await requireConnection(rabbitApi, args.connectionId);
       await rabbitApi.deleteConfig(id);
       return { ok: true };
     },
 
-    // Verifies reachability without changing the connected/selected state —
-    // same as the UI's own "Connect" button before it marks the connection live.
     rabbit_test_connection: async (args) => {
-      const conn = await requireConnection(rabbitApi, requireString(args.connectionId, 'connectionId'));
-      await testConnection(rabbitApi, conn);
+      await testConnection(rabbitApi, await requireConnection(rabbitApi, args.connectionId));
       return { ok: true };
     },
 
-    // Tests reachability, then marks the connection live (mirrors
-    // RabbitClient.tsx's handleConnect) — stopping any live consumers still
-    // running against a previously-connected connection, since only one
-    // connection is live at a time.
+    // What pressing Connect in RabbitClient.tsx does. One connection is open
+    // at a time, so live consumers of the one before are stopped.
     rabbit_connect: async (args) => {
-      const id = requireString(args.connectionId, 'connectionId');
-      const conn = await requireConnection(rabbitApi, id);
+      const conn = await requireConnection(rabbitApi, args.connectionId);
       await testConnection(rabbitApi, conn);
-      if (state.connectedConnId && state.connectedConnId !== id) {
-        consumerStore.stopForConn(state.connectedConnId);
-      }
-      state.setConnectedConnId(id);
-      state.setSelectedConnId(id);
-      return { ok: true, connectedConnId: id };
+      if (state.connectedConnId && state.connectedConnId !== conn.id) consumerStore.stopForConn(state.connectedConnId);
+      state.setConnectedConnId(conn.id);
+      state.setSelectedConnId(conn.id);
+      return { ok: true, connectedConnId: conn.id };
     },
 
     rabbit_disconnect: async () => {
@@ -152,56 +251,13 @@ function buildHandlers(rabbitApi: RabbitApi, state: RabbitState): Record<string,
   };
 }
 
-// Registers the single `mcp:call` listener once and keeps it answering with
-// the *latest* Rabbit state via a ref, matching this repo's convention for
-// long-lived event listeners that read changing React state (see
-// docs/ai/CLAUDE.md's "Stable refs for long-lived event listeners") — same
-// pattern as the API Client's/Mock Server's/Redis's/Kafka's `useMcpBridge`.
 export function useMcpBridge(state: RabbitState, enabled = true): void {
   const sdk = usePluginSdkFor('rabbit-client');
-  const rabbitApi = useRabbitApi();
-  const handlersRef = useRef<Record<string, ToolHandler>>({});
-  handlersRef.current = buildHandlers(rabbitApi, state);
+  useMcpTools(sdk, RABBIT_MCP_TOOLS, buildHandlers(useRabbitApi(), state), enabled);
+}
 
-  useEffect(() => {
-    if (!isTauri || !enabled) return;
-    let cancelled = false;
-    let unlisten: (() => void) | null = null;
-
-    (async () => {
-      // Bundled with THIS plugin, not the platform — devtool-mcp-server.rs has
-      // no compiled-in tool list of its own (see that file), so registering
-      // here is what makes its tools show up in `list_tools` at all. Same
-      // 'native' + allowlist gate as `mcp_respond` below.
-      await sdk.native.invoke('mcp_register_tools', { pluginId: sdk.id, tools: RABBIT_MCP_TOOLS });
-      // Qua SDK: sự kiện `mcp:call` và lệnh `mcp_respond` đều nằm trong quyền
-      // 'native' + allowlist của plugin, nên cầu nối này cũng hiện trong nhật ký
-      // như mọi lời gọi khác thay vì là một đường đi vòng.
-      const fn = await sdk.native.listen<McpCallEvent>('mcp:call', async (payload) => {
-        const { id, tool, args } = payload;
-        const handler = handlersRef.current[tool];
-        // Not one of this bridge's tools — leave it alone rather than
-        // answering "unknown tool", since several bridges may be listening
-        // on the shared mcp:call event at once (see McpBackgroundBridge.tsx).
-        if (!handler) return;
-        try {
-          const result = await handler(args ?? {});
-          await sdk.native.invoke('mcp_respond', { id, result: result ?? null, error: null });
-        } catch (e) {
-          await sdk.native.invoke('mcp_respond', { id, result: null, error: (e as Error).message ?? String(e) });
-        }
-      });
-      if (cancelled) fn();
-      else unlisten = fn;
-    })();
-
-    return () => {
-      cancelled = true;
-      unlisten?.();
-      // Best-effort — this plugin's tools stop answering the moment
-      // `mcp:call` is unlistened anyway; unregistering just keeps
-      // `list_tools` honest about what will actually answer right now.
-      sdk.native.invoke('mcp_unregister_tools', { pluginId: sdk.id }).catch(() => {});
-    };
-  }, [enabled, sdk]);
+/** Mounted by the app while this tool is not on screen. Shows nothing. */
+export function McpBridge(): null {
+  useMcpBridge(useRabbitState());
+  return null;
 }
