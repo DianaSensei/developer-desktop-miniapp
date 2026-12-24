@@ -216,9 +216,10 @@ export function createConnectionStore<C extends StoredConnection>(
 
   async function loadAll(): Promise<C[]> {
     const configs = (await sdk.service.call<C[]>('list-configs')) ?? [];
+    const askedBefore = state.protection !== null;
     let current = await protection();
-    if (current.kind === 'old-service') {
-      // Free to ask again, and the first answer may have been a failed call.
+    if (current.kind === 'old-service' && askedBefore) {
+      // Free to ask again, and the last answer may have been a failed call.
       state.protection = null;
       current = await protection();
     }

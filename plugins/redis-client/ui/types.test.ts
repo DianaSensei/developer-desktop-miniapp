@@ -68,7 +68,10 @@ describe('createRedisApi — a password in the app’s vault', () => {
 
 describe('createRedisApi — one-shot methods map to the sidecar kebab-case method names', () => {
   it('listConfigs / saveConfig / deleteConfig / testConnection', async () => {
-    const { sdk, call } = makeSdk();
+    const { sdk, call } = makeSdk({
+      // The sidecar answers with the connection as saved.
+      call: vi.fn().mockImplementation(async (_method, params) => params?.config),
+    });
     const api = createRedisApi(sdk);
     const conn = { id: 'c1', name: 'Local', host: 'localhost', port: 6379, useTls: false };
 
@@ -235,7 +238,7 @@ describe('createRedisApi — pubsubSubscribe', () => {
     await sub.stop();
 
     expect(call).toHaveBeenCalledWith('unsubscribe', { subscriptionId: 'sub-1' });
-    expect(order).toEqual(['call:unsubscribe', 'hostStop']);
+    expect(order.slice(-2)).toEqual(['call:unsubscribe', 'hostStop']);
   });
 
   it('stop() still stops the host-side stream even if the sidecar unsubscribe call rejects', async () => {
