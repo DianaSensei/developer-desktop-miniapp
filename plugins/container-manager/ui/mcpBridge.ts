@@ -46,13 +46,16 @@ function buildHandlers(containerApi: ContainerApi, state: ContainerToolState): M
 
     container_logs: async (args) => {
       const containerId = requireString(args.containerId, 'containerId');
-      const lines = await collectLogs(containerApi, await target(args), {
+      const config = await target(args);
+      const lines = await collectLogs(containerApi, config, {
         containerId,
         tail: typeof args.tail === 'number' ? String(args.tail) : optionalString(args.tail) ?? '100',
         since: wholeNumber(args.since, 0, 0, Number.MAX_SAFE_INTEGER),
         until: wholeNumber(args.until, 0, 0, Number.MAX_SAFE_INTEGER),
         timestamps: args.timestamps === true,
       });
+      // The log of a container that is not there is empty too; this says so.
+      if (lines.length === 0) await containerApi.details(config, containerId);
       return logText(lines, optionalString(args.contains));
     },
 

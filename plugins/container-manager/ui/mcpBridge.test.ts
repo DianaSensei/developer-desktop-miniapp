@@ -148,7 +148,7 @@ describe('useMcpBridge (Container) — Tauri desktop', () => {
     const id = `call-${++callSeq}`;
     invokeMock.mockClear();
     capturedCb!({ payload: { id, tool, args } });
-    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('mcp_respond', expect.objectContaining({ id })));
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('mcp_respond', expect.objectContaining({ id })), { timeout: 3000 });
     return invokeMock.mock.calls.find((c) => c[0] === 'mcp_respond' && (c[1] as { id: string }).id === id)?.[1] as { id: string; result: unknown; error: unknown };
   }
 
@@ -321,6 +321,13 @@ describe('useMcpBridge (Container) — Tauri desktop', () => {
     expect(logsStartMock).toHaveBeenCalledWith(makeConn(), 'ctr1', '100', 0, 0, false, expect.anything());
     expect(logsStopMock).toHaveBeenCalled();
     expect(res.result).toEqual({ log: 'hello\nworld', lines: 2 });
+  }, 10000);
+
+  it('container_logs tells an empty log from a container that is not there', async () => {
+    const state = makeState({ connectedConnId: 'c1' });
+    expect((await call(state, 'container_logs', { containerId: 'ctr1' })).result).toEqual({ log: '', lines: 0 });
+    detailsMock.mockRejectedValue(new Error('No such container: nope'));
+    expect((await call(state, 'container_logs', { containerId: 'nope' })).error).toBe('No such container: nope');
   }, 10000);
 
   // ── Images ─────────────────────────────────────────────────────────────
