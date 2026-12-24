@@ -15,7 +15,7 @@ export interface McpToolDef {
 export const KAFKA_MCP_TOOLS: McpToolDef[] = [
   {
             "name": "kafka_list_connections",
-            "description": "List every saved Kafka broker profile (id, name, bootstrapServers, saslMechanism, saslUsername, saslPassword, sslEnabled). Values are returned as stored, unmasked, same as the app's own connection form.",
+            "description": "List every saved Kafka broker profile (id, name, bootstrapServers, saslMechanism, saslUsername, sslEnabled). Passwords are neither saved nor returned: this tool can't log in with SASL yet.",
             "inputSchema": { "type": "object", "properties": {} }
         },
         {
@@ -33,7 +33,6 @@ export const KAFKA_MCP_TOOLS: McpToolDef[] = [
                     "bootstrapServers": { "type": "string", "description": "Comma-separated host:port list." },
                     "saslMechanism": { "type": "string" },
                     "saslUsername": { "type": "string" },
-                    "saslPassword": { "type": "string" },
                     "sslEnabled": { "type": "boolean" }
                 },
                 "required": ["name", "bootstrapServers"]

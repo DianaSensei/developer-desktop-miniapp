@@ -23,6 +23,7 @@
 // là "kết thúc" và bỏ qua, không bao giờ tới được `onMessage` phía client.
 
 mod cluster;
+mod private_file;
 
 use cluster::{Cluster, TopicPartition, EARLIEST, LATEST};
 use rskafka::client::error::{Error as ClientError, ProtocolError};
@@ -98,7 +99,6 @@ pub struct BrokerConfig {
     pub bootstrap_servers: String,
     pub sasl_mechanism: Option<String>,
     pub sasl_username: Option<String>,
-    pub sasl_password: Option<String>,
     pub ssl_enabled: bool,
 }
 
@@ -245,7 +245,17 @@ pub struct BatchRecord {
 // `<app_data>/service-data/devtool-svc-kafka/`) — xem redis-client/sidecar's
 // comment tương ứng cho lý do cách ly bằng thư mục, không phải bằng tên file.
 
+#[cfg(test)]
+thread_local! {
+    /// The data folder of the test running on this thread.
+    static TEST_DATA_DIR: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
 fn app_data_dir() -> Result<PathBuf, String> {
+    #[cfg(test)]
+    if let Some(dir) = TEST_DATA_DIR.with(|d| d.borrow().clone()) {
+        return Ok(dir);
+    }
     std::env::var("DEVTOOL_SERVICE_DATA_DIR")
         .map(PathBuf::from)
         .map_err(|_| "DEVTOOL_SERVICE_DATA_DIR không được set — sidecar phải chạy qua service_host.rs".to_string())
@@ -273,10 +283,35 @@ fn save_configs(configs: &[BrokerConfig]) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let json = serde_json::to_string_pretty(configs).map_err(|e| e.to_string())?;
-    // Written next to it and renamed, so a crash leaves the old file.
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
-    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())
+    private_file::replace(&path, &json).map_err(|e| e.to_string())
+}
+
+/// Held while the file is read, changed and written back: calls run at the same
+/// time, and two of them could otherwise undo each other's change.
+static CONFIGS_LOCK: Mutex<()> = Mutex::new(());
+
+/// Changes the saved connections.
+fn update_configs(change: impl FnOnce(&mut Vec<BrokerConfig>)) -> Result<(), String> {
+    let _guard = CONFIGS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut configs = load_configs()?;
+    change(&mut configs);
+    save_configs(&configs)
+}
+
+/// Whether the file still has a SASL password. Earlier versions saved one that
+/// came through MCP, though this plugin has never logged in with SASL.
+fn holds_password(text: &str) -> bool {
+    serde_json::from_str::<Vec<serde_json::Value>>(text)
+        .is_ok_and(|configs| configs.iter().any(|c| c.get("saslPassword").is_some_and(|p| !p.is_null())))
+}
+
+/// Takes such passwords out of the file: `BrokerConfig` has no field for them,
+/// so saving what was read is enough.
+fn drop_passwords() -> Result<(), String> {
+    if std::fs::read_to_string(configs_path()?).is_ok_and(|text| holds_password(&text)) {
+        update_configs(|_| {})?;
+    }
+    Ok(())
 }
 
 fn find_config(config_id: &str) -> Result<BrokerConfig, String> {
@@ -372,28 +407,26 @@ fn opt_param<T: serde::de::DeserializeOwned>(params: &serde_json::Value, field: 
 
 async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::Value, String> {
     match method {
-        "list-configs" => Ok(serde_json::to_value(load_configs()?).unwrap()),
+        "list-configs" => {
+            drop_passwords()?;
+            Ok(serde_json::to_value(load_configs()?).unwrap())
+        }
 
         "save-config" => {
             let mut config: BrokerConfig = param(&params, "config")?;
             if config.id.is_empty() {
                 config.id = Uuid::new_v4().to_string();
             }
-            let mut configs = load_configs()?;
-            if let Some(pos) = configs.iter().position(|c| c.id == config.id) {
-                configs[pos] = config.clone();
-            } else {
-                configs.push(config.clone());
-            }
-            save_configs(&configs)?;
+            update_configs(|configs| match configs.iter_mut().find(|c| c.id == config.id) {
+                Some(saved) => *saved = config.clone(),
+                None => configs.push(config.clone()),
+            })?;
             Ok(serde_json::to_value(config).unwrap())
         }
 
         "delete-config" => {
             let config_id: String = param(&params, "configId")?;
-            let mut configs = load_configs()?;
-            configs.retain(|c| c.id != config_id);
-            save_configs(&configs)?;
+            update_configs(|configs| configs.retain(|c| c.id != config_id))?;
             Ok(serde_json::Value::Null)
         }
 
@@ -1035,5 +1068,28 @@ mod tests {
         if std::env::var("DEVTOOL_SERVICE_DATA_DIR").is_err() {
             assert!(app_data_dir().unwrap_err().contains("DEVTOOL_SERVICE_DATA_DIR"));
         }
+    }
+
+    #[tokio::test]
+    async fn listing_the_connections_takes_old_passwords_out_of_the_file() {
+        let dir = std::env::temp_dir().join(format!("devtool-kafka-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("brokers.json");
+        let saved = serde_json::json!([
+            { "id": "a", "name": "Prod", "bootstrapServers": "h:9092", "saslMechanism": "PLAIN", "saslUsername": "me", "saslPassword": "s3cret", "sslEnabled": false },
+            { "id": "b", "name": "Local", "bootstrapServers": "localhost:9092", "saslMechanism": null, "saslUsername": null, "saslPassword": null, "sslEnabled": false }
+        ]);
+        std::fs::write(&path, saved.to_string()).unwrap();
+        TEST_DATA_DIR.with(|d| *d.borrow_mut() = Some(dir.clone()));
+
+        let list = handle("list-configs", serde_json::Value::Null).await.unwrap();
+        assert_eq!(list.as_array().unwrap().len(), 2);
+        assert_eq!(list[0]["saslUsername"], "me");
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(!text.contains("s3cret") && text.contains("Prod") && text.contains("Local"), "{text}");
+        assert!(!holds_password(&text));
+
+        TEST_DATA_DIR.with(|d| *d.borrow_mut() = None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

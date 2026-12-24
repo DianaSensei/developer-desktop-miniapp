@@ -68,7 +68,6 @@ function buildHandlers(kafkaApi: KafkaApi, state: KafkaState): Record<string, To
         bootstrapServers: requireString(args.bootstrapServers, 'bootstrapServers'),
         saslMechanism: typeof args.saslMechanism === 'string' ? args.saslMechanism : undefined,
         saslUsername: typeof args.saslUsername === 'string' ? args.saslUsername : undefined,
-        saslPassword: typeof args.saslPassword === 'string' ? args.saslPassword : undefined,
         sslEnabled: typeof args.sslEnabled === 'boolean' ? args.sslEnabled : false,
       };
       return kafkaApi.saveConfig(conn);
