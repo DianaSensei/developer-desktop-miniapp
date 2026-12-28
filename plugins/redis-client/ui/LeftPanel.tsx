@@ -29,6 +29,8 @@ interface LeftPanelProps {
   connected: boolean;
   connecting: boolean;
   onConnect: () => void;
+  /** Connects to a connection that was just saved, before the list has it. */
+  onConnectTo: (config: RedisConnection) => void;
   onDisconnect: () => void;
   db: number;
   onSelectDb: (db: number) => void;
@@ -45,7 +47,7 @@ export function LeftPanel(props: LeftPanelProps) {
   const {
     connections, connectionsLoading, selectedConnId, onSelectConn, onConnectionsChanged,
     storageNotice, onRetryStorage,
-    connected, connecting, onConnect, onDisconnect,
+    connected, connecting, onConnect, onConnectTo, onDisconnect,
     db, onSelectDb,
     view, onShowOverview, onShowKeys, onShowCli, onShowPubSub, onShowAdmin,
   } = props;
@@ -56,12 +58,13 @@ export function LeftPanel(props: LeftPanelProps) {
 
   const conn = connections.find((c) => c.id === selectedConnId) ?? null;
 
-  const handleSave = async (config: RedisConnection) => {
+  const handleSave = async (config: RedisConnection, connect: boolean) => {
     const saved = await redisApi.saveConfig(config);
     setFormOpen(false);
     setEditing(null);
     onConnectionsChanged();
     onSelectConn(saved.id);
+    if (connect) onConnectTo({ ...config, id: saved.id });
   };
 
   return (
@@ -138,7 +141,9 @@ export function LeftPanel(props: LeftPanelProps) {
       {!conn ? (
         <div className="flex-1 flex items-center justify-center p-4 text-center">
           {!connectionsLoading && (
-            <p className="text-xs text-fg-mute">Add a connection to get started.</p>
+            <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}>
+              <Plus className="h-3.5 w-3.5 mr-1.5" /> Add connection
+            </Button>
           )}
         </div>
       ) : (

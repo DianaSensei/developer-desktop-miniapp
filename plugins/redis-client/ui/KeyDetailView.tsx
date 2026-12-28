@@ -13,6 +13,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
 import type { RedisConnection, KeyValue, StreamEntry } from './types';
+import { reformatJson } from './exactJson';
 import { useRedisApi } from './api';
 import { MathConfirmDialog } from './MathConfirmDialog';
 import { formatBytes } from './format';
@@ -330,7 +331,7 @@ function StringEditor({ initial, onSave }: { initial: string; onSave: (v: string
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setDraft(JSON.stringify(JSON.parse(draft), null, 2))}
+              onClick={() => setDraft(reformatJson(draft, '  '))}
               title="Pretty-print this value as JSON"
             >
               <FileJson className="h-3.5 w-3.5 mr-1.5" /> View as JSON

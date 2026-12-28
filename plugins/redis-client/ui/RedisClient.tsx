@@ -83,19 +83,23 @@ export function RedisClient() {
 
   useLiveConnection(sdk, isConnected);
 
-  const handleConnect = useCallback(async () => {
-    if (!conn) return;
+  const connectTo = useCallback(async (target: RedisConnection) => {
     setConnecting(true);
     setConnectError(null);
     try {
-      await redisApi.testConnection(conn);
-      setConnectedConnId(conn.id);
+      await redisApi.testConnection(target);
+      setConnectedConnId(target.id);
     } catch (e) {
       setConnectError(String(e instanceof Error ? e.message : e));
     } finally {
       setConnecting(false);
     }
-  }, [conn, setConnectedConnId]);
+  }, [setConnectedConnId]);
+
+  const handleConnect = useCallback(() => { if (conn) void connectTo(conn); }, [conn, connectTo]);
+
+  // The reason one connection failed says nothing about another.
+  useEffect(() => { setConnectError(null); }, [selectedConnId]);
 
   const handleDisconnect = useCallback(() => {
     setConnectError(null);
@@ -136,6 +140,7 @@ export function RedisClient() {
           connected={isConnected}
           connecting={connecting}
           onConnect={handleConnect}
+          onConnectTo={connectTo}
           onDisconnect={handleDisconnect}
           db={db}
           onSelectDb={setDb}
