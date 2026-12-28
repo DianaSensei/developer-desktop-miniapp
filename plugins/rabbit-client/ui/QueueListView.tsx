@@ -15,6 +15,7 @@ import {
 import type { RabbitConnection, QueueAmqpInfo } from './types';
 import { useRabbitApi } from './api_sdk';
 import { rabbitMgmt, type PagedQueues } from './api';
+import { useRemembered } from './useRemembered';
 import { useRabbitData } from './useRabbitData';
 import { knownNamesStore, useKnownNames } from './knownNamesStore';
 import { ViewHeader } from '@/components/ui/view-header';
@@ -43,7 +44,7 @@ export function QueueListView(props: QueueListViewProps) {
 }
 
 function MgmtQueueListView({ conn, refreshKey, onRefresh, onSelectQueue }: QueueListViewProps) {
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useRemembered(`${conn.id}:queues`, '');
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   // Search is sent to the broker (server-side filter), debounced; reset to page 1.

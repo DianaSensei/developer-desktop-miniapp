@@ -18,6 +18,7 @@ import {
 import type { RabbitConnection, ExchangeInfo, ExchangeAmqpInfo } from './types';
 import { useRabbitApi } from './api_sdk';
 import { rabbitMgmt } from './api';
+import { useRemembered } from './useRemembered';
 import { useRabbitData } from './useRabbitData';
 import { knownNamesStore, useKnownNames } from './knownNamesStore';
 import { ViewHeader } from '@/components/ui/view-header';
@@ -39,7 +40,7 @@ export function ExchangeListView(props: ExchangeListViewProps) {
 }
 
 function MgmtExchangeListView({ conn, refreshKey, onRefresh, onSelectExchange }: ExchangeListViewProps) {
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useRemembered(`${conn.id}:exchanges`, '');
   const [createOpen, setCreateOpen] = useState(false);
   const exchanges = useRabbitData<ExchangeInfo[]>(() => rabbitMgmt.listExchanges(conn), [conn.id, refreshKey]);
 
