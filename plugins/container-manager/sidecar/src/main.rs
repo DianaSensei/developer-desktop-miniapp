@@ -649,37 +649,101 @@ pub struct PruneResult {
     pub space_reclaimed: i64,
 }
 
-/// Per-volume disk usage (bytes), keyed by volume name — port nguyên vẹn từ
-/// `container_tool::volume_sizes` (bản Unix). Raw request thủ công qua
-/// `hyperlocal`/`hyper-util` trên CÙNG Unix socket `connect()` dùng, vì
-/// bollard's typed `df()` response (`SystemDataUsageResponse`) chỉ mang
-/// counter tổng hợp, KHÔNG có mảng `Volumes[]` per-item mà `/system/df` JSON
-/// thô thực sự trả về — xem comment đầy đủ ở container_tool.rs.
+/// `/system/df` thô, qua `hyperlocal`/`hyper-util` trên CÙNG Unix socket
+/// `connect()` dùng. bollard chỉ đọc được các trường có từ API 1.52
+/// (`ImageUsage`, …): với Docker cũ hơn và Podman, `df()` của nó trả về rỗng
+/// mà không báo lỗi.
 #[cfg(unix)]
-async fn volume_sizes(config: &ContainerConnection) -> Result<HashMap<String, i64>, String> {
+async fn raw_df(config: &ContainerConnection, query: &str) -> Result<serde_json::Value, String> {
     use http_body_util::{BodyExt, Full};
     use hyper_util::{client::legacy::Client, rt::TokioExecutor};
 
     let path = expand_socket_path(&config.socket_path);
     let client: Client<hyperlocal::UnixConnector, Full<bytes::Bytes>> =
         Client::builder(TokioExecutor::new()).build(hyperlocal::UnixConnector);
-    let uri: hyper::Uri = hyperlocal::Uri::new(&path, "/system/df?type=volume").into();
+    let uri: hyper::Uri = hyperlocal::Uri::new(&path, &format!("/system/df{query}")).into();
 
     let resp = client.get(uri).await.map_err(|e| e.to_string())?;
     let body = resp.into_body().collect().await.map_err(|e| e.to_string())?.to_bytes();
     let json: serde_json::Value = serde_json::from_slice(&body).map_err(|e| e.to_string())?;
-
-    let mut sizes = HashMap::new();
-    if let Some(volumes) = json.get("Volumes").and_then(|v| v.as_array()) {
-        for v in volumes {
-            let name = v.get("Name").and_then(|n| n.as_str());
-            let size = v.get("UsageData").and_then(|u| u.get("Size")).and_then(|s| s.as_i64());
-            if let (Some(name), Some(size)) = (name, size) {
-                sizes.insert(name.to_string(), size);
-            }
-        }
+    match json.get("message").and_then(|m| m.as_str()) {
+        Some(error) => Err(error.to_string()),
+        None => Ok(json),
     }
-    Ok(sizes)
+}
+
+/// Per-volume disk usage (bytes), keyed by volume name. `verbose` là chỗ API
+/// 1.52 trở đi để danh sách từng volume; bản cũ bỏ qua nó.
+#[cfg(unix)]
+async fn volume_sizes(config: &ContainerConnection) -> Result<HashMap<String, i64>, String> {
+    Ok(sizes_by_volume(&raw_df(config, "?type=volume&verbose=1").await?))
+}
+
+#[cfg(unix)]
+async fn disk_usage(config: &ContainerConnection) -> Result<serde_json::Value, String> {
+    Ok(usage_totals(&raw_df(config, "").await?))
+}
+
+#[cfg(windows)]
+async fn disk_usage(config: &ContainerConnection) -> Result<serde_json::Value, String> {
+    let df = connect_for_work(config)?.df(None).await.map_err(|e| e.to_string())?;
+    Ok(serde_json::to_value(df).unwrap())
+}
+
+#[cfg_attr(windows, allow(dead_code))]
+fn list<'a>(json: &'a serde_json::Value, key: &str) -> &'a [serde_json::Value] {
+    json.get(key).and_then(|v| v.as_array()).map(Vec::as_slice).unwrap_or_default()
+}
+
+#[cfg_attr(windows, allow(dead_code))]
+fn sizes_by_volume(df: &serde_json::Value) -> HashMap<String, i64> {
+    let volumes = match list(df, "Volumes") {
+        [] => list(&df["VolumeUsage"], "Items"),
+        volumes => volumes,
+    };
+    volumes
+        .iter()
+        .filter_map(|v| Some((v["Name"].as_str()?.to_string(), v["UsageData"]["Size"].as_i64()?)))
+        .collect()
+}
+
+/// The four totals as API 1.52 gives them. For an older daemon they are added
+/// up from its lists, the way `docker system df` does it.
+#[cfg_attr(windows, allow(dead_code))]
+fn usage_totals(df: &serde_json::Value) -> serde_json::Value {
+    const KEYS: [&str; 4] = ["ImageUsage", "ContainerUsage", "VolumeUsage", "BuildCacheUsage"];
+    if KEYS.iter().any(|k| df.get(*k).is_some()) {
+        return KEYS.iter().filter_map(|k| Some((k.to_string(), df.get(*k)?.clone()))).collect::<serde_json::Map<_, _>>().into();
+    }
+    // -1 says that the daemon did not work a size out.
+    let size = |v: &serde_json::Value| v.as_i64().unwrap_or(0).max(0);
+    let total = |items: &[serde_json::Value], in_use: &dyn Fn(&serde_json::Value) -> bool, bytes: &dyn Fn(&serde_json::Value) -> i64| {
+        let (used, free): (Vec<_>, Vec<_>) = items.iter().partition(|i| in_use(i));
+        let sum = |some: &[&serde_json::Value]| some.iter().map(|i| bytes(i)).sum::<i64>();
+        (items.len(), used.len(), sum(&used), sum(&free))
+    };
+    let usage = |count: usize, active: usize, bytes: i64, reclaimable: i64| {
+        serde_json::json!({ "TotalCount": count, "ActiveCount": active, "TotalSize": bytes, "Reclaimable": reclaimable })
+    };
+
+    // Images share layers, so their sizes add up to more than the disk holds.
+    let layers = size(&df["LayersSize"]);
+    let own = |i: &serde_json::Value| if size(&i["SharedSize"]) <= size(&i["Size"]) { size(&i["Size"]) - size(&i["SharedSize"]) } else { 0 };
+    let (images, images_used, images_used_bytes, _) = total(list(df, "Images"), &|i| i["Containers"].as_i64().unwrap_or(0) != 0, &own);
+    let running = |c: &serde_json::Value| matches!(c["State"].as_str(), Some("running" | "paused" | "restarting"));
+    let (containers, containers_used, used, free) = total(list(df, "Containers"), &running, &|c| size(&c["SizeRw"]));
+    let container_usage = usage(containers, containers_used, used + free, free);
+    let (volumes, volumes_used, used, free) =
+        total(list(df, "Volumes"), &|v| v["UsageData"]["RefCount"].as_i64().unwrap_or(0) != 0, &|v| size(&v["UsageData"]["Size"]));
+    let volume_usage = usage(volumes, volumes_used, used + free, free);
+    let own = |c: &serde_json::Value| if c["Shared"] == true { 0 } else { size(&c["Size"]) };
+    let (cache, cache_used, used, free) = total(list(df, "BuildCache"), &|c| c["InUse"] == true, &own);
+    serde_json::json!({
+        "ImageUsage": usage(images, images_used, layers, (layers - images_used_bytes).max(0)),
+        "ContainerUsage": container_usage,
+        "VolumeUsage": volume_usage,
+        "BuildCacheUsage": usage(cache, cache_used, used + free, free),
+    })
 }
 
 /// Windows named-pipe transport isn't wired up for this raw request (only the
@@ -1478,9 +1542,7 @@ async fn handle(method: &str, params: serde_json::Value) -> Result<serde_json::V
         "system-df" => {
             let config_id: String = param(&params, "configId")?;
             let config = find_config(&config_id)?;
-            let docker = connect_for_work(&config)?;
-            let df = docker.df(None).await.map_err(|e| e.to_string())?;
-            Ok(serde_json::to_value(df).unwrap())
+            disk_usage(&config).await
         }
 
         // ── Bước 3: logs/stats — phần một-lần của method dispatch ────────────
@@ -1867,6 +1929,41 @@ mod tests {
     async fn system_df_config_khong_ton_tai_tra_ve_loi_ro_rang() {
         let res = handle("system-df", serde_json::json!({ "configId": "khong-ton-tai" })).await;
         assert!(res.is_err());
+    }
+
+    #[test]
+    fn usage_totals_of_a_daemon_before_1_52_are_added_up() {
+        let df = serde_json::json!({
+            "LayersSize": 100,
+            "Images": [
+                { "Containers": 1, "Size": 70, "SharedSize": 20 },
+                { "Containers": 0, "Size": 50, "SharedSize": 20 },
+                { "Containers": 0, "Size": 10, "SharedSize": -1 },
+            ],
+            "Containers": [{ "State": "running", "SizeRw": 5 }, { "State": "exited", "SizeRw": 3 }, { "State": "created" }],
+            "Volumes": [
+                { "Name": "a", "UsageData": { "Size": 7, "RefCount": 1 } },
+                { "Name": "b", "UsageData": { "Size": 2, "RefCount": 0 } },
+                { "Name": "c", "UsageData": { "Size": -1, "RefCount": 0 } },
+            ],
+            "BuildCache": null,
+        });
+        let usage = |count: i64, active: i64, bytes: i64, free: i64| serde_json::json!({ "TotalCount": count, "ActiveCount": active, "TotalSize": bytes, "Reclaimable": free });
+        assert_eq!(usage_totals(&df), serde_json::json!({
+            "ImageUsage": usage(3, 1, 100, 50),
+            "ContainerUsage": usage(3, 1, 8, 3),
+            "VolumeUsage": usage(3, 1, 9, 2),
+            "BuildCacheUsage": usage(0, 0, 0, 0),
+        }));
+        assert_eq!(sizes_by_volume(&df)["a"], 7);
+    }
+
+    #[test]
+    fn a_newer_daemon_gives_the_totals_and_lists_volumes_elsewhere() {
+        let df = serde_json::json!({ "ImageUsage": { "TotalSize": 5 }, "LayersSize": 9, "VolumeUsage": { "Items": [{ "Name": "a", "UsageData": { "Size": 7 } }] } });
+        assert_eq!(usage_totals(&df)["ImageUsage"]["TotalSize"], 5);
+        assert!(usage_totals(&df).get("LayersSize").is_none());
+        assert_eq!(sizes_by_volume(&df), HashMap::from([("a".to_string(), 7)]));
     }
 
     #[test]
