@@ -485,7 +485,9 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
     document.addEventListener('mouseup', onUp);
   };
 
-  const gridCols = `${colWidths.partition}px ${colWidths.offset}px ${colWidths.key}px 1fr ${colWidths.timestamp}px`;
+  // The open detail shows the time; its column would leave no room for the value.
+  const showTime = !selectedMsg;
+  const gridCols = `${colWidths.partition}px ${colWidths.offset}px ${colWidths.key}px minmax(0, 1fr)${showTime ? ` ${colWidths.timestamp}px` : ''}`;
 
   /** Partitions that still hold messages older than what is shown. */
   const olderPartitions = () => partitions
@@ -914,8 +916,10 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
               <ColHeader label="Key" col="key" {...sortProps}
                 onResizeStart={(e) => startColResize('key', e)} />
               <ColHeader label="Value" col="value" {...sortProps} />
-              <ColHeader label="Timestamp" col="timestamp" {...sortProps}
-                onResizeStart={(e) => startColResize('timestamp', e)} />
+              {showTime && (
+                <ColHeader label="Timestamp" col="timestamp" {...sortProps}
+                  onResizeStart={(e) => startColResize('timestamp', e)} />
+              )}
             </div>
           )}
 
@@ -950,15 +954,12 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
                         ? msg.value
                         : <span className="italic text-fg-mute/40">null</span>}
                     </span>
-                    <span className="flex items-center justify-between gap-1 text-xs text-fg-mute min-w-0">
-                      <span className="truncate">{ts}</span>
-                      <ChevronRight
-                        className={cn(
-                          'w-3 h-3 shrink-0 transition-opacity',
-                          isSelected ? 'opacity-100 text-acc' : 'opacity-0 group-hover:opacity-50',
-                        )}
-                      />
-                    </span>
+                    {showTime && (
+                      <span className="flex items-center justify-between gap-1 text-xs text-fg-mute min-w-0">
+                        <span className="truncate">{ts}</span>
+                        <ChevronRight className="w-3 h-3 shrink-0 transition-opacity opacity-0 group-hover:opacity-50" />
+                      </span>
+                    )}
                   </button>
                 );
               })}
