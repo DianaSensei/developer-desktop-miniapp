@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { collectLogs, containerRow, logText, maskEnv } from './mcpData';
+import { collectLogs, containerRow, diskUsage, imageParts, logText, maskEnv, pull } from './mcpData';
 import type { LogLine } from './types';
 
 it('maskEnv hides what looks like a credential and nothing else', () => {
@@ -52,5 +52,49 @@ describe('logs', () => {
     const long = logText(Array.from({ length: 100 }, (_, i) => ({ stream: 'stdout', message: `${i} ${'x'.repeat(1_000)}` })));
     expect(long.log.endsWith(`99 ${'x'.repeat(1_000)}`)).toBe(true);
     expect(long.olderLinesLeftOut).toBeGreaterThan(30);
+  });
+});
+
+describe('imageParts', () => {
+  it.each([
+    ['postgres', 'postgres', 'latest'],
+    ['postgres:17', 'postgres', '17'],
+    ['localhost:5000/app', 'localhost:5000/app', 'latest'],
+    ['ghcr.io/org/app:1.2', 'ghcr.io/org/app', '1.2'],
+    ['redis@sha256:ab', 'redis', 'sha256:ab'],
+  ])('%s', (given, image, tag) => expect(imageParts(given)).toEqual({ image, tag }));
+});
+
+it('diskUsage lists the largest volumes, and does without what is missing', () => {
+  expect(diskUsage({ ImageUsage: { TotalCount: 3, ActiveCount: 1, TotalSize: 30, Reclaimable: 20 } }, { a: 1, b: 5 })).toEqual({
+    images: { count: 3, inUse: 1, bytes: 30, freeableBytes: 20 },
+    containers: { count: 0, inUse: 0, bytes: 0, freeableBytes: 0 },
+    volumes: { count: 0, inUse: 0, bytes: 0, freeableBytes: 0 },
+    buildCache: { count: 0, inUse: 0, bytes: 0, freeableBytes: 0 },
+    largestVolumes: [{ name: 'b', bytes: 5 }, { name: 'a', bytes: 1 }],
+  });
+});
+
+describe('pull', () => {
+  const conn = { id: 'c1', name: 'Local', socketPath: '/x' };
+
+  it('reports about once a second, in numbers that go up', async () => {
+    let t = 0;
+    const progress = vi.fn();
+    const imagePull = async (_c: unknown, _i: string, _t: string, onProgress: (p: { status: string; id?: string }) => void) => {
+      onProgress({ status: 'Pulling from library/x', id: '17' });
+      for (const id of ['a', 'b']) onProgress({ status: 'Downloading', id });
+      t = 1_000;
+      onProgress({ status: 'Pull complete', id: 'a' });
+    };
+    await pull({ imagePull }, conn, 'x', '17', { signal: new AbortController().signal, progress }, () => t);
+    expect(progress.mock.calls).toEqual([[1, undefined, '0 of 0 layers ready'], [2, undefined, '1 of 2 layers ready']]);
+  });
+
+  it('stops waiting when the client gives up', async () => {
+    const client = new AbortController();
+    const waiting = pull({ imagePull: () => new Promise(() => {}) }, conn, 'x', '17', { signal: client.signal, progress: () => {} });
+    client.abort();
+    await expect(waiting).rejects.toThrow('may still finish');
   });
 });

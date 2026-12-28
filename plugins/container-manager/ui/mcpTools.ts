@@ -1,7 +1,7 @@
 // MCP tools of this plugin. Each name here has a handler in ./mcpBridge.ts
 // (mcpBridge.test.ts fails when they differ). Written for an LLM to read.
 
-import { withHints, type McpToolDef } from '@/lib/mcp';
+import { fields, withHints, type McpToolDef } from '@/lib/mcp';
 
 const connectionId = {
   type: 'string',
@@ -29,10 +29,10 @@ const TOOLS: McpToolDef[] = [
     description: 'Recent log output of a container, as it is now (not a live tail); lines from stderr start with "stderr| ".',
     inputSchema: onConnection({
       containerId,
-      tail: { type: 'string', description: 'A number of lines, or "all". Default "100".' },
+      tail: { type: 'string', default: '100', description: 'A number of lines, or "all".' },
       contains: { type: 'string', description: 'Only lines of that tail that contain this text (any case).' },
-      since: { type: 'number', description: 'Unix seconds.' },
-      until: { type: 'number', description: 'Unix seconds.' },
+      since: { type: 'integer', minimum: 0, description: 'Unix seconds.' },
+      until: { type: 'integer', minimum: 0, description: 'Unix seconds.' },
       timestamps: { type: 'boolean' },
     }, ['containerId']),
   },
@@ -47,6 +47,33 @@ const TOOLS: McpToolDef[] = [
     description: 'Remove a container and what is written inside it. `force` true removes it even while running.',
     inputSchema: onConnection({ containerId, force: { type: 'boolean' } }, ['containerId']),
   },
+  {
+    name: 'container_set_limits',
+    description: 'Change limits of a container while it keeps running. Only what is given changes; 0 removes a limit. Raising `memoryMb` above the container\'s memory + swap needs `memoryAndSwapMb` too.',
+    inputSchema: onConnection({
+      containerId,
+      cpus: { type: 'number', minimum: 0, description: 'For example 1.5.' },
+      memoryMb: { type: 'number', minimum: 0 },
+      memoryAndSwapMb: { type: 'number', minimum: -1, description: 'Memory and swap together; -1 for no limit.' },
+      pidsLimit: { type: 'integer', minimum: 0 },
+      restartPolicy: { type: 'string', enum: ['no', 'always', 'unless-stopped', 'on-failure'] },
+    }, ['containerId']),
+  },
+  {
+    name: 'container_disk_usage',
+    description: 'What images, containers, volumes and the build cache take up, how much of it container_prune can free, and the largest volumes.',
+    inputSchema: onConnection({}),
+  },
+  {
+    name: 'container_prune',
+    description: 'Delete everything of one kind that no container uses. There is no undo: `stoppedContainers` loses what was written inside them, and `volumes` the data of unnamed volumes. `danglingImages` are layers without a name, `unusedImages` all images without a container. Look at container_disk_usage first.',
+    inputSchema: onConnection({ what: { type: 'string', enum: ['stoppedContainers', 'danglingImages', 'unusedImages', 'volumes', 'networks'] } }, ['what']),
+  },
+  {
+    name: 'container_pull_image',
+    description: 'Download an image, or the current version of one. Reports progress; the runtime goes on downloading if you stop waiting.',
+    inputSchema: onConnection({ image: { type: 'string', description: 'For example "postgres:17" or "ghcr.io/org/app:1.2". Without a tag it is "latest".' } }, ['image']),
+  },
   { name: 'container_list_images', description: 'Images with their tags, creation time and size.', inputSchema: onConnection({}) },
   {
     name: 'container_image_details',
@@ -60,6 +87,16 @@ const TOOLS: McpToolDef[] = [
   },
   { name: 'container_list_volumes', description: 'Volumes with driver and mount point.', inputSchema: onConnection({}) },
   { name: 'container_list_networks', description: 'Networks with driver and scope.', inputSchema: onConnection({}) },
+  {
+    name: 'container_remove_volume',
+    description: 'Delete a volume with the data in it. There is no undo. Fails while a container uses it.',
+    inputSchema: onConnection({ name: { type: 'string' } }, ['name']),
+  },
+  {
+    name: 'container_remove_network',
+    description: 'Remove a network. Fails while a container is attached to it.',
+    inputSchema: onConnection({ name: { type: 'string', description: 'Name or id.' } }, ['name']),
+  },
   {
     name: 'container_detect_sockets',
     description: 'Container runtimes found on this computer (Docker Desktop, colima, OrbStack, Podman, …) with the socket path container_add_connection needs.',
@@ -77,7 +114,7 @@ const TOOLS: McpToolDef[] = [
     description: 'Change a saved container connection. Only the fields in `patch` change.',
     inputSchema: {
       type: 'object',
-      properties: { connectionId: { type: 'string' }, patch: { type: 'object' } },
+      properties: { connectionId: { type: 'string' }, patch: fields({ name: { type: 'string' }, socketPath: { type: 'string' } }) },
       required: ['connectionId', 'patch'],
     },
   },
@@ -95,8 +132,16 @@ const TOOLS: McpToolDef[] = [
 export const CONTAINER_MCP_TOOLS = withHints(TOOLS, {
   reads: [
     'container_list', 'container_inspect', 'container_logs', 'container_stats', 'container_list_images', 'container_image_details',
-    'container_list_volumes', 'container_list_networks', 'container_detect_sockets', 'container_list_connections',
+    'container_list_volumes', 'container_list_networks', 'container_disk_usage', 'container_detect_sockets', 'container_list_connections',
     'container_get_connection', 'container_test_connection', 'container_connection_status',
   ],
-  adds: ['container_start', 'container_unpause', 'container_add_connection', 'container_connect', 'container_disconnect'],
+  adds: ['container_start', 'container_unpause', 'container_pull_image', 'container_add_connection', 'container_connect', 'container_disconnect'],
+  repeatable: [
+    'container_start', 'container_stop', 'container_pause', 'container_unpause', 'container_set_limits', 'container_prune', 'container_pull_image',
+    'container_update_connection', 'container_delete_connection', 'container_connect', 'container_disconnect',
+  ],
+  inApp: [
+    'container_detect_sockets', 'container_list_connections', 'container_get_connection', 'container_add_connection',
+    'container_update_connection', 'container_delete_connection', 'container_disconnect', 'container_connection_status',
+  ],
 });

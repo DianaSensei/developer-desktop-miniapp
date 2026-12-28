@@ -33,6 +33,10 @@ const imageListMock = vi.fn();
 const imageDetailsMock = vi.fn();
 const imageRemoveMock = vi.fn();
 const emptyList = vi.fn(async () => []);
+const more = {
+  updateResources: vi.fn(), systemDf: vi.fn(), volumeSizes: vi.fn(), prune: vi.fn(), imagePrune: vi.fn(), volumePrune: vi.fn(), networkPrune: vi.fn(),
+  imagePull: vi.fn(), volumeRemove: vi.fn(), networkRemove: vi.fn(),
+};
 
 vi.mock('@tauri-apps/api/event', () => ({ listen: (...args: unknown[]) => listenMock(...args) }));
 vi.mock('@tauri-apps/api/core', () => ({
@@ -63,6 +67,7 @@ vi.mock('./api_sdk', () => ({
       volumeList: emptyList,
       networkList: emptyList,
       detectSockets: emptyList,
+      ...more,
     }),
 }));
 
@@ -112,6 +117,7 @@ beforeEach(() => {
   imageListMock.mockReset().mockResolvedValue([]);
   imageDetailsMock.mockReset().mockResolvedValue({ id: 'img1' });
   imageRemoveMock.mockReset().mockResolvedValue(undefined);
+  Object.values(more).forEach((m) => m.mockReset().mockResolvedValue({}));
 });
 afterEach(() => {
   delete (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
@@ -134,8 +140,8 @@ describe('useMcpBridge (Container) — Tauri desktop', () => {
   beforeEach(() => {
     capturedCb = undefined;
     unlisten.mockClear();
-    listenMock.mockImplementation((_event: string, cb: CallHandler) => {
-      capturedCb = cb;
+    listenMock.mockImplementation((event: string, cb: CallHandler) => {
+      if (event === 'mcp:call') capturedCb = cb;
       return Promise.resolve(unlisten);
     });
   });
@@ -152,10 +158,10 @@ describe('useMcpBridge (Container) — Tauri desktop', () => {
     return invokeMock.mock.calls.find((c) => c[0] === 'mcp_respond' && (c[1] as { id: string }).id === id)?.[1] as { id: string; result: unknown; error: unknown };
   }
 
-  it('registers exactly one mcp:call listener', async () => {
+  it('listens for calls and for cancelled ones, once each', async () => {
     await renderBridge(makeState());
-    await waitFor(() => expect(listenMock).toHaveBeenCalledTimes(1));
-    expect(listenMock.mock.calls[0][0]).toBe('mcp:call');
+    await waitFor(() => expect(listenMock).toHaveBeenCalledTimes(2));
+    expect(listenMock.mock.calls.map((c) => c[0])).toEqual(['mcp:cancel', 'mcp:call']);
   });
 
   it('an mcp:call for a tool this bridge does not own is left unanswered', async () => {
@@ -332,6 +338,38 @@ describe('useMcpBridge (Container) — Tauri desktop', () => {
 
   // ── Images ─────────────────────────────────────────────────────────────
 
+  it('container_set_limits sends only what was given', async () => {
+    const res = await call(makeState(), 'container_set_limits', { containerId: 'web', cpus: 1.5, memoryMb: 0 });
+    expect(more.updateResources).toHaveBeenCalledWith(makeConn(), 'web', { nanoCpus: 1_500_000_000, cpuQuota: 0, cpuPeriod: 0, memoryBytes: 0 });
+    expect(res.result).toEqual({ ok: true, connection: 'Local' });
+    expect((await call(makeState(), 'container_set_limits', { containerId: 'web' })).error).toMatch(/which limit/);
+  });
+
+  it('container_prune deletes the one kind that was named', async () => {
+    more.imagePrune.mockResolvedValue({ deleted: 2, spaceReclaimed: 10 });
+    const res = await call(makeState(), 'container_prune', { what: 'danglingImages' });
+    expect(more.imagePrune).toHaveBeenCalledWith(makeConn(), true);
+    expect(res.result).toEqual({ ok: true, connection: 'Local', deleted: 2, freedBytes: 10 });
+    expect((await call(makeState(), 'container_prune', { what: 'constructor' })).error).toMatch(/must be one of/);
+    expect((await call(makeState(), 'container_prune', {})).error).toMatch(/"what" is required/);
+    for (const other of ['prune', 'volumePrune', 'networkPrune'] as const) expect(more[other]).not.toHaveBeenCalled();
+  });
+
+  it('container_pull_image pulls the tag, and says how it went', async () => {
+    const res = await call(makeState(), 'container_pull_image', { image: 'postgres:17' });
+    expect(more.imagePull).toHaveBeenCalledWith(makeConn(), 'postgres', '17', expect.any(Function));
+    expect(res.result).toEqual({ ok: true, connection: 'Local', image: 'postgres', tag: '17' });
+    more.imagePull.mockRejectedValue(new Error('manifest unknown'));
+    expect((await call(makeState(), 'container_pull_image', { image: 'nope' })).error).toBe('manifest unknown');
+  });
+
+  it('removes a volume or a network, never by force', async () => {
+    await call(makeState(), 'container_remove_volume', { name: 'data' });
+    expect(more.volumeRemove).toHaveBeenCalledWith(makeConn(), 'data', false);
+    await call(makeState(), 'container_remove_network', { name: 'back' });
+    expect(more.networkRemove).toHaveBeenCalledWith(makeConn(), 'back');
+  });
+
   it('container_list_images/container_image_details/container_remove_image forward to the active connection', async () => {
     const state = makeState({ connectedConnId: 'c1' });
     imageListMock.mockResolvedValue([{ Id: 'img1' }]);
@@ -345,7 +383,7 @@ describe('useMcpBridge (Container) — Tauri desktop', () => {
 
     const removed = await call(state, 'container_remove_image', { imageId: 'img1', force: true });
     expect(imageRemoveMock).toHaveBeenCalledWith(makeConn(), 'img1', true);
-    expect(removed.result).toEqual({ ok: true });
+    expect(removed.result).toEqual({ ok: true, connection: 'Local' });
   });
 
   it('listens before it registers, and unregisters once', async () => {
@@ -353,7 +391,7 @@ describe('useMcpBridge (Container) — Tauri desktop', () => {
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('mcp_register_tools', expect.objectContaining({ pluginId: 'container-manager' })));
     expect(listenMock.mock.invocationCallOrder[0]).toBeLessThan(invokeMock.mock.invocationCallOrder[0]);
     unmount();
-    expect(unlisten).toHaveBeenCalledTimes(1);
+    expect(unlisten).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(invokeMock.mock.calls.filter((c) => c[0] === 'mcp_unregister_tools')).toHaveLength(1));
   });
 

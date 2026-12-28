@@ -7,9 +7,9 @@
 // touch what the screen shows, through the same persisted state it uses.
 
 import { usePluginSdkFor } from '@/platform';
-import { optionalString, pickConnection, requireString, useMcpTools, wholeNumber, type McpArgs, type McpHandlers } from '@/lib/mcp';
+import { doneOn, optionalString, pickConnection, requireString, useMcpTools, wholeNumber, type McpArgs, type McpHandlers } from '@/lib/mcp';
 import { useContainerApi } from './api_sdk';
-import { collectLogs, containerRow, logText, maskEnv } from './mcpData';
+import { collectLogs, containerRow, diskUsage, imageParts, limitsOf, logText, maskEnv, pull } from './mcpData';
 import { CONTAINER_MCP_TOOLS } from './mcpTools';
 import type { ContainerApi, ContainerConnection } from './types';
 import { useContainerState, type ContainerToolState } from './useContainerState';
@@ -27,8 +27,9 @@ function buildHandlers(containerApi: ContainerApi, state: ContainerToolState): M
   /** The tools that do one thing to one container. */
   const act = (run: (config: ContainerConnection, id: string, args: McpArgs) => Promise<void>) => async (args: McpArgs) => {
     const id = requireString(args.containerId, 'containerId');
-    await run(await target(args), id, args);
-    return { ok: true };
+    const conn = await target(args);
+    await run(conn, id, args);
+    return doneOn(conn);
   };
 
   return {
@@ -44,7 +45,7 @@ function buildHandlers(containerApi: ContainerApi, state: ContainerToolState): M
       return { ...details, env: maskEnv(details.env ?? []) };
     },
 
-    container_logs: async (args) => {
+    container_logs: async (args, { signal }) => {
       const containerId = requireString(args.containerId, 'containerId');
       const config = await target(args);
       const lines = await collectLogs(containerApi, config, {
@@ -53,7 +54,7 @@ function buildHandlers(containerApi: ContainerApi, state: ContainerToolState): M
         since: wholeNumber(args.since, 0, 0, Number.MAX_SAFE_INTEGER),
         until: wholeNumber(args.until, 0, 0, Number.MAX_SAFE_INTEGER),
         timestamps: args.timestamps === true,
-      });
+      }, signal);
       // The log of a container that is not there is empty too; this says so.
       if (lines.length === 0) await containerApi.details(config, containerId);
       return logText(lines, optionalString(args.contains));
@@ -75,6 +76,36 @@ function buildHandlers(containerApi: ContainerApi, state: ContainerToolState): M
     container_unpause: act((c, id) => containerApi.unpause(c, id)),
     container_remove: act((c, id, args) => containerApi.remove(c, id, args.force === true)),
 
+    container_set_limits: act((c, id, args) => containerApi.updateResources(c, id, limitsOf(args))),
+
+    container_disk_usage: async (args) => {
+      const conn = await target(args);
+      const [usage, volumes] = await Promise.all([containerApi.systemDf(conn), containerApi.volumeSizes(conn).catch(() => ({}))]);
+      return diskUsage(usage, volumes);
+    },
+
+    container_prune: async (args) => {
+      const conn = await target(args);
+      const prune = {
+        stoppedContainers: () => containerApi.prune(conn),
+        danglingImages: () => containerApi.imagePrune(conn, true),
+        unusedImages: () => containerApi.imagePrune(conn, false),
+        volumes: () => containerApi.volumePrune(conn),
+        networks: () => containerApi.networkPrune(conn),
+      };
+      const what = requireString(args.what, 'what');
+      if (!Object.hasOwn(prune, what)) throw new Error(`"what" must be one of ${Object.keys(prune).join(', ')}`);
+      const { deleted, spaceReclaimed } = await prune[what as keyof typeof prune]();
+      return doneOn(conn, { deleted, freedBytes: spaceReclaimed });
+    },
+
+    container_pull_image: async (args, call) => {
+      const { image, tag } = imageParts(requireString(args.image, 'image'));
+      const conn = await target(args);
+      await pull(containerApi, conn, image, tag, call);
+      return doneOn(conn, { image, tag });
+    },
+
     container_list_images: async (args) =>
       (await containerApi.imageList(await target(args))).map((i) => ({ id: i.Id, tags: i.RepoTags ?? [], created: i.Created, size: i.Size })),
 
@@ -86,8 +117,21 @@ function buildHandlers(containerApi: ContainerApi, state: ContainerToolState): M
 
     container_remove_image: async (args) => {
       const id = requireString(args.imageId, 'imageId');
-      await containerApi.imageRemove(await target(args), id, args.force === true);
-      return { ok: true };
+      const conn = await target(args);
+      await containerApi.imageRemove(conn, id, args.force === true);
+      return doneOn(conn);
+    },
+
+    container_remove_volume: async (args) => {
+      const conn = await target(args);
+      await containerApi.volumeRemove(conn, requireString(args.name, 'name'), false);
+      return doneOn(conn);
+    },
+
+    container_remove_network: async (args) => {
+      const conn = await target(args);
+      await containerApi.networkRemove(conn, requireString(args.name, 'name'));
+      return doneOn(conn);
     },
 
     container_list_volumes: async (args) => containerApi.volumeList(await target(args)),
@@ -103,8 +147,7 @@ function buildHandlers(containerApi: ContainerApi, state: ContainerToolState): M
 
     container_update_connection: async (args) => {
       const current = await requireConnection(containerApi, args.connectionId);
-      const patch = (args.patch ?? {}) as Partial<ContainerConnection>;
-      return containerApi.saveConfig({ ...current, ...patch, id: current.id });
+      return containerApi.saveConfig({ ...current, ...(args.patch as Partial<ContainerConnection>), id: current.id });
     },
 
     container_delete_connection: async (args) => {
