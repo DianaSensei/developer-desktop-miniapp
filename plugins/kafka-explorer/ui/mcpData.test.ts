@@ -47,16 +47,26 @@ describe('fetchMessages', () => {
 
   it('keeps to the time span', async () => {
     const partitions = [part(0, 0, 10)];
-    const r = await fetchMessages(broker(partitions), { ...o, partitions, sinceMinutes: 2.5 }, () => T0 + 10 * 60_000);
+    const r = await fetchMessages(broker(partitions), { ...o, partitions, sinceMinutes: 2.5 }, { now: () => T0 + 10 * 60_000 });
     expect(ids(r)).toEqual(['0/9', '0/8']);
   });
 
   it('says when it could not look at everything', async () => {
     const partitions = [part(0, 0, 5_000)];
     expect((await fetchMessages(broker(partitions, 500), { ...o, partitions, contains: 'x' })).complete).toBe(false);
-    const since = await fetchMessages(broker(partitions, 500), { ...o, partitions, sinceMinutes: 4_000 }, () => T0 + 5_000 * 60_000);
+    const since = await fetchMessages(broker(partitions, 500), { ...o, partitions, sinceMinutes: 4_000 }, { now: () => T0 + 5_000 * 60_000 });
     expect(since.complete).toBe(false);
     let t = 0;
-    expect((await fetchMessages(broker(partitions, 1), { ...o, partitions }, () => (t += 30_000))).complete).toBe(false);
+    expect((await fetchMessages(broker(partitions, 1), { ...o, partitions }, { now: () => (t += 30_000) })).complete).toBe(false);
+  });
+
+  it('reports each partition, and stops when the client gives up', async () => {
+    const partitions = [part(0, 0, 3), part(1, 0, 3)];
+    const progress = vi.fn();
+    await fetchMessages(broker(partitions), { ...o, partitions }, { progress });
+    expect(progress.mock.calls.map((c) => c.slice(0, 2))).toEqual([[1, 2], [2, 2]]);
+    const client = new AbortController();
+    client.abort();
+    await expect(fetchMessages(broker(partitions), { ...o, partitions }, { signal: client.signal })).rejects.toThrow();
   });
 });

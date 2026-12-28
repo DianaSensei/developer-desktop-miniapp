@@ -1,7 +1,7 @@
 // Reading messages for kafka_fetch_messages, apart from the bridge so that it
 // can be tested without one.
 
-import { clip } from '@/lib/mcp';
+import { clip, type McpCall } from '@/lib/mcp';
 import type { KafkaApi, KafkaMessage, PartitionInfo } from './types';
 
 const MAX_VALUE = 10_000;
@@ -21,7 +21,11 @@ export interface FetchOptions {
   contains?: string;
 }
 
-export async function fetchMessages(api: Pick<KafkaApi, 'fetchMessages'>, o: FetchOptions, now: () => number = Date.now) {
+export async function fetchMessages(
+  api: Pick<KafkaApi, 'fetchMessages'>,
+  o: FetchOptions,
+  { signal, progress, now = Date.now }: Partial<McpCall> & { now?: () => number } = {},
+) {
   const until = now() + BUDGET_MS;
   const since = o.sinceMinutes === undefined ? null : now() - o.sinceMinutes * 60_000;
   const want = o.contains !== undefined || since !== null ? SCAN : o.limit;
@@ -37,6 +41,7 @@ export async function fetchMessages(api: Pick<KafkaApi, 'fetchMessages'>, o: Fet
     if (o.contains !== undefined && !forward && since === null && next > p.earliestOffset) complete = false;
     let timestamp = since;
     while (next < p.latestOffset && found.length < want) {
+      signal?.throwIfAborted();
       if (now() > until) {
         complete = false;
         break;
@@ -54,9 +59,15 @@ export async function fetchMessages(api: Pick<KafkaApi, 'fetchMessages'>, o: Fet
   };
 
   const queue = o.partitions.filter((p) => p.latestOffset > p.earliestOffset);
+  const total = queue.length;
+  let done = 0;
   const all: KafkaMessage[] = [];
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
-    for (let p = queue.shift(); p; p = queue.shift()) all.push(...await read(p));
+    for (let p = queue.shift(); p; p = queue.shift()) {
+      all.push(...await read(p));
+      done += 1;
+      progress?.(done, total, 'partitions read');
+    }
   }));
 
   const text = o.contains?.toLowerCase();
