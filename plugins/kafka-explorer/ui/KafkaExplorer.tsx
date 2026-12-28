@@ -65,20 +65,24 @@ export function KafkaExplorer() {
 
   // Connect = verify the broker is reachable, then mark it live. Only one broker
   // is live at a time, so connecting elsewhere stops the previous one's consumers.
-  const handleConnect = useCallback(async () => {
-    if (!selectedBrokerId) return;
+  const connectTo = useCallback(async (brokerId: string) => {
     setConnecting(true);
     setConnectError(null);
     try {
-      await kafkaApi.testConnection(selectedBrokerId);
-      if (connectedBrokerId && connectedBrokerId !== selectedBrokerId) kafkaConsumerStore.stopForBroker(connectedBrokerId);
-      setConnectedBrokerId(selectedBrokerId);
+      await kafkaApi.testConnection(brokerId);
+      if (connectedBrokerId && connectedBrokerId !== brokerId) kafkaConsumerStore.stopForBroker(connectedBrokerId);
+      setConnectedBrokerId(brokerId);
     } catch (e) {
       setConnectError(String(e instanceof Error ? e.message : e));
     } finally {
       setConnecting(false);
     }
-  }, [selectedBrokerId, connectedBrokerId, setConnectedBrokerId]);
+  }, [connectedBrokerId, setConnectedBrokerId]);
+
+  const handleConnect = useCallback(() => { if (selectedBrokerId) void connectTo(selectedBrokerId); }, [selectedBrokerId, connectTo]);
+
+  // The reason one broker failed says nothing about another.
+  useEffect(() => { setConnectError(null); }, [selectedBrokerId]);
 
   const handleDisconnect = useCallback(() => {
     if (selectedBrokerId) kafkaConsumerStore.stopForBroker(selectedBrokerId);
@@ -151,6 +155,7 @@ export function KafkaExplorer() {
           connected={isConnected}
           connecting={connecting}
           onConnect={handleConnect}
+          onConnectTo={connectTo}
           onDisconnect={handleDisconnect}
           view={view}
           onShowTopics={showTopics}

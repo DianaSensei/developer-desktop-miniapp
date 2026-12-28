@@ -15,6 +15,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { SectionLabel } from '@/components/ui/section-label';
 import { cn } from '@/lib/utils';
 import { type ConsumeFrom, type KafkaConsumedMessage } from './types';
+import { reformatJson } from './exactJson';
 import { useKafkaApi } from './api_sdk';
 import { kafkaConsumerStore, useKafkaConsumers, type KafkaConsumerSession } from './kafkaConsumerStore';
 import { kafkaInputHistory, useKafkaRecentMatches } from './kafkaInputHistoryStore';
@@ -418,7 +419,7 @@ function formatValue(m: KafkaConsumedMessage, format: ValueFormat): string {
   }
   if (m.value === null) return m.valueB64 ? '(binary — switch to Hex)' : '(null)';
   if (format === 'json') {
-    try { return JSON.stringify(JSON.parse(m.value), null, 2); } catch { return m.value; }
+    try { return reformatJson(m.value, '  '); } catch { return m.value; }
   }
   return m.value; // plain
 }

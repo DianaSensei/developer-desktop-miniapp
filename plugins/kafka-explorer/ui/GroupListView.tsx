@@ -8,6 +8,7 @@ import { LoadingRow } from '@/components/ui/spinner';
 import { StatusDot, type StatusDotTone } from '@/components/ui/status-dot';
 import { DataTable, Thead, Tbody, Tr, Th, Td, DataTableStatus } from '@/components/ui/data-table';
 import { type GroupSummary } from './types';
+import { useRemembered } from './useRemembered';
 import { useKafkaApi } from './api_sdk';
 import { Warnings } from './Warnings';
 
@@ -28,7 +29,7 @@ interface GroupListViewProps {
 
 export function GroupListView({ brokerId, refreshKey, onRefresh, onSelectGroup }: GroupListViewProps) {
   const kafkaApi = useKafkaApi();
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useRemembered(`${brokerId}:groups`, '');
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);

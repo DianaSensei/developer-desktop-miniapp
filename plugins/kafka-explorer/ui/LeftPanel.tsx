@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
 } from '@/components/ui/select';
+import { Callout } from '@/components/ui/callout';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { StatusDot } from '@/components/ui/status-dot';
 import { cn } from '@/lib/utils';
@@ -21,6 +23,8 @@ interface LeftPanelProps {
   connected: boolean;
   connecting: boolean;
   onConnect: () => void;
+  /** Connects to a broker that was just saved. */
+  onConnectTo: (id: string) => void;
   onDisconnect: () => void;
   view: KafkaView;
   onShowTopics: () => void;
@@ -31,7 +35,7 @@ interface LeftPanelProps {
 }
 
 export function LeftPanel({
-  selectedBrokerId, onSelectBroker, connected, connecting, onConnect, onDisconnect,
+  selectedBrokerId, onSelectBroker, connected, connecting, onConnect, onConnectTo, onDisconnect,
   view, onShowTopics, onShowGroups, onShowConsumers, onOpenConsumer, onShowProduce,
 }: LeftPanelProps) {
   const kafkaApi = useKafkaApi();
@@ -39,7 +43,8 @@ export function LeftPanel({
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<BrokerConfig | null>(null);
-  const [removeArmed, setRemoveArmed] = useState(false);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [consumersExpanded, setConsumersExpanded] = useState(true);
 
   const conn = configs.find((c) => c.id === selectedBrokerId) ?? null;
@@ -48,32 +53,24 @@ export function LeftPanel({
   const loadConfigs = () => {
     setLoading(true);
     kafkaApi.listConfigs()
-      .then(setConfigs)
-      .catch(() => setConfigs([]))
+      .then((list) => { setConfigs(list); setLoadError(null); })
+      // Without this, a list that can't be read looks like no brokers.
+      .catch((e) => { setConfigs([]); setLoadError(String(e instanceof Error ? e.message : e)); })
       .finally(() => setLoading(false));
   };
   useEffect(() => { loadConfigs(); }, []);
 
-  // Reset the armed remove after a few seconds, or when the selection changes.
-  useEffect(() => {
-    if (!removeArmed) return;
-    const t = window.setTimeout(() => setRemoveArmed(false), 3000);
-    return () => window.clearTimeout(t);
-  }, [removeArmed]);
-  useEffect(() => { setRemoveArmed(false); }, [selectedBrokerId]);
-
-  const handleSave = async (config: BrokerConfig) => {
+  const handleSave = async (config: BrokerConfig, connect: boolean) => {
     const saved = await kafkaApi.saveConfig(config);
     setFormOpen(false);
     setEditing(null);
     loadConfigs();
     onSelectBroker(saved.id);
+    if (connect) onConnectTo(saved.id);
   };
 
   const handleRemove = async () => {
     if (!conn) return;
-    if (!removeArmed) { setRemoveArmed(true); return; }
-    setRemoveArmed(false);
     await kafkaApi.deleteConfig(conn.id);
     loadConfigs();
     onSelectBroker('');
@@ -117,9 +114,9 @@ export function LeftPanel({
                 </IconButton>
                 <IconButton
                   size="sm"
-                  className={cn('hover:bg-bg-2 hover:text-bad', removeArmed && 'text-bad')}
-                  title={removeArmed ? 'Click again to remove' : 'Remove this saved broker'}
-                  onClick={handleRemove}
+                  className="hover:bg-bg-2 hover:text-bad"
+                  title="Remove this saved broker"
+                  onClick={() => setRemoveOpen(true)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </IconButton>
@@ -141,7 +138,13 @@ export function LeftPanel({
 
       {!conn ? (
         <div className="flex-1 flex items-center justify-center p-4 text-center">
-          {!loading && <p className="text-xs text-fg-mute">Add a broker to get started.</p>}
+          {!loading && (loadError ? (
+            <Callout tone="error" size="sm" className="text-left">The saved brokers can’t be read. {loadError}</Callout>
+          ) : (
+            <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}>
+              <Plus className="h-3.5 w-3.5 mr-1.5" /> Add broker
+            </Button>
+          ))}
         </div>
       ) : (
         <div className="p-2 space-y-0.5 overflow-y-auto">
@@ -204,6 +207,15 @@ export function LeftPanel({
           onCancel={() => { setFormOpen(false); setEditing(null); }}
         />
       )}
+
+      <ConfirmDialog
+        open={removeOpen}
+        onOpenChange={setRemoveOpen}
+        title="Remove broker?"
+        description={`Remove the saved broker "${conn?.name}" from this device. The cluster is not affected.`}
+        confirmLabel="Remove"
+        onConfirm={handleRemove}
+      />
     </div>
   );
 }

@@ -10,6 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/lib/utils';
 import { type KafkaMessage, type PartitionInfo } from './types';
 import { useKafkaApi } from './api_sdk';
+import { mergeNewest, mergeOldest, readPartitions } from './allPartitions';
+import { reformatJson } from './exactJson';
+import { Warnings } from './Warnings';
 
 /* Sizes/offsets here are inline, not Tailwind classes: a plugin bundle ships no
  * CSS and is styled by the host app's compiled Tailwind sheet, which Tailwind
@@ -59,6 +62,11 @@ const DETAIL_MIN = 220;
 const DETAIL_DEFAULT = 384;
 const LIMITS = [20, 50, 100, 200] as const;
 
+const ALL = 'all';
+type PartitionChoice = number | typeof ALL;
+/** Above this many partitions a topic opens on its first one. */
+const ALL_BY_DEFAULT_MAX = 24;
+
 interface MessagesTabProps {
   brokerId: string;
   topic: string;
@@ -66,7 +74,7 @@ interface MessagesTabProps {
 }
 
 function tryFormatJson(s: string): string {
-  try { return JSON.stringify(JSON.parse(s), null, 2); } catch { return s; }
+  try { return reformatJson(s, '  '); } catch { return s; }
 }
 
 function toHexView(s: string): string {
@@ -222,7 +230,7 @@ const TOK_CLS: Record<JTok['t'], string> = {
 function JsonHighlight({ raw }: { raw: string }) {
   const tokens = useMemo(() => {
     try {
-      return tokenizeJson(JSON.stringify(JSON.parse(raw), null, 2));
+      return tokenizeJson(reformatJson(raw, '  '));
     } catch {
       return null;
     }
@@ -378,8 +386,16 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
   const kafkaApi = useKafkaApi();
   const config = usePluginConfig();
   const [defaultValueMode, setDefaultValueMode] = usePluginState<ValueMode>(sdk, `${brokerId}:defaultValueMode`,
-    'text', { legacyKey: `devtool:kafka:${brokerId}:defaultValueMode` });
-  const [partition, setPartition] = useState<number>(partitions[0]?.id ?? 0);
+    'json', { legacyKey: `devtool:kafka:${brokerId}:defaultValueMode` });
+  // Looking for a message rarely starts with knowing its partition, so all of
+  // them come first unless that means a great many reads.
+  const [partition, setPartition] = useState<PartitionChoice>(
+    partitions.length > 1 && partitions.length <= ALL_BY_DEFAULT_MAX ? ALL : (partitions[0]?.id ?? 0),
+  );
+  const all = partition === ALL;
+  /** With all partitions: where the next older page of each one starts. */
+  const before = useRef<Record<number, number>>({});
+  const [problems, setProblems] = useState<string[]>([]);
   const [mode, setMode] = useState<FetchMode>('tail');
   const [sinceMs, setSinceMs] = useState<number>(60 * 60_000);
   const [fromOffset, setFromOffset] = useState('0');
@@ -410,7 +426,7 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
   const fetchSeq = useRef(0);
 
   // Sort
-  const [sortCol, setSortCol] = useState<SortCol | null>('offset');
+  const [sortCol, setSortCol] = useState<SortCol | null>(all ? 'timestamp' : 'offset');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
 
   const handleSort = (col: SortCol) => {
@@ -471,13 +487,47 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
 
   const gridCols = `${colWidths.partition}px ${colWidths.offset}px ${colWidths.key}px 1fr ${colWidths.timestamp}px`;
 
+  /** Partitions that still hold messages older than what is shown. */
+  const olderPartitions = () => partitions
+    .filter((p) => before.current[p.id] !== undefined && before.current[p.id] > Math.max(p.earliestOffset, 0));
+
+  const choosePartition = (choice: PartitionChoice) => {
+    setPartition(choice);
+    // Offsets of different partitions do not compare; time does.
+    setSortCol(choice === ALL ? 'timestamp' : 'offset');
+    setSortDir('desc');
+    // An offset means something in one partition only.
+    if (choice === ALL && (mode === 'from' || mode === 'range')) setMode('tail');
+  };
+
   const doFetch = async () => {
     const id = ++fetchSeq.current;
     setLoading(true);
     setError('');
     setSelectedMsg(null);
     setHasMore(false);
+    setProblems([]);
     try {
+      if (partition === ALL) {
+        const since = mode === 'time' ? Date.now() - sinceMs : null;
+        const reads = await readPartitions(
+          partitions.map((p) => p.id),
+          (p) => kafkaApi.fetchMessages(brokerId, topic, p, since === null ? -1 : 0, limit, since),
+        );
+        if (id !== fetchSeq.current) return;
+        if (reads.pages.size === 0 && reads.problems.length > 0) throw new Error(reads.problems[0]);
+        setProblems(reads.problems);
+        if (since === null) {
+          const page = mergeNewest(reads.pages, limit);
+          before.current = page.before;
+          setMessages(page.messages);
+          setHasMore(olderPartitions().length > 0);
+        } else {
+          setMessages(mergeOldest(reads.pages, limit));
+        }
+        setFetched(true);
+        return;
+      }
       let startOffset: number;
       let fetchLimit: number;
       let startTimestamp: number | null = null;
@@ -510,7 +560,7 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
       }
     } catch (e) {
       if (id !== fetchSeq.current) return;
-      setError(String(e));
+      setError(String(e instanceof Error ? e.message : e));
       setMessages([]);
     } finally {
       if (id === fetchSeq.current) setLoading(false);
@@ -522,9 +572,11 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
   // out-of-range fetch error. TopicView remounts only on mount, not on topic
   // switch, so this guard is necessary.
   useEffect(() => {
-    if (partitions.length > 0 && partition >= partitions.length) {
+    if (partitions.length > 0 && partition !== ALL && partition >= partitions.length) {
       setPartition(partitions[0].id);
     }
+    // One partition has no "All" to choose.
+    if (partitions.length === 1 && partition === ALL) choosePartition(partitions[0].id);
   }, [topic, partitions.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-load the latest page when the tab opens or the partition changes —
@@ -542,6 +594,23 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
     const id = ++fetchSeq.current;
     setLoadingMore(true);
     try {
+      if (partition === ALL) {
+        const older = olderPartitions();
+        const reads = await readPartitions(older.map((p) => p.id), (id_) => {
+          const part = older.find((p) => p.id === id_)!;
+          const start = Math.max(part.earliestOffset, before.current[id_] - limit, 0);
+          return kafkaApi.fetchMessages(brokerId, topic, id_, start, before.current[id_] - start);
+        });
+        if (id !== fetchSeq.current) return;
+        const page = mergeNewest(reads.pages, limit);
+        before.current = { ...before.current, ...page.before };
+        // Nothing at all in the block below: it was compacted away.
+        for (const [p, list] of reads.pages) if (list.length === 0) before.current[p] = 0;
+        setProblems(reads.problems);
+        setMessages((prev) => [...prev, ...page.messages]);
+        setHasMore(olderPartitions().length > 0);
+        return;
+      }
       const minOffset = messages.reduce((min, m) => Math.min(min, m.offset), Infinity);
       const part = partitions.find((p) => p.id === partition);
       const earliest = part?.earliestOffset ?? 0;
@@ -558,7 +627,7 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
       setHasMore(newMin > earliest);
     } catch (e) {
       if (id !== fetchSeq.current) return;
-      setError(String(e));
+      setError(String(e instanceof Error ? e.message : e));
     } finally {
       if (id === fetchSeq.current) setLoadingMore(false);
     }
@@ -620,11 +689,12 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2 px-4 py-2.5 border-b border-line shrink-0 bg-bg-2/10">
         <div className="flex flex-col gap-1">
           <SectionLabel>Partition</SectionLabel>
-          <Select value={String(partition)} onValueChange={(v) => setPartition(Number(v))}>
+          <Select value={String(partition)} onValueChange={(v) => choosePartition(v === ALL ? ALL : Number(v))}>
             <SelectTrigger className="h-ctl text-xs font-mono min-w-[9rem]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
+              {partitions.length > 1 && <SelectItem value={ALL}>All {partitions.length} partitions</SelectItem>}
               {partitions.map((p) => (
                 <SelectItem key={p.id} value={String(p.id)}>
                   P{p.id} · {p.earliestOffset >= 0 ? p.earliestOffset.toLocaleString() : '?'} – {p.latestOffset >= 0 ? p.latestOffset.toLocaleString() : '?'}
@@ -640,8 +710,10 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
             {(['tail', 'from', 'range', 'time'] as FetchMode[]).map((m) => (
               <button
                 key={m}
+                disabled={all && (m === 'from' || m === 'range')}
+                title={all && (m === 'from' || m === 'range') ? 'Pick one partition to start from an offset' : undefined}
                 className={cn(
-                  'px-2.5 transition-colors whitespace-nowrap',
+                  'px-2.5 transition-colors whitespace-nowrap disabled:opacity-50',
                   mode === m ? 'bg-acc/15 text-acc font-medium' : 'hover:bg-bg-2',
                 )}
                 onClick={() => setMode(m)}
@@ -797,6 +869,8 @@ export function MessagesTab({ brokerId, topic, partitions }: MessagesTabProps) {
           </div>
         )}
       </div>
+
+      {problems.length > 0 && <Warnings warnings={problems} />}
 
       {/* ── Body: message list + detail panel ── */}
       <div className="flex-1 flex min-h-0">
