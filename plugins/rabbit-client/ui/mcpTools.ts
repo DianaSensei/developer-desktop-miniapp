@@ -1,7 +1,7 @@
 // MCP tools of this plugin. Each name here has a handler in ./mcpBridge.ts
 // (mcpBridge.test.ts fails when they differ). Written for an LLM to read.
 
-import { withHints, type McpToolDef } from '@/lib/mcp';
+import { fields, withHints, type McpToolDef } from '@/lib/mcp';
 
 const connectionId = {
   type: 'string',
@@ -11,10 +11,20 @@ const onConnection = (properties: Record<string, unknown>, required: string[] = 
   ({ type: 'object', properties: { ...properties, connectionId }, required });
 const byId = { type: 'object', properties: { connectionId: { type: 'string' } }, required: ['connectionId'] };
 
+const text = { type: 'string' };
+const names = { type: 'object', additionalProperties: text };
+const port = { type: 'integer', minimum: 1, maximum: 65535 };
+const address = {
+  host: text, port: { ...port, description: 'Management API' }, amqpPort: port, vhost: text,
+  username: text, password: text, useTls: { type: 'boolean' }, amqpOnly: { type: 'boolean' },
+  extraHosts: { type: 'array', items: text, description: '"host" or "host:port", tried when the first host does not answer.' },
+  connectionName: { ...text, description: 'What the broker shows for this connection.' },
+};
+
 const TOOLS: McpToolDef[] = [
   {
     name: 'rabbit_overview',
-    description: 'Version, cluster name, object counts, message totals and rates of a RabbitMQ broker. Needs a connection with the management API (amqpOnly false).',
+    description: 'Version, cluster name, object counts, message totals and rates of a RabbitMQ broker, and its nodes with memory, disk and anything that blocks publishers. Needs a connection with the management API (amqpOnly false).',
     inputSchema: onConnection({}),
   },
   {
@@ -22,7 +32,7 @@ const TOOLS: McpToolDef[] = [
     description: 'Queues of the connection\'s vhost with message and consumer counts, 100 a page. A connection with amqpOnly true cannot list a broker: it answers for `names`, or for the queues used in the app before.',
     inputSchema: onConnection({
       query: { type: 'string', description: 'Only names that contain this.' },
-      page: { type: 'number', description: 'From 1.' },
+      page: { type: 'integer', minimum: 1, default: 1 },
       names: { type: 'array', items: { type: 'string' }, description: 'Only for amqpOnly connections.' },
     }),
   },
@@ -47,7 +57,7 @@ const TOOLS: McpToolDef[] = [
   {
     name: 'rabbit_peek_messages',
     description: 'Look at the first messages of a queue without taking them out. They are held back from other consumers for a moment, then return to the queue marked as redelivered; on a queue with a delivery limit that counts as one delivery.',
-    inputSchema: onConnection({ queue: { type: 'string' }, limit: { type: 'number', description: 'Default 10, at most 100.' } }, ['queue']),
+    inputSchema: onConnection({ queue: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 100, default: 10 } }, ['queue']),
   },
   {
     name: 'rabbit_publish',
@@ -57,9 +67,21 @@ const TOOLS: McpToolDef[] = [
       routingKey: { type: 'string' },
       exchange: { type: 'string' },
       properties: {
-        type: 'object',
-        description: 'Optional: contentType, contentEncoding, correlationId, replyTo, messageId, type, appId, userId, expiration (ms, as text), priority, persistent (default true), headers (text values by name).',
+        ...fields({
+          contentType: text, contentEncoding: text, correlationId: text, replyTo: text, messageId: text, type: text, appId: text, userId: text,
+          expiration: { ...text, description: 'Milliseconds' }, priority: { type: 'integer', minimum: 0, maximum: 255 },
+          persistent: { type: 'boolean', default: true }, headers: names,
+        }),
       },
+    }, ['payload', 'routingKey']),
+  },
+  {
+    name: 'rabbit_request',
+    description: 'Send a request and wait for its reply (RPC over direct reply-to), to try a service that answers over RabbitMQ. The service does what the request asks. Fails when no reply comes within `timeoutMs`; the request may still be worked on.',
+    inputSchema: onConnection({
+      payload: text, routingKey: text, exchange: text,
+      timeoutMs: { type: 'integer', minimum: 100, maximum: 25_000, default: 10_000 },
+      contentType: { ...text, default: 'application/json' }, correlationId: text, headers: names,
     }, ['payload', 'routingKey']),
   },
   {
@@ -93,18 +115,17 @@ const TOOLS: McpToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        name: { type: 'string' }, host: { type: 'string' }, port: { type: 'number' }, amqpPort: { type: 'number' }, vhost: { type: 'string' },
-        username: { type: 'string' }, password: { type: 'string' }, useTls: { type: 'boolean' }, amqpOnly: { type: 'boolean' },
+        name: text, ...address,
       },
       required: ['name'],
     },
   },
   {
     name: 'rabbit_update_connection',
-    description: 'Change a saved RabbitMQ connection. Only the fields in `patch` change. Include `password` only to replace it.',
+    description: 'Change a saved RabbitMQ connection. Only the fields in `patch` change. Include `password` only to replace it. A new host or port, or turning TLS off, removes the stored password and client certificate unless a new password comes with it.',
     inputSchema: {
       type: 'object',
-      properties: { connectionId: { type: 'string' }, patch: { type: 'object' } },
+      properties: { connectionId: { type: 'string' }, patch: fields({ name: text, ...address }) },
       required: ['connectionId', 'patch'],
     },
   },
@@ -130,7 +151,15 @@ export const RABBIT_MCP_TOOLS = withHints(TOOLS, {
   ],
   // Peeking marks messages as redelivered, so it is not a read.
   adds: [
-    'rabbit_peek_messages', 'rabbit_publish', 'rabbit_create_queue', 'rabbit_create_exchange', 'rabbit_bind_queue',
+    'rabbit_peek_messages', 'rabbit_publish', 'rabbit_request', 'rabbit_create_queue', 'rabbit_create_exchange', 'rabbit_bind_queue',
     'rabbit_add_connection', 'rabbit_connect', 'rabbit_disconnect',
+  ],
+  repeatable: [
+    'rabbit_create_queue', 'rabbit_create_exchange', 'rabbit_bind_queue', 'rabbit_update_connection', 'rabbit_delete_connection',
+    'rabbit_connect', 'rabbit_disconnect',
+  ],
+  inApp: [
+    'rabbit_list_connections', 'rabbit_get_connection', 'rabbit_add_connection', 'rabbit_update_connection', 'rabbit_delete_connection',
+    'rabbit_disconnect', 'rabbit_connection_status',
   ],
 });

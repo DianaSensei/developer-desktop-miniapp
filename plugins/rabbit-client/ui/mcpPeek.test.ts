@@ -30,6 +30,16 @@ describe('peek', () => {
     expect(await peek(queueWith([]).api, 'c1', 'q', 5)).toEqual([]);
   });
 
+  it('lets go of the queue at once when the client gives up', async () => {
+    const { api, stop } = queueWith([]);
+    const client = new AbortController();
+    client.abort();
+    const started = Date.now();
+    expect(await peek(api, 'c1', 'q', 5, client.signal)).toEqual([]);
+    expect(Date.now() - started).toBeLessThan(500);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
   it('passes on why it could not start', async () => {
     await expect(peek({ consumeStart: async () => { throw new Error('no queue'); } }, 'c1', 'q', 5)).rejects.toThrow('no queue');
   });

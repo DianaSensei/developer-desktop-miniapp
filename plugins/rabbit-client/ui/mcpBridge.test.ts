@@ -20,11 +20,11 @@ const deleteConfigMock = vi.fn();
 const amqpTestMock = vi.fn();
 const mgmtTestConnectionMock = vi.fn();
 const amqp = {
-  publish: vi.fn(), amqpQueuesInfo: vi.fn(), amqpExchangesInfo: vi.fn(),
+  publish: vi.fn(), rpcCall: vi.fn(), amqpQueuesInfo: vi.fn(), amqpExchangesInfo: vi.fn(),
   amqpDeclareQueue: vi.fn(), amqpDeclareExchange: vi.fn(), amqpBindQueue: vi.fn(), consumeStart: vi.fn(),
 };
 const mgmt = {
-  overview: vi.fn(), listQueuesPaged: vi.fn(), queue: vi.fn(), queueBindings: vi.fn(), createQueue: vi.fn(),
+  overview: vi.fn(), nodes: vi.fn(), listQueuesPaged: vi.fn(), queue: vi.fn(), queueBindings: vi.fn(), createQueue: vi.fn(),
   listExchanges: vi.fn(), exchange: vi.fn(), exchangeBindings: vi.fn(), createExchange: vi.fn(), createBinding: vi.fn(),
 };
 const stopForConnMock = vi.fn();
@@ -84,6 +84,7 @@ function makeState(overrides: Partial<RabbitState> = {}): RabbitState {
 beforeEach(() => {
   listenMock.mockReset();
   [...Object.values(amqp), ...Object.values(mgmt)].forEach((m) => m.mockReset().mockResolvedValue([]));
+  amqp.rpcCall.mockResolvedValue({ payload: 'pong', correlationId: null, contentType: null });
   amqp.publish.mockResolvedValue({ confirmed: true, routed: true, returnReason: null });
   mgmt.listQueuesPaged.mockResolvedValue({ items: [{ name: 'orders', vhost: '/', messages: 3 }], page: 1, pageCount: 1, totalCount: 1, filteredCount: 1 });
   invokeMock.mockReset().mockResolvedValue(undefined);
@@ -115,8 +116,8 @@ describe('useMcpBridge (RabbitMQ) — Tauri desktop', () => {
   beforeEach(() => {
     capturedCb = undefined;
     unlisten.mockClear();
-    listenMock.mockImplementation((_event: string, cb: CallHandler) => {
-      capturedCb = cb;
+    listenMock.mockImplementation((event: string, cb: CallHandler) => {
+      if (event === 'mcp:call') capturedCb = cb;
       return Promise.resolve(unlisten);
     });
   });
@@ -133,10 +134,10 @@ describe('useMcpBridge (RabbitMQ) — Tauri desktop', () => {
     return invokeMock.mock.calls.find((c) => c[0] === 'mcp_respond' && (c[1] as { id: string }).id === id)?.[1] as { id: string; result: unknown; error: unknown };
   }
 
-  it('registers exactly one mcp:call listener', async () => {
+  it('listens for calls and for cancelled ones, once each', async () => {
     await renderBridge(makeState());
-    await waitFor(() => expect(listenMock).toHaveBeenCalledTimes(1));
-    expect(listenMock.mock.calls[0][0]).toBe('mcp:call');
+    await waitFor(() => expect(listenMock).toHaveBeenCalledTimes(2));
+    expect(listenMock.mock.calls.map((c) => c[0])).toEqual(['mcp:cancel', 'mcp:call']);
   });
 
   it('an mcp:call for a tool this bridge does not own is left unanswered', async () => {
@@ -155,7 +156,7 @@ describe('useMcpBridge (RabbitMQ) — Tauri desktop', () => {
     for (const [tool, args] of [
       ['rabbit_list_connections', {}],
       ['rabbit_get_connection', { connectionId: 'c1' }],
-      ['rabbit_update_connection', { connectionId: 'c1', patch: { port: 1 } }],
+      ['rabbit_update_connection', { connectionId: 'c1', patch: { name: 'N' } }],
     ] as const) {
       const res = await call(makeState(), tool, args);
       expect(res.error).toBeNull();
@@ -164,7 +165,7 @@ describe('useMcpBridge (RabbitMQ) — Tauri desktop', () => {
       expect(text).toContain('"hasPassword":true,"hasClientIdentity":true');
     }
     // Patching another field keeps them.
-    expect(saveConfigMock).toHaveBeenLastCalledWith(expect.objectContaining({ port: 1, password: 'secret', clientPkcs12B64: 'a2V5' }));
+    expect(saveConfigMock).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'N', password: 'secret', clientPkcs12B64: 'a2V5' }));
   });
 
   it('rabbit_get_connection finds by id and errors on an unknown one', async () => {
@@ -183,6 +184,33 @@ describe('useMcpBridge (RabbitMQ) — Tauri desktop', () => {
       username: 'guest', password: 'guest', useTls: false, amqpPort: 5672, amqpOnly: true,
     });
     expect((res.result as RabbitConnection).id).toBe('new-conn-id');
+  });
+
+  it('stored secrets do not follow a connection to another address', async () => {
+    const stored = makeConn({ password: 'secret', clientPkcs12B64: 'a2V5', clientPkcs12Password: 'p12pw', useTls: true });
+    listConfigsMock.mockResolvedValue([stored]);
+    for (const patch of [{ host: 'elsewhere' }, { amqpPort: 1 }, { extraHosts: ['elsewhere'] }, { useTls: false }]) {
+      const res = await call(makeState(), 'rabbit_update_connection', { connectionId: 'c1', patch });
+      expect(saveConfigMock).toHaveBeenLastCalledWith({ ...stored, ...patch, password: '', clientPkcs12B64: null, clientPkcs12Password: null });
+      expect((res.result as { note: string }).note).toMatch(/were removed/);
+    }
+    await call(makeState(), 'rabbit_update_connection', { connectionId: 'c1', patch: { vhost: '/dev' } });
+    expect(saveConfigMock).toHaveBeenLastCalledWith({ ...stored, vhost: '/dev' });
+  });
+
+  it('rabbit_request waits for the reply', async () => {
+    const res = await call(makeState(), 'rabbit_request', { routingKey: 'rpc', payload: 'ping', headers: { n: 1 } });
+    expect(amqp.rpcCall).toHaveBeenCalledWith(expect.objectContaining({ configId: 'c1', exchange: '', routingKey: 'rpc', headers: { n: '1' }, timeoutMs: 10_000 }));
+    expect(res.result).toMatchObject({ connection: 'Local', payload: 'pong' });
+  });
+
+  it('rabbit_overview shows what blocks publishers, and does without the nodes', async () => {
+    listConfigsMock.mockResolvedValue([makeConn({ amqpOnly: false })]);
+    mgmt.overview.mockResolvedValue({ rabbitmq_version: '4.0' });
+    mgmt.nodes.mockResolvedValue([{ name: 'rabbit@a', running: true, mem_alarm: true, disk_free_alarm: false }]);
+    expect((await call(makeState(), 'rabbit_overview', {})).result).toMatchObject({ version: '4.0', nodes: [{ name: 'rabbit@a', alarms: ['memory'] }] });
+    mgmt.nodes.mockRejectedValue(new Error('403'));
+    expect((await call(makeState(), 'rabbit_overview', {})).result).toMatchObject({ version: '4.0', nodes: [] });
   });
 
   it('rabbit_update_connection merges patch onto the existing connection (flat merge)', async () => {
@@ -260,7 +288,7 @@ describe('useMcpBridge (RabbitMQ) — Tauri desktop', () => {
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('mcp_register_tools', expect.objectContaining({ pluginId: 'rabbit-client' })));
     expect(listenMock.mock.invocationCallOrder[0]).toBeLessThan(invokeMock.mock.invocationCallOrder[0]);
     unmount();
-    expect(unlisten).toHaveBeenCalledTimes(1);
+    expect(unlisten).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(invokeMock.mock.calls.filter((c) => c[0] === 'mcp_unregister_tools')).toHaveLength(1));
   });
 

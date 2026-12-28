@@ -9,7 +9,7 @@ const MAX_PAYLOAD = 10_000;
 const QUIET_MS = 700;
 
 /** Messages return to the queue once the consumer is stopped, unacknowledged. */
-export async function peek(api: Pick<RabbitApi, 'consumeStart'>, configId: string, queue: string, limit: number) {
+export async function peek(api: Pick<RabbitApi, 'consumeStart'>, configId: string, queue: string, limit: number, signal?: AbortSignal) {
   const messages: ConsumedMessage[] = [];
   let done = () => {};
   let quiet: ReturnType<typeof setTimeout> | undefined;
@@ -21,11 +21,13 @@ export async function peek(api: Pick<RabbitApi, 'consumeStart'>, configId: strin
     quiet = setTimeout(done, QUIET_MS);
   };
 
+  signal?.addEventListener('abort', () => done(), { once: true });
   const subscription = await api.consumeStart({ configId, queue, ackMode: 'peek', prefetch: limit }, (message) => {
     if (messages.length < limit) messages.push(message);
     if (messages.length >= limit) done();
     else wait();
   });
+  if (signal?.aborted) done();
   if (messages.length < limit) wait();
   await finished;
   clearTimeout(quiet);
