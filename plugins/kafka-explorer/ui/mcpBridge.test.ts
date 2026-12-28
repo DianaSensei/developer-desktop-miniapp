@@ -116,8 +116,8 @@ describe('useMcpBridge (Kafka) — Tauri desktop', () => {
   beforeEach(() => {
     capturedCb = undefined;
     unlisten.mockClear();
-    listenMock.mockImplementation((_event: string, cb: CallHandler) => {
-      capturedCb = cb;
+    listenMock.mockImplementation((event: string, cb: CallHandler) => {
+      if (event === 'mcp:call') capturedCb = cb;
       return Promise.resolve(unlisten);
     });
   });
@@ -134,10 +134,10 @@ describe('useMcpBridge (Kafka) — Tauri desktop', () => {
     return invokeMock.mock.calls.find((c) => c[0] === 'mcp_respond' && (c[1] as { id: string }).id === id)?.[1] as { id: string; result: unknown; error: unknown };
   }
 
-  it('registers exactly one mcp:call listener', async () => {
+  it('listens for calls and for cancelled ones, once each', async () => {
     await renderBridge(makeState());
-    await waitFor(() => expect(listenMock).toHaveBeenCalledTimes(1));
-    expect(listenMock.mock.calls[0][0]).toBe('mcp:call');
+    await waitFor(() => expect(listenMock).toHaveBeenCalledTimes(2));
+    expect(listenMock.mock.calls.map((c) => c[0])).toEqual(['mcp:cancel', 'mcp:call']);
   });
 
   it('an mcp:call for a tool this bridge does not own is left unanswered', async () => {
@@ -243,7 +243,7 @@ describe('useMcpBridge (Kafka) — Tauri desktop', () => {
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('mcp_register_tools', expect.objectContaining({ pluginId: 'kafka-explorer' })));
     expect(listenMock.mock.invocationCallOrder[0]).toBeLessThan(invokeMock.mock.invocationCallOrder[0]);
     unmount();
-    expect(unlisten).toHaveBeenCalledTimes(1);
+    expect(unlisten).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(invokeMock.mock.calls.filter((c) => c[0] === 'mcp_unregister_tools')).toHaveLength(1));
   });
 

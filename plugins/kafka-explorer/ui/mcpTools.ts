@@ -1,7 +1,7 @@
 // MCP tools of this plugin. Each name here has a handler in ./mcpBridge.ts
 // (mcpBridge.test.ts fails when they differ). Written for an LLM to read.
 
-import { withHints, type McpToolDef } from '@/lib/mcp';
+import { fields, withHints, type McpToolDef } from '@/lib/mcp';
 
 const connectionId = {
   type: 'string',
@@ -10,6 +10,14 @@ const connectionId = {
 const onConnection = (properties: Record<string, unknown>, required: string[] = []) =>
   ({ type: 'object', properties: { ...properties, connectionId }, required });
 const byId = { type: 'object', properties: { connectionId: { type: 'string' } }, required: ['connectionId'] };
+
+const brokerFields = {
+  name: { type: 'string' },
+  bootstrapServers: { type: 'string', description: 'Comma-separated host:port list.' },
+  saslMechanism: { type: 'string' },
+  saslUsername: { type: 'string' },
+  sslEnabled: { type: 'boolean' },
+};
 
 const TOOLS: McpToolDef[] = [
   {
@@ -37,11 +45,11 @@ const TOOLS: McpToolDef[] = [
     description: 'Read messages of a topic without a consumer group, so no committed offset moves. By default the newest ones across all partitions, newest first. `complete` false in the answer means that not everything asked for could be looked at.',
     inputSchema: onConnection({
       topic: { type: 'string' },
-      limit: { type: 'number', description: 'Default 20, at most 500.' },
-      partition: { type: 'number', description: 'Default: all of them.' },
-      offset: { type: 'number', description: 'Read forward from this offset; needs `partition`.' },
-      from: { type: 'string', enum: ['latest', 'earliest'], description: 'Default latest.' },
-      sinceMinutes: { type: 'number', description: 'Only messages of the last so many minutes.' },
+      limit: { type: 'integer', minimum: 1, maximum: 500, default: 20 },
+      partition: { type: 'integer', minimum: 0, description: 'Default: all of them.' },
+      offset: { type: 'integer', minimum: 0, description: 'Read forward from this offset; needs `partition`.' },
+      from: { type: 'string', enum: ['latest', 'earliest'], default: 'latest' },
+      sinceMinutes: { type: 'number', minimum: 0, description: 'Only messages of the last so many minutes.' },
       contains: { type: 'string', description: 'Only messages whose key, value or a header contains this text (any case). Looks at up to 2000 messages per partition.' },
     }, ['topic']),
   },
@@ -52,14 +60,18 @@ const TOOLS: McpToolDef[] = [
       topic: { type: 'string' },
       value: { type: 'string' },
       key: { type: 'string' },
-      headers: { type: 'object', description: 'Text values by name.' },
-      partition: { type: 'number' },
+      headers: { type: 'object', additionalProperties: { type: 'string' } },
+      partition: { type: 'integer', minimum: 0 },
     }, ['topic', 'value']),
   },
   {
     name: 'kafka_create_topic',
-    description: 'Create a topic. `partitions` and `replicationFactor` default to 1.',
-    inputSchema: onConnection({ topic: { type: 'string' }, partitions: { type: 'number' }, replicationFactor: { type: 'number' } }, ['topic']),
+    description: 'Create a topic.',
+    inputSchema: onConnection({
+      topic: { type: 'string' },
+      partitions: { type: 'integer', minimum: 1, maximum: 10_000, default: 1 },
+      replicationFactor: { type: 'integer', minimum: 1, maximum: 100, default: 1 },
+    }, ['topic']),
   },
   {
     name: 'kafka_delete_topic',
@@ -78,11 +90,7 @@ const TOOLS: McpToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        name: { type: 'string' },
-        bootstrapServers: { type: 'string', description: 'Comma-separated host:port list.' },
-        saslMechanism: { type: 'string' },
-        saslUsername: { type: 'string' },
-        sslEnabled: { type: 'boolean' },
+        ...brokerFields,
       },
       required: ['name', 'bootstrapServers'],
     },
@@ -92,7 +100,7 @@ const TOOLS: McpToolDef[] = [
     description: 'Change a saved Kafka broker. Only the fields in `patch` change.',
     inputSchema: {
       type: 'object',
-      properties: { connectionId: { type: 'string' }, patch: { type: 'object' } },
+      properties: { connectionId: { type: 'string' }, patch: fields(brokerFields) },
       required: ['connectionId', 'patch'],
     },
   },
@@ -117,4 +125,9 @@ export const KAFKA_MCP_TOOLS = withHints(TOOLS, {
     'kafka_list_connections', 'kafka_get_connection', 'kafka_test_connection', 'kafka_connection_status',
   ],
   adds: ['kafka_produce', 'kafka_create_topic', 'kafka_add_connection', 'kafka_connect', 'kafka_disconnect'],
+  repeatable: ['kafka_delete_topic', 'kafka_update_connection', 'kafka_delete_connection', 'kafka_connect', 'kafka_disconnect'],
+  inApp: [
+    'kafka_list_connections', 'kafka_get_connection', 'kafka_add_connection', 'kafka_update_connection', 'kafka_delete_connection',
+    'kafka_disconnect', 'kafka_connection_status',
+  ],
 });

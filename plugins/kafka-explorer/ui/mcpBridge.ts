@@ -7,7 +7,7 @@
 // the screen shows, through the same persisted state it uses.
 
 import { usePluginSdkFor } from '@/platform';
-import { optionalString, pickConnection, requireString, useMcpTools, wholeNumber, type McpArgs, type McpHandlers } from '@/lib/mcp';
+import { doneOn, optionalString, pickConnection, requireString, useMcpTools, wholeNumber, type McpArgs, type McpHandlers } from '@/lib/mcp';
 import { useKafkaApi } from './api_sdk';
 import { kafkaConsumerStore } from './kafkaConsumerStore';
 import { fetchMessages } from './mcpData';
@@ -32,8 +32,9 @@ const matching = <T,>(all: T[], name: (item: T) => string, query: unknown): T[] 
 };
 
 function buildHandlers(kafkaApi: KafkaApi, state: KafkaState): McpHandlers {
-  const target = async (args: McpArgs) =>
-    pickConnection(await kafkaApi.listConfigs(), args.connectionId, state.connectedBrokerId, 'Kafka').id;
+  const broker = async (args: McpArgs) =>
+    pickConnection(await kafkaApi.listConfigs(), args.connectionId, state.connectedBrokerId, 'Kafka');
+  const target = async (args: McpArgs) => (await broker(args)).id;
 
   return {
     kafka_list_topics: async (args) => matching(await kafkaApi.listTopics(await target(args)), (t) => t.name, args.query),
@@ -65,7 +66,7 @@ function buildHandlers(kafkaApi: KafkaApi, state: KafkaState): McpHandlers {
       return kafkaApi.groupDetails(await target(args), groupId);
     },
 
-    kafka_fetch_messages: async (args) => {
+    kafka_fetch_messages: async (args, { signal, progress }) => {
       const topic = requireString(args.topic, 'topic');
       const offset = typeof args.offset === 'number' ? args.offset : undefined;
       const partition = typeof args.partition === 'number' ? args.partition : undefined;
@@ -83,7 +84,7 @@ function buildHandlers(kafkaApi: KafkaApi, state: KafkaState): McpHandlers {
         from: args.from === 'earliest' ? 'earliest' : 'latest',
         sinceMinutes: typeof args.sinceMinutes === 'number' ? args.sinceMinutes : undefined,
         contains: optionalString(args.contains),
-      });
+      }, { signal, progress });
       return { ...result, ...(warnings.length > 0 && { warnings }) };
     },
 
@@ -92,24 +93,26 @@ function buildHandlers(kafkaApi: KafkaApi, state: KafkaState): McpHandlers {
       if (typeof args.value !== 'string') throw new Error('"value" is required and must be a string');
       const key = typeof args.key === 'string' ? args.key : null;
       const headers = headersOf(args.headers);
-      const id = await target(args);
+      const { id, name } = await broker(args);
       const count = (await kafkaApi.topicDetails(id, topic)).partitions.length;
       if (count === 0) throw new Error(`There is no topic "${topic}"`);
       const partition = typeof args.partition === 'number' ? args.partition : key === null ? nextPartition(count) : partitionForKey(key, count);
-      return kafkaApi.produce(id, topic, partition, key, args.value, headers);
+      return { connection: name, ...(await kafkaApi.produce(id, topic, partition, key, args.value, headers)) };
     },
 
     kafka_create_topic: async (args) => {
       const topic = requireString(args.topic, 'topic');
       const partitions = wholeNumber(args.partitions, 1, 1, 10_000);
-      await kafkaApi.createTopic(await target(args), topic, partitions, wholeNumber(args.replicationFactor, 1, 1, 100));
-      return { ok: true };
+      const on = await broker(args);
+      await kafkaApi.createTopic(on.id, topic, partitions, wholeNumber(args.replicationFactor, 1, 1, 100));
+      return doneOn(on);
     },
 
     kafka_delete_topic: async (args) => {
       const topic = requireString(args.topic, 'topic');
-      await kafkaApi.deleteTopic(await target(args), topic);
-      return { ok: true };
+      const on = await broker(args);
+      await kafkaApi.deleteTopic(on.id, topic);
+      return doneOn(on);
     },
 
     kafka_list_connections: async () => kafkaApi.listConfigs(),
@@ -128,8 +131,7 @@ function buildHandlers(kafkaApi: KafkaApi, state: KafkaState): McpHandlers {
 
     kafka_update_connection: async (args) => {
       const current = await requireConnection(kafkaApi, args.connectionId);
-      const patch = (args.patch ?? {}) as Partial<BrokerConfig>;
-      return kafkaApi.saveConfig({ ...current, ...patch, id: current.id });
+      return kafkaApi.saveConfig({ ...current, ...(args.patch as Partial<BrokerConfig>), id: current.id });
     },
 
     kafka_delete_connection: async (args) => {
