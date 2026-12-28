@@ -7,7 +7,7 @@
 // the screen shows, through the same persisted state it uses.
 
 import { usePluginSdkFor } from '@/platform';
-import { optionalString, pickConnection, requireString, useMcpTools, wholeNumber, type McpArgs, type McpHandlers } from '@/lib/mcp';
+import { doneOn, optionalString, patched, pickConnection, requireString, useMcpTools, wholeNumber, type McpArgs, type McpHandlers } from '@/lib/mcp';
 import { useRedisApi } from './api';
 import { checkedCommand, overviewOf, replyOf, scan, valueOf } from './mcpData';
 import { REDIS_MCP_TOOLS } from './mcpTools';
@@ -39,7 +39,7 @@ function buildHandlers(redisApi: RedisApi, state: RedisState): McpHandlers {
   /** Which server and database a call is about. */
   const target = async (args: McpArgs) => {
     const conn = pickConnection(await redisApi.listConfigs(), args.connectionId, state.connectedConnId, 'Redis');
-    return { id: conn.id, db: wholeNumber(args.db, conn.id === state.connectedConnId ? state.db : 0, 0, 255) };
+    return { conn, id: conn.id, db: wholeNumber(args.db, conn.id === state.connectedConnId ? state.db : 0, 0, 255) };
   };
 
   return {
@@ -48,7 +48,7 @@ function buildHandlers(redisApi: RedisApi, state: RedisState): McpHandlers {
       return overviewOf(await redisApi.overview(id, db));
     },
 
-    redis_scan_keys: async (args) => {
+    redis_scan_keys: async (args, { signal }) => {
       const { id, db } = await target(args);
       return scan(redisApi, {
         configId: id,
@@ -57,7 +57,7 @@ function buildHandlers(redisApi: RedisApi, state: RedisState): McpHandlers {
         type: optionalString(args.type),
         limit: wholeNumber(args.limit, 100, 1, 1000),
         cursor: wholeNumber(args.cursor, 0, 0, Number.MAX_SAFE_INTEGER),
-      });
+      }, { signal });
     },
 
     redis_get_key: async (args) => {
@@ -78,31 +78,45 @@ function buildHandlers(redisApi: RedisApi, state: RedisState): McpHandlers {
     redis_set_string: async (args) => {
       const key = requireString(args.key, 'key');
       if (typeof args.value !== 'string') throw new Error('"value" is required and must be a string');
-      const { id, db } = await target(args);
+      const { conn, id, db } = await target(args);
       const [current] = typeof args.ttlSeconds === 'number' ? [] : await redisApi.keySummary(id, db, [key]);
       if (current && current.type !== 'none') await redisApi.replaceString(id, db, key, args.value); // keeps its TTL
       else await redisApi.setString(id, db, key, args.value, Number(args.ttlSeconds) > 0 ? Math.ceil(Number(args.ttlSeconds)) : null);
-      return { ok: true };
+      return doneOn(conn, { db });
     },
 
     redis_set_ttl: async (args) => {
       const key = requireString(args.key, 'key');
       if (typeof args.ttlSeconds !== 'number') throw new Error('"ttlSeconds" is required and must be a number');
-      const { id, db } = await target(args);
+      const { conn, id, db } = await target(args);
       await redisApi.setTtl(id, db, key, args.ttlSeconds > 0 ? Math.ceil(args.ttlSeconds) : null);
-      return { ok: true };
+      return doneOn(conn, { db });
     },
 
     redis_delete_keys: async (args) => {
       const keys = requireKeys(args.keys);
-      const { id, db } = await target(args);
-      return { deleted: await redisApi.deleteKeys(id, db, keys) };
+      const { conn, id, db } = await target(args);
+      return doneOn(conn, { db, deleted: await redisApi.deleteKeys(id, db, keys) });
     },
 
-    redis_command: async (args) => {
-      const command = checkedCommand(args.command);
-      const { id, db } = await target(args);
-      return { reply: replyOf(await redisApi.exec(id, db, command)) };
+    redis_command: async (args, { signal, progress }) => {
+      if ((args.command === undefined) === (args.commands === undefined)) throw new Error('Pass either "command" or "commands".');
+      // All of them are checked before the first one runs.
+      const commands = args.commands === undefined ? [checkedCommand(args.command)] : (args.commands as unknown[]).map(checkedCommand);
+      const { conn, id, db } = await target(args);
+      if (args.commands === undefined) return { connection: conn.name, db, reply: replyOf(await redisApi.exec(id, db, commands[0])) };
+      const replies: unknown[] = [];
+      for (const command of commands) {
+        signal.throwIfAborted();
+        try {
+          replies.push(replyOf(await redisApi.exec(id, db, command)));
+        } catch (e) {
+          const why = e instanceof Error ? e.message : String(e);
+          return { connection: conn.name, db, replies, stopped: `${command[0]}, number ${replies.length + 1} of ${commands.length}, failed: ${why}. The ones before it have run, the ones after it have not.` };
+        }
+        progress(replies.length, commands.length);
+      }
+      return { connection: conn.name, db, replies };
     },
 
     redis_list_connections: async () => (await redisApi.listConfigs()).map(withoutPassword),
@@ -124,8 +138,9 @@ function buildHandlers(redisApi: RedisApi, state: RedisState): McpHandlers {
 
     redis_update_connection: async (args) => {
       const current = await requireConnection(redisApi, args.connectionId);
-      const patch = (args.patch ?? {}) as Partial<RedisConnection>;
-      return withoutPassword(await redisApi.saveConfig({ ...current, ...patch, id: current.id }));
+      const { next, forgotten } = patched(current, args.patch, { address: ['host', 'port'], secrets: { password: null } });
+      const saved = withoutPassword(await redisApi.saveConfig(next));
+      return forgotten.length === 0 ? saved : { ...saved, note: 'The stored password was removed, since the connection now goes to another address or is no longer encrypted. The user can enter it again in DevTool.' };
     },
 
     redis_delete_connection: async (args) => {

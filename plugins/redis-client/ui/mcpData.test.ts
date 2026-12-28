@@ -34,7 +34,7 @@ describe('scan', () => {
 
   it('answers with what it has when the time is up', async () => {
     let t = 0;
-    expect((await scan(api(), o, () => (t += 15_000))).cursor).toBe(9);
+    expect((await scan(api(), o, { now: () => (t += 15_000) })).cursor).toBe(9);
   });
 });
 
@@ -64,10 +64,16 @@ describe('checkedCommand', () => {
     expect(checkedCommand(['XREAD', 'STREAMS', 's', '0'])).toHaveLength(4);
   });
 
-  it.each([['flushall'], [' FLUSHDB '], ['config', 'get', 'requirepass'], ['ACL', 'LIST'], ['SUBSCRIBE', 'x'], ['BLPOP', 'l', '0'], ['XREAD', 'block', '0', 'STREAMS', 's', '$']])(
+  it.each([['flushall'], [' FLUSHDB '], ['config', 'get', 'requirepass'], ['ACL', 'LIST'], ['SUBSCRIBE', 'x'], ['BLPOP', 'l', '0'], ['XREAD', 'block', '0', 'STREAMS', 's', '$'],
+    ['EVAL', 'return redis.call("FLUSHALL")', '0'], ['EVALSHA', 'abc', '0'], ['FCALL', 'f', '0'], ['SCRIPT', 'LOAD', 'x'], ['FUNCTION', 'LOAD', 'x']])(
     'refuses %s', (...command) => {
       expect(() => checkedCommand(command)).toThrow(/not available over MCP/);
     });
+
+  it('points to the scan instead of KEYS, and lets read-only scripts run', () => {
+    expect(() => checkedCommand(['keys', '*'])).toThrow(/redis_scan_keys/);
+    expect(checkedCommand(['EVAL_RO', 'return 1', '0'])[0]).toBe('EVAL_RO');
+  });
 
   it('explains a command given as one string', () => {
     expect(() => checkedCommand(['GET key'])).toThrow(/its own item/);

@@ -104,12 +104,14 @@ describe('useMcpBridge (Redis) — web build (no __TAURI_INTERNALS__)', () => {
 
 describe('useMcpBridge (Redis) — Tauri desktop', () => {
   let capturedCb: CallHandler | undefined;
+  let cancelCb: ((event: { payload: { id: string } }) => void) | undefined;
 
   beforeEach(() => {
     capturedCb = undefined;
     unlisten.mockClear();
-    listenMock.mockImplementation((_event: string, cb: CallHandler) => {
-      capturedCb = cb;
+    listenMock.mockImplementation((event: string, cb: CallHandler) => {
+      if (event === 'mcp:call') capturedCb = cb;
+      if (event === 'mcp:cancel') cancelCb = cb as never;
       return Promise.resolve(unlisten);
     });
   });
@@ -126,10 +128,10 @@ describe('useMcpBridge (Redis) — Tauri desktop', () => {
     return invokeMock.mock.calls.find((c) => c[0] === 'mcp_respond' && (c[1] as { id: string }).id === id)?.[1] as { id: string; result: unknown; error: unknown };
   }
 
-  it('registers exactly one mcp:call listener', async () => {
+  it('listens for calls and for cancelled ones, once each', async () => {
     await renderBridge(makeState());
-    await waitFor(() => expect(listenMock).toHaveBeenCalledTimes(1));
-    expect(listenMock.mock.calls[0][0]).toBe('mcp:call');
+    await waitFor(() => expect(listenMock).toHaveBeenCalledTimes(2));
+    expect(listenMock.mock.calls.map((c) => c[0])).toEqual(['mcp:cancel', 'mcp:call']);
   });
 
   it('an mcp:call for a tool this bridge does not own is left unanswered', async () => {
@@ -147,7 +149,7 @@ describe('useMcpBridge (Redis) — Tauri desktop', () => {
       ['redis_list_connections', {}],
       ['redis_get_connection', { connectionId: 'c1' }],
       ['redis_add_connection', { name: 'New', password: 'secret' }],
-      ['redis_update_connection', { connectionId: 'c1', patch: { port: 1 } }],
+      ['redis_update_connection', { connectionId: 'c1', patch: { name: 'N' } }],
     ] as const) {
       const res = await call(makeState(), tool, args);
       expect(res.error).toBeNull();
@@ -155,7 +157,7 @@ describe('useMcpBridge (Redis) — Tauri desktop', () => {
       expect(JSON.stringify(res.result)).toContain('"hasPassword":true');
     }
     // Patching another field keeps the password.
-    expect(saveConfigMock).toHaveBeenLastCalledWith(expect.objectContaining({ port: 1, password: 'secret' }));
+    expect(saveConfigMock).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'N', password: 'secret' }));
     const res = await call(makeState(), 'redis_list_connections', {});
     expect((res.result as { hasPassword: boolean }[]).map((c) => c.hasPassword)).toEqual([true, false]);
   });
@@ -181,6 +183,50 @@ describe('useMcpBridge (Redis) — Tauri desktop', () => {
     listConfigsMock.mockResolvedValue([makeConn({ port: 6379, useTls: false })]);
     await call(makeState(), 'redis_update_connection', { connectionId: 'c1', patch: { useTls: true } });
     expect(saveConfigMock).toHaveBeenCalledWith(makeConn({ port: 6379, useTls: true }));
+  });
+
+  it('a stored password does not follow a connection to another address', async () => {
+    const stored = makeConn({ password: 'secret', useTls: true });
+    listConfigsMock.mockResolvedValue([stored]);
+    for (const patch of [{ host: 'elsewhere' }, { port: 1 }, { useTls: false }]) {
+      const res = await call(makeState(), 'redis_update_connection', { connectionId: 'c1', patch });
+      expect(saveConfigMock).toHaveBeenLastCalledWith({ ...stored, ...patch, password: null });
+      expect((res.result as { note: string }).note).toMatch(/password was removed/);
+    }
+    // The same address, or a password of the client's own, is fine.
+    await call(makeState(), 'redis_update_connection', { connectionId: 'c1', patch: { host: 'localhost', port: 6379 } });
+    expect(saveConfigMock).toHaveBeenLastCalledWith(stored);
+    await call(makeState(), 'redis_update_connection', { connectionId: 'c1', patch: { host: 'elsewhere', password: 'new' } });
+    expect(saveConfigMock).toHaveBeenLastCalledWith({ ...stored, host: 'elsewhere', password: 'new' });
+    // In a vault that cannot be opened now, it would be back later.
+    listConfigsMock.mockResolvedValue([makeConn({ secretsProblem: 'The vault is locked.' })]);
+    saveConfigMock.mockClear();
+    expect((await call(makeState(), 'redis_update_connection', { connectionId: 'c1', patch: { host: 'elsewhere' } })).error).toMatch(/address was not changed/);
+    expect(saveConfigMock).not.toHaveBeenCalled();
+  });
+
+  it('runs several commands in order, and says where it stopped', async () => {
+    execMock.mockResolvedValueOnce({ kind: 'Int', data: 1 }).mockResolvedValueOnce({ kind: 'Error', data: 'WRONGTYPE' });
+    const res = await call(makeState(), 'redis_command', { commands: [['HSET', 'h', 'f', 'v'], ['LPUSH', 'h', 'x'], ['DEL', 'h']] });
+    expect(res.result).toMatchObject({ connection: 'Local', replies: [1], stopped: expect.stringContaining('LPUSH, number 2 of 3, failed: WRONGTYPE') });
+    expect(execMock).toHaveBeenCalledTimes(2);
+    expect(invokeMock).toHaveBeenCalledWith('mcp_progress', expect.objectContaining({ progress: 1, total: 3 }));
+    execMock.mockClear();
+    // One that is refused keeps all of them from running.
+    expect((await call(makeState(), 'redis_command', { commands: [['DEL', 'a'], ['FLUSHDB']] })).error).toMatch(/not available/);
+    expect((await call(makeState(), 'redis_command', {})).error).toMatch(/either/);
+    expect(execMock).not.toHaveBeenCalled();
+  });
+
+  it('stops when the client gives up, and works in an app without progress', async () => {
+    invokeMock.mockImplementation(async (command: string) => { if (command === 'mcp_progress') throw new Error('unknown command'); });
+    execMock.mockImplementation(async () => {
+      cancelCb!({ payload: { id: `call-${callSeq}` } });
+      return { kind: 'Int', data: 1 };
+    });
+    const res = await call(makeState(), 'redis_command', { commands: [['INCR', 'a'], ['INCR', 'a']] });
+    expect(res.error).toMatch(/abort/i);
+    expect(execMock).toHaveBeenCalledTimes(1);
   });
 
   it('redis_delete_connection deletes an existing id and errors on an unknown one without deleting', async () => {
@@ -236,7 +282,7 @@ describe('useMcpBridge (Redis) — Tauri desktop', () => {
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('mcp_register_tools', expect.objectContaining({ pluginId: 'redis-client' })));
     expect(listenMock.mock.invocationCallOrder[0]).toBeLessThan(invokeMock.mock.invocationCallOrder[0]);
     unmount();
-    expect(unlisten).toHaveBeenCalledTimes(1);
+    expect(unlisten).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(invokeMock.mock.calls.filter((c) => c[0] === 'mcp_unregister_tools')).toHaveLength(1));
   });
 
@@ -272,7 +318,7 @@ describe('useMcpBridge (Redis) — Tauri desktop', () => {
   it('refuses a whole-server command without sending it', async () => {
     expect((await call(makeState(), 'redis_command', { command: ['FLUSHALL'] })).error).toMatch(/not available over MCP/);
     expect(execMock).not.toHaveBeenCalled();
-    expect((await call(makeState(), 'redis_command', { command: ['HLEN', 'h'] })).result).toEqual({ reply: 1 });
+    expect((await call(makeState(), 'redis_command', { command: ['HLEN', 'h'] })).result).toEqual({ connection: 'Local', db: 0, reply: 1 });
   });
 });
 

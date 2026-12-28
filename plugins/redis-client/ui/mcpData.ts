@@ -36,13 +36,14 @@ export function overviewOf({ info, dbsize }: RedisOverview) {
 export async function scan(
   api: Pick<RedisApi, 'scanKeys' | 'keySummary'>,
   o: { configId: string; db: number; pattern: string; type?: string; limit: number; cursor: number },
-  now: () => number = Date.now,
+  { signal, now = Date.now }: { signal?: AbortSignal; now?: () => number } = {},
 ): Promise<{ keys: KeySummary[]; cursor: number }> {
   const seen = new Set<string>();
   const keys: KeySummary[] = [];
   const until = now() + SCAN_BUDGET_MS;
   let { cursor } = o;
   do {
+    signal?.throwIfAborted();
     const page = await api.scanKeys(o.configId, o.db, cursor, o.pattern, Math.min(o.limit, 500));
     const fresh = [...new Set(page.keys)].filter((k) => !seen.has(k));
     fresh.forEach((k) => seen.add(k));
@@ -116,10 +117,12 @@ export function replyOf(reply: RedisReply): unknown {
 }
 
 /** Left to the user, in the app's own CLI: what empties or reconfigures a
- *  server, shows its credentials, or never answers. */
+ *  server, shows its credentials, stops it for everyone while it works, or
+ *  never answers. A script can do all of that from the inside. */
 const REFUSED = new Set([
   'FLUSHALL', 'FLUSHDB', 'SWAPDB', 'SHUTDOWN', 'CONFIG', 'ACL', 'AUTH', 'HELLO', 'DEBUG', 'MODULE', 'MIGRATE', 'REPLICAOF', 'SLAVEOF',
   'FAILOVER', 'CLUSTER', 'SAVE', 'BGSAVE', 'BGREWRITEAOF', 'MONITOR', 'SYNC', 'PSYNC', 'RESET', 'QUIT', 'CLIENT',
+  'EVAL', 'EVALSHA', 'SCRIPT', 'FCALL', 'FUNCTION',
   'SUBSCRIBE', 'PSUBSCRIBE', 'SSUBSCRIBE', 'WAIT', 'WAITAOF', 'BLPOP', 'BRPOP', 'BRPOPLPUSH', 'BLMOVE', 'BLMPOP', 'BZPOPMIN', 'BZPOPMAX', 'BZMPOP',
 ]);
 
@@ -131,6 +134,7 @@ export function checkedCommand(given: unknown): string[] {
   const name = command[0].trim().toUpperCase();
   if (/\s/.test(name)) throw new Error('Put each argument of "command" in its own item, e.g. ["GET", "key"]');
   const waits = (name === 'XREAD' || name === 'XREADGROUP') && command.some((a) => a.toUpperCase() === 'BLOCK');
+  if (name === 'KEYS') throw new Error('KEYS stops the server for everyone while it looks at every key. Use redis_scan_keys.');
   if (REFUSED.has(name) || waits) {
     throw new Error(`${name} is not available over MCP. The user can run it in DevTool → Redis → CLI.`);
   }
