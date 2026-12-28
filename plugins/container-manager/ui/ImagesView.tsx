@@ -13,7 +13,10 @@ import { IconButton } from '@/components/ui/icon-button';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { type ContainerConnection, type ImageSummary } from './types';
+import { useRemembered } from './useRemembered';
 import { useContainerApi } from './api_sdk';
+import { ActionError } from './ActionError';
+import { bulkFailure } from './actionFailure';
 import { PruneButton } from './PruneButton';
 import { useUsageIndex, describeUsers } from './usage';
 import { useSort } from './useSort';
@@ -36,10 +39,13 @@ export function ImagesView({ connection, refreshKey, onRefresh }: {
   onRefresh: () => void;
 }) {
   const containerApi = useContainerApi();
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useRemembered(`${connection.id}:images`, '');
   const [images, setImages] = useState<ImageSummary[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** A failed action; the list stays on screen, unlike with `error`. */
+  const [actionError, setActionError] = useState<string | null>(null);
+  useEffect(() => { setActionError(null); }, [connection, refreshKey]);
   const [pullOpen, setPullOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<ImageSummary | null>(null);
   const [detailsTarget, setDetailsTarget] = useState<ImageSummary | null>(null);
@@ -80,13 +86,9 @@ export function ImagesView({ connection, refreshKey, onRefresh }: {
 
   const removeBulk = async (ids: string[]) => {
     setBulkBusy(true);
-    setError(null);
+    setActionError(null);
     const results = await Promise.allSettled(ids.map((id) => containerApi.imageRemove(connection, id, true)));
-    const failed = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
-    if (failed.length > 0) {
-      const first = failed[0].reason;
-      setError(`${failed.length} of ${ids.length} failed — ${String(first instanceof Error ? first.message : first)}`);
-    }
+    setActionError(bulkFailure(results, ids.map((id) => repoTagLabel(images?.find((img) => img.Id === id)?.RepoTags, [id.replace('sha256:', '').slice(0, 12)]))));
     setBulkBusy(false);
     clear();
     load();
@@ -117,8 +119,8 @@ export function ImagesView({ connection, refreshKey, onRefresh }: {
                   run: () => containerApi.imagePrune(connection, false),
                 },
               ]}
-              onDone={(m) => { setNotice(m); setError(null); load(); }}
-              onError={(m) => { setNotice(null); setError(m); }}
+              onDone={(m) => { setNotice(m); setActionError(null); load(); }}
+              onError={(m) => { setNotice(null); setActionError(m); }}
             />
             <Button variant="outline" size="sm" busy={loading} onClick={onRefresh}><RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Refresh</Button>
           </>
@@ -143,6 +145,7 @@ export function ImagesView({ connection, refreshKey, onRefresh }: {
       <div className={cn('tool-scrollable px-5 py-4', selection.count > 0 && 'pb-20')}>
         {loading && !images && <LoadingRow />}
         {error && <Callout tone="error">{error}</Callout>}
+        <ActionError message={actionError} onDismiss={() => setActionError(null)} className="mb-3" />
         {notice && !error && <Callout tone="info" className="mb-3">{notice}</Callout>}
         {images && !error && (
           rows.length === 0

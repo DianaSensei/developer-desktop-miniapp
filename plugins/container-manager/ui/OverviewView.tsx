@@ -8,6 +8,7 @@ import { Stat } from '@/components/ui/stat';
 import { SectionLabel } from '@/components/ui/section-label';
 import { DataTable, Thead, Tbody, Tr, Th, Td } from '@/components/ui/data-table';
 import { type ContainerConnection, type DiskUsageSummary, type SystemDataUsageResponse, type SystemInfo } from './types';
+import { ActionError } from './ActionError';
 import { useContainerApi } from './api_sdk';
 import { PruneButton, type PruneVariant } from './PruneButton';
 import { formatBytes } from './format';
@@ -26,6 +27,9 @@ export function OverviewView({ connection, refreshKey, onRefresh }: {
   const [usageLoading, setUsageLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** A failed action; the list stays on screen, unlike with `error`. */
+  const [actionError, setActionError] = useState<string | null>(null);
+  useEffect(() => { setActionError(null); }, [connection, refreshKey]);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -45,8 +49,8 @@ export function OverviewView({ connection, refreshKey, onRefresh }: {
 
   useEffect(() => { load(); }, [load, refreshKey]);
 
-  const afterPrune = (message: string) => { setNotice(message); setError(null); load(); };
-  const onPruneError = (message: string) => { setNotice(null); setError(message); };
+  const afterPrune = (message: string) => { setNotice(message); setActionError(null); load(); };
+  const onPruneError = (message: string) => { setNotice(null); setActionError(message); };
 
   // Deliberately not a single "prune everything" button: each of these
   // destroys a different class of thing, and one of them (images -a) can cost
@@ -91,6 +95,7 @@ export function OverviewView({ connection, refreshKey, onRefresh }: {
       <div className="tool-scrollable px-5 py-4 space-y-5">
         {loading && !info && <LoadingRow />}
         {error && <Callout tone="error">{error}</Callout>}
+        <ActionError message={actionError} onDismiss={() => setActionError(null)} />
         {notice && !error && <Callout tone="info">{notice}</Callout>}
         {info && !error && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

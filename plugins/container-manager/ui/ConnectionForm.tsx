@@ -6,12 +6,14 @@ import { Label } from '@/components/ui/label';
 import { CheckCircle2, Search } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 import { Callout } from '@/components/ui/callout';
+import { isSubmitKey } from './isSubmitKey';
 import { EMPTY_CONNECTION, type ContainerConnection, type DetectedSocket } from './types';
 import { useContainerApi } from './api_sdk';
 
 interface ConnectionFormProps {
   initial?: ContainerConnection | null;
-  onSave: (config: ContainerConnection) => Promise<void>;
+  /** `connect`: open the connection right after saving it. */
+  onSave: (config: ContainerConnection, connect: boolean) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -64,13 +66,13 @@ export function ConnectionForm({ initial, onSave, onCancel }: ConnectionFormProp
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (connect: boolean) => {
     const v = validate();
     if (v) { setError(v); return; }
     setSaving(true);
     setError('');
     try {
-      await onSave(form);
+      await onSave(form, connect);
     } catch (e) {
       setError(String(e));
     } finally {
@@ -89,14 +91,15 @@ export function ConnectionForm({ initial, onSave, onCancel }: ConnectionFormProp
           </Button>
           <div className="flex gap-2">
             <Button variant="outline" onClick={onCancel} disabled={saving}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={saving}>
-              {saving ? 'Saving…' : 'Save'}
+            <Button variant="outline" onClick={() => handleSubmit(false)} disabled={saving}>Save</Button>
+            <Button onClick={() => handleSubmit(true)} disabled={saving}>
+              {saving ? 'Saving…' : 'Save & connect'}
             </Button>
           </div>
         </>
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-4" onKeyDown={(e) => { if (isSubmitKey(e)) { e.preventDefault(); void handleSubmit(true); } }}>
         <div>
           <Label htmlFor="cd-name">Name</Label>
           <Input

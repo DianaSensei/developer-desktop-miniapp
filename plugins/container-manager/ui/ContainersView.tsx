@@ -13,11 +13,14 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { cn } from '@/lib/utils';
 import { type ContainerConnection, type ContainerSummary, type StatsFrame } from './types';
+import { useRemembered } from './useRemembered';
 import { useContainerApi } from './api_sdk';
 import { ContainerLogsDialog } from './ContainerLogsDialog';
 import { useSort } from './useSort';
 import { useRowSelection } from './useRowSelection';
 import { RowCheckbox, SelectionBar } from './SelectionBar';
+import { ActionError } from './ActionError';
+import { bulkFailure, reasonOf } from './actionFailure';
 import { PruneButton } from './PruneButton';
 import { ContainerDetailsDialog } from './ContainerDetailsDialog';
 import { ContainerResourcesDialog } from './ContainerResourcesDialog';
@@ -57,12 +60,15 @@ export function ContainersView({ connection, refreshKey, onRefresh }: {
   onRefresh: () => void;
 }) {
   const containerApi = useContainerApi();
-  const [filter, setFilter] = useState('');
-  const [showAll, setShowAll] = useState(true);
+  const [filter, setFilter] = useRemembered(`${connection.id}:containers`, '');
+  const [showAll, setShowAll] = useRemembered(`${connection.id}:showStopped`, true);
   const [liveStats, setLiveStats] = useState(false);
   const [containers, setContainers] = useState<ContainerSummary[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** A failed action; the list stays on screen, unlike with `error`. */
+  const [actionError, setActionError] = useState<string | null>(null);
+  useEffect(() => { setActionError(null); }, [connection, refreshKey]);
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
   const [logsTarget, setLogsTarget] = useState<ContainerSummary | null>(null);
   const [detailsTarget, setDetailsTarget] = useState<ContainerSummary | null>(null);
@@ -139,14 +145,19 @@ export function ContainersView({ connection, refreshKey, onRefresh }: {
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [liveStats, connection, runningKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const nameOf = (id: string) => {
+    const container = containers?.find((c) => c.Id === id);
+    return container ? containerName(container) : id.slice(0, 12);
+  };
+
   const runAction = async (id: string, action: () => Promise<void>) => {
     setBusyIds((s) => new Set(s).add(id));
-    setError(null);
+    setActionError(null);
     try {
       await action();
       load();
     } catch (e) {
-      setError(String(e instanceof Error ? e.message : e));
+      setActionError(`${nameOf(id)}: ${reasonOf(e)}`);
     } finally {
       setBusyIds((s) => { const n = new Set(s); n.delete(id); return n; });
     }
@@ -154,13 +165,9 @@ export function ContainersView({ connection, refreshKey, onRefresh }: {
 
   const runBulk = async (ids: string[], action: (id: string) => Promise<void>) => {
     setBusyIds((s) => { const n = new Set(s); ids.forEach((id) => n.add(id)); return n; });
-    setError(null);
+    setActionError(null);
     const results = await Promise.allSettled(ids.map(action));
-    const failed = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
-    if (failed.length > 0) {
-      const first = failed[0].reason;
-      setError(`${failed.length} of ${ids.length} failed — ${String(first instanceof Error ? first.message : first)}`);
-    }
+    setActionError(bulkFailure(results, ids.map(nameOf)));
     setBusyIds((s) => { const n = new Set(s); ids.forEach((id) => n.delete(id)); return n; });
     load();
   };
@@ -186,8 +193,8 @@ export function ContainersView({ connection, refreshKey, onRefresh }: {
                 description: 'Remove every container that is not running (docker container prune). Their writable layers and any data not on a volume are lost.',
                 run: () => containerApi.prune(connection),
               }]}
-              onDone={(m) => { setNotice(m); setError(null); load(); }}
-              onError={(m) => { setNotice(null); setError(m); }}
+              onDone={(m) => { setNotice(m); setActionError(null); load(); }}
+              onError={(m) => { setNotice(null); setActionError(m); }}
             />
             <Button variant="outline" size="sm" busy={loading} onClick={onRefresh}><RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Refresh</Button>
           </>
@@ -241,6 +248,7 @@ export function ContainersView({ connection, refreshKey, onRefresh }: {
       <div className={cn('tool-scrollable px-5 py-4', selection.count > 0 && 'pb-20')}>
         {loading && !containers && <LoadingRow />}
         {error && <Callout tone="error">{error}</Callout>}
+        <ActionError message={actionError} onDismiss={() => setActionError(null)} className="mb-3" />
         {notice && !error && <Callout tone="info" className="mb-3">{notice}</Callout>}
         {containers && !error && (
           rows.length === 0
