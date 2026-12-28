@@ -38,6 +38,10 @@ export function maskEnv(env: string[]): string[] {
   });
 }
 
+/** A credential given on the command line, as in `--requirepass secret`. */
+export const maskCommand = (command: string | undefined): string | undefined =>
+  command?.replace(/(--?[\w-]*(?:pass|pwd|secret|token|credential|api-?key)[\w-]*(?:=|\s+))(?!-)("[^"]*"|'[^']*'|\S+)/gi, `$1${MASK}`);
+
 /** Logs only come as a stream. It has ended for our purpose when nothing more
  *  came for a while, or when it has gone on for long. */
 const FIRST_LINE_MS = 1_500;
@@ -155,7 +159,7 @@ export async function pull(
     if (now() - last < REPORT_EVERY_MS) return;
     last = now();
     // Layers turn up on the way, so what is done of them would go down.
-    progress(++reports, undefined, `${[...layers.values()].filter(Boolean).length} of ${layers.size} layers ready`);
+    progress(++reports, undefined, layers.size === 0 ? 'starting' : `${[...layers.values()].filter(Boolean).length} of ${layers.size} layers ready`);
   };
   signal.throwIfAborted();
   await new Promise<void>((resolve, reject) => {

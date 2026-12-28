@@ -9,7 +9,7 @@
 import { usePluginSdkFor } from '@/platform';
 import { doneOn, optionalString, pickConnection, requireString, useMcpTools, wholeNumber, type McpArgs, type McpHandlers } from '@/lib/mcp';
 import { useContainerApi } from './api_sdk';
-import { collectLogs, containerRow, diskUsage, imageParts, limitsOf, logText, maskEnv, pull } from './mcpData';
+import { collectLogs, containerRow, diskUsage, imageParts, limitsOf, logText, maskCommand, maskEnv, pull } from './mcpData';
 import { CONTAINER_MCP_TOOLS } from './mcpTools';
 import type { ContainerApi, ContainerConnection } from './types';
 import { useContainerState, type ContainerToolState } from './useContainerState';
@@ -42,7 +42,7 @@ function buildHandlers(containerApi: ContainerApi, state: ContainerToolState): M
     container_inspect: async (args) => {
       const id = requireString(args.containerId, 'containerId');
       const details = await containerApi.details(await target(args), id);
-      return { ...details, env: maskEnv(details.env ?? []) };
+      return { ...details, command: maskCommand(details.command), env: maskEnv(details.env ?? []) };
     },
 
     container_logs: async (args, { signal }) => {

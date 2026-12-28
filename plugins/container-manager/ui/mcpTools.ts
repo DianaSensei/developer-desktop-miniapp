@@ -21,7 +21,7 @@ const TOOLS: McpToolDef[] = [
   },
   {
     name: 'container_inspect',
-    description: 'One container: image, status, health, exit code, command, restart policy, env, labels, mounts, ports, networks and resource limits. Env values that look like credentials are shown as dots.',
+    description: 'One container: image, status, health, exit code, command, restart policy, env, labels, mounts, ports, networks and resource limits. Env values and command options that look like credentials are shown as dots.',
     inputSchema: onContainer,
   },
   {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { collectLogs, containerRow, diskUsage, imageParts, logText, maskEnv, pull } from './mcpData';
+import { collectLogs, containerRow, diskUsage, imageParts, logText, maskCommand, maskEnv, pull } from './mcpData';
 import type { LogLine } from './types';
 
 it('maskEnv hides what looks like a credential and nothing else', () => {
@@ -55,6 +55,13 @@ describe('logs', () => {
   });
 });
 
+it('maskCommand hides a credential given as an option', () => {
+  expect(maskCommand('redis-server --requirepass s3cret --port 6380')).toBe('redis-server --requirepass •••••••• --port 6380');
+  expect(maskCommand('app --db-password="a b" --token=x --token-file --verbose')).toBe('app --db-password=•••••••• --token=•••••••• --token-file --verbose');
+  expect(maskCommand('postgres -c max_connections=200')).toBe('postgres -c max_connections=200');
+  expect(maskCommand(undefined)).toBeUndefined();
+});
+
 describe('imageParts', () => {
   it.each([
     ['postgres', 'postgres', 'latest'],
@@ -88,7 +95,7 @@ describe('pull', () => {
       onProgress({ status: 'Pull complete', id: 'a' });
     };
     await pull({ imagePull }, conn, 'x', '17', { signal: new AbortController().signal, progress }, () => t);
-    expect(progress.mock.calls).toEqual([[1, undefined, '0 of 0 layers ready'], [2, undefined, '1 of 2 layers ready']]);
+    expect(progress.mock.calls).toEqual([[1, undefined, 'starting'], [2, undefined, '1 of 2 layers ready']]);
   });
 
   it('stops waiting when the client gives up', async () => {
