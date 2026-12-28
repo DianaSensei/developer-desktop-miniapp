@@ -120,8 +120,10 @@ export interface NodeInfo {
   type?: string;
   mem_used?: number;
   mem_limit?: number;
+  mem_alarm?: boolean;
   disk_free?: number;
   disk_free_limit?: number;
+  disk_free_alarm?: boolean;
   fd_used?: number;
   fd_total?: number;
   sockets_used?: number;
