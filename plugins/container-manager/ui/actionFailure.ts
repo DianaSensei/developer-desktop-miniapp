@@ -1,5 +1,8 @@
-/** What a refused promise says, for showing to the user. */
-export const reasonOf = (e: unknown) => String(e instanceof Error ? e.message : e);
+/** What a refused promise says, for showing to the user: without the HTTP
+ *  status and the 64-character ids that Docker puts around the reason. */
+export const reasonOf = (e: unknown) => String(e instanceof Error ? e.message : e)
+  .replace(/Docker responded with status code \d+: /, '')
+  .replace(/ \([0-9a-f]{64}\)/g, '');
 
 /**
  * One line about an action that ran on several items: how many failed, which

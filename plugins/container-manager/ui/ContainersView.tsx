@@ -48,10 +48,11 @@ function containerName(c: ContainerSummary): string {
 
 function formatPorts(c: ContainerSummary): string {
   if (!c.Ports || c.Ports.length === 0) return '—';
-  return c.Ports
+  const ports = c.Ports
     .filter((p) => p.PublicPort)
-    .map((p) => `${p.PublicPort}:${p.PrivatePort}/${p.Type}`)
-    .join(', ') || '—';
+    .map((p) => `${p.PublicPort}:${p.PrivatePort}/${p.Type}`);
+  // Docker lists a port twice, for IPv4 and for IPv6.
+  return [...new Set(ports)].join(', ') || '—';
 }
 
 export function ContainersView({ connection, refreshKey, onRefresh }: {
