@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Segmented } from '@/components/ui/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { type PartitionInfo, type BatchRecord } from './types';
+import { MOD_KEY } from '@/lib/platform';
+import { parseExact, reformatJson, stringifyExact } from './exactJson';
 import { useKafkaApi } from './api_sdk';
 import { JsonEditor, TextEditor } from '@/design-system';
 import { produceDraft, type ProduceHeader as Header } from './produceDraft';
@@ -47,13 +49,14 @@ export function ProduceTab({ brokerId, topic, partitions }: ProduceTabProps) {
     ? partitionForKey(key.trim(), partitions.length)
     : null;
 
-  // Clear status after 5 s
+  // Clear a success after 5 s. An error stays until the next send: it is
+  // read, copied and acted on, and the message is still there to correct.
   useEffect(() => {
-    if (result || error || batchResult !== null) {
-      clearTimer.current = setTimeout(() => { setResult(null); setError(''); setBatchResult(null); }, 5000);
+    if (result || batchResult !== null) {
+      clearTimer.current = setTimeout(() => { setResult(null); setBatchResult(null); }, 5000);
     }
     return () => { if (clearTimer.current) clearTimeout(clearTimer.current); };
-  }, [result, error, batchResult]);
+  }, [result, batchResult]);
 
   // Mirror the form into the in-memory draft on every render so it survives remounts.
   useEffect(() => {
@@ -65,7 +68,7 @@ export function ProduceTab({ brokerId, topic, partitions }: ProduceTabProps) {
 
   /** Pretty-print the value as JSON in place; no-op if it isn't valid JSON. */
   const formatValue = () => {
-    try { setValue(JSON.stringify(JSON.parse(value), null, 2)); } catch { /* leave as typed */ }
+    try { setValue(reformatJson(value, '  ')); } catch { /* leave as typed */ }
   };
 
   const rememberSend = () => {
@@ -98,7 +101,7 @@ export function ProduceTab({ brokerId, topic, partitions }: ProduceTabProps) {
       if (batch) {
         // Value must be a JSON array of records: ["raw", {value, key?, headers?}, …]
         let parsed: unknown;
-        try { parsed = JSON.parse(value); } catch { throw new Error('Batch value must be valid JSON'); }
+        try { parsed = parseExact(value); } catch { throw new Error('Batch value must be valid JSON'); }
         if (!Array.isArray(parsed)) throw new Error('Batch value must be a JSON array');
         const records: BatchRecord[] = parsed.map((item, i) => {
           if (typeof item === 'string') return { key: null, value: item };
@@ -106,7 +109,7 @@ export function ProduceTab({ brokerId, topic, partitions }: ProduceTabProps) {
             const o = item as Record<string, unknown>;
             return {
               key: o.key == null ? null : String(o.key),
-              value: typeof o.value === 'string' ? o.value : JSON.stringify(o.value),
+              value: typeof o.value === 'string' ? o.value : stringifyExact(o.value, ''),
               headers: (o.headers && typeof o.headers === 'object')
                 ? Object.fromEntries(Object.entries(o.headers as Record<string, unknown>).map(([k, v]) => [k, String(v)]))
                 : undefined,
@@ -139,14 +142,23 @@ export function ProduceTab({ brokerId, topic, partitions }: ProduceTabProps) {
         if (key.trim()) kafkaInputHistory.add(brokerId, 'key', key);
       }
     } catch (e) {
-      setError(String(e));
+      setError(String(e instanceof Error ? e.message : e));
     } finally {
       setSending(false);
     }
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-y-auto">
+    <div
+      className="flex flex-col h-full min-h-0 overflow-y-auto"
+      // Capture: the editor would otherwise take it as "new line below".
+      onKeyDownCapture={(e) => {
+        if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!sending) void handleSend();
+      }}
+    >
       <div className="px-4 py-4 space-y-4 max-w-2xl">
         {/* Topic label + Single/Batch */}
         <div className="flex items-center justify-between gap-3">
@@ -327,7 +339,7 @@ export function ProduceTab({ brokerId, topic, partitions }: ProduceTabProps) {
 
         {/* Send + status */}
         <div className="flex items-center gap-3">
-          <Button onClick={handleSend} disabled={sending} className="gap-1.5">
+          <Button onClick={handleSend} disabled={sending} className="gap-1.5" title={`${MOD_KEY === '⌘' ? '⌘' : 'Ctrl+'}Enter`}>
             {sending ? <Spinner size="sm" /> : null}
             {sending ? 'Sending…' : batch ? 'Send Batch' : 'Send Message'}
           </Button>

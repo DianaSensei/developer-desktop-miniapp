@@ -12,6 +12,7 @@ import { Callout } from '@/components/ui/callout';
 import { LoadingRow } from '@/components/ui/spinner';
 import { DataTable, Thead, Tbody, Tr, Th, Td, DataTableStatus } from '@/components/ui/data-table';
 import { type TopicSummary } from './types';
+import { useRemembered } from './useRemembered';
 import { useKafkaApi } from './api_sdk';
 
 interface TopicListViewProps {
@@ -23,7 +24,7 @@ interface TopicListViewProps {
 
 export function TopicListView({ brokerId, refreshKey, onRefresh, onSelectTopic }: TopicListViewProps) {
   const kafkaApi = useKafkaApi();
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useRemembered(`${brokerId}:topics`, '');
   const [createOpen, setCreateOpen] = useState(false);
   const [topics, setTopics] = useState<TopicSummary[] | null>(null);
   const [loading, setLoading] = useState(false);
