@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { Info, CheckCircle2 } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 import { Callout } from '@/components/ui/callout';
+import { isSubmitKey } from './isSubmitKey';
 import { EMPTY_CONNECTION, type RedisConnection } from './types';
 import { useRedisApi } from './api';
 
@@ -14,7 +15,8 @@ interface ConnectionFormProps {
   initial?: RedisConnection | null;
   /** Passwords go to the app's vault, which is so unless a notice says otherwise. */
   passwordsEncrypted: boolean;
-  onSave: (config: RedisConnection) => Promise<void>;
+  /** `connect`: open the connection right after saving it. */
+  onSave: (config: RedisConnection, connect: boolean) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -60,13 +62,13 @@ export function ConnectionForm({ initial, passwordsEncrypted, onSave, onCancel }
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (connect: boolean) => {
     const v = validate();
     if (v) { setError(v); return; }
     setSaving(true);
     setError('');
     try {
-      await onSave(form);
+      await onSave(form, connect);
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e));
     } finally {
@@ -85,14 +87,15 @@ export function ConnectionForm({ initial, passwordsEncrypted, onSave, onCancel }
           </Button>
           <div className="flex gap-2">
             <Button variant="outline" onClick={onCancel} disabled={saving}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={saving}>
-              {saving ? 'Saving…' : 'Save'}
+            <Button variant="outline" onClick={() => handleSubmit(false)} disabled={saving}>Save</Button>
+            <Button onClick={() => handleSubmit(true)} disabled={saving}>
+              {saving ? 'Saving…' : 'Save & connect'}
             </Button>
           </div>
         </>
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-4" onKeyDown={(e) => { if (isSubmitKey(e)) { e.preventDefault(); void handleSubmit(true); } }}>
         <div>
           <Label htmlFor="rd-name">Name</Label>
           <Input

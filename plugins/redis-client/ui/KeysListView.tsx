@@ -18,6 +18,7 @@ import {
 import { ViewHeader } from '@/components/ui/view-header';
 import { SearchInput } from '@/components/ui/search-input';
 import type { RedisConnection, KeySummary } from './types';
+import { useRemembered } from './useRemembered';
 import { useRedisApi } from './api';
 import { MathConfirmDialog } from './MathConfirmDialog';
 import { scanUntilShown } from './scan';
@@ -47,7 +48,11 @@ function useDebounced<T>(value: T, ms: number): T {
  * untouched. */
 function toScanPattern(filter: string): string {
   if (!filter) return '*';
-  return /[*?[]/.test(filter) ? filter : `${filter}*`;
+  return isGlob(filter) ? filter : `${filter}*`;
+}
+
+function isGlob(filter: string): boolean {
+  return /[*?[]/.test(filter);
 }
 
 const TYPE_TONE: Record<string, 'neutral' | 'success' | 'warning' | 'info' | 'accent'> = {
@@ -74,10 +79,10 @@ function ttlLabel(ttlMs: number): string {
 
 export function KeysListView({ conn, db, refreshKey, onRefresh, onSelectKey }: KeysListViewProps) {
   const redisApi = useRedisApi();
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useRemembered(`${conn.id}:${db}:keys`, '');
   const debouncedFilter = useDebounced(filter.trim(), 300);
   const pattern = toScanPattern(debouncedFilter);
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
+  const [typeFilter, setTypeFilter] = useRemembered<TypeFilter>(`${conn.id}:${db}:keyType`, 'all');
 
   const [rows, setRows] = useState<KeySummary[]>([]);
   const [cursor, setCursor] = useState(0);
@@ -228,8 +233,16 @@ export function KeysListView({ conn, db, refreshKey, onRefresh, onSelectKey }: K
           <p className="text-sm text-fg-mute">
             {cursor !== 0
               ? 'No match so far, but not every key has been checked.'
-              : rows.length === 0 ? 'No keys match this pattern.' : 'No keys match this type filter.'}
+              : rows.length > 0 ? 'No keys match this type filter.'
+                : debouncedFilter && !isGlob(debouncedFilter) ? `No key starts with "${debouncedFilter}".` : 'No keys match this pattern.'}
           </p>
+        )}
+        {/* "order" should also find "user:order:1"; one press instead of having
+            to know the glob for it. */}
+        {!loading && !error && rows.length === 0 && debouncedFilter && !isGlob(debouncedFilter) && (
+          <Button variant="outline" size="sm" className="mt-3" onClick={() => setFilter(`*${debouncedFilter}*`)}>
+            Search anywhere in the name
+          </Button>
         )}
         {filteredRows.length > 0 && (
           <DataTable>
