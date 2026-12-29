@@ -13,7 +13,10 @@ import { IconButton } from '@/components/ui/icon-button';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { type ContainerConnection, type VolumeInfo } from './types';
+import { useRemembered } from './useRemembered';
 import { useContainerApi } from './api_sdk';
+import { ActionError } from './ActionError';
+import { bulkFailure } from './actionFailure';
 import { PruneButton } from './PruneButton';
 import { VolumeDetailsDialog } from './VolumeDetailsDialog';
 import { useUsageIndex, describeUsers } from './usage';
@@ -28,10 +31,13 @@ export function VolumesView({ connection, refreshKey, onRefresh }: {
   onRefresh: () => void;
 }) {
   const containerApi = useContainerApi();
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useRemembered(`${connection.id}:volumes`, '');
   const [volumes, setVolumes] = useState<VolumeInfo[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** A failed action; the list stays on screen, unlike with `error`. */
+  const [actionError, setActionError] = useState<string | null>(null);
+  useEffect(() => { setActionError(null); }, [connection, refreshKey]);
   const [createOpen, setCreateOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<VolumeInfo | null>(null);
   const [bulkRemoveOpen, setBulkRemoveOpen] = useState(false);
@@ -82,13 +88,9 @@ export function VolumesView({ connection, refreshKey, onRefresh }: {
 
   const removeBulk = async (names: string[]) => {
     setBulkBusy(true);
-    setError(null);
+    setActionError(null);
     const results = await Promise.allSettled(names.map((name) => containerApi.volumeRemove(connection, name, true)));
-    const failed = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
-    if (failed.length > 0) {
-      const first = failed[0].reason;
-      setError(`${failed.length} of ${names.length} failed — ${String(first instanceof Error ? first.message : first)}`);
-    }
+    setActionError(bulkFailure(results, names));
     setBulkBusy(false);
     clear();
     load();
@@ -111,8 +113,8 @@ export function VolumesView({ connection, refreshKey, onRefresh }: {
                 description: 'Remove every volume no container is using, and all data in them (docker volume prune). This cannot be undone.',
                 run: () => containerApi.volumePrune(connection),
               }]}
-              onDone={(m) => { setNotice(m); setError(null); load(); }}
-              onError={(m) => { setNotice(null); setError(m); }}
+              onDone={(m) => { setNotice(m); setActionError(null); load(); }}
+              onError={(m) => { setNotice(null); setActionError(m); }}
             />
             <Button variant="outline" size="sm" busy={loading} onClick={onRefresh}><RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Refresh</Button>
           </>
@@ -137,6 +139,7 @@ export function VolumesView({ connection, refreshKey, onRefresh }: {
       <div className={cn('tool-scrollable px-5 py-4', selection.count > 0 && 'pb-20')}>
         {loading && !volumes && <LoadingRow />}
         {error && <Callout tone="error">{error}</Callout>}
+        <ActionError message={actionError} onDismiss={() => setActionError(null)} className="mb-3" />
         {notice && !error && <Callout tone="info" className="mb-3">{notice}</Callout>}
         {volumes && !error && (
           rows.length === 0

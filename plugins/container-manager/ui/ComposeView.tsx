@@ -10,6 +10,8 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { groupByComposeProject, COMPOSE_LABELS, type ContainerConnection, type ContainerSummary, type ComposeProjectGroup } from './types';
+import { ActionError } from './ActionError';
+import { bulkFailure, reasonOf } from './actionFailure';
 import { useContainerApi } from './api_sdk';
 import { cn } from '@/lib/utils';
 import { ContainerLogsDialog } from './ContainerLogsDialog';
@@ -68,6 +70,9 @@ export function ComposeView({ connection, refreshKey, onRefresh }: {
   const [containers, setContainers] = useState<ContainerSummary[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** A failed action; the list stays on screen, unlike with `error`. */
+  const [actionError, setActionError] = useState<string | null>(null);
+  useEffect(() => { setActionError(null); }, [connection, refreshKey]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [busyProject, setBusyProject] = useState<string | null>(null);
   const [logsTarget, setLogsTarget] = useState<ContainerSummary | null>(null);
@@ -94,12 +99,12 @@ export function ComposeView({ connection, refreshKey, onRefresh }: {
 
   const runAction = async (id: string, action: () => Promise<void>) => {
     setBusyId(id);
-    setError(null);
+    setActionError(null);
     try {
       await action();
       load();
     } catch (e) {
-      setError(String(e instanceof Error ? e.message : e));
+      setActionError(reasonOf(e));
     } finally {
       setBusyId(null);
     }
@@ -109,13 +114,9 @@ export function ComposeView({ connection, refreshKey, onRefresh }: {
    *  / Restart buttons in the project header. */
   const runProject = async (project: ComposeProjectGroup, action: (c: ContainerSummary) => Promise<void>) => {
     setBusyProject(project.name);
-    setError(null);
+    setActionError(null);
     const results = await Promise.allSettled(project.containers.map(action));
-    const failed = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
-    if (failed.length > 0) {
-      const first = failed[0].reason;
-      setError(`${failed.length} of ${project.containers.length} failed — ${String(first instanceof Error ? first.message : first)}`);
-    }
+    setActionError(bulkFailure(results, project.containers.map(containerName)));
     setBusyProject(null);
     load();
   };
@@ -132,9 +133,9 @@ export function ComposeView({ connection, refreshKey, onRefresh }: {
    */
   const runDown = async (project: ComposeProjectGroup, removeVolumes: boolean) => {
     setBusyProject(project.name);
-    setError(null);
+    setActionError(null);
     const problems: string[] = [];
-    const note = (e: unknown) => problems.push(String(e instanceof Error ? e.message : e));
+    const note = (e: unknown) => problems.push(reasonOf(e));
 
     const containerResults = await Promise.allSettled(project.containers.map(async (c) => {
       if (c.State === 'running' || c.State === 'paused') {
@@ -171,7 +172,7 @@ export function ComposeView({ connection, refreshKey, onRefresh }: {
     }
 
     if (problems.length > 0) {
-      setError(`Down finished with ${problems.length} error(s) — ${problems[0]}`);
+      setActionError(`Down finished with ${problems.length} ${problems.length === 1 ? 'error' : 'errors'}: ${problems[0]}`);
     }
     setBusyProject(null);
     load();
@@ -209,6 +210,7 @@ export function ComposeView({ connection, refreshKey, onRefresh }: {
       <div className="tool-scrollable px-5 py-4 space-y-4">
         {loading && !containers && <LoadingRow />}
         {error && <Callout tone="error">{error}</Callout>}
+        <ActionError message={actionError} onDismiss={() => setActionError(null)} />
 
         {containers && !error && projects.length === 0 && (
           <p className="text-sm text-fg-mute">

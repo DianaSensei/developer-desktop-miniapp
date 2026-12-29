@@ -63,19 +63,23 @@ export function ContainerManager() {
 
   useLiveConnection(sdk, isConnected);
 
-  const handleConnect = useCallback(async () => {
-    if (!conn) return;
+  const connectTo = useCallback(async (target: ContainerConnection) => {
     setConnecting(true);
     setConnectError(null);
     try {
-      await containerApi.testConnection(conn);
-      setConnectedConnId(conn.id);
+      await containerApi.testConnection(target);
+      setConnectedConnId(target.id);
     } catch (e) {
       setConnectError(String(e instanceof Error ? e.message : e));
     } finally {
       setConnecting(false);
     }
-  }, [conn, setConnectedConnId]);
+  }, [setConnectedConnId]);
+
+  const handleConnect = useCallback(() => { if (conn) void connectTo(conn); }, [conn, connectTo]);
+
+  // The reason one connection failed says nothing about another.
+  useEffect(() => { setConnectError(null); }, [selectedConnId]);
 
   const handleDisconnect = useCallback(() => {
     setConnectError(null);
@@ -114,6 +118,7 @@ export function ContainerManager() {
           connected={isConnected}
           connecting={connecting}
           onConnect={handleConnect}
+          onConnectTo={connectTo}
           onDisconnect={handleDisconnect}
           view={view}
           onShowOverview={showOverview}

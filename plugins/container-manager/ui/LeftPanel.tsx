@@ -23,6 +23,8 @@ interface LeftPanelProps {
   connected: boolean;
   connecting: boolean;
   onConnect: () => void;
+  /** Connects to a connection that was just saved, before the list has it. */
+  onConnectTo: (config: ContainerConnection) => void;
   onDisconnect: () => void;
   view: ContainerView;
   onShowOverview: () => void;
@@ -37,7 +39,7 @@ export function LeftPanel(props: LeftPanelProps) {
   const containerApi = useContainerApi();
   const {
     connections, connectionsLoading, selectedConnId, onSelectConn, onConnectionsChanged,
-    connected, connecting, onConnect, onDisconnect,
+    connected, connecting, onConnect, onConnectTo, onDisconnect,
     view, onShowOverview, onShowContainers, onShowImages, onShowVolumes, onShowNetworks, onShowCompose,
   } = props;
 
@@ -47,12 +49,13 @@ export function LeftPanel(props: LeftPanelProps) {
 
   const conn = connections.find((c) => c.id === selectedConnId) ?? null;
 
-  const handleSave = async (config: ContainerConnection) => {
+  const handleSave = async (config: ContainerConnection, connect: boolean) => {
     const saved = await containerApi.saveConfig(config);
     setFormOpen(false);
     setEditing(null);
     onConnectionsChanged();
     onSelectConn(saved.id);
+    if (connect) onConnectTo({ ...config, id: saved.id });
   };
 
   return (
@@ -110,7 +113,9 @@ export function LeftPanel(props: LeftPanelProps) {
       {!conn ? (
         <div className="flex-1 flex items-center justify-center p-4 text-center">
           {!connectionsLoading && (
-            <p className="text-xs text-fg-mute">Add a connection to get started.</p>
+            <Button size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}>
+              <Plus className="h-3.5 w-3.5 mr-1.5" /> Add connection
+            </Button>
           )}
         </div>
       ) : (
