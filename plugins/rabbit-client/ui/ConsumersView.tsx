@@ -17,6 +17,7 @@ import { SectionLabel } from '@/components/ui/section-label';
 import { TextEditor } from '@/design-system';
 import { cn } from '@/lib/utils';
 import type { RabbitConnection, QueueInfo, ConsumeAckMode } from './types';
+import { reformatJson } from './exactJson';
 import { useRabbitApi } from './api_sdk';
 import { rabbitMgmt } from './api';
 import { useRabbitData } from './useRabbitData';
@@ -465,7 +466,7 @@ function MessageRow({ m, format }: { m: import('./types').ConsumedMessage; forma
 
 /** Pretty-print JSON payloads; fall back to the raw string. */
 function tryPretty(payload: string): string {
-  try { return JSON.stringify(JSON.parse(payload), null, 2); } catch { return payload; }
+  try { return reformatJson(payload, '  '); } catch { return payload; }
 }
 
 /** Searchable queue picker that also accepts a typed (custom) queue name. */

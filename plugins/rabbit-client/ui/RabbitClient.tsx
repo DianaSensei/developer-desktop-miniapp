@@ -98,21 +98,25 @@ export function RabbitClient() {
   // Connect = verify the broker is reachable (AMQP, plus the management API when
   // enabled), then mark this connection live. Only one connection is live at a
   // time, so connecting elsewhere stops the previous one's consumers.
-  const handleConnect = useCallback(async () => {
-    if (!conn) return;
+  const connectTo = useCallback(async (target: RabbitConnection) => {
     setConnecting(true);
     setConnectError(null);
     try {
-      await rabbitApi.amqpTest(conn);
-      if (!conn.amqpOnly) await rabbitMgmt.testConnection(conn);
-      if (connectedConnId && connectedConnId !== conn.id) consumerStore.stopForConn(connectedConnId);
-      setConnectedConnId(conn.id);
+      await rabbitApi.amqpTest(target);
+      if (!target.amqpOnly) await rabbitMgmt.testConnection(target);
+      if (connectedConnId && connectedConnId !== target.id) consumerStore.stopForConn(connectedConnId);
+      setConnectedConnId(target.id);
     } catch (e) {
       setConnectError(String(e instanceof Error ? e.message : e));
     } finally {
       setConnecting(false);
     }
-  }, [conn, connectedConnId, setConnectedConnId]);
+  }, [connectedConnId, setConnectedConnId]);
+
+  const handleConnect = useCallback(() => { if (conn) void connectTo(conn); }, [conn, connectTo]);
+
+  // The reason one connection failed says nothing about another.
+  useEffect(() => { setConnectError(null); }, [selectedConnId]);
 
   const handleDisconnect = useCallback(() => {
     if (conn) consumerStore.stopForConn(conn.id);
@@ -172,6 +176,7 @@ export function RabbitClient() {
           connected={isConnected}
           connecting={connecting}
           onConnect={handleConnect}
+          onConnectTo={connectTo}
           onDisconnect={handleDisconnect}
           view={effectiveView}
           onShowOverview={showOverview}

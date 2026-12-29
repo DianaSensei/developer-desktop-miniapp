@@ -15,6 +15,8 @@ import { CopyButton } from '@/components/ui/copy-button';
 import { CodeViewer, JsonEditor, TextEditor } from '@/design-system';
 import { cn } from '@/lib/utils';
 import type { RabbitConnection, RpcReply, PublishOutcome, MessageProperties, ExchangeInfo, QueueInfo, BindingInfo } from './types';
+import { MOD_KEY } from '@/lib/platform';
+import { reformatJson } from './exactJson';
 import { useRabbitApi } from './api_sdk';
 import { rabbitMgmt } from './api';
 import { useRabbitData } from './useRabbitData';
@@ -132,7 +134,7 @@ export function RpcView({ conn, prefill }: RpcViewProps) {
 
   /** Pretty-print the payload as JSON in place; no-op if it isn't valid JSON. */
   const formatPayload = () => {
-    try { setPayload(JSON.stringify(JSON.parse(payload), null, 2)); reset(); } catch { /* leave as typed */ }
+    try { setPayload(reformatJson(payload, '  ')); reset(); } catch { /* leave as typed */ }
   };
 
   // Apply a prefill from an entry point (e.g. a queue/exchange Publish button).
@@ -224,7 +226,16 @@ export function RpcView({ conn, prefill }: RpcViewProps) {
     : <>Routes via <span className="font-mono text-fg">{exchange}</span> by its type (direct/topic/fanout/headers).</>;
 
   return (
-    <div className="tool-full-height">
+    <div
+      className="tool-full-height"
+      // Capture: the editor would otherwise take it as "new line below".
+      onKeyDownCapture={(e) => {
+        if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!sending && payload) void send();
+      }}
+    >
       <div className="flex items-center justify-between gap-3 px-5 py-3 border-b shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <Repeat className="h-4 w-4 text-fg-mute shrink-0" />
@@ -394,7 +405,7 @@ export function RpcView({ conn, prefill }: RpcViewProps) {
               {sending && mode === 'request' && (
                 <Button variant="outline" onClick={cancel}><X className="h-4 w-4 mr-1.5" /> Cancel</Button>
               )}
-              <Button onClick={send} disabled={sending || !payload}>
+              <Button onClick={send} disabled={sending || !payload} title={`${MOD_KEY === '⌘' ? '⌘' : 'Ctrl+'}Enter`}>
                 {sending ? <Spinner className="mr-1.5" /> : <Send className="h-4 w-4 mr-1.5" />}
                 {sending ? (mode === 'send' ? 'Sending…' : 'Awaiting reply…') : (mode === 'send' ? 'Publish' : 'Send & await reply')}
               </Button>
@@ -464,7 +475,7 @@ function isJsonParseable(s: string): boolean {
 
 /** Pretty-print JSON for the reply viewer; return the raw text if it doesn't parse. */
 function prettyJsonOrRaw(payload: string): string {
-  try { return JSON.stringify(JSON.parse(payload), null, 2); } catch { return payload; }
+  try { return reformatJson(payload, '  '); } catch { return payload; }
 }
 
 function Field({ label, value, onChange, reset, placeholder }: {
